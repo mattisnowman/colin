@@ -25,9 +25,9 @@
 #ifndef COLINGRID_H
 #define COLINGRID_H
 
-#include <QtGui/QPixmap>
-#include <QtGui/QPainter>
-#include <QtCore/QSettings>
+#include <QPixmap>
+#include <QPainter>
+#include <QSettings>
 #include <cmath>
 
 #include "viewportsettings.h"

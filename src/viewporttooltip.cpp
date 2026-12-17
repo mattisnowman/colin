@@ -35,7 +35,7 @@ viewPortToolTip::viewPortToolTip(QWidget *parent) :
     layout->addWidget(icon_, 0, 0, 1, 1);
     layout->addWidget(text_, 0, 1, 1, 1);
     layout->addWidget(extend_, 1, 0, 1, 2);
-    layout->setMargin(2);
+    layout->setContentsMargins(2, 2, 2, 2);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
@@ -63,27 +63,24 @@ void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
 
 bool viewPortToolTip::eventFilter(QObject *obj, QEvent *event)
 {
-    if(obj->parent() == parent())
-    {
-        if(event->type() == QEvent::Leave)
-            show();
-        else if(event->type() == QEvent::Enter)
-            hide();
-        return QObject::eventFilter(obj, event);
-    }
-    if(obj != parent())
+    if(obj != parent() && obj->parent() != parent())
         return QObject::eventFilter(obj, event);
 
-    if(event->type() == QEvent::Leave)
+    if(event->type() == QEvent::Enter || event->type() == QEvent::Leave)
     {
-        this->hide();
+        // visible over the viewport itself, hidden over its buttons and outside.
+        // Decide by the cursor position and only toggle on a real change: Qt 6
+        // resends Enter whenever a window appears or disappears under the mouse,
+        // so toggling on every Enter/Leave never ends.
+        QWidget *view = parentWidget();
+        const QPoint p = view->mapFromGlobal(QCursor::pos());
+        const bool wanted = view->rect().contains(p) && !view->childAt(p);
+        if(wanted != isVisible())
+            setVisible(wanted);
+        return QObject::eventFilter(obj, event);
     }
 
-    if(event->type() == QEvent::Enter)
-    {
-        this->show();
-    }
-    if(event->type() == QEvent::MouseMove)
+    if(obj == parent() && event->type() == QEvent::MouseMove)
     {
         this->move(QCursor::pos() + QPoint(30, 30));
     }

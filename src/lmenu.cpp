@@ -83,9 +83,9 @@ lMenu::lMenu(QAction *a, QWidget *parent) :
     a->setData(QVariant(Colin::drawNLoad));
 
     // pressing a button closes the menu and changes data and icon of the action
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(hide()));
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(click(int)));
 }
 

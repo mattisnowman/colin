@@ -49,9 +49,9 @@ bool XmlReader::read(const QByteArray &array)
 {
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "readbing byteArray:" << endl;
-    debugS << array << endl
-           << endl;
+    debugS << "readbing byteArray:" << Qt::endl;
+    debugS << array << Qt::endl
+           << Qt::endl;
 #endif
     addData(array);
     if(readNextStartElement())

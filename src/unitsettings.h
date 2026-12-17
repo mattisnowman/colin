@@ -25,7 +25,7 @@
 #ifndef UNITSETTINGS_H
 #define UNITSETTINGS_H
 
-#include <QtCore/QObject>
+#include <QObject>
 #include <cmath>
 
 #define EPREFIX unitSettings::instance().Eprefix()

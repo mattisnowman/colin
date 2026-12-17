@@ -25,8 +25,9 @@
 #include "nloadmenu.h"
 #include "colinicons.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 nloadMenu *nloadMenu::instance_ = NULL;
 

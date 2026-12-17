@@ -25,11 +25,11 @@
 #include "mainwindow.h"
 #include "toolTipEater.h"
 
-#include <QtGui/QApplication>
-#include <QtCore/QDir>
-#include <QtCore/QTranslator>
-#include <QtCore/QLibraryInfo>
-#include <QtCore/QDebug>
+#include <QApplication>
+#include <QDir>
+#include <QTranslator>
+#include <QLibraryInfo>
+#include <QDebug>
 
 int main(int argc, char *argv[])
 {
@@ -91,12 +91,12 @@ int main(int argc, char *argv[])
         {
             a.installTranslator(&translator_qt);
             QTextStream err(stderr);
-            err << "translation file\"" << QString("%1/qt_%2.qm").arg(translations_dir_qt).arg(langKey) << "\" successfully loaded!" << endl;
+            err << "translation file\"" << QString("%1/qt_%2.qm").arg(translations_dir_qt).arg(langKey) << "\" successfully loaded!" << Qt::endl;
         }
         else
         {
             QTextStream err(stderr);
-            err << "failed to load translation file\"" << QString("%1/qt_%2.qm").arg(translations_dir_qt).arg(langKey) << "\"" << endl;
+            err << "failed to load translation file\"" << QString("%1/qt_%2.qm").arg(translations_dir_qt).arg(langKey) << "\"" << Qt::endl;
         }
 
         if(translator_colin.load(QString("colin_%1.qm").arg(langKey), translations_dir_colin))

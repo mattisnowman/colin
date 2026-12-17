@@ -25,8 +25,8 @@
 #ifndef TOOLTIPEATER_H
 #define TOOLTIPEATER_H
 
-#include <QtCore/QObject>
-#include <QtCore/QEvent>
+#include <QObject>
+#include <QEvent>
 
 class toolTipEater : public QObject
 {

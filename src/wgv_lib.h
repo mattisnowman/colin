@@ -25,9 +25,9 @@
 #ifndef WGV_LIB_H
 #define WGV_LIB_H
 
-#include <QtCore/QCoreApplication>
-#include <QtCore/QObject>
-#include <QtCore/QSettings>
+#include <QCoreApplication>
+#include <QObject>
+#include <QSettings>
 
 #include "wgv_mat.h"
 #include "wgv_profile.h"

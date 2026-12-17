@@ -25,11 +25,11 @@
 #ifndef VIEWPORTTOOLTIP_H
 #define VIEWPORTTOOLTIP_H
 
-#include <QtCore/QEvent>
-#include <QtGui/QMoveEvent>
+#include <QEvent>
+#include <QMoveEvent>
 
 #include "abstractcolintooltip.h"
-#include "QtGui/QGridLayout"
+#include <QGridLayout>
 
 class viewPortToolTip : public abstractColinToolTip
 {

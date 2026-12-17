@@ -457,8 +457,8 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
         else if(viewPortSettings::instance().toDraw() == Colin::drawBeam)
         {
 #ifndef QT_NO_DEBUG
-            debugS << "/////////////////////////////////////////////" << endl;
-            debugS << "local ortho snap!" << endl;
+            debugS << "/////////////////////////////////////////////" << Qt::endl;
+            debugS << "local ortho snap!" << Qt::endl;
 #endif
 
             if(tw.lastObjectNode() > 0)
@@ -470,23 +470,23 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
                     angle += M_PI * 2.; // [0, 2Pi[
 
 #ifndef QT_NO_DEBUG
-                debugS << "lenght = " << length << endl;
-                debugS << "angleRange = " << angleRange << endl;
-                debugS << "angle = " << angle << endl;
+                debugS << "lenght = " << length << Qt::endl;
+                debugS << "angleRange = " << angleRange << Qt::endl;
+                debugS << "angle = " << angle << Qt::endl;
 #endif
 
                 for(int i = 0; i < tw.beam_n(); i++)
                 {
 #ifndef QT_NO_DEBUG
-                    debugS << "beam nr = " << i << endl;
+                    debugS << "beam nr = " << i << Qt::endl;
 #endif
 
                     if(tw.beam(i).leftNodeI() == tw.lastObjectNode() ||
                        tw.beam(i).rightNodeI() == tw.lastObjectNode())
                     {
 #ifndef QT_NO_DEBUG
-                        debugS << "beam nr = " << i << endl;
-                        debugS << "beamangle = " << tw.beam(i).angle() << endl;
+                        debugS << "beam nr = " << i << Qt::endl;
+                        debugS << "beamangle = " << tw.beam(i).angle() << Qt::endl;
 #endif
 
                         double beamangle = tw.beam(i).angle();
@@ -502,20 +502,20 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
                         } // [0, Pi/2[
 
 #ifndef QT_NO_DEBUG
-                        debugS << "pos. beamangle = " << beamangle << endl;
+                        debugS << "pos. beamangle = " << beamangle << Qt::endl;
 #endif
 
                         for(int m = 0; m < 4; m++)
                         {
 #ifndef QT_NO_DEBUG
-                            debugS << "angle = " << angle << endl;
+                            debugS << "angle = " << angle << Qt::endl;
 #endif
 
                             if(fabs(beamangle - angle) < angleRange)
                             {
 #ifndef QT_NO_DEBUG
-                                debugS << "using beam nr " << i << endl;
-                                debugS << "oldPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << endl;
+                                debugS << "using beam nr " << i << Qt::endl;
+                                debugS << "oldPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
 
 #endif
                                 if(testForGrid)
@@ -523,8 +523,8 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
                                 *newPos = oldPos + QPointF(cos(beamangle) * length, sin(beamangle) * length);
 
 #ifndef QT_NO_DEBUG
-                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << endl;
-                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << endl;
+                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
+                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
 #endif
 
                                 *c = catcher::CatchedOrthoLokal;
@@ -533,7 +533,7 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
 #ifndef QT_NO_DEBUG
                             else
                             {
-                                debugS << "ignored" << endl;
+                                debugS << "ignored" << Qt::endl;
                             }
 #endif
                             beamangle += M_PI / 2.;

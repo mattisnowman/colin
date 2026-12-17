@@ -23,9 +23,9 @@
  ***********************************************************/
 
 #include "closedialog.h"
-#include <QtGui/QGridLayout>
-#include <QtGui/QScrollArea>
-#include <QtGui/QFileDialog>
+#include <QGridLayout>
+#include <QScrollArea>
+#include <QFileDialog>
 #include "colinicons.h"
 #include "filelist.h"
 
@@ -57,7 +57,7 @@ closeDialog::closeDialog(QWidget *parent) :
 
     backGrad.setSpread(QGradient::RepeatSpread);
     QBrush backGround(backGrad);
-    palette.setBrush(QPalette::Background, backGround);
+    palette.setBrush(QPalette::Window, backGround);
     scrollArea->setPalette(palette);
     filelist &fL = filelist::instance();
 

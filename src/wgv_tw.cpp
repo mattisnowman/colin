@@ -138,7 +138,7 @@ void wgv_tw::CommandEditBeam(const int &o, const wgv_beam &n)
     emit changedBeam(o);
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "beam " << o << " changed" << endl;
+    debugS << "beam " << o << " changed" << Qt::endl;
 #endif
 }
 
@@ -841,8 +841,8 @@ void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
 {
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "selection" << endl
-           << "rect(l, r, t, b) = " << r.left() << ", " << r.y() << ", " << r.top() << ", " << r.bottom() << endl;
+    debugS << "selection" << Qt::endl
+           << "rect(l, r, t, b) = " << r.left() << ", " << r.y() << ", " << r.top() << ", " << r.bottom() << Qt::endl;
 #endif
 
     for(int i = 0; i < node_n(); i++)
@@ -1067,14 +1067,14 @@ void wgv_tw::deleteSelection()
     {
 #ifndef QT_NO_DEBUG
         QTextStream debugg(stdout);
-        debugg << "load[" << i << (load(i).isSelected() ? "] is selected" : "] is not selected") << endl;
+        debugg << "load[" << i << (load(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
 #endif
 
         if(load(i).isSelected())
         {
             removeLoad(i);
 #ifndef QT_NO_DEBUG
-            debugg << "removed load[" << i << "]" << endl;
+            debugg << "removed load[" << i << "]" << Qt::endl;
 #endif
         }
         else
@@ -1087,14 +1087,14 @@ void wgv_tw::deleteSelection()
     {
 #ifndef QT_NO_DEBUG
         QTextStream debugg(stdout);
-        debugg << "beam[" << i << (beam(i).isSelected() ? "] is selected" : "] is not selected") << endl;
+        debugg << "beam[" << i << (beam(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
 #endif
 
         if(beam(i).isSelected())
         {
             removeBeam(i);
 #ifndef QT_NO_DEBUG
-            debugg << "removed beam[" << i << "]" << endl;
+            debugg << "removed beam[" << i << "]" << Qt::endl;
 #endif
         }
         else
@@ -1102,7 +1102,7 @@ void wgv_tw::deleteSelection()
             i++;
         }
 #ifndef QT_NO_DEBUG
-        debugg << "next beam = beam[" << i << "]" << endl;
+        debugg << "next beam = beam[" << i << "]" << Qt::endl;
 #endif
     }
 
@@ -1110,14 +1110,14 @@ void wgv_tw::deleteSelection()
     {
 #ifndef QT_NO_DEBUG
         QTextStream debugg(stdout);
-        debugg << "node[" << i << (node(i).isSelected() ? "] is selected" : "] is not selected") << endl;
+        debugg << "node[" << i << (node(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
 #endif
 
         if(node(i).isSelected())
         {
             removeNode(i);
 #ifndef QT_NO_DEBUG
-            debugg << "removed node[" << i << "]" << endl;
+            debugg << "removed node[" << i << "]" << Qt::endl;
 #endif
         }
         else
@@ -1125,7 +1125,7 @@ void wgv_tw::deleteSelection()
             i++;
         }
 #ifndef QT_NO_DEBUG
-        debugg << "next node = node[" << i << "]" << endl;
+        debugg << "next node = node[" << i << "]" << Qt::endl;
 #endif
     }
     endS();
@@ -1133,7 +1133,7 @@ void wgv_tw::deleteSelection()
 
 void wgv_tw::setScaleM(const double &s)
 {
-    if(this->mMax() * s > 5000)
+    if(!qIsFinite(s) || this->mMax() * s > 5000)
         return;
     scale_m = s;
     emit changedMScale(scale_m);
@@ -1141,7 +1141,7 @@ void wgv_tw::setScaleM(const double &s)
 
 void wgv_tw::setScaleP(const double &s)
 {
-    if(this->pMax() * s > 5000)
+    if(!qIsFinite(s) || this->pMax() * s > 5000)
         return;
     scale_p = s;
     emit changedPScale(scale_p);
@@ -1149,7 +1149,7 @@ void wgv_tw::setScaleP(const double &s)
 
 void wgv_tw::setScaleU(const double &s)
 {
-    if(this->uMax() * s > 5000)
+    if(!qIsFinite(s) || this->uMax() * s > 5000)
         return;
     scale_u = s;
     emit changedUScale(scale_u);

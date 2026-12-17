@@ -782,7 +782,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString("%1").arg(tw->node(item->parent()->indexOfChild(item)).x()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -796,7 +796,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString("%1").arg(tw->node(item->parent()->indexOfChild(item)).z()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -810,7 +810,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString::number(tw->node(item->parent()->indexOfChild(item)).angle() * ANGLEPREFIX));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -825,7 +825,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).leftNodeI()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -840,7 +840,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).leftNodeI()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /*******************
@@ -850,7 +850,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         if(item->text(column) != "")
             tw->setMat(item->parent()->indexOfChild(item), item->text(column));
 #ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt() << endl;
+        debugS << "treeView: handled: " << item->data(column, 32).toInt() << Qt::endl;
 #endif
         break;
         /*******************
@@ -860,7 +860,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         if(item->text(column) != "")
             tw->setProfile(item->parent()->indexOfChild(item), item->text(column));
 #ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt() << endl;
+        debugS << "treeView: handled: " << item->data(column, 32).toInt() << Qt::endl;
 #endif
         break;
         /*******************
@@ -873,7 +873,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setJoint(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), true);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( free )" << endl;
+                   << " value accepted ( free )" << Qt::endl;
 #endif
         }
         else if(item->text(column) == tr("locked"))
@@ -881,7 +881,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setJoint(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), false);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << endl;
+                   << " value accepted ( locked )" << Qt::endl;
 #endif
         }
         else if(ok)
@@ -892,7 +892,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                 tw->setSpring(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), item->text(column).toDouble() / FPREFIX);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << endl;
+                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
         break;
@@ -910,7 +910,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setBx(indexFromItem(item->parent()).row(), true);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << endl;
+                   << " value accepted ( locked )" << Qt::endl;
 #endif
         }
         else if(ok)
@@ -918,7 +918,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setCx(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FPREFIX);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << endl;
+                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
         break;
@@ -936,7 +936,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setBz(indexFromItem(item->parent()).row(), true);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << endl;
+                   << " value accepted ( locked )" << Qt::endl;
 #endif
         }
         else if(ok)
@@ -944,7 +944,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setCz(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FPREFIX);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << endl;
+                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
         break;
@@ -962,7 +962,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setBm(indexFromItem(item->parent()).row(), true);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << endl;
+                   << " value accepted ( locked )" << Qt::endl;
 #endif
         }
         else if(ok)
@@ -970,7 +970,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setCm(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FMPREFIX);
 #ifndef QT_NO_DEBUG
             debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << endl;
+                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
         break;
@@ -990,7 +990,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).at()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -1004,7 +1004,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Px() * PPREFIX));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -1018,7 +1018,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Pz() * PPREFIX));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
         /****************
@@ -1032,12 +1032,12 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).M() * MPREFIX));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << endl;
+               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
     default:
 #ifndef QT_NO_DEBUG
-        debugS << "treeView: not handled:" << item->data(column, 32).toInt() << endl;
+        debugS << "treeView: not handled:" << item->data(column, 32).toInt() << Qt::endl;
 #endif
         break;
     }

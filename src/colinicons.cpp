@@ -24,7 +24,7 @@
 
 #include "colinicons.h"
 
-#include <QtCore/QSettings>
+#include <QSettings>
 
 colinIcons *colinIcons::instance_ = NULL;
 QString colinIcons::icondir_ = QString();

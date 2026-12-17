@@ -261,7 +261,7 @@ void XmlWriter::writeLoad(const wgv_load &l)
 void XmlWriter::writeBearing(const wgv_bearing &b)
 {
     writeStartElement("bearing");
-    writeAttribute("form", QString("%1").arg(b.form()));
+    writeAttribute("form", QString("%1").arg(static_cast<int>(b.form())));
 
     writeAttribute("angle", QString("%1").arg(b.angle()));
 

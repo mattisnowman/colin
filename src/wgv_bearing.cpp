@@ -26,7 +26,7 @@
 
 wgv_bearing::wgv_bearing()
 {
-    b = 0x0;
+    b = bearings();
 
     f_x = 0;
     f_z = 0;

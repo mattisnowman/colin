@@ -408,8 +408,12 @@ void drawSelectionWidget::paintEvent(QPaintEvent *)
     p0 += QPoint(boundingSize.width() + 4, 0);
 }
 
-void drawSelectionWidget::enterEvent(QEvent *)
+void drawSelectionWidget::enterEvent(QEnterEvent *)
 {
+    // Qt 6 resends Enter while the mouse is still inside (e.g. when a
+    // tooltip window appears or disappears), only react to real changes
+    if(mouseOver)
+        return;
     mouseOver = true;
     setFixedSize(sizeHint());
     repaint();
@@ -417,6 +421,8 @@ void drawSelectionWidget::enterEvent(QEvent *)
 
 void drawSelectionWidget::leaveEvent(QEvent *)
 {
+    if(!mouseOver)
+        return;
     mouseOver = false;
     setFixedSize(sizeHint());
     repaint();

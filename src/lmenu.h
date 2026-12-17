@@ -25,9 +25,9 @@
 #ifndef LMENU_H
 #define LMENU_H
 
-#include <QtGui/QMenu>
-#include <QtGui/QPushButton>
-#include <QtGui/QButtonGroup>
+#include <QMenu>
+#include <QPushButton>
+#include <QButtonGroup>
 
 #include "viewportsettings.h"
 #include "colinicons.h"

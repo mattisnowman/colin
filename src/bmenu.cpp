@@ -63,7 +63,7 @@ bMenu::bMenu(QAction *a, QWidget *parent) :
     a->setIcon(colinIcons::instance().icon(Colin::drawBearingHV));
     a->setData(QVariant(Colin::drawBearingHV));
 
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(click()));
 }
 

@@ -26,8 +26,8 @@
 #define WGV_LOAD_H
 
 #include <cmath>
-#include <QtCore/QPointF>
-#include <QtGui/QPolygonF>
+#include <QPointF>
+#include <QPolygonF>
 #include "wgv_element.h"
 
 class wgv_load : public wgv_element

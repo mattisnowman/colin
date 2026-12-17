@@ -25,12 +25,12 @@
 #ifndef PREVIEWWIDGET_H
 #define PREVIEWWIDGET_H
 
-#include <QtGui/QApplication>
-#include <QtGui/QWidget>
-#include <QtGui/QPainter>
-#include <QtGui/QStyle>
-#include <QtGui/QStyleOptionButton>
-#include <QtGui/QPaintEvent>
+#include <QApplication>
+#include <QWidget>
+#include <QPainter>
+#include <QStyle>
+#include <QStyleOptionButton>
+#include <QPaintEvent>
 
 #include "colinicons.h"
 #include "filelist.h"
@@ -43,7 +43,7 @@ public:
     explicit previewWidget(QWidget *parent = 0);
 
     void paintEvent(QPaintEvent *e);
-    void enterEvent(QEvent *) { repaint(); }
+    void enterEvent(QEnterEvent *) { repaint(); }
     void leaveEvent(QEvent *) { repaint(); }
     void mouseMoveEvent(QMouseEvent *) { repaint(QRegion(xRect())); }
     void mousePressEvent(QMouseEvent *e);

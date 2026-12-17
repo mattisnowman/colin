@@ -25,8 +25,8 @@
 #ifndef WGV_MAT_H
 #define WGV_MAT_H
 
-#include <QtCore/QString>
-#include <QtGui/QIcon>
+#include <QString>
+#include <QIcon>
 
 class wgv_mat
 {

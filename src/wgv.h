@@ -25,7 +25,7 @@
 #ifndef WGV_H
 #define WGV_H
 
-#include <QtCore/QThread>
+#include <QThread>
 #include "wgv_abstract_tw.h"
 #include "wgv_tw.h"
 #include "matrix.h"

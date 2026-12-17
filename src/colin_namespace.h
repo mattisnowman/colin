@@ -25,8 +25,8 @@
 #ifndef COLIN_NAMESPACE_H
 #define COLIN_NAMESPACE_H
 
-#include <QtGui/QIcon>
-#include <QtCore/QObject>
+#include <QIcon>
+#include <QObject>
 
 namespace Colin
 {

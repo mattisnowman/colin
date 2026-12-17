@@ -26,7 +26,7 @@
 #define POLYNOM_H
 
 #include <cmath>
-#include <QtCore/QTextStream>
+#include <QTextStream>
 
 namespace DiffOp
 {

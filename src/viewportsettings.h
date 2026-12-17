@@ -25,9 +25,9 @@
 #ifndef VIEWPORTSETTINGS_H
 #define VIEWPORTSETTINGS_H
 
-#include <QtCore/QObject>
-#include <QtGui/QColor>
-#include <QtCore/QSettings>
+#include <QObject>
+#include <QColor>
+#include <QSettings>
 
 #include "colin_namespace.h"
 

@@ -81,13 +81,13 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 
     layout->setColumnMinimumWidth(5, 50);
 
-    connect(setter, SIGNAL(buttonClicked(int)),
+    connect(setter, SIGNAL(idClicked(int)),
                            this, SLOT(buttonClicked(int)));
 
     connect(editor, SIGNAL(returnPressed()),
                            this, SLOT(setShortCut()));
 
-    connect(restorer, SIGNAL(buttonClicked(int)),
+    connect(restorer, SIGNAL(idClicked(int)),
                              this, SLOT(restoreShortCut(int)));
 }
 

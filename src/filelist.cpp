@@ -24,8 +24,8 @@
 
 #include "filelist.h"
 
-#include <QtCore/QFile>
-#include <QtCore/QFileInfo>
+#include <QFile>
+#include <QFileInfo>
 
 filelist *filelist::instance_ = NULL;
 
@@ -180,20 +180,20 @@ bool filelist::openT(const QString &url)
 {
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "open file \"" << url << "\"" << endl;
+    debugS << "open file \"" << url << "\"" << Qt::endl;
 #endif
     QFile f(url);
     if(!f.exists())
     {
 #ifndef QT_NO_DEBUG
-        debugS << "file does not exist! :(" << endl;
+        debugS << "file does not exist! :(" << Qt::endl;
 #endif
         return false;
     }
     if(!f.open(QIODevice::ReadOnly | QIODevice::Text))
     {
 #ifndef QT_NO_DEBUG
-        debugS << "can not open file" << endl;
+        debugS << "can not open file" << Qt::endl;
 #endif
         return false;
     }
@@ -203,7 +203,7 @@ bool filelist::openT(const QString &url)
         {
             this->changeCurrentTo(file.tw);
 #ifndef QT_NO_DEBUG
-            debugS << "file already open! switching to workspace" << endl;
+            debugS << "file already open! switching to workspace" << Qt::endl;
 #endif
             return false;
         }
@@ -222,10 +222,10 @@ bool filelist::openT(const QString &url)
         delete tw;
 
 #ifndef QT_NO_DEBUG
-        debugS << endl
-               << "erros while parsing/finished at:" << Xr.errors() << endl;
+        debugS << Qt::endl
+               << "erros while parsing/finished at:" << Xr.errors() << Qt::endl;
         if(Xr.errorString().isEmpty())
-            debugS << "no errors" << endl;
+            debugS << "no errors" << Qt::endl;
 #endif // QT_NO_DEBUG
 
         return false;
@@ -234,10 +234,10 @@ bool filelist::openT(const QString &url)
     appendtoRecUsed(url);
 
 #ifndef QT_NO_DEBUG
-    debugS << endl
-           << "erros while parsing/finished at:" << Xr.errors() << endl;
+    debugS << Qt::endl
+           << "erros while parsing/finished at:" << Xr.errors() << Qt::endl;
     if(Xr.errorString().isEmpty())
-        debugS << "no errors" << endl;
+        debugS << "no errors" << Qt::endl;
 #endif // QT_NO_DEBUG
 
     return true;

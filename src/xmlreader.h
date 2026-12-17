@@ -25,7 +25,7 @@
 #ifndef XMLREADER_H
 #define XMLREADER_H
 
-#include <QtCore/QXmlStreamReader>
+#include <QXmlStreamReader>
 #include "wgv_tw.h"
 
 class XmlReader : public QXmlStreamReader

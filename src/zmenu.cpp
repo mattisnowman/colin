@@ -64,10 +64,10 @@ zMenu::zMenu(QAction *a, QWidget *parent) :
     a->setIcon(group->buttons().at(2)->icon());
     a->setData(QVariant(Colin::drawZoomRect));
 
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(hide()));
 
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(click(int)));
 }
 

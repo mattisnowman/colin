@@ -60,7 +60,7 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
     dialog->setModal(false);
     dialog->setCurrentColor(viewPortSettings::instance().color(Colin::C_Node));
     dialog->move(300, 100);
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(setColor(int)));
 
     connect(dialog, SIGNAL(currentColorChanged(QColor)),

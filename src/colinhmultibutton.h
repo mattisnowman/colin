@@ -25,11 +25,11 @@
 #ifndef COLINHMULTIBUTTON_H
 #define COLINHMULTIBUTTON_H
 
-#include <QtGui/QWidget>
-#include <QtGui/QPushButton>
-#include <QtCore/QCoreApplication>
-#include <QtCore/QList>
-#include <QtGui/QResizeEvent>
+#include <QWidget>
+#include <QPushButton>
+#include <QCoreApplication>
+#include <QList>
+#include <QResizeEvent>
 #include "colinpushbuttonpart.h"
 
 class ColinHMultiButton : public QWidget

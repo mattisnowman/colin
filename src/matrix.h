@@ -26,7 +26,7 @@
 #define MATRIX_H
 
 #include <cmath>
-#include <QtCore/QTextStream>
+#include <QTextStream>
 #include <exception>
 
 class SingularMatrixException : public std::exception
@@ -126,7 +126,7 @@ public:
         {
             for(int j = 0; j < a.size(); j++)
                 os << a[i][j] << ";";
-            os << endl;
+            os << Qt::endl;
         }
         return os;
     }

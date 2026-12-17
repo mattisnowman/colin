@@ -25,11 +25,11 @@
 #ifndef DRAWSELECTIONWIDGET_H
 #define DRAWSELECTIONWIDGET_H
 
-#include <QtGui/QWidget>
+#include <QWidget>
 #include "viewportsettings.h"
 #include "colinicons.h"
-#include <QtGui/QMouseEvent>
-#include <QtGui/QPainter>
+#include <QMouseEvent>
+#include <QPainter>
 
 class drawSelectionWidget : public QWidget
 {
@@ -44,7 +44,7 @@ public:
     void paintEvent(QPaintEvent *);
 
     void leaveEvent(QEvent *);
-    void enterEvent(QEvent *);
+    void enterEvent(QEnterEvent *);
 
     QSize sizeHint() const;
 signals:

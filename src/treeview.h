@@ -25,16 +25,16 @@
 #ifndef TREEVIEW_H
 #define TREEVIEW_H
 
-#include <QtGui/QTreeWidget>
-#include <QtGui/QTreeWidgetItem>
-#include <QtGui/QKeyEvent>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
+#include <QKeyEvent>
 
 #include "filelist.h"
 #include "colinicons.h"
 #include "treedelegate.h"
 
 #ifndef QT_NO_DEBUG
-#include <QtCore/QTextStream>
+#include <QTextStream>
 #endif
 
 class treeView : public QTreeWidget

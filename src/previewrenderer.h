@@ -25,9 +25,9 @@
 #ifndef PREVIEWRENDERER_H
 #define PREVIEWRENDERER_H
 
-#include <QtCore/QThread>
-#include <QtCore/QMutex>
-#include <QtCore/QWaitCondition>
+#include <QThread>
+#include <QMutex>
+#include <QWaitCondition>
 #include "wgv_tw.h"
 #include "xmlreader.h"
 #include "structpainter.h"

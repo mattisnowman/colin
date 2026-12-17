@@ -23,13 +23,13 @@
  ***********************************************************/
 
 #include "miscsettingswidget.h"
-#include <QtGui/QComboBox>
-#include <QtGui/QLabel>
+#include <QComboBox>
+#include <QLabel>
 #include "colinicons.h"
 #include "unitsettings.h"
-#include <QtGui/QGridLayout>
-#include <QtGui/QComboBox>
-#include <QtGui/QHBoxLayout>
+#include <QGridLayout>
+#include <QComboBox>
+#include <QHBoxLayout>
 
 miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     QWidget(parent)
@@ -62,7 +62,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
             langBox->setCurrentIndex(i);
     }
 
-    connect(langBox, SIGNAL(currentIndexChanged(QString)),
+    connect(langBox, SIGNAL(currentTextChanged(QString)),
                             this, SLOT(setLang(QString)));
 
     layout->addWidget(title, 0, 0, 1, 4);

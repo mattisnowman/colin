@@ -303,6 +303,8 @@ void viewMenu::autoScaleU()
     {
         scaleMax = qMax(scaleMax, t->view(i).m11());
     }
+    if(uMax <= 0 || scaleMax <= 0) // nothing to scale (e.g. no deformation)
+        return;
     uScale->slider->blockSignals(true);
     t->setScaleU(MaxPxl / scaleMax / uMax);
     uScale->slider->setMaximum(t->scaleU() * 2);
@@ -317,6 +319,8 @@ void viewMenu::autoScaleP()
     {
         scaleMax = qMax(scaleMax, t->view(i).m11());
     }
+    if(pMax <= 0 || scaleMax <= 0) // nothing to scale (e.g. no deformation)
+        return;
     pScale->slider->blockSignals(true);
     t->setScaleP(MaxPxl / scaleMax / pMax);
     pScale->slider->setMaximum(t->scaleP() * 2000);
@@ -332,6 +336,8 @@ void viewMenu::autoScaleM()
     {
         scaleMax = qMax(scaleMax, t->view(i).m11());
     }
+    if(mMax <= 0 || scaleMax <= 0) // nothing to scale (e.g. no deformation)
+        return;
     mScale->slider->blockSignals(true);
     t->setScaleM(MaxPxl / scaleMax / mMax);
     mScale->slider->setMaximum(t->scaleM() * 2000);

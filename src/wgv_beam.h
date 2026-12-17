@@ -26,7 +26,7 @@
 #define WGV_BEAM_H
 
 #include <cmath>
-#include <QtCore/QRectF>
+#include <QRectF>
 #include "wgv_abstract_tw.h"
 #include "wgv_load.h"
 #include "polynom.h"

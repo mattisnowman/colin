@@ -25,8 +25,8 @@
 #ifndef STRUCTPAINTER_H
 #define STRUCTPAINTER_H
 
-#include <QtCore/QObject>
-#include <QtGui/QPainter>
+#include <QObject>
+#include <QPainter>
 
 #include "wgv_tw.h"
 #include "viewportsettings.h"

@@ -25,8 +25,9 @@
 #include "beammenu.h"
 #include "unitsettings.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 beamMenu *beamMenu::instance_ = NULL;
 

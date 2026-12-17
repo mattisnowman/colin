@@ -25,8 +25,9 @@
 #include "loadmenu.h"
 #include "unitsettings.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 loadMenu *loadMenu::instance_ = NULL;
 
@@ -101,7 +102,7 @@ loadMenu::loadMenu() :
     connect(pos, SIGNAL(editingFinished()),
                         this, SLOT(posChanged()));
 
-    connect(g, SIGNAL(buttonClicked(int)),
+    connect(g, SIGNAL(idClicked(int)),
                       this, SLOT(formChanged(int)));
 }
 

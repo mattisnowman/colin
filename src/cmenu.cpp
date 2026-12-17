@@ -81,7 +81,7 @@ cMenu::cMenu(QAction *a, QWidget *parent) :
     a->setCheckable(true);
     a->setChecked(true);
 
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(click()));
 
     connect(range, SIGNAL(valueChanged(int)),

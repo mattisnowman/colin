@@ -28,7 +28,7 @@
 #include "colinicons.h"
 
 #ifndef QT_NO_DEBUG
-#include <QtCore/QDebug>
+#include <QDebug>
 #endif // QT_NO_DEBUG
 
 const int loadBubblerad = 3;

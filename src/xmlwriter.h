@@ -25,7 +25,7 @@
 #ifndef XMLWRITER_H
 #define XMLWRITER_H
 
-#include <QtCore/QXmlStreamWriter>
+#include <QXmlStreamWriter>
 #include "wgv_tw.h"
 
 class XmlWriter : public QXmlStreamWriter

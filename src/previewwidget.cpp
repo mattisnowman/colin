@@ -24,7 +24,7 @@
 
 #include "previewwidget.h"
 
-#include <QtCore/QFileInfo>
+#include <QFileInfo>
 
 int previewWidget::count = 0;
 previewRenderer *previewWidget::renderer = 0;

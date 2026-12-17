@@ -24,7 +24,7 @@
 
 #include "unitsettings.h"
 
-#include <QtCore/QSettings>
+#include <QSettings>
 
 unitSettings *unitSettings::instance_ = 0;
 

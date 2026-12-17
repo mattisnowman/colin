@@ -25,11 +25,11 @@
 #ifndef COLINICONS_H
 #define COLINICONS_H
 
-#include <QtGui/QIcon>
-#include <QtGui/QPainter>
-#include <QtGui/QLinearGradient>
-#include <QtGui/QKeySequence>
-#include <QtCore/QStringList>
+#include <QIcon>
+#include <QPainter>
+#include <QLinearGradient>
+#include <QKeySequence>
+#include <QStringList>
 
 #include "colin_namespace.h"
 #include "wgv_bearing.h"

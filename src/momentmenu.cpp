@@ -24,8 +24,9 @@
 
 #include "momentmenu.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 #include "colinicons.h"
 #include "filelist.h"

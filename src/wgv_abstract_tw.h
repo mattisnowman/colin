@@ -25,7 +25,7 @@
 #ifndef WGV_ABSTRACT_TW_H
 #define WGV_ABSTRACT_TW_H
 
-#include <QtCore/QObject>
+#include <QObject>
 #include "wgv_node.h"
 #include "wgv_lib.h"
 

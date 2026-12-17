@@ -25,8 +25,9 @@
 #include "dloadmenu.h"
 #include "colinicons.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 dloadMenu *dloadMenu::instance_ = NULL;
 
@@ -88,7 +89,7 @@ dloadMenu::dloadMenu() :
     act = addAction(tr("delete"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Delete));
 
-    connect(g, SIGNAL(buttonClicked(int)),
+    connect(g, SIGNAL(idClicked(int)),
                       this, SLOT(sideChanged(int)));
 
     connect(x, SIGNAL(editingFinished()),

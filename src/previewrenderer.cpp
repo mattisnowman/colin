@@ -24,7 +24,7 @@
 
 #include "previewrenderer.h"
 
-#include <QtCore/QFile>
+#include <QFile>
 
 previewRenderer::previewRenderer(const QSize &s, QObject *parent) :
     QThread(parent)
@@ -62,7 +62,7 @@ void previewRenderer::run()
         QTextStream debugS(stdout);
         debugS << "rendering \""
                << current << "\""
-               << endl;
+               << Qt::endl;
 #endif
 
         lock.unlock();
@@ -130,9 +130,9 @@ void previewRenderer::run()
 
 #ifndef QT_NO_DEBUG
         debugS << "image emited"
-               << endl;
+               << Qt::endl;
         debugS << "removed from list"
-               << endl;
+               << Qt::endl;
 #endif
 
         lock.unlock();

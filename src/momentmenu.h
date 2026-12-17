@@ -25,7 +25,7 @@
 #ifndef MOMENTMENU_H
 #define MOMENTMENU_H
 
-#include <QtGui/QLineEdit>
+#include <QLineEdit>
 #include "colinmenu.h"
 
 class momentMenu : public ColinMenu

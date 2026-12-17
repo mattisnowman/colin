@@ -27,9 +27,10 @@
 #include "closedialog.h"
 #include "colinversion.h"
 
-#include <QtCore/QTimer>
-#include <QtGui/QPrintDialog>
-#include <QtGui/QPrinter>
+#include <QMimeData>
+#include <QTimer>
+#include <QPrintDialog>
+#include <QPrinter>
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent)
@@ -304,21 +305,21 @@ void MainWindow::initMenu()
     action->setCheckable(true);
     scS.addAction(action, true);
     connect(action, SIGNAL(triggered(bool)),
-                           treeSideBar, SLOT(setShown(bool)));
+                           treeSideBar, SLOT(setVisible(bool)));
     connect(treeSideBar, SIGNAL(visibilityChanged(bool)),
                                 action, SLOT(setChecked(bool)));
     action = windowm->addAction(tr("library"));
     action->setCheckable(true);
     scS.addAction(action, true);
     connect(action, SIGNAL(triggered(bool)),
-                           libSideBar, SLOT(setShown(bool)));
+                           libSideBar, SLOT(setVisible(bool)));
     connect(libSideBar, SIGNAL(visibilityChanged(bool)),
                                action, SLOT(setChecked(bool)));
     action = windowm->addAction(tr("history"));
     action->setCheckable(true);
     scS.addAction(action, true);
     connect(action, SIGNAL(triggered(bool)),
-                           historySideBar, SLOT(setShown(bool)));
+                           historySideBar, SLOT(setVisible(bool)));
     connect(historySideBar, SIGNAL(visibilityChanged(bool)),
                                    action, SLOT(setChecked(bool)));
 
@@ -489,7 +490,7 @@ void MainWindow::initToolBar()
     connect(toolbar, SIGNAL(mouseLeft()),
                             toolBarTip, SLOT(hide()));
 
-    connect(aGroup, SIGNAL(selected(QAction*)),
+    connect(aGroup, SIGNAL(triggered(QAction*)),
                            this, SLOT(actionSelected(QAction*)));
 
     connect(viewm2, SIGNAL(fullScreenRequested(bool)),
@@ -1196,10 +1197,10 @@ void MainWindow::paste()
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "paste struct" << endl;
-    debugS << "beamcount" << tw->beam_n() << endl;
-    debugS << "nodecount" << tw->node_n() << endl;
-    debugS << "loadcount" << tw->load_n() << endl;
+    debugS << "paste struct" << Qt::endl;
+    debugS << "beamcount" << tw->beam_n() << Qt::endl;
+    debugS << "nodecount" << tw->node_n() << Qt::endl;
+    debugS << "loadcount" << tw->load_n() << Qt::endl;
 #endif
 
     if(tw->node_n() == 0 && tw->load_n() > 0)

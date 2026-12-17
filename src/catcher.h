@@ -25,7 +25,7 @@
 #ifndef CATCHER_H
 #define CATCHER_H
 
-#include <QtCore/QSettings>
+#include <QSettings>
 #include <cmath>
 
 #include "wgv_tw.h"
@@ -34,7 +34,7 @@
 #include "filelist.h"
 
 #ifndef QT_NO_DEBUG
-#include <QtCore/QTextStream>
+#include <QTextStream>
 #endif
 
 class catcher

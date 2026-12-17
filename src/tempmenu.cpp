@@ -24,8 +24,9 @@
 
 #include "tempmenu.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 #include "wgv_tw.h"
 #include "filelist.h"
@@ -90,7 +91,7 @@ tempMenu::tempMenu() :
     connect(pos, SIGNAL(editingFinished()),
                         this, SLOT(posChanged()));
 
-    connect(g, SIGNAL(buttonClicked(int)),
+    connect(g, SIGNAL(idClicked(int)),
                       this, SLOT(formChanged(int)));
 }
 

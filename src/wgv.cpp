@@ -22,9 +22,10 @@
  *
  ***********************************************************/
 
+#include <QElapsedTimer>
 #include "wgv.h"
 
-#include <QtCore/QTime>
+#include <QTime>
 
 wgv::wgv(wgv_tw *parent) :
     QThread(parent)
@@ -86,7 +87,7 @@ wgv::~wgv()
 void wgv::run()
 {
 #ifndef QT_NO_DEBUG
-    QTime t;
+    QElapsedTimer t;
     t.start();
 #endif // QT_NO_DEBUG
 
@@ -125,23 +126,23 @@ void wgv::run()
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "u" << endl
-           << u << endl;
-    debugS << "a" << endl
-           << pa << endl;
-    debugS << "K" << endl
-           << K << endl;
+    debugS << "u" << Qt::endl
+           << u << Qt::endl;
+    debugS << "a" << Qt::endl
+           << pa << Qt::endl;
+    debugS << "K" << Qt::endl
+           << K << Qt::endl;
 #endif
 
 #ifndef QT_NO_DEBUG
     quadvector<double> pc = u;
     pc *= Kcopy;
-    debugS << endl
-           << "p;" << "pc;" << "p-pc;" << endl;
+    debugS << Qt::endl
+           << "p;" << "pc;" << "p-pc;" << Qt::endl;
 
     for(int i = 0; i < pc.size(); i++)
     {
-        debugS << pcopy[i] << ";" << pc[i] << ";" << pc[i] - pcopy[i] << endl;
+        debugS << pcopy[i] << ";" << pc[i] << ";" << pc[i] - pcopy[i] << Qt::endl;
     }
 #endif
 
@@ -149,8 +150,8 @@ void wgv::run()
     writeResultsBeams();
 
 #ifndef QT_NO_DEBUG
-    debugS << endl
-           << QString("time elapsed: %1 ms").arg(t.elapsed()) << endl;
+    debugS << Qt::endl
+           << QString("time elapsed: %1 ms").arg(t.elapsed()) << Qt::endl;
 #endif // QT_NO_DEBUG
 }
 
@@ -224,9 +225,9 @@ void wgv::writeResultsNodes()
 
         QTextStream debugg(stdout);
 
-        debugg << "u( " << i << " )" << endl;
-        debugg << u_ << ", " << w << ", " << phi << endl
-               << endl;
+        debugg << "u( " << i << " )" << Qt::endl;
+        debugg << u_ << ", " << w << ", " << phi << Qt::endl
+               << Qt::endl;
 
 #endif
 
@@ -294,15 +295,15 @@ void wgv::writeResultsNodes()
         QTextStream debugg(stdout);
         if(nodes[i].hasbearing())
         {
-            debugg << "R( " << i << " )" << endl;
-            debugg << u_ << ", " << w << ", " << phi << endl
-                   << endl;
+            debugg << "R( " << i << " )" << Qt::endl;
+            debugg << u_ << ", " << w << ", " << phi << Qt::endl
+                   << Qt::endl;
         }
         else
         {
-            debugg << "R( " << i << " )" << endl;
-            debugg << 0 << ", " << 0 << ", " << 0 << endl
-                   << endl;
+            debugg << "R( " << i << " )" << Qt::endl;
+            debugg << 0 << ", " << 0 << ", " << 0 << Qt::endl
+                   << Qt::endl;
         }
 #endif
     }
@@ -356,9 +357,9 @@ void wgv::writeResultsBeams()
 #ifndef QT_NO_DEBUG
 
         QTextStream debugg(stdout);
-        debugg << "vv( " << n << " ) " << endl;
-        debugg << u0 << ", " << w0 << ", " << p0 << endl
-               << endl;
+        debugg << "vv( " << n << " ) " << Qt::endl;
+        debugg << u0 << ", " << w0 << ", " << p0 << Qt::endl
+               << Qt::endl;
 
 #endif
 
@@ -370,8 +371,8 @@ void wgv::writeResultsBeams()
                beam(n).k23() * (Q1 - w0));
 
 #ifndef QT_NO_DEBUG
-        debugg << "sv( " << n << " ) -s0" << endl;
-        debugg << N0 << ", " << Q0 << ", " << M0 << endl;
+        debugg << "sv( " << n << " ) -s0" << Qt::endl;
+        debugg << N0 << ", " << Q0 << ", " << M0 << Qt::endl;
 #endif
 
         N0 -= s0[6 * n];
@@ -391,19 +392,19 @@ void wgv::writeResultsBeams()
         beams[n].w() = beams[n].phi() * DiffOp::dx + w0;
 
 #ifndef QT_NO_DEBUG
-        debugg << "px(x)[" << n << "] =" << px[n] << endl;
-        debugg << "N(x)[" << n << "] = " << beams[n]._N << endl;
-        debugg << "u(x)[" << n << "] = " << beams[n]._u << endl
-               << endl;
+        debugg << "px(x)[" << n << "] =" << px[n] << Qt::endl;
+        debugg << "N(x)[" << n << "] = " << beams[n]._N << Qt::endl;
+        debugg << "u(x)[" << n << "] = " << beams[n]._u << Qt::endl
+               << Qt::endl;
 
-        debugg << "pz(x)[" << n << "] =" << pz[n] << endl;
-        debugg << "Q(x)[" << n << "] = " << beams[n]._Q << endl;
-        debugg << "M(x)[" << n << "] = " << beams[n]._M << endl;
-        debugg << "p(x)[" << n << "] = " << beams[n]._p << endl;
-        debugg << "w(x)[" << n << "] = " << beams[n]._w << endl;
+        debugg << "pz(x)[" << n << "] =" << pz[n] << Qt::endl;
+        debugg << "Q(x)[" << n << "] = " << beams[n]._Q << Qt::endl;
+        debugg << "M(x)[" << n << "] = " << beams[n]._M << Qt::endl;
+        debugg << "p(x)[" << n << "] = " << beams[n]._p << Qt::endl;
+        debugg << "w(x)[" << n << "] = " << beams[n]._w << Qt::endl;
 
-        debugg << endl
-               << endl;
+        debugg << Qt::endl
+               << Qt::endl;
 #endif
 
         beams[n].N().calcMax();
@@ -491,23 +492,23 @@ void wgv::u_formal()
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl
-           << "building formal u-vektor" << endl;
-    debugS << "f_n =" << f_n << endl;
-    debugS << "a_n =" << a_n << endl;
+    debugS << Qt::endl
+           << "building formal u-vektor" << Qt::endl;
+    debugS << "f_n =" << f_n << Qt::endl;
+    debugS << "a_n =" << a_n << Qt::endl;
 
-    debugS << "k_index" << endl;
+    debugS << "k_index" << Qt::endl;
 
     for(int n = 0; n < f_n; n++)
-        debugS << "DOF #" << n << " @ " << k_index[n] << endl;
+        debugS << "DOF #" << n << " @ " << k_index[n] << Qt::endl;
 
-    debugS << "u_indexed" << endl;
+    debugS << "u_indexed" << Qt::endl;
     for(int n = 0; n < beam_n; n++)
     {
-        debugS << "beam " << n << endl;
+        debugS << "beam " << n << Qt::endl;
         for(int i = 0; i < 6; i++)
         {
-            debugS << u_indexed[6 * n + i] << endl;
+            debugS << u_indexed[6 * n + i] << Qt::endl;
         }
     }
 #endif
@@ -799,9 +800,9 @@ void wgv::make_k()
         }
 
         QTextStream debugS(stdout);
-        debugS << endl
-               << "global KMatrix [ " << n << "]" << endl
-               << kcopy << endl;
+        debugS << Qt::endl
+               << "global KMatrix [ " << n << "]" << Qt::endl
+               << kcopy << Qt::endl;
 
 #endif
     }
@@ -822,9 +823,9 @@ void wgv::make_k()
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl
-           << "global KMatrix" << endl
-           << K << endl;
+    debugS << Qt::endl
+           << "global KMatrix" << Qt::endl
+           << K << Qt::endl;
 #endif
 }
 
@@ -1049,14 +1050,14 @@ void wgv::make_p()
     K.cutAt(f_n - a_n);
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "s0 =" << s0 << endl;
-    debugS << "p =" << p << endl;
-    debugS << "p(x)" << endl;
+    debugS << "s0 =" << s0 << Qt::endl;
+    debugS << "p =" << p << Qt::endl;
+    debugS << "p(x)" << Qt::endl;
     for(int i = 0; i < beam_n; i++)
     {
-        debugS << "px(x)[" << i << "] = " << px[i] << endl;
-        debugS << "pz(x)[" << i << "] = " << pz[i] << endl;
+        debugS << "px(x)[" << i << "] = " << px[i] << Qt::endl;
+        debugS << "pz(x)[" << i << "] = " << pz[i] << Qt::endl;
     }
-    debugS << endl;
+    debugS << Qt::endl;
 #endif
 }

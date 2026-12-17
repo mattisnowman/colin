@@ -25,10 +25,10 @@
 #ifndef WGV_TW_H
 #define WGV_TW_H
 #include "math.h"
-#include <QtGui/QTransform>
-#include <QtCore/QList>
-#include <QtCore/QObject>
-#include <QtCore/QTextStream>
+#include <QTransform>
+#include <QList>
+#include <QObject>
+#include <QTextStream>
 #ifndef QT_NO_DEBUG
 #include <cstdio>
 #endif

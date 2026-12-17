@@ -97,16 +97,16 @@ void termoValueWidget::paintEvent(QPaintEvent *)
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl
-           << endl
-           << "entering termoWidget PaintEvent" << endl;
-    debugS << "value = " << value << endl;
-    debugS << "min = " << min << endl;
-    debugS << "max = " << min << endl;
-    debugS << "minP = " << minP << endl;
-    debugS << "maxP = " << maxP << endl
-           << endl
-           << endl;
+    debugS << Qt::endl
+           << Qt::endl
+           << "entering termoWidget PaintEvent" << Qt::endl;
+    debugS << "value = " << value << Qt::endl;
+    debugS << "min = " << min << Qt::endl;
+    debugS << "max = " << min << Qt::endl;
+    debugS << "minP = " << minP << Qt::endl;
+    debugS << "maxP = " << maxP << Qt::endl
+           << Qt::endl
+           << Qt::endl;
 #endif
 }
 
@@ -122,20 +122,20 @@ void termoValueWidget::mouseMoveEvent(QMouseEvent *e)
         return;
 
     double yVal;
-    if(e->posF().y() < maxP)
+    if(e->position().y() < maxP)
         yVal = maxP;
-    else if(e->posF().y() > minP)
+    else if(e->position().y() > minP)
         yVal = minP;
     else
-        yVal = e->posF().y();
+        yVal = e->position().y();
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl
-           << endl
-           << "entering termoWidget mouseMoveEvent" << endl;
-    debugS << "value old = " << value << endl;
-    debugS << "value new before snap = " << max - (yVal - maxP) * (max - min) / (minP - maxP) << endl;
+    debugS << Qt::endl
+           << Qt::endl
+           << "entering termoWidget mouseMoveEvent" << Qt::endl;
+    debugS << "value old = " << value << Qt::endl;
+    debugS << "value new before snap = " << max - (yVal - maxP) * (max - min) / (minP - maxP) << Qt::endl;
 #endif
 
     double val = max - (yVal - maxP) * (max - min) / (minP - maxP);
@@ -164,7 +164,7 @@ void termoValueWidget::mouseReleaseEvent(QMouseEvent *)
 void termoValueWidget::wheelEvent(QWheelEvent *e)
 {
     double val;
-    if(e->delta() > 0)
+    if(e->angleDelta().y() > 0)
         val = value + 10;
     else
         val = value - 10;

@@ -24,8 +24,9 @@
 
 #include "nodemenu.h"
 
-#include <QtGui/QApplication>
-#include <QtGui/QClipboard>
+#include <QMimeData>
+#include <QApplication>
+#include <QClipboard>
 
 nodeMenu *nodeMenu::instance_ = NULL;
 
@@ -95,7 +96,7 @@ nodeMenu::nodeMenu() :
     connect(z, SIGNAL(editingFinished()),
                       this, SLOT(zChanged()));
 
-    connect(g, SIGNAL(buttonClicked(int)),
+    connect(g, SIGNAL(idClicked(int)),
                       this, SLOT(bearChanged()));
 }
 

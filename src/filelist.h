@@ -29,10 +29,10 @@
 #ifndef FILELIST_H
 #define FILELIST_H
 
-#include <QtCore/QObject>
-#include <QtCore/QList>
-#include <QtGui/QUndoGroup>
-#include <QtCore/QPair>
+#include <QObject>
+#include <QList>
+#include <QUndoGroup>
+#include <QPair>
 
 #include "wgv_tw.h"
 #include "undocommandmaker.h"

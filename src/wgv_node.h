@@ -25,7 +25,7 @@
 #ifndef WGV_NODE_H
 #define WGV_NODE_H
 
-#include <QtCore/QPointF>
+#include <QPointF>
 #include "wgv_bearing.h"
 
 class wgv_node : public wgv_element

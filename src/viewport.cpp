@@ -22,6 +22,7 @@
  *
  ***********************************************************/
 
+#include <QElapsedTimer>
 #include "viewport.h"
 
 #include "nodemenu.h"
@@ -153,7 +154,7 @@ void viewport::paintEvent(QPaintEvent *)
         return;
 
 #ifndef QT_NO_DEBUG
-    QTime t;
+    QElapsedTimer t;
     t.start();
 #endif // QT_NO_DEBUG
 
@@ -161,6 +162,11 @@ void viewport::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
 
     QTransform &globM = globalMatrix();
+
+    // a zoom of 0, inf or nan can never be undone by zooming, start over
+    if(!(globM.m11() > 0) || !qIsFinite(globM.m11()) ||
+       !qIsFinite(globM.dx()) || !qIsFinite(globM.dy()))
+        globM = QTransform();
 
     // background and grid
 
@@ -203,7 +209,7 @@ void viewport::paintEvent(QPaintEvent *)
 
     // frame
     p.setPen(palette().color(QPalette::Dark));
-    p.setBrush(palette().brush(QPalette::Background));
+    p.setBrush(palette().brush(QPalette::Window));
     p.setRenderHint(QPainter::Antialiasing, false);
 
     p.drawLine(0, 0,
@@ -240,6 +246,9 @@ void viewport::drawCursorAxes(QPainter *p)
 
     if(cursorpos.x() < 0 || cursorpos.y() < 0 ||
        cursorpos.x() > width() - 1 || cursorpos.y() > height() - 1)
+        return;
+
+    if(childAt(cursorpos.toPoint())) // mouse is over a button or the selection widget
         return;
 
     // snap the cursor
@@ -710,7 +719,7 @@ void viewport::drawCursorAxes(QPainter *p)
         p->save();
         p->resetTransform();
         p->drawText(QRect(width() - 100, height() - 100, 100, 25), QString("%1 %2").arg(cursorpos.x()).arg(cursorpos.y()));
-        p->drawText(QRect(width() - 100, height() - 75, 100, 25), QString("%1").arg(cC));
+        p->drawText(QRect(width() - 100, height() - 75, 100, 25), QString("%1").arg(static_cast<int>(cC)));
         p->drawText(QRect(width() - 100, height() - 50, 100, 25), QString("%1 %2").arg(first).arg(aditional));
         p->restore();
 #endif // QT_NO_DEBUG
@@ -914,60 +923,56 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 
 void viewport::zoomClick(const QPointF &p)
 {
-    QWheelEvent e(p.toPoint(), 2 * (15. * 8) * ((vS->toDraw() == Colin::drawZoomIn) ? 1 : -1), QApplication::mouseButtons(), QApplication::keyboardModifiers());
+    QWheelEvent e(p, QPointF(QCursor::pos()), QPoint(),
+                  QPoint(0, int(2 * (15. * 8) * ((vS->toDraw() == Colin::drawZoomIn) ? 1 : -1))),
+                  QApplication::mouseButtons(), QApplication::keyboardModifiers(),
+                  Qt::NoScrollPhase, false);
 
     wheelEvent(&e);
 }
 
+// Zoom factor for one wheel event. One notch (120) zooms by zoomfactor, n whole
+// notches as before. Qt 6 also delivers smaller steps (touchpads, smooth
+// scrolling) and 0 for horizontal scrolling; the old integer division turned
+// those into a factor of 0 or infinity, which broke the view matrix.
+static double wheelFactor(int angleDelta)
+{
+    const double steps = angleDelta / (15. * 8);
+    if(qAbs(steps) < 1.)
+        return pow(zoomfactor, steps);
+    if(steps > 0)
+        return zoomfactor * steps;
+    return -1.0 / (zoomfactor * steps);
+}
+
 void viewport::wheelEvent(QWheelEvent *e)
 {
+    const double factor = wheelFactor(e->angleDelta().y());
+
     if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::u)
     {
-        if(e->delta() > 0)
-            tw->setScaleU(zoomfactor * double(e->delta() / (15. * 8)) * tw->scaleU());
-        else
-            tw->setScaleU(-1.0 / (zoomfactor * double(e->delta() / (15. * 8))) * tw->scaleU());
-
+        tw->setScaleU(factor * tw->scaleU());
         return;
     }
     if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::N)
     {
-        if(e->delta() > 0)
-            tw->setScaleP(zoomfactor * double(e->delta() / (15. * 8)) * tw->scaleP());
-        else
-            tw->setScaleP(-1.0 / (zoomfactor * double(e->delta() / (15. * 8))) * tw->scaleP());
-
+        tw->setScaleP(factor * tw->scaleP());
         return;
     }
     if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::M)
     {
-        if(e->delta() > 0)
-            tw->setScaleM(zoomfactor * double(e->delta() / (15. * 8)) * tw->scaleM());
-        else
-            tw->setScaleM(-1.0 / (zoomfactor * double(e->delta() / (15. * 8))) * tw->scaleM());
-
+        tw->setScaleM(factor * tw->scaleM());
         return;
     }
-    if((globalMatrix().m11() < minZoomfactor && e->delta() < 0) ||
-       (globalMatrix().m11() > maxZoomfactor && e->delta() > 0))
+    if((globalMatrix().m11() < minZoomfactor && e->angleDelta().y() < 0) ||
+       (globalMatrix().m11() > maxZoomfactor && e->angleDelta().y() > 0))
         return;
 
-    QPointF po = globalMatrix().inverted().map(QPointF(e->pos()));
+    QPointF po = globalMatrix().inverted().map(e->position());
 
-    int d = e->delta();
-    d /= (15 * 8);
-    if(e->delta() > 0)
-    {
-        globalMatrix().scale(zoomfactor * double(e->delta() / (15 * 8)),
-                             zoomfactor * double(e->delta() / (15 * 8)));
-    }
-    else
-    {
-        globalMatrix().scale(-1.0 / (zoomfactor * double(e->delta() / (15 * 8))),
-                             -1.0 / (zoomfactor * double(e->delta() / (15 * 8))));
-    }
+    globalMatrix().scale(factor, factor);
 
-    po = globalMatrix().inverted().map(QPointF(e->pos())) - po;
+    po = globalMatrix().inverted().map(e->position()) - po;
     globalMatrix().translate(po.x(), po.y());
 
     update();
@@ -983,7 +988,7 @@ void viewport::resizeEvent(QResizeEvent *)
 
 void viewport::mousePressEvent(QMouseEvent *e)
 {
-    QPointF p = e->posF();
+    QPointF p = e->position();
     if(vS->toClip() == Colin::pasteRequest)
     {
         vS->setClipBoard(Colin::noRequest);
@@ -1066,7 +1071,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
     if(e->buttons().testFlag(Qt::RightButton))
     {
         catcher::CatchCases cC = catcher::CatchStdSelect;
-        QPointF p = e->posF();
+        QPointF p = e->position();
         int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
         switch(cC)
         {
@@ -1171,7 +1176,7 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
         r.setTop(qMin(lastMousePosition.y(), e->pos().y()));
         r.setBottom(qMax(lastMousePosition.y(), e->pos().y()));
         if(r.height() < 3 && r.width() < 3)
-            selectNearest(e->posF());
+            selectNearest(e->position());
         else
             selectRect(r);
         return;
@@ -1193,7 +1198,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
         if(vS->toDraw() == Colin::drawMove)
         {
             catcher::CatchCases cC;
-            QPointF p = e->posF();
+            QPointF p = e->position();
             int catched;
             switch(movingObject)
             {
@@ -1345,7 +1350,7 @@ void viewport::setDrawCursor(Colin::Actions a)
     else
     {
         QTextStream debugS(stdout);
-        debugS << "cursorChange! enumeration not handled: " << a << endl;
+        debugS << "cursorChange! enumeration not handled: " << a << Qt::endl;
     }
 #endif
     maximizer->setCursor(Qt::ArrowCursor);

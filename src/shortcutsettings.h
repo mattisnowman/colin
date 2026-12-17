@@ -25,9 +25,9 @@
 #ifndef SHORTCUTSETTINGS_H
 #define SHORTCUTSETTINGS_H
 
-#include <QtCore/QList>
-#include <QtCore/QSettings>
-#include <QtGui/QAction>
+#include <QList>
+#include <QSettings>
+#include <QAction>
 #include "colin_namespace.h"
 
 class act

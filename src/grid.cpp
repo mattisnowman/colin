@@ -44,6 +44,8 @@ void grid::saveSettings()
 QPixmap grid::gridmap(double *zoomf)
 {
     double z = *zoomf;
+    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
+        z = maxabs;
     forever
     {
         if(z > maxabs)
@@ -121,6 +123,8 @@ void grid::drawCordsys(QPainter *p)
 
 void grid::drawScale(QPainter *p, double scale)
 {
+    if(!(scale > 0) || !qIsFinite(scale)) // 0, inf and nan never reach [minabs, maxabs] below
+        return;
     int unitPrefix = 0;
     forever
     {
@@ -152,6 +156,9 @@ void grid::drawScale(QPainter *p, double scale)
 
 bool grid::gridCatch(double *length, double z, const int &catchRange_)
 {
+    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
+        return false;
+
     int maxabs_ = maxabs;
     int minabs_ = maxabs_ / 10 - 1;
     forever
@@ -180,6 +187,8 @@ bool grid::gridCatch(double *length, double z, const int &catchRange_)
 bool grid::gridCatch(QPointF *point, const QTransform &t, const int &catchRange_)
 {
     double z = t.m11();
+    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
+        return false;
     forever
     {
         if(z > maxabs)

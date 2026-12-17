@@ -62,7 +62,7 @@ sWidget::sWidget(QWidget *parent) :
     colorB->setChecked(true);
     central->setCurrentIndex(0);
 
-    connect(group, SIGNAL(buttonClicked(int)),
+    connect(group, SIGNAL(idClicked(int)),
                           central, SLOT(setCurrentIndex(int)));
 
     connect(restoreB, SIGNAL(clicked()),

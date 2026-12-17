@@ -24,8 +24,8 @@
 
 #include "ctabbar.h"
 
-#include <QtGui/QMessageBox>
-#include <QtGui/QFileDialog>
+#include <QMessageBox>
+#include <QFileDialog>
 cTabBar::cTabBar(QWidget *parent) :
     QToolBar(parent)
 {
@@ -59,16 +59,16 @@ void cTabBar::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing, true);
     QLinearGradient grad(0, 0, 0, height() - 2);
     QLinearGradient mousegrad(0, 0, 0, height() - 2);
-    grad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Background));
+    grad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Window));
     grad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Mid));
-    mousegrad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Background).light(120));
-    mousegrad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Mid).light(120));
+    mousegrad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Window).lighter(120));
+    mousegrad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Mid).lighter(120));
     p.setBrush(QBrush(grad));
 
     // background
     QStyleOptionToolBar opt;
     opt.initFrom(this);
-    p.fillRect(rect(), palette().brush(QPalette::Background));
+    p.fillRect(rect(), palette().brush(QPalette::Window));
     style()->drawControl(QStyle::CE_ToolBar, &opt, &p, this);
 
     QFont colinFont = p.font();

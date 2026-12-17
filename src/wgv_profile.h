@@ -25,13 +25,13 @@
 #ifndef WGV_PROFILE_H
 #define WGV_PROFILE_H
 
-#include <QtCore/QString>
-#include <QtGui/QPolygon>
-#include <QtGui/QPixmap>
-#include <QtGui/QIcon>
-#include <QtCore/QPointF>
-#include <QtGui/QPainterPath>
-#include <QtCore/QList>
+#include <QString>
+#include <QPolygon>
+#include <QPixmap>
+#include <QIcon>
+#include <QPointF>
+#include <QPainterPath>
+#include <QList>
 
 class wgv_profile
 {

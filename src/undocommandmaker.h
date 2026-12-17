@@ -25,8 +25,8 @@
 #ifndef UNDOCOMMANDER_H
 #define UNDOCOMMANDER_H
 
-#include <QtCore/QObject>
-#include <QtGui/QUndoStack>
+#include <QObject>
+#include <QUndoStack>
 
 #include "undo_commands.h"
 

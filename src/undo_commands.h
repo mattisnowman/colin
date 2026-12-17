@@ -25,8 +25,8 @@
 #ifndef UNDO_COMMANDS_H
 #define UNDO_COMMANDS_H
 
-#include <QtGui/QUndoCommand>
-#include <QtCore/QObject>
+#include <QUndoCommand>
+#include <QObject>
 
 #include "wgv_tw.h"
 
