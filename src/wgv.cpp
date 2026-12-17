@@ -309,75 +309,75 @@ void wgv::writeResultsNodes()
     }
 }
 
+double wgv::dofValue(const int &formal)
+{
+    // value of a DOF of the formal u-vector (see u_formal())
+    // locked DOFs are at the end of K, their displacement is in ua
+    const int i = k_index[formal];
+    if(i < f_n - a_n)
+        return u[i];
+    else
+        return ua[i - (f_n - a_n)];
+}
+
 void wgv::writeResultsBeams()
 {
     /**************
      *   beams    *
      **************/
 
-    double N0, Q0, M0;
-    double N1, Q1, M1;
-    double u0, w0, p0;
     for(int n = 0; n < beam_n; n++)
     {
-        if(!beam(n).joint(0))
-            u0 = leftN(beam(n)).u() * cos(beam(n).angle()) +
-                 leftN(beam(n)).w() * sin(beam(n).angle());
-        else
-            u0 = u[u_indexed[6 * n] - a_n];
+        double k[6][6];
+        double A[6][12];
+        localStiffness(n, k);
+        elementTransform(n, A);
 
-        if(!beam(n).joint(1))
-            w0 = leftN(beam(n)).w() * cos(beam(n).angle()) -
-                 leftN(beam(n)).u() * sin(beam(n).angle());
-        else
-            w0 = u[u_indexed[6 * n + 1] - a_n];
+        // element DOFs, see make_k()
+        double d[12];
+        for(int i = 0; i < 3; i++)
+        {
+            d[i] = dofValue(3 * beam(n).leftNodeI() + i);
+            d[3 + i] = dofValue(3 * beam(n).rightNodeI() + i);
+        }
+        for(int j = 0; j < 6; j++)
+            d[6 + j] = beam(n).joint(j) ? dofValue(u_indexed[6 * n + j]) : 0;
 
-        if(!beam(n).joint(2))
-            p0 = leftN(beam(n)).phi();
-        else
-            p0 = u[u_indexed[6 * n + 2] - a_n];
+        // end displacements v = A * d
+        double v[6];
+        for(int j = 0; j < 6; j++)
+        {
+            v[j] = 0;
+            for(int a = 0; a < 12; a++)
+                v[j] += A[j][a] * d[a];
+        }
 
-        if(!beam(n).joint(3))
-            N1 = rightN(beam(n)).u() * cos(beam(n).angle()) +
-                 rightN(beam(n)).w() * sin(beam(n).angle());
-        else
-            N1 = u[u_indexed[6 * n + 3] - a_n];
-
-        if(!beam(n).joint(4))
-            Q1 = rightN(beam(n)).w() * cos(beam(n).angle()) -
-                 rightN(beam(n)).u() * sin(beam(n).angle());
-        else
-            Q1 = u[u_indexed[6 * n + 4] - a_n];
-
-        if(!beam(n).joint(5))
-            M1 = rightN(beam(n)).phi();
-        else
-            M1 = u[u_indexed[6 * n + 5] - a_n];
+        // end forces at the left end s = k * v + s0
+        double s[3];
+        for(int i = 0; i < 3; i++)
+        {
+            s[i] = s0[6 * n + i];
+            for(int j = 0; j < 6; j++)
+                s[i] += k[i][j] * v[j];
+        }
 
 #ifndef QT_NO_DEBUG
-
         QTextStream debugg(stdout);
-        debugg << "vv( " << n << " ) " << Qt::endl;
-        debugg << u0 << ", " << w0 << ", " << p0 << Qt::endl
+        debugg << "v( " << n << " ) " << Qt::endl;
+        for(int j = 0; j < 6; j++)
+            debugg << v[j] << ", ";
+        debugg << Qt::endl
                << Qt::endl;
-
 #endif
 
-        N0 = -(beam(n).k11() * (u0 - N1));
-        Q0 = -(beam(n).k22() * (w0 - Q1) +
-               beam(n).k23() * (-p0 - M1));
-        M0 = -(beam(n).k33() * p0 +
-               beam(n).k36() * M1 +
-               beam(n).k23() * (Q1 - w0));
+        // section forces at the left end
+        const double N0 = -s[0];
+        const double Q0 = -s[1];
+        const double M0 = -s[2];
 
-#ifndef QT_NO_DEBUG
-        debugg << "sv( " << n << " ) -s0" << Qt::endl;
-        debugg << N0 << ", " << Q0 << ", " << M0 << Qt::endl;
-#endif
-
-        N0 -= s0[6 * n];
-        Q0 -= s0[6 * n + 1];
-        M0 -= s0[6 * n + 2];
+        const double u0 = v[0];
+        const double w0 = v[1];
+        const double p0 = v[2];
 
         beams[n].N() = px[n] * DiffOp::dx * (-1) + N0;
 
@@ -514,296 +514,186 @@ void wgv::u_formal()
 #endif
 }
 
+/*
+ * Element stiffness, transformation and assembly
+ * ==============================================
+ *
+ * In its own coordinate system a beam has 6 end displacements
+ *
+ *     v = [u_l, w_l, phi_l, u_r, w_r, phi_r]
+ *
+ * and the end forces  s = k * v + s0  with the local stiffness matrix k
+ * (see localStiffness()) and the fixed-end forces s0 (see make_s0()).
+ *
+ * The element has 12 DOFs d: the 3 DOFs of the left node, the 3 DOFs of the
+ * right node (both in the node's coordinate system, which is rotated by the
+ * angle of its bearing) and one extra DOF for each joint (index 6+j for the
+ * joint at end displacement j). They are connected by  v = A * d,  where row
+ * j of A is
+ *
+ *     - the unit vector of the joint DOF 6+j if the beam has a joint at j,
+ *     - the rotation of the node DOFs into the beam's system otherwise
+ *       (nodeToBeam()).
+ *
+ * The element stiffness matrix is then  A^T * k * A  (12x12), the equivalent
+ * node loads are  -A^T * s0.  A spring c at joint j connects the node side
+ * R_j * d (R_j = nodeToBeam(n, j)) with the joint DOF and adds
+ * c * B * B^T  with  B = R_j - e_(6+j).
+ *
+ * elementDofs() gives the position of the 12 element DOFs in K (-1 for joint
+ * DOFs the beam does not have).
+ */
+
+void wgv::localStiffness(const int &n, double k[6][6]) const
+{
+    const double k11 = beam(n).k11();
+    const double k22 = beam(n).k22();
+    const double k23 = beam(n).k23();
+    const double k33 = beam(n).k33();
+    const double k36 = beam(n).k36();
+
+    const double kl[6][6] = {
+        {k11, 0, 0, -k11, 0, 0},
+        {0, k22, -k23, 0, -k22, -k23},
+        {0, -k23, k33, 0, k23, k36},
+        {-k11, 0, 0, k11, 0, 0},
+        {0, -k22, k23, 0, k22, k23},
+        {0, -k23, k36, 0, k23, k33}};
+
+    for(int i = 0; i < 6; i++)
+        for(int j = 0; j < 6; j++)
+            k[i][j] = kl[i][j];
+}
+
+void wgv::nodeToBeam(const int &n, const int &j, double row[12]) const
+{
+    // end displacement j of beam n from the DOFs of the node at that end
+    // (left node: element DOFs 0..2, right node: 3..5)
+    for(int i = 0; i < 12; i++)
+        row[i] = 0;
+
+    const int end = j / 3;
+    const double alpha = (end == 0) ? d_alpha_l(n) : d_alpha_r(n);
+    const double c = cos(alpha);
+    const double s = sin(alpha);
+
+    switch(j % 3)
+    {
+    case 0: // u =  c*U + s*W
+        row[3 * end] = c;
+        row[3 * end + 1] = s;
+        break;
+    case 1: // w = -s*U + c*W
+        row[3 * end] = -s;
+        row[3 * end + 1] = c;
+        break;
+    case 2: // phi = Phi
+        row[3 * end + 2] = 1;
+        break;
+    }
+}
+
+void wgv::elementTransform(const int &n, double A[6][12]) const
+{
+    for(int j = 0; j < 6; j++)
+    {
+        if(beam(n).joint(j))
+        {
+            for(int i = 0; i < 12; i++)
+                A[j][i] = 0;
+            A[j][6 + j] = 1;
+        }
+        else
+        {
+            nodeToBeam(n, j, A[j]);
+        }
+    }
+}
+
+void wgv::elementDofs(const int &n, int dof[12])
+{
+    for(int i = 0; i < 3; i++)
+    {
+        dof[i] = k_index[3 * beam(n).leftNodeI() + i];
+        dof[3 + i] = k_index[3 * beam(n).rightNodeI() + i];
+    }
+    for(int j = 0; j < 6; j++)
+        dof[6 + j] = beam(n).joint(j) ? k_index[u_indexed[6 * n + j]] : -1;
+}
+
 void wgv::make_k()
 {
-    K.setSize(f_n); // f_n is calculated in u_formal()
-
-    double k11, k22, k23, k33, k36;    // elements of the local K-matrix (6x6)
-    double sin_l, cos_l, sin_r, cos_r; // sine and cosine of the angles between the beam
-                                       // and the coordinate systems of its nodes
-
-#ifndef QT_NO_DEBUG
-    quadmatrix<double> kcopy(f_n);
-#endif
+    K.setSize(f_n); // init matrix. size calculated in u_formal()
+                    // call only after u_formal()!
 
     for(int n = 0; n < beam_n; n++)
     {
-        k11 = beam(n).k11();
-        k22 = beam(n).k22();
-        k23 = beam(n).k23();
-        k33 = beam(n).k33();
-        k36 = beam(n).k36();
-        sin_l = sin(d_alpha_l(n));
-        cos_l = cos(d_alpha_l(n));
-        sin_r = sin(d_alpha_r(n));
-        cos_r = cos(d_alpha_r(n));
+        double k[6][6];
+        double A[6][12];
+        int dof[12];
+        localStiffness(n, k);
+        elementTransform(n, A);
+        elementDofs(n, dof);
 
-#ifndef QT_NO_DEBUG
-        for(int ii = 0; ii < f_n; ii++)
+        // kA = k * A
+        double kA[6][12];
+        for(int i = 0; i < 6; i++)
         {
-            for(int jj = 0; jj < f_n; jj++)
+            for(int b = 0; b < 12; b++)
             {
-                kcopy[ii][jj] = K[ii][jj];
+                kA[i][b] = 0;
+                for(int j = 0; j < 6; j++)
+                    kA[i][b] += k[i][j] * A[j][b];
             }
         }
-#endif
 
-        // A * k * A^T = (12x6) * (6x6) * (6x12) = (12x12)
-        // The upper 6x6 part of A rotates from the system of the beam into those of the nodes.
-        // Joint j adds a DOF in the local system of the beam: column j of A then has a 1 in the
-        // lower 6x6 part and is 0 in the upper one.
-        // k_index is the position of a DOF in K, u_indexed the number of the DOF of a joint.
-
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3]] += cos_l * cos_l * (beam(n).joint(0) ? 0 : 1) * (beam(n).joint(0) ? 0 : 1) * k11 + sin_l * sin_l * (beam(n).joint(1) ? 0 : 1) * (beam(n).joint(1) ? 0 : 1) * k22;
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 1]] += cos_l * (beam(n).joint(0) ? 0 : 1) * (beam(n).joint(0) ? 0 : 1) * k11 * sin_l - sin_l * (beam(n).joint(1) ? 0 : 1) * (beam(n).joint(1) ? 0 : 1) * k22 * cos_l;
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 2]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).rightNodeI() * 3]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * cos_r * (beam(n).joint(3) ? 0 : 1) - sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * sin_r * (beam(n).joint(3) ? 0 : 1) + sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 2]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n]]] += cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 1]]] += -sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 2]]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 3]]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 4]]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 5]]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3]] += cos_l * (beam(n).joint(0) ? 0 : 1) * (beam(n).joint(0) ? 0 : 1) * k11 * sin_l - sin_l * (beam(n).joint(1) ? 0 : 1) * (beam(n).joint(1) ? 0 : 1) * k22 * cos_l;
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 1]] += sin_l * sin_l * (beam(n).joint(0) ? 0 : 1) * (beam(n).joint(0) ? 0 : 1) * k11 + cos_l * cos_l * (beam(n).joint(1) ? 0 : 1) * (beam(n).joint(1) ? 0 : 1) * k22;
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 2]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * cos_r * (beam(n).joint(3) ? 0 : 1) + cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 1]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * sin_r * (beam(n).joint(3) ? 0 : 1) - cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 2]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n]]] += sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 1]]] += cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 2]]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 3]]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 4]]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 5]]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * (beam(n).joint(2) ? 0 : 1) * k33;
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3]] += -(beam(n).joint(2) ? 0 : 1) * k23 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3 + 1]] += (beam(n).joint(2) ? 0 : 1) * k23 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k36 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 1]]] += -(beam(n).joint(2) ? 0 : 1) * k23 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 2]]] += (beam(n).joint(2) ? 0 : 1) * k33 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 4]]] += (beam(n).joint(2) ? 0 : 1) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 5]]] += (beam(n).joint(2) ? 0 : 1) * k36 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).leftNodeI() * 3]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * cos_r * (beam(n).joint(3) ? 0 : 1) - sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 1]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * cos_r * (beam(n).joint(3) ? 0 : 1) + cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 2]] += -(beam(n).joint(2) ? 0 : 1) * k23 * sin_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3]] += cos_r * cos_r * (beam(n).joint(3) ? 0 : 1) * (beam(n).joint(3) ? 0 : 1) * k11 + sin_r * sin_r * (beam(n).joint(4) ? 0 : 1) * (beam(n).joint(4) ? 0 : 1) * k22;
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * (beam(n).joint(3) ? 0 : 1) * (beam(n).joint(3) ? 0 : 1) * k11 * sin_r - sin_r * (beam(n).joint(4) ? 0 : 1) * (beam(n).joint(4) ? 0 : 1) * k22 * cos_r;
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 2]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n]]] += -cos_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 1]]] += sin_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 2]]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 3]]] += cos_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 4]]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 5]]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * sin_r * (beam(n).joint(3) ? 0 : 1) + sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 1]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * sin_r * (beam(n).joint(3) ? 0 : 1) - cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k23 * cos_r * (beam(n).joint(4) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3]] += cos_r * (beam(n).joint(3) ? 0 : 1) * (beam(n).joint(3) ? 0 : 1) * k11 * sin_r - sin_r * (beam(n).joint(4) ? 0 : 1) * (beam(n).joint(4) ? 0 : 1) * k22 * cos_r;
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 1]] += sin_r * sin_r * (beam(n).joint(3) ? 0 : 1) * (beam(n).joint(3) ? 0 : 1) * k11 + cos_r * cos_r * (beam(n).joint(4) ? 0 : 1) * (beam(n).joint(4) ? 0 : 1) * k22;
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 2]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n]]] += -sin_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 1]]] += -cos_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 2]]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 3]]] += sin_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 4]]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 5]]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k36 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 0 : 1);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3 + 2]] += (beam(n).joint(5) ? 0 : 1) * (beam(n).joint(5) ? 0 : 1) * k33;
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 1]]] += -(beam(n).joint(5) ? 0 : 1) * k23 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 2]]] += (beam(n).joint(5) ? 0 : 1) * k36 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 4]]] += (beam(n).joint(5) ? 0 : 1) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 5]]] += (beam(n).joint(5) ? 0 : 1) * k33 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).leftNodeI() * 3]] += cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).leftNodeI() * 3 + 1]] += sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).leftNodeI() * 3 + 2]] += 0;
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).rightNodeI() * 3]] += -cos_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).rightNodeI() * 3 + 1]] += -sin_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(0) ? 1 : 0);
-        K[k_index[u_indexed[6 * n]]][k_index[beam(n).rightNodeI() * 3 + 2]] += 0;
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n]]] += (beam(n).joint(0) ? 1 : 0) * (beam(n).joint(0) ? 1 : 0) * k11;
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n + 1]]] += 0;
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n + 2]]] += 0;
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n + 3]]] += -(beam(n).joint(0) ? 1 : 0) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n + 4]]] += 0;
-        K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n + 5]]] += 0;
-
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).leftNodeI() * 3]] += -sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).leftNodeI() * 3 + 1]] += cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).leftNodeI() * 3 + 2]] += -(beam(n).joint(2) ? 0 : 1) * k23 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).rightNodeI() * 3]] += sin_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).rightNodeI() * 3 + 1]] += -cos_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).rightNodeI() * 3 + 2]] += -(beam(n).joint(5) ? 0 : 1) * k23 * (beam(n).joint(1) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 1]]] += (beam(n).joint(1) ? 1 : 0) * (beam(n).joint(1) ? 1 : 0) * k22;
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 2]]] += -(beam(n).joint(1) ? 1 : 0) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 4]]] += -(beam(n).joint(1) ? 1 : 0) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 5]]] += -(beam(n).joint(1) ? 1 : 0) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).leftNodeI() * 3]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k33 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).rightNodeI() * 3]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).rightNodeI() * 3 + 2]] += (beam(n).joint(5) ? 0 : 1) * k36 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 1]]] += -(beam(n).joint(1) ? 1 : 0) * k23 * (beam(n).joint(2) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 2]]] += (beam(n).joint(2) ? 1 : 0) * (beam(n).joint(2) ? 1 : 0) * k33;
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 4]]] += (beam(n).joint(2) ? 1 : 0) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 5]]] += (beam(n).joint(2) ? 1 : 0) * k36 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).leftNodeI() * 3]] += -cos_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -sin_l * (beam(n).joint(0) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).leftNodeI() * 3 + 2]] += 0;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).rightNodeI() * 3]] += cos_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).rightNodeI() * 3 + 1]] += sin_r * (beam(n).joint(3) ? 0 : 1) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).rightNodeI() * 3 + 2]] += 0;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n]]] += -(beam(n).joint(0) ? 1 : 0) * k11 * (beam(n).joint(3) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 1]]] += 0;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 2]]] += 0;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 3]]] += (beam(n).joint(3) ? 1 : 0) * (beam(n).joint(3) ? 1 : 0) * k11;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 4]]] += 0;
-        K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 5]]] += 0;
-
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).leftNodeI() * 3]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).rightNodeI() * 3]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).rightNodeI() * 3 + 2]] += (beam(n).joint(5) ? 0 : 1) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 1]]] += -(beam(n).joint(1) ? 1 : 0) * k22 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 2]]] += (beam(n).joint(2) ? 1 : 0) * k23 * (beam(n).joint(4) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 4]]] += (beam(n).joint(4) ? 1 : 0) * (beam(n).joint(4) ? 1 : 0) * k22;
-        K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 5]]] += (beam(n).joint(4) ? 1 : 0) * k23 * (beam(n).joint(5) ? 1 : 0);
-
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).leftNodeI() * 3]] += sin_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * (beam(n).joint(1) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).leftNodeI() * 3 + 2]] += (beam(n).joint(2) ? 0 : 1) * k36 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).rightNodeI() * 3]] += -sin_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * (beam(n).joint(4) ? 0 : 1) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).rightNodeI() * 3 + 2]] += (beam(n).joint(5) ? 0 : 1) * k33 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n]]] += 0;
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 1]]] += -(beam(n).joint(1) ? 1 : 0) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 2]]] += (beam(n).joint(2) ? 1 : 0) * k36 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 3]]] += 0;
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 4]]] += (beam(n).joint(4) ? 1 : 0) * k23 * (beam(n).joint(5) ? 1 : 0);
-        K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 5]]] += (beam(n).joint(5) ? 1 : 0) * (beam(n).joint(5) ? 1 : 0) * k33;
+        // Ke = A^T * k * A
+        double Ke[12][12];
+        for(int a = 0; a < 12; a++)
+        {
+            for(int b = 0; b < 12; b++)
+            {
+                Ke[a][b] = 0;
+                for(int i = 0; i < 6; i++)
+                    Ke[a][b] += A[i][a] * kA[i][b];
+            }
+        }
 
         // springs in the joints
-
-        if(beam(n).joint(0) && beam(n).spring(0) != 0)
+        for(int j = 0; j < 6; j++)
         {
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3]] += cos_l * cos_l * beam(n).spring(0);
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 1]] += cos_l * beam(n).spring(0) * sin_l;
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n]]] += -cos_l * beam(n).spring(0);
-
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3]] += cos_l * beam(n).spring(0) * sin_l;
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 1]] += sin_l * sin_l * beam(n).spring(0);
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n]]] += -sin_l * beam(n).spring(0);
-
-            K[k_index[u_indexed[6 * n]]][k_index[beam(n).leftNodeI() * 3]] += -cos_l * beam(n).spring(0);
-            K[k_index[u_indexed[6 * n]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -sin_l * beam(n).spring(0);
-            K[k_index[u_indexed[6 * n]]][k_index[u_indexed[6 * n]]] += beam(n).spring(0);
+            if(!beam(n).joint(j) || beam(n).spring(j) == 0)
+                continue;
+            double B[12];
+            nodeToBeam(n, j, B);
+            B[6 + j] = -1;
+            for(int a = 0; a < 12; a++)
+                for(int b = 0; b < 12; b++)
+                    Ke[a][b] += beam(n).spring(j) * B[a] * B[b];
         }
 
-        if(beam(n).joint(1) && beam(n).spring(1) != 0)
+        for(int a = 0; a < 12; a++)
         {
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3]] += sin_l * sin_l * beam(n).spring(1);
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * beam(n).spring(1) * sin_l;
-            K[k_index[beam(n).leftNodeI() * 3]][k_index[u_indexed[6 * n + 1]]] += sin_l * beam(n).spring(1);
-
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3]] += -cos_l * beam(n).spring(1) * sin_l;
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[beam(n).leftNodeI() * 3 + 1]] += cos_l * cos_l * beam(n).spring(1);
-            K[k_index[beam(n).leftNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 1]]] += -cos_l * beam(n).spring(1);
-
-            K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).leftNodeI() * 3]] += sin_l * beam(n).spring(1);
-            K[k_index[u_indexed[6 * n + 1]]][k_index[beam(n).leftNodeI() * 3 + 1]] += -cos_l * beam(n).spring(1);
-            K[k_index[u_indexed[6 * n + 1]]][k_index[u_indexed[6 * n + 1]]] += beam(n).spring(1);
-        }
-
-        if(beam(n).joint(2) && beam(n).spring(2) != 0)
-        {
-            K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[beam(n).leftNodeI() * 3 + 2]] += beam(n).spring(2);
-            K[k_index[beam(n).leftNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 2]]] += -beam(n).spring(2);
-
-            K[k_index[u_indexed[6 * n + 2]]][k_index[beam(n).leftNodeI() * 3 + 2]] += -beam(n).spring(2);
-            K[k_index[u_indexed[6 * n + 2]]][k_index[u_indexed[6 * n + 2]]] += beam(n).spring(2);
-        }
-
-        if(beam(n).joint(3) && beam(n).spring(3) != 0)
-        {
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3]] += cos_r * cos_r * beam(n).spring(3);
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * beam(n).spring(3) * sin_r;
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 3]]] += -cos_r * beam(n).spring(3);
-
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3]] += cos_r * beam(n).spring(3) * sin_r;
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 1]] += sin_r * sin_r * beam(n).spring(3);
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 3]]] += -sin_r * beam(n).spring(3);
-
-            K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).rightNodeI() * 3]] += -cos_r * beam(n).spring(3);
-            K[k_index[u_indexed[6 * n + 3]]][k_index[beam(n).rightNodeI() * 3 + 1]] += -sin_r * beam(n).spring(3);
-            K[k_index[u_indexed[6 * n + 3]]][k_index[u_indexed[6 * n + 3]]] += beam(n).spring(3);
-        }
-
-        if(beam(n).joint(4) && beam(n).spring(4) != 0)
-        {
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3]] += sin_r * sin_r * beam(n).spring(4);
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[beam(n).rightNodeI() * 3 + 1]] += -cos_r * beam(n).spring(4) * sin_r;
-            K[k_index[beam(n).rightNodeI() * 3]][k_index[u_indexed[6 * n + 4]]] += sin_r * beam(n).spring(4);
-
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3]] += -cos_r * beam(n).spring(4) * sin_r;
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[beam(n).rightNodeI() * 3 + 1]] += cos_r * cos_r * beam(n).spring(4);
-            K[k_index[beam(n).rightNodeI() * 3 + 1]][k_index[u_indexed[6 * n + 4]]] += -cos_r * beam(n).spring(4);
-
-            K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).rightNodeI() * 3]] += sin_r * beam(n).spring(4);
-            K[k_index[u_indexed[6 * n + 4]]][k_index[beam(n).rightNodeI() * 3 + 1]] += -cos_r * beam(n).spring(4);
-            K[k_index[u_indexed[6 * n + 4]]][k_index[u_indexed[6 * n + 4]]] += beam(n).spring(4);
-        }
-
-        if(beam(n).joint(5) && beam(n).spring(5) != 0)
-        {
-            K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[beam(n).rightNodeI() * 3 + 2]] += beam(n).spring(5);
-            K[k_index[beam(n).rightNodeI() * 3 + 2]][k_index[u_indexed[6 * n + 5]]] += -beam(n).spring(5);
-
-            K[k_index[u_indexed[6 * n + 5]]][k_index[beam(n).rightNodeI() * 3 + 2]] += -beam(n).spring(5);
-            K[k_index[u_indexed[6 * n + 5]]][k_index[u_indexed[6 * n + 5]]] += beam(n).spring(5);
-        }
-
-#ifndef QT_NO_DEBUG
-        for(int ii = 0; ii < f_n; ii++)
-        {
-            for(int jj = 0; jj < f_n; jj++)
+            if(dof[a] < 0)
+                continue;
+            for(int b = 0; b < 12; b++)
             {
-                kcopy[ii][jj] = K[ii][jj] - kcopy[ii][jj];
+                if(dof[b] < 0)
+                    continue;
+                K[dof[a]][dof[b]] += Ke[a][b];
             }
         }
 
+#ifndef QT_NO_DEBUG
         QTextStream debugS(stdout);
         debugS << Qt::endl
-               << "global KMatrix [ " << n << "]" << Qt::endl
-               << kcopy << Qt::endl;
-
+               << "element KMatrix [ " << n << "]" << Qt::endl;
+        for(int a = 0; a < 12; a++)
+        {
+            for(int b = 0; b < 12; b++)
+                debugS << Ke[a][b] << "\t";
+            debugS << Qt::endl;
+        }
 #endif
     }
 
@@ -831,6 +721,9 @@ void wgv::make_k()
 
 void wgv::make_s0()
 {
+    // fixed-end forces s0 of every beam in its own coordinate system
+    // mapping to the global system in make_p()
+
     s0 = quadvector<double>(beam_n * 6);
 
     px = new polynom<1>[beam_n];
@@ -845,206 +738,144 @@ void wgv::make_s0()
         dTz[i] = 0;
     }
 
-    // fixed-end forces in the local coordinate system of each beam,
-    // transformed to the global system in make_p()
-    int n;
-    for(n = 0; n < load_n; n++)
+    for(int n = 0; n < load_n; n++)
     {
-        if(load(n).typ() == wgv_load::nodeLoad ||
-           load(n).typ() == wgv_load::moment)
+        const wgv_load &ld = load(n);
+        if(!ld.isOnBeam())
             continue;
 
-        if(load(n).typ() == wgv_load::uniformlyDistibutedLoad)
+        const int b = ld.at();
+        const double l = beam(b).l();
+        double *s = &s0[6 * b];
+
+        if(ld.typ() == wgv_load::uniformlyDistibutedLoad ||
+           ld.typ() == wgv_load::increasingLinearLoad ||
+           ld.typ() == wgv_load::decreasingLinearLoad)
         {
-            px[load(n).at()] += polynom<1>(0,
-                                           cos(beam(load(n).at()).angle()) * load(n).Px() + sin(beam(load(n).at()).angle()) * load(n).Pz());
+            // the load in the beam's coordinate system
+            const double c = cos(beam(b).angle());
+            const double sn = sin(beam(b).angle());
+            const double qx = c * ld.Px() + sn * ld.Pz();
+            const double qz = -sn * ld.Px() + c * ld.Pz();
 
-            pz[load(n).at()] += polynom<1>(0,
-                                           cos(beam(load(n).at()).angle()) * load(n).Pz() +
-                                               -sin(beam(load(n).at()).angle()) * load(n).Px());
+            // fixed-end forces of a clamped beam: F*q*l at the ends, M*q*l^2
+            double Fl, Ml, Fr, Mr;
+            if(ld.typ() == wgv_load::uniformlyDistibutedLoad)
+            {
+                px[b] += polynom<1>(0, qx);
+                pz[b] += polynom<1>(0, qz);
+                Fl = 1. / 2;
+                Ml = 1. / 12;
+                Fr = 1. / 2;
+                Mr = 1. / 12;
+            }
+            else if(ld.typ() == wgv_load::increasingLinearLoad)
+            {
+                px[b] += polynom<1>(qx / l, 0);
+                pz[b] += polynom<1>(qz / l, 0);
+                Fl = 3. / 20;
+                Ml = 1. / 30;
+                Fr = 7. / 20;
+                Mr = 1. / 20;
+            }
+            else
+            {
+                px[b] += polynom<1>(-qx / l, qx);
+                pz[b] += polynom<1>(-qz / l, qz);
+                Fl = 7. / 20;
+                Ml = 1. / 20;
+                Fr = 3. / 20;
+                Mr = 1. / 30;
+            }
 
-            s0[6 * load(n).at()] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() / 2 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() / 2;
-            s0[6 * load(n).at() + 1] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() / 2 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() / 2;
-            s0[6 * load(n).at() + 2] += -sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 12 + cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 12;
-
-            s0[6 * load(n).at() + 3] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() / 2 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() / 2;
-            s0[6 * load(n).at() + 4] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() / 2 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() / 2;
-            s0[6 * load(n).at() + 5] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 12 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 12;
+            s[0] += -qx * l * Fl;
+            s[1] += -qz * l * Fl;
+            s[2] += qz * l * l * Ml;
+            s[3] += -qx * l * Fr;
+            s[4] += -qz * l * Fr;
+            s[5] += -qz * l * l * Mr;
         }
-        else if(load(n).typ() == wgv_load::increasingLinearLoad)
+        else if(ld.typ() == wgv_load::tempChange)
         {
-            px[load(n).at()] += polynom<1>(cos(beam(load(n).at()).angle()) * load(n).Px() / beam(load(n).at()).l() + sin(beam(load(n).at()).angle()) * load(n).Pz() / beam(load(n).at()).l(),
-                                           0);
-
-            pz[load(n).at()] += polynom<1>(cos(beam(load(n).at()).angle()) * load(n).Pz() / beam(load(n).at()).l() +
-                                               -sin(beam(load(n).at()).angle()) * load(n).Px() / beam(load(n).at()).l(),
-                                           0);
-
-            s0[6 * load(n).at()] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 3 / 20 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 3 / 20;
-            s0[6 * load(n).at() + 1] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 3 / 20 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 3 / 20;
-            s0[6 * load(n).at() + 2] += -sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 30 + cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 30;
-
-            s0[6 * load(n).at() + 3] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 7 / 20 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 7 / 20;
-            s0[6 * load(n).at() + 4] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 7 / 20 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 7 / 20;
-            s0[6 * load(n).at() + 5] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 20 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 20;
+            const double N = beam(b).E() * beam(b).A() * beam(b).aT() * ld.Px();
+            s[0] += N;
+            s[3] += -N;
+            dT[b] += ld.Px();
         }
-        else if(load(n).typ() == wgv_load::decreasingLinearLoad)
+        else if(ld.typ() == wgv_load::tempDiffrence)
         {
-            px[load(n).at()] += polynom<1>(-cos(beam(load(n).at()).angle()) * load(n).Px() / beam(load(n).at()).l() - sin(beam(load(n).at()).angle()) * load(n).Pz() / beam(load(n).at()).l(),
-                                           cos(beam(load(n).at()).angle()) * load(n).Px() + sin(beam(load(n).at()).angle()) * load(n).Pz());
-
-            pz[load(n).at()] += polynom<1>(-cos(beam(load(n).at()).angle()) * load(n).Pz() / beam(load(n).at()).l() + sin(beam(load(n).at()).angle()) * load(n).Px() / beam(load(n).at()).l(),
-                                           cos(beam(load(n).at()).angle()) * load(n).Pz() - sin(beam(load(n).at()).angle()) * load(n).Px());
-
-            s0[6 * load(n).at()] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 7 / 20 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 7 / 20;
-            s0[6 * load(n).at() + 1] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 7 / 20 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 7 / 20;
-            s0[6 * load(n).at() + 2] += -sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 20 + cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 20;
-
-            s0[6 * load(n).at() + 3] += -cos(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 3 / 20 - sin(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 3 / 20;
-            s0[6 * load(n).at() + 4] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * 3 / 20 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * 3 / 20;
-            s0[6 * load(n).at() + 5] += sin(beam(load(n).at()).angle()) * load(n).Px() * beam(load(n).at()).l() * beam(load(n).at()).l() / 30 - cos(beam(load(n).at()).angle()) * load(n).Pz() * beam(load(n).at()).l() * beam(load(n).at()).l() / 30;
+            const double M = beam(b).E() * beam(b).I() * beam(b).aT() * ld.Pz();
+            s[2] += M;
+            s[5] += -M;
+            dTz[b] += ld.Pz();
         }
-        else if(load(n).typ() == wgv_load::tempChange)
-        {
-            s0[6 * load(n).at()] += +beam(load(n).at()).E() * beam(load(n).at()).A() * load(n).Px() * beam(load(n).at()).aT();
-
-            s0[6 * load(n).at() + 3] += -beam(load(n).at()).E() * beam(load(n).at()).A() * load(n).Px() * beam(load(n).at()).aT();
-
-            dT[load(n).at()] += load(n).Px();
-        }
-        else if(load(n).typ() == wgv_load::tempDiffrence)
-        {
-            s0[6 * load(n).at() + 2] += beam(load(n).at()).E() * beam(load(n).at()).I() * load(n).Pz() * beam(load(n).at()).aT();
-
-            s0[6 * load(n).at() + 5] += -beam(load(n).at()).E() * beam(load(n).at()).I() * load(n).Pz() * beam(load(n).at()).aT();
-
-            dTz[load(n).at()] += load(n).Pz();
-        }
-        else if(load(n).typ() == wgv_load::doubleLoadLeft)
-        {
-        }
-        else if(load(n).typ() == wgv_load::doubleLoadRight)
-        {
-        }
+        // double loads act on the joints, see make_p()
     }
 }
 
 void wgv::make_p()
 {
-    int n;
     p = quadvector<double>(f_n);
 
-    for(n = 0; n < load_n; n++)
+    for(int n = 0; n < load_n; n++)
     {
-        if(load(n).typ() == wgv_load::nodeLoad ||
-           load(n).typ() == wgv_load::moment)
+        const wgv_load &ld = load(n);
+        const int at = ld.at();
+
+        if(ld.typ() == wgv_load::nodeLoad ||
+           ld.typ() == wgv_load::moment)
         {
-            if(node(load(n).at()).hasbearing())
-            {
-                p[k_index[3 * load(n).at()]] += load(n).Px() * cos(node(load(n).at()).angle()) + load(n).Pz() * sin(node(load(n).at()).angle());
-                p[k_index[3 * load(n).at() + 1]] += -load(n).Px() * sin(node(load(n).at()).angle()) + load(n).Pz() * cos(node(load(n).at()).angle());
-                p[k_index[3 * load(n).at() + 2]] += load(n).M();
-            }
-            else
-            {
-                p[k_index[3 * load(n).at()]] += load(n).Px();
-                p[k_index[3 * load(n).at() + 1]] += load(n).Pz();
-                p[k_index[3 * load(n).at() + 2]] += load(n).M();
-            }
+            // into the node's coordinate system
+            const double alpha = node(at).hasbearing() ? node(at).angle() : 0;
+            const double c = cos(alpha);
+            const double s = sin(alpha);
+            p[k_index[3 * at]] += c * ld.Px() + s * ld.Pz();
+            p[k_index[3 * at + 1]] += -s * ld.Px() + c * ld.Pz();
+            p[k_index[3 * at + 2]] += ld.M();
         }
-        if(load(n).typ() == wgv_load::doubleLoadLeft)
+        else if(ld.typ() == wgv_load::doubleLoadLeft ||
+                ld.typ() == wgv_load::doubleLoadRight)
         {
-            if(beam(load(n).at()).joint(0) && load(n).Px() != 0)
+            // a pair of opposite forces in a joint: +P on the node side,
+            //-P on the beam side, i.e. P*B with B = R_j - e_(6+j), see make_k().
+            // At the right end Px and Pz act the other way round, M does not.
+            const bool left = (ld.typ() == wgv_load::doubleLoadLeft);
+            const int end = left ? 0 : 3;
+            const double P[3] = {left ? ld.Px() : -ld.Px(),
+                                 left ? ld.Pz() : -ld.Pz(),
+                                 ld.M()};
+            int dof[12];
+            elementDofs(at, dof);
+            for(int i = 0; i < 3; i++)
             {
-                p[k_index[3 * beam(load(n).at()).leftNodeI()]] += cos(d_alpha_l(load(n).at())) * load(n).Px();
-                p[k_index[3 * beam(load(n).at()).leftNodeI() + 1]] += sin(d_alpha_l(load(n).at())) * load(n).Px();
-                p[k_index[u_indexed[6 * load(n).at()]]] += -load(n).Px();
-            }
-            if(beam(load(n).at()).joint(1) && load(n).Pz() != 0)
-            {
-                p[k_index[3 * beam(load(n).at()).leftNodeI()]] += -sin(d_alpha_l(load(n).at())) * load(n).Pz();
-                p[k_index[3 * beam(load(n).at()).leftNodeI() + 1]] += cos(d_alpha_l(load(n).at())) * load(n).Pz();
-                p[k_index[u_indexed[6 * load(n).at() + 1]]] += -load(n).Pz();
-            }
-            if(beam(load(n).at()).joint(2) && load(n).M() != 0)
-            {
-                p[k_index[3 * beam(load(n).at()).leftNodeI() + 2]] += load(n).M();
-                p[k_index[u_indexed[6 * load(n).at() + 2]]] += -load(n).M();
-            }
-        }
-        if(load(n).typ() == wgv_load::doubleLoadRight)
-        {
-            if(beam(load(n).at()).joint(3) && load(n).Px() != 0)
-            {
-                p[k_index[3 * beam(load(n).at()).rightNodeI()]] += -cos(d_alpha_r(load(n).at())) * load(n).Px();
-                p[k_index[3 * beam(load(n).at()).rightNodeI() + 1]] += -sin(d_alpha_r(load(n).at())) * load(n).Px();
-                p[k_index[u_indexed[6 * load(n).at() + 3]]] += load(n).Px();
-            }
-            if(beam(load(n).at()).joint(4) && load(n).Pz() != 0)
-            {
-                p[k_index[3 * beam(load(n).at()).rightNodeI()]] += sin(d_alpha_r(load(n).at())) * load(n).Pz();
-                p[k_index[3 * beam(load(n).at()).rightNodeI() + 1]] += -cos(d_alpha_r(load(n).at())) * load(n).Pz();
-                p[k_index[u_indexed[6 * load(n).at() + 4]]] += load(n).Pz();
-            }
-            if(beam(load(n).at()).joint(5) && load(n).M() != 0)
-            {
-                p[k_index[3 * beam(load(n).at()).rightNodeI() + 2]] += load(n).M();
-                p[k_index[u_indexed[6 * load(n).at() + 5]]] += -load(n).M();
+                const int j = end + i;
+                if(!beam(at).joint(j) || P[i] == 0)
+                    continue;
+                double B[12];
+                nodeToBeam(at, j, B);
+                B[6 + j] = -1;
+                for(int a = 0; a < 12; a++)
+                    if(dof[a] >= 0 && B[a] != 0)
+                        p[dof[a]] += P[i] * B[a];
             }
         }
     }
 
-    for(n = 0; n < beam_n; n++)
+    // equivalent node loads of the fixed-end forces: -A^T * s0
+    for(int n = 0; n < beam_n; n++)
     {
-        if(!beam(n).joint(0))
+        double A[6][12];
+        int dof[12];
+        elementTransform(n, A);
+        elementDofs(n, dof);
+        for(int a = 0; a < 12; a++)
         {
-            p[k_index[beam(n).leftNodeI() * 3]] += -cos(d_alpha_l(n)) * s0[n * 6];
-            p[k_index[beam(n).leftNodeI() * 3 + 1]] += -sin(d_alpha_l(n)) * s0[n * 6];
+            if(dof[a] < 0)
+                continue;
+            for(int j = 0; j < 6; j++)
+                if(A[j][a] != 0)
+                    p[dof[a]] -= A[j][a] * s0[6 * n + j];
         }
-        else
-        {
-            p[k_index[u_indexed[6 * n]]] += -s0[n * 6];
-        }
-        if(!beam(n).joint(1))
-        {
-            p[k_index[beam(n).leftNodeI() * 3]] += sin(d_alpha_l(n)) * s0[n * 6 + 1];
-            p[k_index[beam(n).leftNodeI() * 3 + 1]] += -cos(d_alpha_l(n)) * s0[n * 6 + 1];
-        }
-        else
-        {
-            p[k_index[u_indexed[6 * n + 1]]] -= s0[n * 6 + 1];
-        }
-
-        if(!beam(n).joint(2))
-            p[k_index[beam(n).leftNodeI() * 3 + 2]] -= s0[n * 6 + 2];
-        else
-            p[k_index[u_indexed[6 * n + 2]]] -= s0[n * 6 + 2];
-
-        //----------------------------------------------------------
-
-        if(!beam(n).joint(3))
-        {
-            p[k_index[beam(n).rightNodeI() * 3]] -= cos(d_alpha_r(n)) * s0[n * 6 + 3];
-            p[k_index[beam(n).rightNodeI() * 3 + 1]] -= sin(d_alpha_r(n)) * s0[n * 6 + 3];
-        }
-        else
-        {
-            p[k_index[u_indexed[6 * n + 3]]] -= s0[n * 6 + 3];
-        }
-        if(!beam(n).joint(4))
-        {
-            p[k_index[beam(n).rightNodeI() * 3]] += sin(d_alpha_r(n)) * s0[n * 6 + 4];
-            p[k_index[beam(n).rightNodeI() * 3 + 1]] -= cos(d_alpha_r(n)) * s0[n * 6 + 4];
-        }
-        else
-        {
-            p[k_index[u_indexed[6 * n + 4]]] -= s0[n * 6 + 4];
-        }
-
-        if(!beam(n).joint(5))
-            p[k_index[beam(n).rightNodeI() * 3 + 2]] -= s0[n * 6 + 5];
-        else
-            p[k_index[u_indexed[6 * n + 5]]] -= s0[n * 6 + 5];
     }
 
     K.cutAt(f_n - a_n);

@@ -53,7 +53,7 @@ private:
     const inline wgv_node &leftN(const wgv_beam &b) const { return nodes[b.leftNodeI()]; }
     const inline wgv_node &rightN(const wgv_beam &b) const { return nodes[b.rightNodeI()]; }
 
-    double d_alpha_l(const int &n)
+    double d_alpha_l(const int &n) const
     {
         if(node(beam(n).leftNodeI()).hasbearing())
             return beam(n).angle() - node(beam(n).leftNodeI()).angle();
@@ -61,13 +61,20 @@ private:
             return beam(n).angle();
     }
 
-    double d_alpha_r(const int &n)
+    double d_alpha_r(const int &n) const
     {
         if(node(beam(n).rightNodeI()).hasbearing())
             return beam(n).angle() - node(beam(n).rightNodeI()).angle();
         else
             return beam(n).angle();
     }
+
+    /* Element helpers, see make_k() for the meaning of the 12 element DOFs. */
+    void localStiffness(const int &n, double k[6][6]) const;
+    void nodeToBeam(const int &n, const int &j, double row[12]) const;
+    void elementTransform(const int &n, double A[6][12]) const;
+    void elementDofs(const int &n, int dof[12]);
+    double dofValue(const int &formal);
 
     void u_formal();
     void make_k();
