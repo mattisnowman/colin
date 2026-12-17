@@ -758,12 +758,15 @@ void wgv::make_s0()
             const double qx = c * ld.Px() + sn * ld.Pz();
             const double qz = -sn * ld.Px() + c * ld.Pz();
 
-            // fixed-end forces of a clamped beam: F*q*l at the ends, M*q*l^2
-            double Fl, Ml, Fr, Mr;
+            // fixed-end forces of a clamped beam: N*q*l along the beam,
+            // F*q*l across it, M*q*l^2
+            double Nl, Nr, Fl, Ml, Fr, Mr;
             if(ld.typ() == wgv_load::uniformlyDistibutedLoad)
             {
                 px[b] += polynom<1>(0, qx);
                 pz[b] += polynom<1>(0, qz);
+                Nl = 1. / 2;
+                Nr = 1. / 2;
                 Fl = 1. / 2;
                 Ml = 1. / 12;
                 Fr = 1. / 2;
@@ -773,6 +776,8 @@ void wgv::make_s0()
             {
                 px[b] += polynom<1>(qx / l, 0);
                 pz[b] += polynom<1>(qz / l, 0);
+                Nl = 1. / 6;
+                Nr = 1. / 3;
                 Fl = 3. / 20;
                 Ml = 1. / 30;
                 Fr = 7. / 20;
@@ -782,16 +787,18 @@ void wgv::make_s0()
             {
                 px[b] += polynom<1>(-qx / l, qx);
                 pz[b] += polynom<1>(-qz / l, qz);
+                Nl = 1. / 3;
+                Nr = 1. / 6;
                 Fl = 7. / 20;
                 Ml = 1. / 20;
                 Fr = 3. / 20;
                 Mr = 1. / 30;
             }
 
-            s[0] += -qx * l * Fl;
+            s[0] += -qx * l * Nl;
             s[1] += -qz * l * Fl;
             s[2] += qz * l * l * Ml;
-            s[3] += -qx * l * Fr;
+            s[3] += -qx * l * Nr;
             s[4] += -qz * l * Fr;
             s[5] += -qz * l * l * Mr;
         }
