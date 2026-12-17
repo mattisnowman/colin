@@ -42,6 +42,8 @@ public:
     void readLoad();
     void readMat();
     void readProfile();
+    void readBLS();
+    void readCLS();
     wgv_bearing readBearing();
     QString errors() const;
 

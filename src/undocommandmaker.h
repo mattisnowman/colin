@@ -63,6 +63,14 @@ public slots:
     void save_appended(const wgv_load &n);
     void save_removed(const int &id, const wgv_load &r);
 
+    void save_edited(const int &id, const wgv_bls &after);
+    void save_appended(const wgv_bls &n);
+    void save_removed(const int &id, const wgv_bls &r);
+
+    void save_edited(const int &id, const wgv_cls &after);
+    void save_appended(const wgv_cls &n);
+    void save_removed(const int &id, const wgv_cls &r);
+
 private:
     wgv_tw *t;
     QUndoStack *stack;

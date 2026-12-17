@@ -351,6 +351,50 @@ private:
     }
 };
 
+/* Solves a * x[i] = b[i] for count right hand sides at once, with the same
+ * elimination as quadvector::operator/() (which solves a single one).
+ * a and the b[i] are overwritten, the solutions are written to x[i]. */
+template <class T>
+void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &count)
+{
+    T fak;
+    for(int n = 0; n < a.size() - 1; n++)
+    {
+        for(int m = n + 1; m < a.size(); m++)
+        {
+            if(fabs(a[m][n]) > fabs(a[n][n]))
+            {
+                a.swap(m, n);
+                for(int i = 0; i < count; i++)
+                    b[i].swap(m, n);
+            }
+            if(m == a.size() - 1 && fabs(a[n][n]) < 1e-05)
+                throw SingularMatrixException();
+        }
+        for(int m = n + 1; m < a.size(); m++)
+        {
+            fak = a[m][n] / a[n][n];
+            for(int o = 0; o < a.size() && fak != 0; o++)
+                a[m][o] -= fak * a[n][o];
+            for(int i = 0; i < count; i++)
+                b[i][m] -= fak * b[i][n];
+        }
+    }
+    for(int i = 0; i < count; i++)
+    {
+        x[i] = quadvector<T>(a.size());
+        for(int n = a.size() - 1; n > -1; n--)
+        {
+            if(fabs(a[n][n]) < 1e-05)
+                throw SingularMatrixException();
+            fak = 0;
+            for(int m = a.size() - 1; m > n; m--)
+                fak += x[i][m] * a[n][m];
+            x[i][n] = (b[i][n] - fak) / a[n][n];
+        }
+    }
+}
+
 typedef quadvector<double> lfvector;
 typedef quadvector<int> devector;
 

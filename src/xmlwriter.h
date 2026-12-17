@@ -41,7 +41,9 @@ private:
     void writeRequredLibEntries(const wgv_tw &tw, bool onlySelection = false);
     void writeNode(const wgv_node &n);
     void writeBeam(const wgv_beam &s);
-    void writeLoad(const wgv_load &l);
+    void writeLoad(const wgv_load &l, const wgv_tw &tw);
+    void writeBLS(const wgv_bls &b);
+    void writeCLS(const wgv_cls &c, const wgv_tw &tw);
     void writeBearing(const wgv_bearing &b);
     void writeMat(const wgv_mat &m);
     void writeProfile(const wgv_profile &p);

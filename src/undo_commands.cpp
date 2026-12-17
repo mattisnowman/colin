@@ -266,3 +266,119 @@ void removeLoadUndoCommand::redo()
 //-------------------------------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------------------------------
+
+editBLSUndoCommand::editBLSUndoCommand(wgv_tw *tw, int ind, wgv_bls before, wgv_bls after, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
+{
+    b = before;
+    a = after;
+    setText(tr("edit load set %1").arg(before.name()));
+}
+
+void editBLSUndoCommand::undo()
+{
+    t->CommandEditBLS(index, b);
+}
+
+void editBLSUndoCommand::redo()
+{
+    t->CommandEditBLS(index, a);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+newBLSUndoCommand::newBLSUndoCommand(wgv_tw *tw, wgv_bls n, QUndoCommand *parent) :
+    with_tw(tw, parent)
+{
+    e = n;
+    setText(tr("add load set %1").arg(n.name()));
+}
+
+void newBLSUndoCommand::undo()
+{
+    t->CommandRemoveBLS(t->bls_n() - 1);
+}
+
+void newBLSUndoCommand::redo()
+{
+    t->CommandInsertBLS(t->bls_n(), e);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+removeBLSUndoCommand::removeBLSUndoCommand(wgv_tw *tw, int ind, wgv_bls n, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
+{
+    e = n;
+    setText(tr("remove load set %1").arg(n.name()));
+}
+
+void removeBLSUndoCommand::undo()
+{
+    t->CommandInsertBLS(index, e);
+}
+
+void removeBLSUndoCommand::redo()
+{
+    t->CommandRemoveBLS(index);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+editCLSUndoCommand::editCLSUndoCommand(wgv_tw *tw, int ind, wgv_cls before, wgv_cls after, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
+{
+    b = before;
+    a = after;
+    setText(tr("edit load combination %1").arg(before.name()));
+}
+
+void editCLSUndoCommand::undo()
+{
+    t->CommandEditCLS(index, b);
+}
+
+void editCLSUndoCommand::redo()
+{
+    t->CommandEditCLS(index, a);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+newCLSUndoCommand::newCLSUndoCommand(wgv_tw *tw, wgv_cls n, QUndoCommand *parent) :
+    with_tw(tw, parent)
+{
+    e = n;
+    setText(tr("add load combination %1").arg(n.name()));
+}
+
+void newCLSUndoCommand::undo()
+{
+    t->CommandRemoveCLS(t->cls_n() - 1);
+}
+
+void newCLSUndoCommand::redo()
+{
+    t->CommandInsertCLS(t->cls_n(), e);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+removeCLSUndoCommand::removeCLSUndoCommand(wgv_tw *tw, int ind, wgv_cls n, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
+{
+    e = n;
+    setText(tr("remove load combination %1").arg(n.name()));
+}
+
+void removeCLSUndoCommand::undo()
+{
+    t->CommandInsertCLS(index, e);
+}
+
+void removeCLSUndoCommand::redo()
+{
+    t->CommandRemoveCLS(index);
+}
+
+//-------------------------------------------------------------------------------------------------------------------------

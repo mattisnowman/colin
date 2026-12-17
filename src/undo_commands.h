@@ -154,4 +154,74 @@ private:
     wgv_load e;
 };
 
+//-----------------------------------------------------------------------------------------------------
+
+class editBLSUndoCommand : public with_index
+{
+public:
+    editBLSUndoCommand(wgv_tw *tw, int ind, wgv_bls before, wgv_bls after, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_bls b, a;
+};
+
+class newBLSUndoCommand : public with_tw
+{
+public:
+    newBLSUndoCommand(wgv_tw *tw, wgv_bls n, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_bls e;
+};
+
+class removeBLSUndoCommand : public with_index
+{
+public:
+    removeBLSUndoCommand(wgv_tw *tw, int ind, wgv_bls n, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_bls e;
+};
+
+//-----------------------------------------------------------------------------------------------------
+
+class editCLSUndoCommand : public with_index
+{
+public:
+    editCLSUndoCommand(wgv_tw *tw, int ind, wgv_cls before, wgv_cls after, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_cls b, a;
+};
+
+class newCLSUndoCommand : public with_tw
+{
+public:
+    newCLSUndoCommand(wgv_tw *tw, wgv_cls n, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_cls e;
+};
+
+class removeCLSUndoCommand : public with_index
+{
+public:
+    removeCLSUndoCommand(wgv_tw *tw, int ind, wgv_cls n, QUndoCommand *parent = 0);
+    void undo();
+    void redo();
+
+private:
+    wgv_cls e;
+};
+
 #endif // UNDO_COMMANDS_H

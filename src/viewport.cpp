@@ -1032,6 +1032,15 @@ void viewport::mousePressEvent(QMouseEvent *e)
         {
             wgv_load l = toPaste_->load(0);
             l.setBeam(catched);
+            if(l.set() >= 0)
+            {
+                // the load set with the same name, a new one if there is none
+                const wgv_bls &b = toPaste_->bls(l.set());
+                int set = tw->getBLSIDbyName(b.name());
+                if(set == -1)
+                    set = tw->addBLS(b);
+                l.setSet(set);
+            }
             tw->addLoad(l);
             vS->setClipBoard(Colin::noRequest);
             delete toPaste_;

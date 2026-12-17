@@ -52,14 +52,16 @@ public:
         _Pz = 0;
         _M = 0;
         _at = -1;
+        _set = -1;
     }
-    wgv_load(const form &typn, const int &atn, const double &Pxn, const double &Pzn, const double &Mn)
+    wgv_load(const form &typn, const int &atn, const double &Pxn, const double &Pzn, const double &Mn, const int &setn = -1)
     {
         _typ = typn;
         _at = atn;
         _Px = Pxn;
         _Pz = Pzn;
         _M = Mn;
+        _set = setn;
     }
     wgv_load(const wgv_load &other);
 
@@ -68,6 +70,7 @@ public:
     const double &Pz() const { return _Pz; }
     const double &M() const { return _M; }
     const int &at() const { return _at; }
+    const int &set() const { return _set; } // basic load set, -1 for none
     const QPolygonF &shape() const { return _shape; }
     bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment); }
 
@@ -82,6 +85,7 @@ public:
     void setTyp(const form &typn) { _typ = typn; }
     void setBeam(const int &atn) { _at = atn; }
     void setShape(const QPolygonF &shapen) { _shape = shapen; }
+    void setSet(const int &setn) { _set = setn; }
 
     double p(const double &xi) const
     {
@@ -105,6 +109,7 @@ private:
     double _Pz;
     double _M;
     int _at;
+    int _set;
     QPolygonF _shape;
 };
 

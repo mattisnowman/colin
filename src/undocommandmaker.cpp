@@ -39,6 +39,13 @@ void UndoCommander::setTw(wgv_tw *tw)
         t->disconnect(this, SLOT(save_removed(int,wgv_node)));
         t->disconnect(this, SLOT(save_removed(int,wgv_beam)));
         t->disconnect(this, SLOT(save_removed(int,wgv_load)));
+
+        t->disconnect(this, SLOT(save_appended(wgv_bls)));
+        t->disconnect(this, SLOT(save_edited(int,wgv_bls)));
+        t->disconnect(this, SLOT(save_removed(int,wgv_bls)));
+        t->disconnect(this, SLOT(save_appended(wgv_cls)));
+        t->disconnect(this, SLOT(save_edited(int,wgv_cls)));
+        t->disconnect(this, SLOT(save_removed(int,wgv_cls)));
     }
 
     t = tw;
@@ -69,6 +76,24 @@ void UndoCommander::setTw(wgv_tw *tw)
 
     connect(tw, SIGNAL(removed(int,wgv_load)),
                        this, SLOT(save_removed(int,wgv_load)));
+
+    connect(tw, SIGNAL(appended(wgv_bls)),
+                       this, SLOT(save_appended(wgv_bls)));
+
+    connect(tw, SIGNAL(edited(int,wgv_bls)),
+                       this, SLOT(save_edited(int,wgv_bls)));
+
+    connect(tw, SIGNAL(removed(int,wgv_bls)),
+                       this, SLOT(save_removed(int,wgv_bls)));
+
+    connect(tw, SIGNAL(appended(wgv_cls)),
+                       this, SLOT(save_appended(wgv_cls)));
+
+    connect(tw, SIGNAL(edited(int,wgv_cls)),
+                       this, SLOT(save_edited(int,wgv_cls)));
+
+    connect(tw, SIGNAL(removed(int,wgv_cls)),
+                       this, SLOT(save_removed(int,wgv_cls)));
 }
 
 void UndoCommander::setStack(QUndoStack *us)
@@ -127,5 +152,41 @@ void UndoCommander::save_appended(const wgv_load &n)
 void UndoCommander::save_removed(const int &id, const wgv_load &r)
 {
     QUndoCommand *command = new removeLoadUndoCommand(t, id, r);
+    stack->push(command);
+}
+
+void UndoCommander::save_edited(const int &id, const wgv_bls &after)
+{
+    QUndoCommand *command = new editBLSUndoCommand(t, id, t->bls(id), after);
+    stack->push(command);
+}
+
+void UndoCommander::save_appended(const wgv_bls &n)
+{
+    QUndoCommand *command = new newBLSUndoCommand(t, n);
+    stack->push(command);
+}
+
+void UndoCommander::save_removed(const int &id, const wgv_bls &r)
+{
+    QUndoCommand *command = new removeBLSUndoCommand(t, id, r);
+    stack->push(command);
+}
+
+void UndoCommander::save_edited(const int &id, const wgv_cls &after)
+{
+    QUndoCommand *command = new editCLSUndoCommand(t, id, t->cls(id), after);
+    stack->push(command);
+}
+
+void UndoCommander::save_appended(const wgv_cls &n)
+{
+    QUndoCommand *command = new newCLSUndoCommand(t, n);
+    stack->push(command);
+}
+
+void UndoCommander::save_removed(const int &id, const wgv_cls &r)
+{
+    QUndoCommand *command = new removeCLSUndoCommand(t, id, r);
     stack->push(command);
 }

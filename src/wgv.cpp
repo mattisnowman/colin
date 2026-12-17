@@ -37,6 +37,7 @@ wgv::wgv(wgv_tw *parent) :
     nodes = new wgv_node[tw->node_n()];
     beams = new wgv_beam[tw->beam_n()];
     loads = new wgv_load[tw->load_n()];
+    givenLoads = new wgv_load[tw->load_n()];
 
     node_n = tw->node_n();
     beam_n = tw->beam_n();
@@ -52,7 +53,22 @@ wgv::wgv(wgv_tw *parent) :
         beams[i].setParent(0);
     }
     for(int i = 0; i < tw->load_n(); i++)
-        loads[i] = tw->load(i);
+        givenLoads[i] = tw->load(i);
+
+    // load factors of every combination, see setCombination()
+    if(tw->cls_n() == 0)
+    {
+        // no combinations given: one with all loads
+        factors.append(QVector<double>(load_n, 1));
+    }
+    for(int c = 0; c < tw->cls_n(); c++)
+    {
+        QVector<double> f(load_n, 0);
+        for(int i = 0; i < load_n; i++)
+            if(givenLoads[i].set() >= 0)
+                f[i] = tw->cls(c).facOfBLS(givenLoads[i].set());
+        factors.append(f);
+    }
 
     tw->calculationThread = this;
 
@@ -74,6 +90,7 @@ wgv::~wgv()
     delete[] nodes;
     delete[] beams;
     delete[] loads;
+    delete[] givenLoads;
     if(dT)
         delete[] dT;
     if(dTz)
@@ -89,70 +106,133 @@ void wgv::run()
 #ifndef QT_NO_DEBUG
     QElapsedTimer t;
     t.start();
+    QTextStream debugS(stdout);
 #endif // QT_NO_DEBUG
 
     u_formal(); // number the degrees of freedom
-    make_k();
-    make_s0();
-    make_p();
+    make_k();   // the stiffness matrix is the same for all combinations
+    K.cutAt(f_n - a_n);
 
-    ua = quadvector<double>(a_n); // no prescribed displacements (yet)
-
-    submatrix<double> Ka(K, 1, 0);
+    // one load vector for each combination, solved all at once
+    const int comb_n = factors.size();
+    quadvector<double> *P = new quadvector<double>[comb_n];
+    quadvector<double> *U = new quadvector<double>[comb_n];
+    for(int c = 0; c < comb_n; c++)
+    {
+        setCombination(c);
+        make_s0();
+        make_p();
+        P[c] = p;
+    }
 
 #ifndef QT_NO_DEBUG
-    quadvector<double> pcopy = p;
+    debugS << "K" << Qt::endl
+           << K << Qt::endl;
     quadmatrix<double> Kcopy(K.fullSize());
     for(int i = 0; i < K.fullSize(); i++)
-    {
         for(int j = 0; j < K.fullSize(); j++)
-        {
             Kcopy[i][j] = K[i][j];
-        }
-    }
     Kcopy.cutAt(K.size());
+    quadvector<double> *Pcopy = new quadvector<double>[comb_n];
+    for(int c = 0; c < comb_n; c++)
+        Pcopy[c] = P[c];
 #endif
 
     try
     {
-        u = p / K;
+        solve(K, P, U, comb_n);
     }
     catch(SingularMatrixException &e)
     {
         success = false;
+        delete[] P;
+        delete[] U;
+#ifndef QT_NO_DEBUG
+        delete[] Pcopy;
+#endif
         return;
     }
-    pa = u * Ka;
 
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << "u" << Qt::endl
-           << u << Qt::endl;
-    debugS << "a" << Qt::endl
-           << pa << Qt::endl;
-    debugS << "K" << Qt::endl
-           << K << Qt::endl;
-#endif
+    // the locked rows of K are not touched by solve()
+    submatrix<double> Ka(K, 1, 0);
+    ua = quadvector<double>(a_n); // no prescribed displacements (yet)
 
-#ifndef QT_NO_DEBUG
-    quadvector<double> pc = u;
-    pc *= Kcopy;
-    debugS << Qt::endl
-           << "p;" << "pc;" << "p-pc;" << Qt::endl;
-
-    for(int i = 0; i < pc.size(); i++)
+    for(int c = 0; c < comb_n; c++)
     {
-        debugS << pcopy[i] << ";" << pc[i] << ";" << pc[i] - pcopy[i] << Qt::endl;
-    }
-#endif
-
-    writeResultsNodes();
-    writeResultsBeams();
+        setCombination(c);
+        make_s0();
+        p = P[c]; // only the locked part is used, it is unchanged
+        u = U[c];
+        pa = u * Ka;
 
 #ifndef QT_NO_DEBUG
+        debugS << "combination " << c << Qt::endl;
+        debugS << "u" << Qt::endl
+               << u << Qt::endl;
+        debugS << "a" << Qt::endl
+               << pa << Qt::endl;
+        quadvector<double> pc = u;
+        pc *= Kcopy;
+        debugS << Qt::endl
+               << "p;" << "pc;" << "p-pc;" << Qt::endl;
+        for(int i = 0; i < pc.size(); i++)
+            debugS << Pcopy[c][i] << ";" << pc[i] << ";" << pc[i] - Pcopy[c][i] << Qt::endl;
+#endif
+
+        writeResultsNodes();
+        writeResultsBeams();
+        storeResults();
+    }
+
+    delete[] P;
+    delete[] U;
+
+#ifndef QT_NO_DEBUG
+    delete[] Pcopy;
     debugS << Qt::endl
            << QString("time elapsed: %1 ms").arg(t.elapsed()) << Qt::endl;
 #endif // QT_NO_DEBUG
+}
+
+void wgv::setCombination(const int &c)
+{
+    // the loads of combination c: every load times its factor
+    for(int i = 0; i < load_n; i++)
+    {
+        const double f = factors.at(c).at(i);
+        loads[i] = givenLoads[i];
+        loads[i].setPx(f * givenLoads[i].Px());
+        loads[i].setPz(f * givenLoads[i].Pz());
+        loads[i].setM(f * givenLoads[i].M());
+    }
+}
+
+void wgv::storeResults()
+{
+    wgv_result r;
+    r.nodes.resize(node_n);
+    r.beams.resize(beam_n);
+    for(int i = 0; i < node_n; i++)
+    {
+        wgv_node_result &nr = r.nodes[i];
+        nr.u = nodes[i].u();
+        nr.w = nodes[i].w();
+        nr.phi = nodes[i].phi();
+        nr.ax = nodes[i].hasbearing() ? nodes[i].Ax() : 0;
+        nr.az = nodes[i].hasbearing() ? nodes[i].Az() : 0;
+        nr.am = nodes[i].hasbearing() ? nodes[i].Am() : 0;
+    }
+    for(int i = 0; i < beam_n; i++)
+    {
+        wgv_beam_result &br = r.beams[i];
+        br.N = beams[i].N();
+        br.Q = beams[i].Q();
+        br.M = beams[i].M();
+        br.u = beams[i].u();
+        br.phi = beams[i].phi();
+        br.w = beams[i].w();
+    }
+    results.append(r);
 }
 
 void wgv::writeBack()
@@ -169,22 +249,10 @@ void wgv::writeBack()
         deleteLater();
         return;
     }
-    for(int i = 0; i < node_n; i++)
-    {
-        tw->nodes[i].setU(nodes[i].u(), nodes[i].w(), nodes[i].phi());
-        if(nodes[i].hasbearing())
-            tw->nodes[i].bearing_editable().setR(nodes[i].Ax(), nodes[i].Az(), nodes[i].Am());
-    }
-    for(int i = 0; i < beam_n; i++)
-    {
-        tw->beams[i].N() = beams[i].N();
-        tw->beams[i].u() = beams[i].u();
-        tw->beams[i].Q() = beams[i].Q();
-        tw->beams[i].M() = beams[i].M();
-        tw->beams[i].phi() = beams[i].phi();
-        tw->beams[i].w() = beams[i].w();
-    }
+    tw->results = results;
     tw->isCalc = true;
+    tw->activeCls = qBound(0, tw->activeCls, results.size() - 1);
+    tw->applyResults();
     tw->globalMMax = globalMMax;
     tw->globalPMax = globalPMax;
     tw->globalUMax = globalUMax;
@@ -726,6 +794,10 @@ void wgv::make_s0()
 
     s0 = quadvector<double>(beam_n * 6);
 
+    delete[] px;
+    delete[] pz;
+    delete[] dT;
+    delete[] dTz;
     px = new polynom<1>[beam_n];
     pz = new polynom<1>[beam_n];
     dT = new double[beam_n];
@@ -885,7 +957,6 @@ void wgv::make_p()
         }
     }
 
-    K.cutAt(f_n - a_n);
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
     debugS << "s0 =" << s0 << Qt::endl;

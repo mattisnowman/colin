@@ -31,4 +31,5 @@ wgv_load::wgv_load(const wgv_load &other)
     _Pz = other.Pz();
     _M = other.M();
     _at = other.at();
+    _set = other.set();
 }

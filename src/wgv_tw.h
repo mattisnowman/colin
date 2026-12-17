@@ -37,6 +37,9 @@
 
 #include "wgv_beam.h"
 #include "wgv_load.h"
+#include "wgv_bls.h"
+#include "wgv_cls.h"
+#include "wgv_results.h"
 
 class wgv_tw : public wgv_abstract_tw
 {
@@ -51,6 +54,14 @@ class wgv_tw : public wgv_abstract_tw
     friend class editLoadUndoCommand;
     friend class newLoadUndoCommand;
     friend class removeLoadUndoCommand;
+
+    friend class editBLSUndoCommand;
+    friend class newBLSUndoCommand;
+    friend class removeBLSUndoCommand;
+
+    friend class editCLSUndoCommand;
+    friend class newCLSUndoCommand;
+    friend class removeCLSUndoCommand;
 
     friend class wgv;
 
@@ -151,6 +162,40 @@ public:
     void setM(const int &o, const double &Mn);
     void setLoadTyp(const int &o, const wgv_load::form &Typn);
     void setPos(const int &o, const int &Pos);
+    void setLoadSet(const int &o, const int &bls);
+
+    // Lastfaelle (basic load sets)
+
+    const wgv_bls &bls(const int &i) const { return basicloadsets.at(i); }
+    inline int bls_n() const { return basicloadsets.size(); }
+
+    int addBLS(const wgv_bls &n);
+    void editBLS(const int &i, const wgv_bls &n);
+    void removeBLS(const int &i);
+    void setBLSName(const int &i, const QString &name);
+    void setBLSColor(const int &i, const QColor &color);
+    int getBLSIDbyName(const QString &name) const;
+
+    // Lastfallkombinationen (combined load sets)
+
+    const wgv_cls &cls(const int &i) const { return combinedloadsets.at(i); }
+    inline int cls_n() const { return combinedloadsets.size(); }
+
+    int addCLS(const wgv_cls &n);
+    void editCLS(const int &i, const wgv_cls &n);
+    void removeCLS(const int &i);
+    void setCLSName(const int &i, const QString &name);
+    void addBLStoCLS(const int &clsi, const int &blsi, const double &fac);
+    void removeBLSfromCLS(const int &clsi, const int &j);
+    void setCLSFactor(const int &clsi, const int &j, const double &fac);
+    void setCLSBLS(const int &clsi, const int &j, const int &blsi);
+    int getCLSIDbyName(const QString &name) const;
+
+    // results: one set per combined load set (one if there are none),
+    // the active one is stored in the nodes and beams
+    int activeCLS() const { return activeCls; }
+    void setActiveCLS(const int &i);
+    int result_n() const { return results.size(); }
 
     int addMat(const wgv_mat &n);
     int editMat(const int &nr, const wgv_mat &n);
@@ -259,10 +304,24 @@ private:
     void CommandEditLoad(const int &o, const wgv_load &n);
     void CommandRemoveLoad(const int &o);
     void CommandInsertLoad(const int &o, const wgv_load &n);
+    void CommandEditBLS(const int &o, const wgv_bls &n);
+    void CommandRemoveBLS(const int &o);
+    void CommandInsertBLS(const int &o, const wgv_bls &n);
+    void CommandEditCLS(const int &o, const wgv_cls &n);
+    void CommandRemoveCLS(const int &o);
+    void CommandInsertCLS(const int &o, const wgv_cls &n);
+
+    QString uniqueName(const QString &name, bool cls) const;
+    void applyResults();
 
     void emitCalculationFinished() { emit calculationFinished(); }
     QList<wgv_beam> beams;
     QList<wgv_load> loads;
+    QList<wgv_bls> basicloadsets;
+    QList<wgv_cls> combinedloadsets;
+
+    QList<wgv_result> results;
+    int activeCls;
 
     QList<QTransform> views;
     double scale_p;
@@ -298,6 +357,14 @@ signals:
     void appended(const wgv_load &);
     void removed(const int &, const wgv_load &);
 
+    void edited(const int &, const wgv_bls &);
+    void appended(const wgv_bls &);
+    void removed(const int &, const wgv_bls &);
+
+    void edited(const int &, const wgv_cls &);
+    void appended(const wgv_cls &);
+    void removed(const int &, const wgv_cls &);
+
     void beginS(const QString &s);
     void endS();
 
@@ -306,14 +373,22 @@ signals:
     void changedNode(const int &i);
     void changedBeam(const int &i);
     void changedLoad(const int &i);
+    void changedBLS(const int &i);
+    void changedCLS(const int &i);
 
     void erasedNode(const int &i);
     void erasedBeam(const int &i);
     void erasedLoad(const int &i);
+    void erasedBLS(const int &i);
+    void erasedCLS(const int &i);
 
     void addedNode(const int &i);
     void addedBeam(const int &i);
     void addedLoad(const int &i);
+    void addedBLS(const int &i);
+    void addedCLS(const int &i);
+
+    void changedActiveCLS();
 
     // signals for viewport and viewMenu
     void changedUScale(const double &s);

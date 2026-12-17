@@ -70,12 +70,15 @@ HEADERS += src/abstractcolintooltip.h \
     src/wgv_abstract_tw.h \
     src/wgv_beam.h \
     src/wgv_bearing.h \
+    src/wgv_bls.h \
+    src/wgv_cls.h \
     src/wgv_element.h \
     src/wgv_lib.h \
     src/wgv_load.h \
     src/wgv_mat.h \
     src/wgv_node.h \
     src/wgv_profile.h \
+    src/wgv_results.h \
     src/wgv_tw.h \
     src/xmlreader.h \
     src/xmlwriter.h \

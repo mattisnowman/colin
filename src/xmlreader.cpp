@@ -76,6 +76,11 @@ bool XmlReader::read(const QByteArray &array)
             l.setPx(attributes().value("Px").toString().toDouble());
             l.setPz(attributes().value("Pz").toString().toDouble());
             l.setM(attributes().value("M").toString().toDouble());
+            if(!attributes().value("set").isEmpty())
+            {
+                tw->CommandInsertBLS(tw->bls_n(), wgv_bls(attributes().value("set").toString()));
+                l.setSet(tw->bls_n() - 1);
+            }
             tw->CommandInsertLoad(tw->load_n(), l);
         }
         else
@@ -100,6 +105,10 @@ void XmlReader::readTw()
             readMat();
         else if(name() == "profile")
             readProfile();
+        else if(name() == "bls")
+            readBLS();
+        else if(name() == "cls")
+            readCLS();
         else
             skipCurrentElement();
     }
@@ -170,8 +179,39 @@ void XmlReader::readLoad()
     l.setPx(attributes().value("Px").toString().toDouble());
     l.setPz(attributes().value("Pz").toString().toDouble());
     l.setM(attributes().value("M").toString().toDouble());
+    l.setSet(tw->getBLSIDbyName(attributes().value("set").toString()));
     tw->CommandInsertLoad(tw->load_n(), l);
     skipCurrentElement();
+}
+
+void XmlReader::readBLS()
+{
+    Q_ASSERT(isStartElement() && name() == "bls");
+
+    wgv_bls b(attributes().value("name").toString(),
+              QColor(attributes().value("color").toString()));
+    if(!b.color().isValid()) // files of colin2 have no colors
+        b.setColor(wgv_bls::standardColor(tw->bls_n()));
+    tw->CommandInsertBLS(tw->bls_n(), b);
+    skipCurrentElement();
+}
+
+void XmlReader::readCLS()
+{
+    Q_ASSERT(isStartElement() && name() == "cls");
+
+    wgv_cls c(attributes().value("name").toString());
+    while(readNextStartElement())
+    {
+        if(name() == "lschild")
+        {
+            const int b = tw->getBLSIDbyName(attributes().value("blsName").toString());
+            if(b >= 0)
+                c.addBLS(b, attributes().value("factor").toString().toDouble());
+        }
+        skipCurrentElement();
+    }
+    tw->CommandInsertCLS(tw->cls_n(), c);
 }
 
 wgv_bearing XmlReader::readBearing()

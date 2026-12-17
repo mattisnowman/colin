@@ -85,6 +85,9 @@ private:
     void writeResultsNodes();
     void writeResultsBeams();
 
+    void setCombination(const int &c);
+    void storeResults();
+
     int f_n;
     int a_n;
 
@@ -102,7 +105,10 @@ private:
     wgv_tw *tw;
     wgv_node *nodes;
     wgv_beam *beams;
-    wgv_load *loads;
+    wgv_load *loads;                // the loads of the current combination
+    wgv_load *givenLoads;           // the loads as given by the user
+    QList<QVector<double>> factors; // load factors of every combination
+    QList<wgv_result> results;      // results of every combination
     polynom<1> *px;
     polynom<1> *pz;
     double *dT;

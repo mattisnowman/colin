@@ -28,6 +28,7 @@ wgv_tw::wgv_tw() :
     wgv_abstract_tw()
 {
     isCalc = false;
+    activeCls = 0;
 
     lOBeam = -1;
     lONode = -1;
@@ -211,6 +212,114 @@ void wgv_tw::CommandInsertLoad(const int &o, const wgv_load &n)
     calculationThread = 0;
     loads.insert(o, n);
     emit addedLoad(o);
+}
+
+void wgv_tw::CommandEditBLS(const int &o, const wgv_bls &n)
+{
+    // only name and color, the results stay valid
+    basicloadsets[o] = n;
+    emit changedBLS(o);
+}
+
+void wgv_tw::CommandRemoveBLS(const int &o)
+{
+    // the loads of this set lose it, the combinations drop it (undoable)
+    for(int i = 0; i < load_n(); i++)
+    {
+        if(load(i).set() == o)
+        {
+            wgv_load l(load(i));
+            l.setSet(-1);
+            emit edited(i, l);
+        }
+    }
+    for(int i = 0; i < cls_n(); i++)
+    {
+        if(cls(i).contains(o))
+        {
+            wgv_cls c(cls(i));
+            for(int j = c.count() - 1; j >= 0; j--)
+                if(c.bls(j) == o)
+                    c.removeBLS(j);
+            emit edited(i, c);
+        }
+    }
+
+    // the following sets move down
+    for(int i = 0; i < load_n(); i++)
+    {
+        if(load(i).set() > o)
+        {
+            loads[i].setSet(load(i).set() - 1);
+            emit changedLoad(i);
+        }
+    }
+    for(int i = 0; i < cls_n(); i++)
+    {
+        for(int j = 0; j < cls(i).count(); j++)
+            if(cls(i).bls(j) > o)
+                combinedloadsets[i].setBLS(j, cls(i).bls(j) - 1);
+    }
+
+    basicloadsets.removeAt(o);
+    emit erasedBLS(o);
+}
+
+void wgv_tw::CommandInsertBLS(const int &o, const wgv_bls &n)
+{
+    basicloadsets.insert(o, n);
+
+    // the following sets move up
+    for(int i = 0; i < load_n(); i++)
+    {
+        if(!(load(i).set() < o))
+        {
+            loads[i].setSet(load(i).set() + 1);
+            emit changedLoad(i);
+        }
+    }
+    for(int i = 0; i < cls_n(); i++)
+    {
+        for(int j = 0; j < cls(i).count(); j++)
+            if(!(cls(i).bls(j) < o))
+                combinedloadsets[i].setBLS(j, cls(i).bls(j) + 1);
+    }
+
+    emit addedBLS(o);
+}
+
+void wgv_tw::CommandEditCLS(const int &o, const wgv_cls &n)
+{
+    bool sameCombination = (cls(o).count() == n.count());
+    for(int j = 0; sameCombination && j < n.count(); j++)
+        sameCombination = (cls(o).bls(j) == n.bls(j) && cls(o).fac(j) == n.fac(j));
+    if(!sameCombination)
+    {
+        isCalc = false;
+        calculationThread = 0;
+    }
+    combinedloadsets[o] = n;
+    emit changedCLS(o);
+}
+
+void wgv_tw::CommandRemoveCLS(const int &o)
+{
+    isCalc = false;
+    calculationThread = 0;
+    combinedloadsets.removeAt(o);
+    if(activeCls > o || activeCls >= qMax(cls_n(), 1))
+        activeCls--;
+    emit erasedCLS(o);
+}
+
+void wgv_tw::CommandInsertCLS(const int &o, const wgv_cls &n)
+{
+    isCalc = false;
+    calculationThread = 0;
+    combinedloadsets.insert(o, n);
+    if(activeCls >= o && cls_n() > 1)
+        activeCls++;
+    emit addedCLS(o);
 }
 
 int wgv_tw::addNode(const wgv_node &n)
@@ -505,6 +614,186 @@ void wgv_tw::setPos(const int &o, const int &Pos)
     wgv_load l(load(o));
     l.setBeam(Pos);
     emit edited(o, l);
+}
+
+void wgv_tw::setLoadSet(const int &o, const int &bls)
+{
+    Q_ASSERT(!(o < 0 || o >= load_n()));
+    Q_ASSERT(!(bls < -1 || bls >= bls_n()));
+    wgv_load l(load(o));
+    l.setSet(bls);
+    emit edited(o, l);
+}
+
+QString wgv_tw::uniqueName(const QString &name, bool cls) const
+{
+    // load sets are referenced by name in files, so names have to be unique
+    QString n = name;
+    for(int nr = 2; (cls ? getCLSIDbyName(n) : getBLSIDbyName(n)) != -1; nr++)
+        n = name + " (" + QString::number(nr) + ")";
+    return n;
+}
+
+int wgv_tw::addBLS(const wgv_bls &n)
+{
+    wgv_bls b(n);
+    b.setName(uniqueName(n.name(), false));
+    if(!b.color().isValid())
+        b.setColor(wgv_bls::standardColor(bls_n()));
+    emit appended(b);
+    return bls_n() - 1;
+}
+
+void wgv_tw::editBLS(const int &i, const wgv_bls &n)
+{
+    Q_ASSERT(!(i < 0 || i >= bls_n()));
+    emit edited(i, n);
+}
+
+void wgv_tw::removeBLS(const int &i)
+{
+    Q_ASSERT(!(i < 0 || i >= bls_n()));
+    emit beginS(tr("remove load set %1").arg(bls(i).name()));
+    emit removed(i, bls(i));
+    emit endS();
+}
+
+void wgv_tw::setBLSName(const int &i, const QString &name)
+{
+    Q_ASSERT(!(i < 0 || i >= bls_n()));
+    if(name.isEmpty() || name == bls(i).name())
+        return;
+    wgv_bls b(bls(i));
+    b.setName(uniqueName(name, false));
+    emit edited(i, b);
+}
+
+void wgv_tw::setBLSColor(const int &i, const QColor &color)
+{
+    Q_ASSERT(!(i < 0 || i >= bls_n()));
+    wgv_bls b(bls(i));
+    b.setColor(color);
+    emit edited(i, b);
+}
+
+int wgv_tw::getBLSIDbyName(const QString &name) const
+{
+    for(int i = 0; i < bls_n(); i++)
+        if(bls(i).name() == name)
+            return i;
+    return -1;
+}
+
+int wgv_tw::addCLS(const wgv_cls &n)
+{
+    wgv_cls c(n);
+    c.setName(uniqueName(n.name(), true));
+    emit appended(c);
+    return cls_n() - 1;
+}
+
+void wgv_tw::editCLS(const int &i, const wgv_cls &n)
+{
+    Q_ASSERT(!(i < 0 || i >= cls_n()));
+    emit edited(i, n);
+}
+
+void wgv_tw::removeCLS(const int &i)
+{
+    Q_ASSERT(!(i < 0 || i >= cls_n()));
+    emit removed(i, cls(i));
+}
+
+void wgv_tw::setCLSName(const int &i, const QString &name)
+{
+    Q_ASSERT(!(i < 0 || i >= cls_n()));
+    if(name.isEmpty() || name == cls(i).name())
+        return;
+    wgv_cls c(cls(i));
+    c.setName(uniqueName(name, true));
+    emit edited(i, c);
+}
+
+void wgv_tw::addBLStoCLS(const int &clsi, const int &blsi, const double &fac)
+{
+    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
+    Q_ASSERT(!(blsi < 0 || blsi >= bls_n()));
+    wgv_cls c(cls(clsi));
+    c.addBLS(blsi, fac);
+    emit edited(clsi, c);
+}
+
+void wgv_tw::removeBLSfromCLS(const int &clsi, const int &j)
+{
+    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
+    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
+    wgv_cls c(cls(clsi));
+    c.removeBLS(j);
+    emit edited(clsi, c);
+}
+
+void wgv_tw::setCLSFactor(const int &clsi, const int &j, const double &fac)
+{
+    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
+    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
+    wgv_cls c(cls(clsi));
+    c.setFac(j, fac);
+    emit edited(clsi, c);
+}
+
+void wgv_tw::setCLSBLS(const int &clsi, const int &j, const int &blsi)
+{
+    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
+    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
+    Q_ASSERT(!(blsi < 0 || blsi >= bls_n()));
+    wgv_cls c(cls(clsi));
+    c.setBLS(j, blsi);
+    emit edited(clsi, c);
+}
+
+int wgv_tw::getCLSIDbyName(const QString &name) const
+{
+    for(int i = 0; i < cls_n(); i++)
+        if(cls(i).name() == name)
+            return i;
+    return -1;
+}
+
+void wgv_tw::setActiveCLS(const int &i)
+{
+    const int a = qBound(0, i, qMax(cls_n(), 1) - 1);
+    if(a == activeCls)
+        return;
+    activeCls = a;
+    applyResults();
+    emit changedActiveCLS();
+}
+
+void wgv_tw::applyResults()
+{
+    // copy the results of the active combination to the nodes and beams
+    if(!isCalc || activeCls >= results.size())
+        return;
+    const wgv_result &r = results.at(activeCls);
+    if(r.nodes.size() != node_n() || r.beams.size() != beam_n())
+        return;
+    for(int i = 0; i < node_n(); i++)
+    {
+        const wgv_node_result &nr = r.nodes.at(i);
+        nodes[i].setU(nr.u, nr.w, nr.phi);
+        if(nodes[i].hasbearing())
+            nodes[i].bearing_editable().setR(nr.ax, nr.az, nr.am);
+    }
+    for(int i = 0; i < beam_n(); i++)
+    {
+        const wgv_beam_result &br = r.beams.at(i);
+        beams[i].N() = br.N;
+        beams[i].Q() = br.Q;
+        beams[i].M() = br.M;
+        beams[i].u() = br.u;
+        beams[i].phi() = br.phi;
+        beams[i].w() = br.w;
+    }
 }
 
 QTransform &wgv_tw::view(int i)
@@ -1297,6 +1586,16 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
         b.setParent(this);
         addBeam(b);
     }
+    // load sets of the pasted structure, matched by name
+    QMap<int, int> blsMap;
+    for(int i = 0; i < tw->bls_n(); i++)
+    {
+        int j = getBLSIDbyName(tw->bls(i).name());
+        if(j == -1)
+            j = addBLS(tw->bls(i));
+        blsMap.insert(i, j);
+    }
+
     for(int i = 0; i < tw->load_n(); i++)
     {
         if(tw->load(i).typ() == wgv_load::decreasingLinearLoad ||
@@ -1309,13 +1608,16 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
         {
             wgv_load l = tw->load(i);
             l.setBeam(tw->load(i).at() + beamCount);
+            l.setSet(blsMap.value(l.set(), -1));
             Q_ASSERT(l.at() < beam_n() && l.at() > -1);
             addLoad(l);
         }
         else
         {
-            tw->loads[i].setBeam(n.value(tw->load(i).at()));
-            addLoad(tw->load(i));
+            wgv_load l = tw->load(i);
+            l.setBeam(n.value(tw->load(i).at()));
+            l.setSet(blsMap.value(l.set(), -1));
+            addLoad(l);
         }
     }
 

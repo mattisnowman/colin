@@ -46,6 +46,8 @@ void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
     writeAttribute("Px", QString("%1").arg(l.Px()));
     writeAttribute("Pz", QString("%1").arg(l.Pz()));
     writeAttribute("M", QString("%1").arg(l.M()));
+    if(l.set() >= 0)
+        writeAttribute("set", tw.bls(l.set()).name());
     writeEndElement();
     writeEndDocument();
 }
@@ -110,15 +112,22 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
             beams.insert(i, beamCount++);
         }
     }
+    // the load sets of the copied loads
+    QList<int> sets;
+    for(int i = 0; i < tw.load_n(); i++)
+    {
+        if(tw.load(i).isSelected() && tw.load(i).set() >= 0 && !sets.contains(tw.load(i).set()))
+        {
+            writeBLS(tw.bls(tw.load(i).set()));
+            sets.append(tw.load(i).set());
+        }
+    }
+
     for(int i = 0; i < tw.load_n(); i++)
     {
         if(tw.load(i).isSelected())
         {
-            if(tw.load(i).typ() == wgv_load::decreasingLinearLoad ||
-               tw.load(i).typ() == wgv_load::increasingLinearLoad ||
-               tw.load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-               tw.load(i).typ() == wgv_load::tempChange ||
-               tw.load(i).typ() == wgv_load::tempDiffrence)
+            if(tw.load(i).isOnBeam())
             {
                 if(!beams.contains(tw.load(i).at()))
                 {
@@ -146,7 +155,7 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
                 wgv_load l = tw.load(i);
                 l.setBeam(beams.value(tw.load(i).at(), -1));
                 Q_ASSERT(l.at() != -1);
-                writeLoad(l);
+                writeLoad(l, tw);
             }
             else
             {
@@ -158,7 +167,7 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
                 wgv_load l = tw.load(i);
                 l.setBeam(nodes.value(tw.load(i).at(), -1));
                 Q_ASSERT(l.at() != -1);
-                writeLoad(l);
+                writeLoad(l, tw);
             }
         }
     }
@@ -182,8 +191,14 @@ void XmlWriter::writeTw(const wgv_tw &tw)
     for(int i = 0; i < tw.beam_n(); i++)
         writeBeam(tw.beam(i));
 
+    for(int i = 0; i < tw.bls_n(); i++)
+        writeBLS(tw.bls(i));
+
+    for(int i = 0; i < tw.cls_n(); i++)
+        writeCLS(tw.cls(i), tw);
+
     for(int i = 0; i < tw.load_n(); i++)
-        writeLoad(tw.load(i));
+        writeLoad(tw.load(i), tw);
 
     writeEndElement(); // struct
     writeEndDocument();
@@ -247,7 +262,7 @@ void XmlWriter::writeBeam(const wgv_beam &s)
     writeEndElement(); // beam
 }
 
-void XmlWriter::writeLoad(const wgv_load &l)
+void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
 {
     writeStartElement("load");
     writeAttribute("type", QString("%1").arg(l.typ()));
@@ -255,7 +270,31 @@ void XmlWriter::writeLoad(const wgv_load &l)
     writeAttribute("Px", QString("%1").arg(l.Px()));
     writeAttribute("Pz", QString("%1").arg(l.Pz()));
     writeAttribute("M", QString("%1").arg(l.M()));
+    if(l.set() >= 0)
+        writeAttribute("set", tw.bls(l.set()).name());
     writeEndElement(); // load
+}
+
+void XmlWriter::writeBLS(const wgv_bls &b)
+{
+    writeStartElement("bls");
+    writeAttribute("name", b.name());
+    writeAttribute("color", b.color().name());
+    writeEndElement(); // bls
+}
+
+void XmlWriter::writeCLS(const wgv_cls &c, const wgv_tw &tw)
+{
+    writeStartElement("cls");
+    writeAttribute("name", c.name());
+    for(int i = 0; i < c.count(); i++)
+    {
+        writeStartElement("lschild");
+        writeAttribute("blsName", tw.bls(c.bls(i)).name());
+        writeAttribute("factor", QString("%1").arg(c.fac(i)));
+        writeEndElement(); // lschild
+    }
+    writeEndElement(); // cls
 }
 
 void XmlWriter::writeBearing(const wgv_bearing &b)
