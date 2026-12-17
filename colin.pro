@@ -147,11 +147,6 @@ SOURCES += src/beammenu.cpp \
     src/xmlwriter.cpp \
     src/zmenu.cpp
 OTHER_FILES += src/include.mk\
-	src/include-minx.mk\
-	Mingw32/Makefile\
-	Mingw64/Makefile\
-	nsis/Makefile\
-	valgrind/colin.log\
-	valgrind/libs_amd64.supp
+	src/include-minx.mk
 TRANSLATIONS += src/colin_de.ts \
     src/colin_it.ts
