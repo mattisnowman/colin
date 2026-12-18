@@ -40,7 +40,6 @@ private slots:
     void Echanged(const int &i);
     void Pchanged(const int &i);
     void Ichanged(const int &i);
-    void setLang(const QString &lang);
     void ctrlWheelChanged(const int &i);
     void shiftWheelChanged(const int &i);
     void altWheelChanged(const int &i);

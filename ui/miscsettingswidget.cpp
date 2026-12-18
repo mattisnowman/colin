@@ -42,34 +42,9 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     titleFont.setPointSize(40);
 
     title->setFont(titleFont);
-    title->setText("[" + tr("language") + "]");
-
-    QLabel *langIcon = new QLabel(this);
-    langIcon->setPixmap(QPixmap(colinIcons::icondir_ + "lang_64.png"));
-    QLabel *langLab = new QLabel(tr("language") + ":", this);
-
-    QLabel *langrestart = new QLabel(tr("requires restart!"), this);
-    langrestart->setAlignment(Qt::AlignCenter);
-    QComboBox *langBox = new QComboBox(this);
-    langBox->addItem("guess");
-    langBox->addItem("Englisch");
-    langBox->addItem("Deutsch");
-
-    QSettings settings("clazzes.org", "Colin", this);
-    for(int i = 0; i < 4; i++)
-    {
-        if(langBox->itemText(i) == settings.value("language", "guess").toString())
-            langBox->setCurrentIndex(i);
-    }
-
-    connect(langBox, SIGNAL(currentTextChanged(QString)),
-                            this, SLOT(setLang(QString)));
+    title->setText("[" + tr("mouse wheel") + "]");
 
     layout->addWidget(title, 0, 0, 1, 4);
-    layout->addWidget(langIcon, 1, 0, 1, 1);
-    layout->addWidget(langLab, 1, 2, 1, 1);
-    layout->addWidget(langBox, 1, 3, 1, 1);
-    layout->addWidget(langrestart, 1, 5, 1, 1);
 
     QLabel *middleM;
 
@@ -78,19 +53,19 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
         middleM = new QLabel(this);
         colinIcons::showPixmap(middleM, []()
                                { return colinIcons::pixmap("mouse_wheel"); });
-        layout->addWidget(middleM, i + 3, 0, 1, 1);
+        layout->addWidget(middleM, i + 1, 0, 1, 1);
         middleM = new QLabel(this);
         QFont f = middleM->font();
         f.setPointSize(16);
         middleM->setFont(f);
         middleM->setText("+");
         middleM->setAlignment(Qt::AlignCenter);
-        layout->addWidget(middleM, i + 3, 1, 1, 1);
+        layout->addWidget(middleM, i + 1, 1, 1, 1);
         middleM = new QLabel(this);
         middleM->setFont(f);
         middleM->setText("=");
         middleM->setAlignment(Qt::AlignCenter);
-        layout->addWidget(middleM, i + 3, 3, 1, 1);
+        layout->addWidget(middleM, i + 1, 3, 1, 1);
     }
     QLabel *ctrl = new QLabel(this);
     colinIcons::showPixmap(ctrl, []()
@@ -104,16 +79,16 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     colinIcons::showPixmap(alt, []()
                            { return colinIcons::instance().icon(tr("Alt", "mousewheel modificator | Alt")); });
 
-    layout->addWidget(ctrl, 3, 2, 1, 1);
-    layout->addWidget(shift, 4, 2, 1, 1);
-    layout->addWidget(alt, 5, 2, 1, 1);
+    layout->addWidget(ctrl, 1, 2, 1, 1);
+    layout->addWidget(shift, 2, 2, 1, 1);
+    layout->addWidget(alt, 3, 2, 1, 1);
     for(int i = 0; i < 3; i++)
     {
         zBox[i] = new QComboBox(this);
         zBox[i]->addItem(tr("zoom deformation"), Colin::u);
         zBox[i]->addItem(tr("zoom force"), Colin::N);
         zBox[i]->addItem(tr("zoom moment"), Colin::M);
-        layout->addWidget(zBox[i], 3 + i, 4, 1, 1);
+        layout->addWidget(zBox[i], 1 + i, 4, 1, 1);
     }
 
     for(int i = 0; i < 3; i++)
@@ -136,18 +111,13 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
 
     title = new QLabel(this);
     title->setFont(titleFont);
-    title->setText("[" + tr("mouse wheel") + "]");
-    layout->addWidget(title, 2, 0, 1, 4);
-
-    title = new QLabel(this);
-    title->setFont(titleFont);
     title->setText("[" + tr("units") + "]");
-    layout->addWidget(title, 6, 0, 1, 4);
+    layout->addWidget(title, 4, 0, 1, 4);
 
     title = new QLabel(this);
     title->setFont(titleFont);
     title->setText("[" + tr("drawing") + "]");
-    layout->addWidget(title, 11, 0, 1, 4);
+    layout->addWidget(title, 9, 0, 1, 4);
 
     QLabel *EEhLab = new QLabel(tr("material constants in"), this);
     EEhLab->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -156,8 +126,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     EEhBox->addItem(QString("kN/m%1").arg(QChar(0x00B2)), unitSettings::kN_m2);
     EEhBox->addItem(QString("kN/cm%1").arg(QChar(0x00B2)), unitSettings::kN_cm2);
     EEhBox->addItem(QString("N/cm%1").arg(QChar(0x00B2)), unitSettings::N_cm2);
-    layout->addWidget(EEhLab, 7, 2, 1, 1);
-    layout->addWidget(EEhBox, 7, 3, 1, 1);
+    layout->addWidget(EEhLab, 5, 2, 1, 1);
+    layout->addWidget(EEhBox, 5, 3, 1, 1);
     for(int i = 0; i < 4; i++)
     {
         if(EEhBox->itemData(i, 32).toInt() == unitSettings::instance().EU())
@@ -172,8 +142,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     IEhBox->addItem("m", unitSettings::m);
     IEhBox->addItem("cm", unitSettings::cm);
     IEhBox->addItem("mm", unitSettings::mm);
-    layout->addWidget(IEhLab, 8, 2, 1, 1);
-    layout->addWidget(IEhBox, 8, 3, 1, 1);
+    layout->addWidget(IEhLab, 6, 2, 1, 1);
+    layout->addWidget(IEhBox, 6, 3, 1, 1);
     for(int i = 0; i < 3; i++)
     {
         if(IEhBox->itemData(i, 32).toInt() == unitSettings::instance().IU())
@@ -189,8 +159,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     PEhBox->addItem("N, N/m & Ncm", unitSettings::Ncm);
     PEhBox->addItem("kN, kN/m & kNm", unitSettings::kNm);
     PEhBox->addItem("kN, kN/m & kNcm", unitSettings::kNcm);
-    layout->addWidget(PEhLab, 9, 2, 1, 1);
-    layout->addWidget(PEhBox, 9, 3, 1, 1);
+    layout->addWidget(PEhLab, 7, 2, 1, 1);
+    layout->addWidget(PEhBox, 7, 3, 1, 1);
     for(int i = 0; i < 3; i++)
     {
         if(PEhBox->itemData(i, 32).toInt() == unitSettings::instance().PU())
@@ -207,8 +177,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     Prec->setSingleStep(1);
     Prec->setDecimals(0);
     Prec->setValue(unitSettings::instance().precison());
-    layout->addWidget(PrecLab, 10, 2, 1, 1);
-    layout->addWidget(Prec, 10, 3, 1, 1);
+    layout->addWidget(PrecLab, 8, 2, 1, 1);
+    layout->addWidget(Prec, 8, 3, 1, 1);
     connect(Prec, SIGNAL(valueChanged(double)),
                          this, SLOT(precisonChanged(double)));
 
@@ -217,8 +187,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     aaBox->addItem(tr("on (slow)"));
     aaBox->addItem(tr("off (fast)"));
     aaBox->setCurrentIndex(viewPortSettings::instance().antialiasing() ? 0 : 1);
-    layout->addWidget(aaLab, 12, 2, 1, 1);
-    layout->addWidget(aaBox, 12, 3, 1, 1);
+    layout->addWidget(aaLab, 10, 2, 1, 1);
+    layout->addWidget(aaBox, 10, 3, 1, 1);
     connect(aaBox, SIGNAL(currentIndexChanged(int)),
                           this, SLOT(AAChanged(int)));
 
@@ -226,8 +196,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     QDoubleSpinBox *resultWScale = new QDoubleSpinBox(this);
     resultWScale->setMaximum(1000);
     resultWScale->setValue(viewPortSettings::instance().resultsWidgetScale());
-    layout->addWidget(resultWSLab, 13, 2, 1, 1);
-    layout->addWidget(resultWScale, 13, 3, 1, 1);
+    layout->addWidget(resultWSLab, 11, 2, 1, 1);
+    layout->addWidget(resultWScale, 11, 3, 1, 1);
     connect(resultWScale, SIGNAL(valueChanged(double)),
                                  this, SLOT(resultWChanged(double)));
 
@@ -235,12 +205,12 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     QDoubleSpinBox *mRLE = new QDoubleSpinBox(this);
     mRLE->setMaximum(1000);
     mRLE->setValue(viewPortSettings::instance().MtoRad());
-    layout->addWidget(momentRad, 14, 2, 1, 1);
-    layout->addWidget(mRLE, 14, 3, 1, 1);
+    layout->addWidget(momentRad, 12, 2, 1, 1);
+    layout->addWidget(mRLE, 12, 3, 1, 1);
     connect(mRLE, SIGNAL(valueChanged(double)),
                          this, SLOT(mRadChanged(double)));
 
-    for(int i = 0; i < 7; i++)
+    for(int i = 0; i < 5; i++)
         layout->setRowMinimumHeight(i, 64);
 
     layout->setContentsMargins(100, 50, 10, 10);
@@ -259,12 +229,6 @@ void miscSettingsWidget::Pchanged(const int &i)
 void miscSettingsWidget::Ichanged(const int &i)
 {
     unitSettings::instance().setIEh(static_cast<unitSettings::ProfEH>(IEhBox->itemData(i, 32).toInt()));
-}
-
-void miscSettingsWidget::setLang(const QString &lang)
-{
-    QSettings settings("clazzes.org", "Colin", this);
-    settings.setValue("language", QVariant(lang));
 }
 
 void miscSettingsWidget::ctrlWheelChanged(const int &i)

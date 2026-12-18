@@ -120,15 +120,3 @@ set_target_properties(Colin PROPERTIES
     # not in the subfolder ui/ of the build directory
     RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}
 )
-
-# Targets Colin_lupdate (updates the .ts files in ui/) and Colin_lrelease
-# (writes the .qm files to the build directory, part of every build). The
-# translations of core/ are in the same files.
-if(Qt6LinguistTools_FOUND)
-    set(translations colin_de.ts colin_it.ts)
-    get_target_property(ui_sources Colin SOURCES)
-    get_target_property(core_sources colin_core SOURCES)
-    list(TRANSFORM core_sources PREPEND ${PROJECT_SOURCE_DIR}/core/)
-    qt_add_lupdate(Colin TS_FILES ${translations} SOURCES ${ui_sources} ${core_sources})
-    qt_add_lrelease(Colin TS_FILES ${translations})
-endif()

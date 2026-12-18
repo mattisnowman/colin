@@ -8,7 +8,6 @@
 # location. Add -DCMAKE_BUILD_TYPE=Debug for a debug build.
 #
 # Packages on Debian, Ubuntu and Mint: g++ cmake qt6-base-dev qt6-svg-dev
-# and, only for the translations, qt6-tools-dev qt6-l10n-tools
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -23,7 +22,6 @@ endif()
 option(BUILD_TESTING "Build the unit tests of the solver" ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Svg)
-find_package(Qt6 QUIET OPTIONAL_COMPONENTS LinguistTools)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
