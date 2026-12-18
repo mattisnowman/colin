@@ -145,5 +145,6 @@ SOURCES += src/beammenu.cpp \
     src/xmlreader.cpp \
     src/xmlwriter.cpp \
     src/zmenu.cpp
+RESOURCES += icons/icons.qrc
 TRANSLATIONS += src/colin_de.ts \
     src/colin_it.ts

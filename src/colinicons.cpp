@@ -34,7 +34,7 @@
 #include <QSvgRenderer>
 
 colinIcons *colinIcons::instance_ = NULL;
-QString colinIcons::icondir_ = QString();
+const QString colinIcons::icondir_ = ":/icons/";
 
 namespace
 {

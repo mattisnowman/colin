@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "viewportpresenter.h"
+#include "colinicons.h"
 #include "viewportsettings.h"
 
 viewPortPresenter::viewPortPresenter(cWidget *c, QWidget *parent) :
@@ -156,7 +157,7 @@ void viewPortPresenter::paintEvent(QPaintEvent *)
 
     if(rowmax * rowmax > wcount)
     {
-        QIcon node(":/icons/node_128.png");
+        QIcon node = colinIcons::svgIcon("node");
         node.paint(&p, QRect(width() - rw + 7, height() - rw + 7, rw - 14, rw - 14));
     }
 }

@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "viewmenu2.h"
+#include "colinicons.h"
 #include "shortcutsettings.h"
 
 viewMenu2::viewMenu2(cWidget *c, QWidget *parent) :
@@ -32,7 +33,7 @@ viewMenu2::viewMenu2(cWidget *c, QWidget *parent) :
 
     QAction *a = addAction(tr("fullscreen"));
     a->setCheckable(true);
-    addAction(QIcon(":/icons/zoom_all.png"), tr("show all"), c, SLOT(showAll()));
+    addAction(colinIcons::svgIcon("zoom_all"), tr("show all"), c, SLOT(showAll()));
 
     neededHeight = 0;
 

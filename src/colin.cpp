@@ -29,7 +29,6 @@
 #include <QDir>
 #include <QTranslator>
 #include <QLibraryInfo>
-#include <QDebug>
 
 int main(int argc, char *argv[])
 {
@@ -37,28 +36,6 @@ int main(int argc, char *argv[])
     toolTipEater NomNomMampfMampf;
     a.installEventFilter(&NomNomMampfMampf);            // disable tooltips
     a.setAttribute(Qt::AA_DontShowIconsInMenus, false); // show icons in menus
-
-#ifdef WIN32
-    colinIcons::icondir_ = a.applicationDirPath() + "/../share/icons/";
-    qDebug() << "using ../share/icons as icon directory";
-
-#else
-    QDir iconDir("..");
-    if(iconDir.exists("./icons"))
-    {
-        colinIcons::icondir_ = "../icons/";
-        qDebug() << "using ../icons as icon directory";
-    }
-    else
-    {
-        colinIcons::icondir_ = "/usr/share/colin/icons/";
-#ifndef QT_NO_DEBUG
-        qDebug() << "unable to find icon directory in " << iconDir.absolutePath();
-        qDebug() << "using /usr/share/colin/icons as icon directory!";
-#endif
-    }
-
-#endif
 
     QSettings settings("clazzes.org", "Colin");
     QString langKey = "";

@@ -49,7 +49,8 @@ public:
         return *instance_;
     }
 
-    static QString icondir_;
+    //! Where the icons are: compiled into the program, see icons/icons.qrc.
+    static const QString icondir_;
 
     //! The file of an SVG icon: dark artwork for light backgrounds or
     //! light artwork for dark backgrounds.
