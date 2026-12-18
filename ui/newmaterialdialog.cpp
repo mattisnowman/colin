@@ -48,7 +48,7 @@ newMaterialDialog::newMaterialDialog(QWidget *parent) :
     QLabel *aLab = new QLabel(QChar(0x03B1), this);
 
     NLine = new QLineEdit(tr("name"), this);
-    ELine = new QLineEdit(QString::number(2e+08 * unitSettings::instance().Eprefix()), this);
+    ELine = new QLineEdit(QString::number(2e+11 * unitSettings::instance().Eprefix()), this);
     aLine = new QLineEdit(QString::number(1e-05), this);
 
     ELine->setAlignment(Qt::AlignRight);
