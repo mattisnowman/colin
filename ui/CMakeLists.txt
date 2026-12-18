@@ -4,8 +4,6 @@ qt_add_executable(Colin
     abstractcolintooltip.h
     appearance.cpp
     appearance.h
-    beammenu.cpp
-    beammenu.h
     catcher.cpp
     catcher.h
     closedialog.cpp
@@ -13,12 +11,8 @@ qt_add_executable(Colin
     clsselector.cpp
     clsselector.h
     colin.cpp
-    colinhmultibutton.cpp
-    colinhmultibutton.h
     colinicons.cpp
     colinicons.h
-    colinmenu.cpp
-    colinmenu.h
     colinpushbuttonpart.cpp
     colinpushbuttonpart.h
     colintooltip.cpp
@@ -30,8 +24,6 @@ qt_add_executable(Colin
     ctoolbar.h
     cwidget.cpp
     cwidget.h
-    dloadmenu.cpp
-    dloadmenu.h
     drawselectionwidget.cpp
     drawselectionwidget.h
     dropdown.cpp
@@ -40,30 +32,26 @@ qt_add_executable(Colin
     editmaterialdialog.h
     editprofiledialog.cpp
     editprofiledialog.h
+    formmenu.cpp
+    formmenu.h
     grid.cpp
     grid.h
     libsidebar.cpp
     libsidebar.h
-    loadmenu.cpp
-    loadmenu.h
     loadsetmenu.cpp
     loadsetmenu.h
     mainwindow.cpp
     mainwindow.h
     miscsettingswidget.cpp
     miscsettingswidget.h
-    momentmenu.cpp
-    momentmenu.h
     newmaterialdialog.cpp
     newmaterialdialog.h
     newprofiledialog.cpp
     newprofiledialog.h
-    nloadmenu.cpp
-    nloadmenu.h
-    nodemenu.cpp
-    nodemenu.h
     nwidget.cpp
     nwidget.h
+    objectmenu.cpp
+    objectmenu.h
     previewrenderer.cpp
     previewrenderer.h
     previewwidget.cpp
@@ -85,8 +73,6 @@ qt_add_executable(Colin
     structprinter.h
     swidget.cpp
     swidget.h
-    tempmenu.cpp
-    tempmenu.h
     termovaluewidget.cpp
     termovaluewidget.h
     toolTipEater.h

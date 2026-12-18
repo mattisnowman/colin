@@ -25,14 +25,8 @@
 #include "treeview.h"
 #include "unitsettings.h"
 
-#include "beammenu.h"
-#include "loadmenu.h"
-#include "nodemenu.h"
-#include "tempmenu.h"
-#include "momentmenu.h"
-#include "dloadmenu.h"
-#include "nloadmenu.h"
 #include "loadsetmenu.h"
+#include "objectmenu.h"
 
 #include <QColorDialog>
 #include <QSignalBlocker>
@@ -947,47 +941,14 @@ void treeView::popupMenu(const QPoint &p)
         popupCLSMenu(p, i, j < tw->cls(i).count() ? j : -1);
         return;
     }
+    const int i = item->parent()->indexOfChild(item);
+    const QPoint pos = viewport()->mapToGlobal(p);
     if(item->parent() == nodeParent)
-    {
-        nodeMenu::instance().set(item->parent()->indexOfChild(item));
-        nodeMenu::instance().popup(p);
-    }
+        objectMenu::openNode(tw, i, pos, this);
     else if(item->parent() == beamParent)
-    {
-        beamMenu::instance().set(item->parent()->indexOfChild(item));
-        beamMenu::instance().popup(p);
-    }
+        objectMenu::openBeam(tw, i, pos, this);
     else if(item->parent() == loadParent)
-    {
-        int i = item->parent()->indexOfChild(item);
-        if(tw->load(i).typ() == wgv_load::tempChange ||
-           tw->load(i).typ() == wgv_load::tempDiffrence)
-        {
-            tempMenu::instance().set(item->parent()->indexOfChild(item));
-            tempMenu::instance().popup(p);
-        }
-        else if(tw->load(i).typ() == wgv_load::moment)
-        {
-            momentMenu::instance().set(item->parent()->indexOfChild(item));
-            momentMenu::instance().popup(p);
-        }
-        else if(tw->load(i).typ() == wgv_load::doubleLoadLeft ||
-                tw->load(i).typ() == wgv_load::doubleLoadRight)
-        {
-            dloadMenu::instance().set(item->parent()->indexOfChild(item));
-            dloadMenu::instance().popup(p);
-        }
-        else if(tw->load(i).typ() == wgv_load::nodeLoad)
-        {
-            nloadMenu::instance().set(item->parent()->indexOfChild(item));
-            nloadMenu::instance().popup(p);
-        }
-        else
-        {
-            loadMenu::instance().set(item->parent()->indexOfChild(item));
-            loadMenu::instance().popup(p);
-        }
-    }
+        objectMenu::openLoad(tw, i, pos, this);
 }
 
 void treeView::popupEditor(const QModelIndex &index)

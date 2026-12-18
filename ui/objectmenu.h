@@ -22,42 +22,22 @@
  *
  ***********************************************************/
 
-#ifndef MOMENTMENU_H
-#define MOMENTMENU_H
+#ifndef OBJECTMENU_H
+#define OBJECTMENU_H
 
-#include "loadsetmenu.h"
-#include <QLineEdit>
-#include "colinmenu.h"
+#include <QPoint>
+#include <QWidget>
 
-class momentMenu : public ColinMenu
+#include "wgv_tw.h"
+
+/* The menus of the right mouse button in the viewport and in the tree.
+ * They are created with the current values and delete themselves */
+namespace objectMenu
 {
-    Q_OBJECT
-public:
-    static momentMenu &instance()
-    {
-        if(!instance_)
-            instance_ = new momentMenu();
-        return *instance_;
-    }
+    void openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidget *parent);
+    void openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidget *parent);
+    void openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidget *parent); // also temperatures
+    void openEmpty(const QPoint &pos, QWidget *parent);                             // nothing below the mouse
+} // namespace objectMenu
 
-    void set(const int &i);
-signals:
-
-public slots:
-
-private slots:
-    void mChanged();
-    void posChanged();
-    void actionTriggered();
-
-private:
-    int cLoad;
-    momentMenu();
-    static momentMenu *instance_;
-    QLineEdit *m,
-        *pos;
-
-    loadSetMenu *setMenu;
-};
-
-#endif // MOMENTMENU_H
+#endif // OBJECTMENU_H

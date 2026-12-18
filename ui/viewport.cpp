@@ -25,12 +25,7 @@
 #include <QElapsedTimer>
 #include "viewport.h"
 
-#include "nodemenu.h"
-#include "beammenu.h"
-#include "loadmenu.h"
-#include "tempmenu.h"
-#include "nloadmenu.h"
-#include "momentmenu.h"
+#include "objectmenu.h"
 #include "unitsettings.h"
 
 wgv_tw *viewport::tw = filelist::instance().currentFile();
@@ -1086,21 +1081,21 @@ void viewport::mousePressEvent(QMouseEvent *e)
         catcher::CatchCases cC = catcher::CatchStdSelect;
         QPointF p = e->position();
         int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
+        const QPoint pos = e->globalPosition().toPoint();
         switch(cC)
         {
         case catcher::CatchedNode:
-            launchMenuNode(catched);
+            objectMenu::openNode(tw, catched, pos, this);
             return;
         case catcher::CatchedBeam:
-            launchMenuBeam(catched);
+            objectMenu::openBeam(tw, catched, pos, this);
             return;
         case catcher::CatchedTemp:
-            launchMenuTemp(catched);
-            return;
         case catcher::CatchedLoad:
-            launchMenuLoad(catched);
+            objectMenu::openLoad(tw, catched, pos, this);
             return;
         default:
+            objectMenu::openEmpty(pos, this);
             return;
         }
     }
@@ -1869,44 +1864,6 @@ void viewport::addDoubleLoad(QPointF p)
         tw->setlastObjectBeam(-1);
         tw->setlastObjectNode(-1);
     }
-}
-
-void viewport::launchMenuNode(const int &i)
-{
-    nodeMenu::instance().set(i);
-    nodeMenu::instance().show();
-    nodeMenu::instance().move(QCursor::pos());
-}
-
-void viewport::launchMenuBeam(const int &i)
-{
-    beamMenu::instance().set(i);
-    beamMenu::instance().show();
-    beamMenu::instance().move(QCursor::pos());
-}
-
-void viewport::launchMenuLoad(const int &i)
-{
-    if(filelist::instance().currentFile()->load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-       filelist::instance().currentFile()->load(i).typ() == wgv_load::decreasingLinearLoad ||
-       filelist::instance().currentFile()->load(i).typ() == wgv_load::increasingLinearLoad)
-    {
-        loadMenu::instance().set(i);
-        loadMenu::instance().show();
-        loadMenu::instance().move(QCursor::pos());
-    }
-    else if(filelist::instance().currentFile()->load(i).typ() == wgv_load::nodeLoad)
-    {
-        nloadMenu::instance().set(i);
-        nloadMenu::instance().popup(QCursor::pos());
-    }
-}
-
-void viewport::launchMenuTemp(const int &i)
-{
-    tempMenu::instance().set(i);
-    tempMenu::instance().show();
-    tempMenu::instance().move(QCursor::pos());
 }
 
 void viewport::selectNearest(QPointF p)

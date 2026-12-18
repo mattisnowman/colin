@@ -97,11 +97,6 @@ private:
     void addJoint(QPointF p);
     void addDoubleLoad(QPointF p);
 
-    void launchMenuNode(const int &i);
-    void launchMenuBeam(const int &i);
-    void launchMenuLoad(const int &i);
-    void launchMenuTemp(const int &i);
-
     void findMoveObject(QPointF p);
 
     void drawStruct(QPainter *p);
