@@ -250,7 +250,7 @@ void structPrinter::writeBeams(QPainter *p)
     const unitSettings &units = unitSettings::instance();
     const QString phi(QChar(0x03C6));
     startChapter(p, tr("beams"));
-    startTable(p, tr("hinches") + " & " + tr("springs") + " c [" + units.Feh() + "] & [" + units.FMeh() + "]",
+    startTable(p, tr("hinges") + " & " + tr("springs") + " c [" + units.Feh() + "] & [" + units.FMeh() + "]",
                {"", tr("left node"), tr("right node"), tr("cross section"), tr("material"),
                 "cul", "cwl", "c" + phi + "l", "cur", "cwr", "c" + phi + "r"},
                {100, 130, 130, 200, 200, 110, 110, 110, 110, 110, 110});
