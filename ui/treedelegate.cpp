@@ -48,8 +48,8 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
     case wgv_tw::Bearing_m:
     case wgv_tw::Spring:
         items << tr("free") << tr("locked");
-        if(index.data(0).toString().startsWith("c = "))
-            items << index.data(0).toString().mid(4);
+        if(!items.contains(index.data(0).toString())) // the spring
+            items << index.data(0).toString();
         break;
     case wgv_tw::LoadSet:
         items << tr("none");

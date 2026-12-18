@@ -868,7 +868,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     const int parentRow = indexFromItem(item->parent()).row();
     const QString text = item->text(column);
     bool isNumber, isIndex;
-    const double number = text.toDouble(&isNumber);
+    const double number = QString(text).remove("c = ").toDouble(&isNumber); // springs are shown as c = 5
     const int index = text.toInt(&isIndex);
 
     // a wrong input is replaced by the old value
