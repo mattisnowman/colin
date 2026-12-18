@@ -281,10 +281,10 @@ void treeView::setNode(const int &i, const wgv_node &n)
             bear->setData(3, 32, wgv_tw::Bearing_m);
             bear->setData(4, 32, wgv_tw::uneditable);
             bear->setData(5, 32, wgv_tw::uneditable);
-            bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
         }
         else
             bear = node->child(0);
+        bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
 
         if(n.bearing().x())
         {
