@@ -99,7 +99,7 @@ void structPrinter::print()
     p.drawText(QRect(50 + scale * tw->scaleP() / PPREFIX + 10, -120 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1 " + unitSettings::instance().Peh());
     p.setPen(viewPortSettings::instance().color(Colin::C_Mp, false));
     p.drawLine(50, -140, scale * tw->scaleM() / MPREFIX + 50, -140);
-    p.drawText(QRect(50 + scale * tw->scaleM() / MPREFIX + 10, -140 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1 " + unitSettings::instance().Peh());
+    p.drawText(QRect(50 + scale * tw->scaleM() / MPREFIX + 10, -140 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1 " + unitSettings::instance().Meh());
 
     p.restore();
     f.setPointSize(8);
