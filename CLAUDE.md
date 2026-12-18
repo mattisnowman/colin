@@ -1,0 +1,11 @@
+# Rules for working on Colin
+
+Clean code is the priority:
+
+1. Simple code. If shorter and simpler are in conflict, simpler wins.
+2. No duplication. Before writing something, look for code that already does
+   it. Do not copy a block and change it, make one function of both.
+3. Less code. Prefer removing code over adding some. No options, checks or
+   abstractions for cases that do not exist.
+
+One commit per bug. The message says what went wrong for the user.
