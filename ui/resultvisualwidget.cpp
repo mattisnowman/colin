@@ -305,20 +305,13 @@ void resultVisualWidget::setMode(const showHint &sH)
 
 void resultVisualWidget::paintDetails(QPainter *p)
 {
-    const QRect iconRect(10, 10, 64, 64);
-    const QRect titleRect(10 + 64 + 10, 10, width() - 10 - 10 - 64 - 10, 64);
-    const QRect textRect(10, 10 + 64 + 10, width() - 10 - 10, height() - 10 - 64 - 10 - 10);
-    QFont titleFont = p->font();
-    QFont textFont = p->font();
-    titleFont.setPointSize(qMax(22., p->font().pointSize() * 1.5));
-    if(objectType == catcher::CatchedNothing)
-        return;
+    QString icon, title, text;
     if(objectType == catcher::CatchedNode)
     {
         const wgv_node &n = filelist::instance().currentFile()->node(object);
 
-        QString text = QString("x = %1 m\n").arg(n.x()) +
-                       QString("z = %1 m\n").arg(n.z());
+        text = QString("x = %1 m\n").arg(n.x()) +
+               QString("z = %1 m\n").arg(n.z());
         if(n.hasbearing())
         {
             text.append(QChar(0x03B1));
@@ -339,45 +332,43 @@ void resultVisualWidget::paintDetails(QPainter *p)
             }
         }
 
-        p->drawPixmap(iconRect, colinIcons::pixmap("node"));
-        p->setFont(titleFont);
-        p->drawText(titleRect, tr("node") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
-        p->setFont(textFont);
-        p->drawText(textRect, text);
+        icon = "node";
+        title = tr("node");
     }
-    if(objectType == catcher::CatchedBeam)
+    else if(objectType == catcher::CatchedBeam)
     {
         const wgv_beam &b = filelist::instance().currentFile()->beam(object);
-        QString text;
-
         text.append(QString(tr("left Node") + ": #%1 (%2 m, %3 m)\n").arg(b.leftNodeI()).arg(b.leftNode().x()).arg(b.leftNode().z()));
         text.append(QString(tr("right Node") + ": #%1 (%2 m, %3 m)\n").arg(b.rightNodeI()).arg(b.rightNode().x()).arg(b.rightNode().z()));
         text.append(QString(tr("lenght") + " = %1 m\n").arg(b.l()));
         text.append(QString("%1 = %2\n").arg(QChar(0x03B1)).arg(-b.angle() * ANGLEPREFIX));
         text.append(QString(tr("material") + " = %1\n").arg(b.Mat().name()));
         text.append(QString(tr("cross section") + " = %1\n").arg(b.Profile().name()));
-        p->drawPixmap(iconRect, colinIcons::pixmap("beam"));
-        p->setFont(titleFont);
-        p->drawText(titleRect, tr("beam") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
-        p->setFont(textFont);
-        p->drawText(textRect, text);
+        icon = "beam";
+        title = tr("beam");
     }
-    if(objectType == catcher::CatchedLoad || objectType == catcher::CatchedTemp)
+    else if(objectType == catcher::CatchedLoad || objectType == catcher::CatchedTemp)
     {
         const wgv_load &l = filelist::instance().currentFile()->load(object);
-        QString text = loadName(l) + "\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n";
+        text = loadName(l) + "\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n";
         for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         {
             const loadValue v(l, c);
             if(l.has(c))
                 text.append(v.name + " = " + QString::number(l.value(c) * v.factor, 'f', PRECISON) + " " + v.unit + "\n");
         }
-        p->drawPixmap(iconRect, colinIcons::pixmap("load"));
-        p->setFont(titleFont);
-        p->drawText(titleRect, tr("load") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
-        p->setFont(textFont);
-        p->drawText(textRect, text);
+        icon = "load";
+        title = tr("load");
     }
+    else
+        return;
+
+    QFont titleFont = p->font();
+    titleFont.setPointSize(qMax(22., p->font().pointSize() * 1.5));
+    p->drawPixmap(QRect(10, 10, 64, 64), colinIcons::pixmap(icon));
+    p->drawText(QRect(10, 84, width() - 20, height() - 94), text);
+    p->setFont(titleFont);
+    p->drawText(QRect(84, 10, width() - 94, 64), title + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
 }
 
 void resultVisualWidget::paintMinimap(QPainter *p)
