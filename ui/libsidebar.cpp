@@ -76,7 +76,7 @@ libSidebar::libSidebar(QWidget *parent) :
     matname = new QLabel(LIB.mat(0).name());
     matname->setFont(f);
     matvals = new QLabel("E = " + QString::number(LIB.mat(0).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
-                         "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(0).alphaT()) + " K");
+                         "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(0).alphaT()) + " 1/K");
 
     QVBoxLayout *matButtonBox = new QVBoxLayout();
 
@@ -212,7 +212,7 @@ void libSidebar::setActiveM(const int &i)
     mats->topLevelItem(i)->setIcon(0, colinIcons::instance().icon(Colin::Ok));
     matname->setText(LIB.mat(i).name());
     matvals->setText("E = " + QString::number(LIB.mat(i).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
-                     "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(i).alphaT()) + " K");
+                     "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(i).alphaT()) + " 1/K");
     oldCurrentM = i;
 }
 
