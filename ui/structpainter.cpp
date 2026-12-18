@@ -87,12 +87,7 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
             // loads that don't act in the shown combination are faded
             p->setOpacity(t.actsInActiveCLS(t.load(i)) ? opacity : opacity * 0.3);
 
-            if(t.load(i).typ() != wgv_load::nodeLoad &&
-               t.load(i).typ() != wgv_load::doubleLoadLeft &&
-               t.load(i).typ() != wgv_load::doubleLoadRight &&
-               t.load(i).typ() != wgv_load::moment &&
-               t.load(i).typ() != wgv_load::tempChange &&
-               t.load(i).typ() != wgv_load::tempDiffrence)
+            if(!t.load(i).isTemperature() && !t.load(i).isDouble() && t.load(i).typ() != wgv_load::moment && t.load(i).typ() != wgv_load::nodeLoad)
             {
                 this->drawStLoad(t.load(i));
             }
@@ -104,13 +99,11 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
             {
                 this->drawMoment(t.load(i), trm->map(t.node(t.load(i).at()).toQPointF()));
             }
-            else if(t.load(i).typ() == wgv_load::tempChange ||
-                    t.load(i).typ() == wgv_load::tempDiffrence)
+            else if(t.load(i).isTemperature())
             {
                 this->drawTemp(t.load(i), trm->map(t.beam(t.load(i).at()).toQLineF()));
             }
-            else if(t.load(i).typ() == wgv_load::doubleLoadLeft ||
-                    t.load(i).typ() == wgv_load::doubleLoadRight)
+            else if(t.load(i).isDouble())
             {
                 this->drawDoubleLoad(t.load(i), trm->map(t.beam(t.load(i).at()).toQLineF()));
             }
@@ -784,7 +777,7 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 
 void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
 {
-    Q_ASSERT(l.typ() == wgv_load::doubleLoadLeft || l.typ() == wgv_load::doubleLoadRight);
+    Q_ASSERT(l.isDouble());
     p->save();
 
     QColor lc;

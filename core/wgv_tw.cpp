@@ -1097,9 +1097,7 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
                 }
             }
         }
-        else if(load(i).typ() == wgv_load::increasingLinearLoad ||
-                load(i).typ() == wgv_load::decreasingLinearLoad ||
-                load(i).typ() == wgv_load::uniformlyDistibutedLoad)
+        else if(load(i).isDistributed())
         {
             if(load(i).shape().containsPoint(p, Qt::OddEvenFill))
                 return i;
@@ -1306,8 +1304,7 @@ void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
     }
     for(int i = 0; i < load_n(); i++)
     {
-        if(load(i).typ() == wgv_load::tempChange ||
-           load(i).typ() == wgv_load::tempDiffrence)
+        if(load(i).isTemperature())
         {
             if(r.contains(beam(load(i).at()).middleP()))
                 loads[i].select(true);
@@ -1366,9 +1363,7 @@ QRectF wgv_tw::boundingRect(const bool &alsoLoads) const
     {
         for(int i = 0; i < load_n(); i++)
         {
-            if(load(i).typ() == wgv_load::decreasingLinearLoad ||
-               load(i).typ() == wgv_load::increasingLinearLoad ||
-               load(i).typ() == wgv_load::uniformlyDistibutedLoad)
+            if(load(i).isDistributed())
             {
                 for(int n = 1; n < 3; n++)
                 {
@@ -1395,9 +1390,7 @@ double wgv_tw::mMax() const
     double m = 0;
     foreach(wgv_load l, loads)
     {
-        if(l.typ() == wgv_load::moment ||
-           l.typ() == wgv_load::doubleLoadLeft ||
-           l.typ() == wgv_load::doubleLoadRight)
+        if(l.isDouble() || l.typ() == wgv_load::moment)
             m = qMax(m, fabs(l.M()));
     }
     if(isCalculated())
@@ -1410,12 +1403,7 @@ double wgv_tw::pMax() const
     double p = 0;
     foreach(wgv_load l, loads)
     {
-        if(l.typ() == wgv_load::nodeLoad ||
-           l.typ() == wgv_load::uniformlyDistibutedLoad ||
-           l.typ() == wgv_load::increasingLinearLoad ||
-           l.typ() == wgv_load::decreasingLinearLoad ||
-           l.typ() == wgv_load::doubleLoadLeft ||
-           l.typ() == wgv_load::doubleLoadRight)
+        if(l.isDistributed() || l.isDouble() || l.typ() == wgv_load::nodeLoad)
             p = qMax(p, sqrt(pow(l.Px(), 2) + pow(l.Pz(), 2)));
     }
     if(isCalculated())
@@ -1549,9 +1537,7 @@ void wgv_tw::calculateShapes() const
     QMap<int, QLineF> line;
     for(int i = 0; i < load_n(); i++)
     {
-        if(load(i).typ() == wgv_load::decreasingLinearLoad ||
-           load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-           load(i).typ() == wgv_load::increasingLinearLoad)
+        if(load(i).isDistributed())
         {
             if(!line.contains(load(i).at()))
             {
@@ -1584,8 +1570,7 @@ void wgv_tw::calculateShapes() const
             line[load(i).at()].setP1(points[1]);
             line[load(i).at()].setP2(points[2]);
         }
-        else if(load(i).typ() == wgv_load::tempChange ||
-                load(i).typ() == wgv_load::tempDiffrence)
+        else if(load(i).isTemperature())
         {
             QRectF rect = QRectF(beam(load(i).at()).middleP() - QPointF(10. * 70, 100. * 70), QSizeF(20. * 70, 100. * 70));
 
@@ -1670,13 +1655,7 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
 
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::decreasingLinearLoad ||
-           tw->load(i).typ() == wgv_load::increasingLinearLoad ||
-           tw->load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-           tw->load(i).typ() == wgv_load::tempChange ||
-           tw->load(i).typ() == wgv_load::tempDiffrence ||
-           tw->load(i).typ() == wgv_load::doubleLoadLeft ||
-           tw->load(i).typ() == wgv_load::doubleLoadRight)
+        if(tw->load(i).isOnBeam())
         {
             wgv_load l = tw->load(i);
             l.setBeam(tw->load(i).at() + beamCount);

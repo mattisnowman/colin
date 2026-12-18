@@ -356,8 +356,7 @@ void structPrinter::writeLoads(QPainter *p)
     int j = 0;
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::nodeLoad ||
-           tw->load(i).typ() == wgv_load::moment)
+        if(!tw->load(i).isOnBeam())
         {
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1130, br.height()), QColor(70, 70, 110, 50));
@@ -394,9 +393,7 @@ void structPrinter::writeLoads(QPainter *p)
     j = 0;
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-           tw->load(i).typ() == wgv_load::increasingLinearLoad ||
-           tw->load(i).typ() == wgv_load::decreasingLinearLoad)
+        if(tw->load(i).isDistributed())
         {
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1030, br.height()), QColor(70, 70, 110, 50));
@@ -430,8 +427,7 @@ void structPrinter::writeLoads(QPainter *p)
     j = 0;
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::tempDiffrence ||
-           tw->load(i).typ() == wgv_load::tempChange)
+        if(tw->load(i).isTemperature())
         {
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 730, br.height()), QColor(70, 70, 110, 50));
@@ -468,8 +464,7 @@ void structPrinter::writeLoads(QPainter *p)
     j = 0;
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::doubleLoadLeft ||
-           tw->load(i).typ() == wgv_load::doubleLoadRight)
+        if(tw->load(i).isDouble())
         {
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1130, br.height()), QColor(70, 70, 110, 50));

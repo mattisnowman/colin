@@ -183,8 +183,7 @@ void treeView::addLoad(const wgv_load &l, int i)
         i = loadParent->childCount();
     QTreeWidgetItem *load = new QTreeWidgetItem();
     load->setIcon(0, colinIcons::instance().icon(l.typ()));
-    if(l.typ() == wgv_load::nodeLoad ||
-       l.typ() == wgv_load::moment)
+    if(!l.isOnBeam())
         load->setIcon(1, colinIcons::instance().icon(Colin::drawNode));
     else
         load->setIcon(1, colinIcons::instance().icon(Colin::drawBeam));
@@ -192,10 +191,7 @@ void treeView::addLoad(const wgv_load &l, int i)
     load->setData(0, 32, wgv_tw::ID_load);
     load->setData(1, 32, wgv_tw::theLoadsBeam);
     load->setData(5, 32, wgv_tw::LoadSet);
-    if(l.typ() == wgv_load::nodeLoad ||
-       l.typ() == wgv_load::uniformlyDistibutedLoad ||
-       l.typ() == wgv_load::increasingLinearLoad ||
-       l.typ() == wgv_load::decreasingLinearLoad)
+    if(l.isDistributed() || l.typ() == wgv_load::nodeLoad)
     {
         load->setData(2, 32, wgv_tw::Px);
         load->setData(3, 32, wgv_tw::Pz);
@@ -219,8 +215,7 @@ void treeView::addLoad(const wgv_load &l, int i)
         load->setData(3, 32, wgv_tw::uneditable);
         load->setData(4, 32, wgv_tw::M);
     }
-    else if(l.typ() == wgv_load::doubleLoadLeft ||
-            l.typ() == wgv_load::doubleLoadRight)
+    else if(l.isDouble())
     {
         load->setData(2, 32, wgv_tw::Px);
         load->setData(3, 32, wgv_tw::Pz);
@@ -381,10 +376,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
 {
     blockSignals(true);
     loadParent->child(i)->setText(1, QString("%1").arg(l.at()));
-    if(l.typ() == wgv_load::nodeLoad ||
-       l.typ() == wgv_load::uniformlyDistibutedLoad ||
-       l.typ() == wgv_load::increasingLinearLoad ||
-       l.typ() == wgv_load::decreasingLinearLoad)
+    if(l.isDistributed() || l.typ() == wgv_load::nodeLoad)
     {
         loadParent->child(i)->setText(2, QString("%1").arg(l.Px() * PPREFIX));
         loadParent->child(i)->setText(3, QString("%1").arg(l.Pz() * PPREFIX));
@@ -412,8 +404,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
         loadParent->child(i)->setText(3, "-");
         loadParent->child(i)->setText(4, QString("%1").arg(l.M() * MPREFIX));
     }
-    else if(l.typ() == wgv_load::doubleLoadLeft ||
-            l.typ() == wgv_load::doubleLoadRight)
+    else if(l.isDouble())
     {
         loadParent->child(i)->setText(2, QString("%1").arg(l.Px() * PPREFIX));
         loadParent->child(i)->setText(3, QString("%1").arg(l.Pz() * PPREFIX));
@@ -1257,8 +1248,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
          ****************/
     case wgv_tw::theLoadsBeam:
         if(item->text(column).toInt(&ok) < 0 ||
-           item->text(column).toInt(&ok) >= ((tw->load(item->parent()->indexOfChild(item)).typ() == wgv_load::nodeLoad ||
-                                              tw->load(item->parent()->indexOfChild(item)).typ() == wgv_load::moment)
+           item->text(column).toInt(&ok) >= ((!tw->load(item->parent()->indexOfChild(item)).isOnBeam())
                                                  ? tw->node_n()
                                                  : tw->beam_n()))
             ok = false;

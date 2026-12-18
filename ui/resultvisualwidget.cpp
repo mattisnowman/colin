@@ -408,9 +408,7 @@ void resultVisualWidget::paintMinimap(QPainter *p)
     p->setPen(lBG);
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).typ() == wgv_load::uniformlyDistibutedLoad ||
-           tw->load(i).typ() == wgv_load::decreasingLinearLoad ||
-           tw->load(i).typ() == wgv_load::increasingLinearLoad)
+        if(tw->load(i).isDistributed())
         {
             p->drawPolygon(t.map(tw->load(i).shape()));
 

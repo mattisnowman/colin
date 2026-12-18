@@ -819,9 +819,7 @@ void wgv::make_s0()
         const double l = beam(b).l();
         double *s = &s0[6 * b];
 
-        if(ld.typ() == wgv_load::uniformlyDistibutedLoad ||
-           ld.typ() == wgv_load::increasingLinearLoad ||
-           ld.typ() == wgv_load::decreasingLinearLoad)
+        if(ld.isDistributed())
         {
             // the load in the beam's coordinate system
             const double c = cos(beam(b).angle());
@@ -900,8 +898,7 @@ void wgv::make_p()
         const wgv_load &ld = load(n);
         const int at = ld.at();
 
-        if(ld.typ() == wgv_load::nodeLoad ||
-           ld.typ() == wgv_load::moment)
+        if(!ld.isOnBeam())
         {
             // into the node's coordinate system
             const double alpha = node(at).hasbearing() ? node(at).angle() : 0;
@@ -911,8 +908,7 @@ void wgv::make_p()
             p[k_index[3 * at + 1]] += -s * ld.Px() + c * ld.Pz();
             p[k_index[3 * at + 2]] += ld.M();
         }
-        else if(ld.typ() == wgv_load::doubleLoadLeft ||
-                ld.typ() == wgv_load::doubleLoadRight)
+        else if(ld.isDouble())
         {
             // a pair of opposite forces in a joint: +P on the node side,
             //-P on the beam side, i.e. P*B with B = R_j - e_(6+j), see make_k().

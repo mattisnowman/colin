@@ -985,8 +985,7 @@ void MainWindow::paste()
 
     if(tw->node_n() == 0 && tw->load_n() > 0)
     {
-        if(tw->load(0).typ() == wgv_load::nodeLoad ||
-           tw->load(0).typ() == wgv_load::moment)
+        if(!tw->load(0).isOnBeam())
             viewPortSettings::instance().setClipBoard(Colin::pasteLoadRequestNode);
         else
             viewPortSettings::instance().setClipBoard(Colin::pasteLoadRequestBeam);

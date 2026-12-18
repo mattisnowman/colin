@@ -285,17 +285,13 @@ void viewport::drawCursorAxes(QPainter *p)
             cC = catcher::CatchedGrid;
             break;
         case catcher::CatchedLoadHotSpot:
-            if(tw->load(tw->lastObjectLoad()).typ() == wgv_load::decreasingLinearLoad ||
-               tw->load(tw->lastObjectLoad()).typ() == wgv_load::increasingLinearLoad ||
-               tw->load(tw->lastObjectLoad()).typ() == wgv_load::uniformlyDistibutedLoad)
+            if(tw->load(tw->lastObjectLoad()).isDistributed())
                 cC = catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
             else
                 cC = catcher::CatchedOrthoGlob | catcher::CatchedGrid;
             break;
         case catcher::CatchedLoad:
-            if(tw->load(tw->lastObjectLoad()).typ() == wgv_load::decreasingLinearLoad ||
-               tw->load(tw->lastObjectLoad()).typ() == wgv_load::increasingLinearLoad ||
-               tw->load(tw->lastObjectLoad()).typ() == wgv_load::uniformlyDistibutedLoad)
+            if(tw->load(tw->lastObjectLoad()).isDistributed())
                 cC = catcher::CatchedBeam;
             else
                 cC = catcher::CatchedNode;
@@ -429,9 +425,7 @@ void viewport::drawCursorAxes(QPainter *p)
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
         local /= tw->scaleP();
         QString eh;
-        if(tw->load(tw->lastObjectLoad()).typ() == wgv_load::uniformlyDistibutedLoad ||
-           tw->load(tw->lastObjectLoad()).typ() == wgv_load::increasingLinearLoad ||
-           tw->load(tw->lastObjectLoad()).typ() == wgv_load::decreasingLinearLoad)
+        if(tw->load(tw->lastObjectLoad()).isDistributed())
             eh = unitSettings::instance().Peh() + "/m";
         else
             eh = unitSettings::instance().Peh();
@@ -1215,9 +1209,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
                 translate(e->pos() - lastMousePosition);
                 break;
             case catcher::CatchedLoad:
-                if(tw->load(tw->lastObjectLoad()).typ() == wgv_load::uniformlyDistibutedLoad ||
-                   tw->load(tw->lastObjectLoad()).typ() == wgv_load::increasingLinearLoad ||
-                   tw->load(tw->lastObjectLoad()).typ() == wgv_load::decreasingLinearLoad)
+                if(tw->load(tw->lastObjectLoad()).isDistributed())
                 {
                     cC = catcher::CatchedBeam;
                     catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
@@ -1227,8 +1219,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
                             tw->setPos(tw->lastObjectLoad(), catched);
                     }
                 }
-                else if(tw->load(tw->lastObjectLoad()).typ() == wgv_load::nodeLoad ||
-                        tw->load(tw->lastObjectLoad()).typ() == wgv_load::moment)
+                else if(!tw->load(tw->lastObjectLoad()).isOnBeam())
                 {
                     cC = catcher::CatchedNode;
                     catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);

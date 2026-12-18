@@ -275,8 +275,7 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     {
         for(i = 0; i < tw.load_n(); i++)
         {
-            if(tw.load(i).typ() != wgv_load::tempChange &&
-               tw.load(i).typ() != wgv_load::tempDiffrence)
+            if(!tw.load(i).isTemperature())
                 continue;
             QLineF line = tw.beam(tw.load(i).at()).toQLineF();
             line = t.map(line);
