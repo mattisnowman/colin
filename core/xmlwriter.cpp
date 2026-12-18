@@ -24,7 +24,10 @@
 
 #include "xmlwriter.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QLocale>
+#include <QMimeData>
 
 XmlWriter::XmlWriter(QIODevice *device) :
     QXmlStreamWriter(device)
@@ -34,6 +37,16 @@ XmlWriter::XmlWriter(QIODevice *device) :
 XmlWriter::XmlWriter(QByteArray *array) :
     QXmlStreamWriter(array)
 {
+}
+
+void XmlWriter::toClipboard(const std::function<void(XmlWriter &)> &write)
+{
+    QByteArray data;
+    XmlWriter writer(&data);
+    write(writer);
+    QMimeData *mimeData = new QMimeData();
+    mimeData->setData("text/colinfile", data);
+    QGuiApplication::clipboard()->setMimeData(mimeData);
 }
 
 // with all digits, so it is the same number when it is read again

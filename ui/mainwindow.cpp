@@ -951,14 +951,8 @@ void MainWindow::calcFinished()
 
 void MainWindow::copy()
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
-    QClipboard *clipboard = QApplication::clipboard();
-    QByteArray data;
-    QMimeData *mimeData = new QMimeData();
-    XmlWriter writer(&data);
-    writer.writeSelection(tw);
-    mimeData->setData("text/colinfile", data);
-    clipboard->setMimeData(mimeData);
+    XmlWriter::toClipboard([](XmlWriter &w)
+                           { w.writeSelection(*filelist::instance().currentFile()); });
 }
 
 void MainWindow::cut()
@@ -1017,14 +1011,8 @@ void MainWindow::cutBase()
 
 void MainWindow::copyBase(const QPointF &p)
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
-    QClipboard *clipboard = QApplication::clipboard();
-    QByteArray data;
-    QMimeData *mimeData = new QMimeData();
-    XmlWriter writer(&data);
-    writer.writeSelection(tw, p);
-    mimeData->setData("text/colinfile", data);
-    clipboard->setMimeData(mimeData);
+    XmlWriter::toClipboard([=](XmlWriter &w)
+                           { w.writeSelection(*filelist::instance().currentFile(), p); });
     if(removeSelectionAfterCopy)
         deleteSelection();
 }

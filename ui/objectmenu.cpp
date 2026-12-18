@@ -24,10 +24,6 @@
 
 #include "objectmenu.h"
 
-#include <QApplication>
-#include <QClipboard>
-#include <QMimeData>
-
 #include "colinicons.h"
 #include "formmenu.h"
 #include "loadvalue.h"
@@ -40,16 +36,6 @@
 static QString tr(const char *text)
 {
     return QCoreApplication::translate("objectMenu", text);
-}
-
-static void toClipboard(const std::function<void(XmlWriter &)> &write)
-{
-    QByteArray data;
-    XmlWriter writer(&data);
-    write(writer);
-    QMimeData *mimeData = new QMimeData();
-    mimeData->setData("text/colinfile", data);
-    QApplication::clipboard()->setMimeData(mimeData);
 }
 
 // the last entries of all menus
@@ -119,8 +105,8 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
     {
         tw->deselectAll();
         tw->selectNode(i, true);
-        toClipboard([=](XmlWriter &w)
-                    { w.writeSelection(*tw, tw->node(i).toQPointF()); });
+        XmlWriter::toClipboard([=](XmlWriter &w)
+                               { w.writeSelection(*tw, tw->node(i).toQPointF()); });
     };
     const auto cut = [=]()
     {
@@ -202,8 +188,8 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     {
         tw->deselectAll();
         tw->selectBeam(i, true);
-        toClipboard([=](XmlWriter &w)
-                    { w.writeSelection(*tw, tw->beam(i).leftNode().toQPointF()); });
+        XmlWriter::toClipboard([=](XmlWriter &w)
+                               { w.writeSelection(*tw, tw->beam(i).leftNode().toQPointF()); });
     };
     const auto cut = [=]()
     {
@@ -284,8 +270,8 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
 
     const auto copy = [=]()
     {
-        toClipboard([=](XmlWriter &w)
-                    { w.writeLoad(*tw, i); });
+        XmlWriter::toClipboard([=](XmlWriter &w)
+                               { w.writeLoad(*tw, i); });
     };
     const auto remove = [=]()
     { tw->removeLoad(i); };

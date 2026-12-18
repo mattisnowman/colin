@@ -26,6 +26,7 @@
 #define XMLWRITER_H
 
 #include <QXmlStreamWriter>
+#include <functional>
 #include "wgv_tw.h"
 
 class XmlWriter : public QXmlStreamWriter
@@ -36,6 +37,7 @@ public:
     void writeTw(const wgv_tw &tw);
     void writeSelection(const wgv_tw &tw, QPointF translation = QPointF());
     void writeLoad(const wgv_tw &tw, const int &nr);
+    static void toClipboard(const std::function<void(XmlWriter &)> &write);
 
 private:
     void writeNumber(const QString &name, const double &value);
