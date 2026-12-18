@@ -22,31 +22,37 @@
  *
  ***********************************************************/
 
-#ifndef NEWPROFILEDIALOG_H
-#define NEWPROFILEDIALOG_H
+#ifndef LIBDIALOG_H
+#define LIBDIALOG_H
 
 #include <QDialog>
 #include <QGridLayout>
-#include <QHBoxLayout>
 #include <QLineEdit>
+#include <QList>
 
-class newProfileDialog : public QDialog
+/* Asks for the numbers of a material or a cross section */
+class libDialog : public QDialog
 {
     Q_OBJECT
-
 public:
-    explicit newProfileDialog(QWidget *parent = 0);
-    ~newProfileDialog();
+    // the name can only be changed for a new one, the used names are not accepted then
+    libDialog(const QIcon &icon, const QString &name, const bool &isNew, const QStringList &usedNames, QWidget *parent);
 
-private slots:
-    void ok();
-    void cancel();
+    // value is the saved number, multiplied by factor it has this unit
+    void addNumber(const QString &name, const double &value, const double &factor, const QString &unit);
+
+    QString name() const { return nameEdit->text(); }
+    double number(const int &i) const { return edits[i]->text().toDouble() / factors[i]; }
+
+public slots:
+    void accept(); // only if everything is valid
 
 private:
-    QLineEdit *NLine,
-        *ALine,
-        *ILine,
-        *hLine;
+    QGridLayout *grid;
+    QLineEdit *nameEdit;
+    QList<QLineEdit *> edits;
+    QList<double> factors;
+    QStringList notAllowed;
 };
 
-#endif // NEWPROFILEDIALOG_H
+#endif // LIBDIALOG_H

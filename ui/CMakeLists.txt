@@ -28,14 +28,12 @@ qt_add_executable(Colin
     drawselectionwidget.h
     dropdown.cpp
     dropdown.h
-    editmaterialdialog.cpp
-    editmaterialdialog.h
-    editprofiledialog.cpp
-    editprofiledialog.h
     formmenu.cpp
     formmenu.h
     grid.cpp
     grid.h
+    libdialog.cpp
+    libdialog.h
     libsidebar.cpp
     libsidebar.h
     loadsetmenu.cpp
@@ -44,10 +42,6 @@ qt_add_executable(Colin
     mainwindow.h
     miscsettingswidget.cpp
     miscsettingswidget.h
-    newmaterialdialog.cpp
-    newmaterialdialog.h
-    newprofiledialog.cpp
-    newprofiledialog.h
     nwidget.cpp
     nwidget.h
     objectmenu.cpp

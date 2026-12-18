@@ -140,11 +140,6 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     menuForm *form = menu->form();
     form->addTitle(icons.icon(Colin::drawBeam), tr("beam #%1").arg(i));
 
-    QStringList profiles, materials;
-    for(int j = 0; j < LIB.profiles_n(); j++)
-        profiles.append(LIB.Profile(j).name());
-    for(int j = 0; j < LIB.mats_n(); j++)
-        materials.append(LIB.mat(j).name());
     const auto profile = [=]()
     { return tw->beam(i).ProfileI(); };
     const auto material = [=]()
@@ -153,8 +148,8 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     { tw->setProfile(i, p); };
     const auto setMaterial = [=](int m)
     { tw->setMat(i, m); };
-    form->addList(tr("cross section"), profiles, profile, setProfile);
-    form->addList(tr("material"), materials, material, setMaterial);
+    form->addList(tr("cross section"), LIB.profileNames(), profile, setProfile);
+    form->addList(tr("material"), LIB.matNames(), material, setMaterial);
 
     // 0 to 2 are N, Q and M on the left, 3 to 5 on the right
     for(int left = 0; left < 6; left += 3)

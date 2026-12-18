@@ -57,6 +57,17 @@ public:
         return -1;
     }
 
+    template <typename T>
+    static QStringList names(const QList<T> &list)
+    {
+        QStringList n;
+        for(const T &t : list)
+            n.append(t.name());
+        return n;
+    }
+    QStringList matNames() const { return names(mats); }
+    QStringList profileNames() const { return names(profiles); }
+
     const inline wgv_mat &mat(const int &i) const { return mats.at(i); }
     const inline wgv_mat &mat(const QString &_name) const { return mat(IndexFromMatByName(_name)); }
     int mats_n() const { return (mats.size()); }

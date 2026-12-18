@@ -54,18 +54,16 @@ public slots:
     void setMat(const int &o);
 
 private slots:
-    void launchDialogNewP();
-    void launchDialogNewM();
-    void launchDialogEditP();
-    void launchDialogEditM();
-    void launchDialogEditP(const QModelIndex &mI);
-    void launchDialogEditM(const QModelIndex &mI);
     void activatedP(const QModelIndex &mI);
     void activatedM(const QModelIndex &mI);
     void setActiveP(const int &i);
     void setActiveM(const int &i);
 
 private:
+    // -1 for a new one
+    void editProfile(const int &i);
+    void editMaterial(const int &i);
+
     QGridLayout *layout;
 #ifdef LIB_ICON
     QLabel *proficon,

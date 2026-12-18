@@ -24,10 +24,7 @@
 
 #include "libsidebar.h"
 #include "colinicons.h"
-#include "newprofiledialog.h"
-#include "newmaterialdialog.h"
-#include "editprofiledialog.h"
-#include "editmaterialdialog.h"
+#include "libdialog.h"
 #include "unitsettings.h"
 
 libSidebar::libSidebar(QWidget *parent) :
@@ -51,13 +48,12 @@ libSidebar::libSidebar(QWidget *parent) :
                            { return colinIcons::instance().icon(Colin::Profile).pixmap(QSize(64, 64)); });
     proficon->setFixedSize(64, 64);
 #endif
-    profname = new QLabel(LIB.Profile(0).name());
+    // the texts are set by actualUnits()
+    profname = new QLabel();
     QFont f = profname->font();
     f.setPixelSize(18);
     profname->setFont(f);
-    profvals = new QLabel("A = " + QString::number(LIB.Profile(0).A() * APREFIX) + " " + unitSettings::instance().Aeh() +
-                          "\nI = " + QString::number(LIB.Profile(0).I() * IPREFIX) + " " + unitSettings::instance().Ieh() +
-                          "\nh = " + QString::number(LIB.Profile(0).h() * HPREFIX) + " " + unitSettings::instance().heh());
+    profvals = new QLabel();
 
     QVBoxLayout *profButtonBox = new QVBoxLayout();
 
@@ -73,10 +69,9 @@ libSidebar::libSidebar(QWidget *parent) :
                            { return colinIcons::instance().icon(Colin::Material).pixmap(QSize(64, 64)); });
     maticon->setFixedSize(64, 64);
 #endif
-    matname = new QLabel(LIB.mat(0).name());
+    matname = new QLabel();
     matname->setFont(f);
-    matvals = new QLabel("E = " + QString::number(LIB.mat(0).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
-                         "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(0).alphaT()) + " 1/K");
+    matvals = new QLabel();
 
     QVBoxLayout *matButtonBox = new QVBoxLayout();
 
@@ -151,17 +146,18 @@ libSidebar::libSidebar(QWidget *parent) :
     connect(&LIB, SIGNAL(currentMChanged(int)),
                          this, SLOT(setActiveM(int)));
 
-    connect(newP, SIGNAL(clicked()),
-                         this, SLOT(launchDialogNewP()));
-
-    connect(newM, SIGNAL(clicked()),
-                         this, SLOT(launchDialogNewM()));
-
-    connect(editP, SIGNAL(clicked()),
-                          this, SLOT(launchDialogEditP()));
-
-    connect(editM, SIGNAL(clicked()),
-                          this, SLOT(launchDialogEditM()));
+    connect(newP, &QPushButton::clicked, this, [=]()
+            { editProfile(-1); });
+    connect(newM, &QPushButton::clicked, this, [=]()
+            { editMaterial(-1); });
+    connect(editP, &QPushButton::clicked, this, [=]()
+            {
+                if(!profiles->selectedItems().isEmpty())
+                    editProfile(profiles->indexOfTopLevelItem(profiles->selectedItems().first())); });
+    connect(editM, &QPushButton::clicked, this, [=]()
+            {
+                if(!mats->selectedItems().isEmpty())
+                    editMaterial(mats->indexOfTopLevelItem(mats->selectedItems().first())); });
 
     connect(mats, SIGNAL(clicked(QModelIndex)),
                          this, SLOT(activatedM(QModelIndex)));
@@ -169,11 +165,10 @@ libSidebar::libSidebar(QWidget *parent) :
     connect(profiles, SIGNAL(clicked(QModelIndex)),
                              this, SLOT(activatedP(QModelIndex)));
 
-    connect(mats, SIGNAL(doubleClicked(QModelIndex)),
-                         this, SLOT(launchDialogEditM(QModelIndex)));
-
-    connect(profiles, SIGNAL(doubleClicked(QModelIndex)),
-                             this, SLOT(launchDialogEditP(QModelIndex)));
+    connect(mats, &QTreeWidget::doubleClicked, this, [=](const QModelIndex &index)
+            { editMaterial(index.row()); });
+    connect(profiles, &QTreeWidget::doubleClicked, this, [=](const QModelIndex &index)
+            { editProfile(index.row()); });
 
     connect(&unitSettings::instance(), SIGNAL(settingschanged()),
                                               this, SLOT(actualUnits()));
@@ -226,44 +221,40 @@ void libSidebar::removeProfile(const int &o)
     delete profiles->topLevelItem(o);
 }
 
-void libSidebar::launchDialogNewP()
+void libSidebar::editProfile(const int &i)
 {
-    newProfileDialog *dia = new newProfileDialog(this);
-    dia->exec();
-}
-
-void libSidebar::launchDialogNewM()
-{
-    newMaterialDialog *dia = new newMaterialDialog(this);
-    dia->exec();
-}
-
-void libSidebar::launchDialogEditP()
-{
-    if(profiles->selectedItems().count() < 1)
+    const unitSettings &units = unitSettings::instance();
+    const bool isNew = i < 0;
+    const wgv_profile old = isNew ? wgv_profile(0.01, 0.001, 0.1, tr("name")) : LIB.Profile(i);
+    libDialog dialog(colinIcons::instance().icon(Colin::Profile), old.name(), isNew, LIB.profileNames(), this);
+    dialog.addNumber("A", old.A(), APREFIX, units.Aeh());
+    dialog.addNumber("I", old.I(), IPREFIX, units.Ieh());
+    dialog.addNumber("h", old.h(), HPREFIX, units.heh());
+    if(dialog.exec() != QDialog::Accepted)
         return;
-    editProfileDialog *dia = new editProfileDialog(LIB.IndexFromProfileByName(profiles->selectedItems().at(0)->text(0)), this);
-    dia->exec();
+
+    const wgv_profile p(dialog.number(0), dialog.number(1), dialog.number(2), dialog.name());
+    if(isNew)
+        LIB.addProfile(p);
+    else
+        LIB.editProfile(i, p);
 }
 
-void libSidebar::launchDialogEditM()
+void libSidebar::editMaterial(const int &i)
 {
-    if(mats->selectedItems().count() < 1)
+    const bool isNew = i < 0;
+    const wgv_mat old = isNew ? wgv_mat(2e11, 1e-5, tr("name")) : LIB.mat(i);
+    libDialog dialog(colinIcons::instance().icon(Colin::Material), old.name(), isNew, LIB.matNames(), this);
+    dialog.addNumber("E", old.E(), EPREFIX, unitSettings::instance().Eeh());
+    dialog.addNumber(QChar(0x03B1), old.alphaT(), 1, "1/K");
+    if(dialog.exec() != QDialog::Accepted)
         return;
-    editMaterialDialog *dia = new editMaterialDialog(LIB.IndexFromMatByName(mats->selectedItems().at(0)->text(0)), this);
-    dia->exec();
-}
 
-void libSidebar::launchDialogEditM(const QModelIndex &mI)
-{
-    editMaterialDialog *dia = new editMaterialDialog(mI.row(), this);
-    dia->exec();
-}
-
-void libSidebar::launchDialogEditP(const QModelIndex &mI)
-{
-    editProfileDialog *dia = new editProfileDialog(mI.row(), this);
-    dia->exec();
+    const wgv_mat m(dialog.number(0), dialog.number(1), dialog.name());
+    if(isNew)
+        LIB.addMat(m);
+    else
+        LIB.editMat(i, m);
 }
 
 void libSidebar::activatedP(const QModelIndex &mI)
