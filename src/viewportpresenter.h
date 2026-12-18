@@ -43,8 +43,7 @@ public:
     void mouseReleaseEvent(QMouseEvent *);
 
 signals:
-
-public slots:
+    void picked();
 
 private:
     cWidget *central;

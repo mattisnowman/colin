@@ -22,31 +22,19 @@
  *
  ***********************************************************/
 
-#ifndef ZMENU_H
-#define ZMENU_H
+#ifndef VIEWPANEL_H
+#define VIEWPANEL_H
 
-#include <QMenu>
-#include <QPushButton>
-#include <QButtonGroup>
+#include "cwidget.h"
+#include "dropdown.h"
 
-#include "viewportsettings.h"
-#include "colinicons.h"
-
-class zMenu : public QMenu
+/* The visible viewports */
+class viewPanel : public dropDown
 {
     Q_OBJECT
 public:
-    explicit zMenu(QAction *a, QWidget *parent = 0);
-
-    void paintEvent(QPaintEvent *) {}
-signals:
-
-public slots:
-    void click(int nr);
-
-private:
-    QAction *theAction;
-    QButtonGroup *group;
+    // the actions are shown as buttons below the viewports
+    viewPanel(cWidget *c, const QList<QAction *> &actions, QWidget *parent = 0);
 };
 
-#endif // ZMENU_H
+#endif // VIEWPANEL_H

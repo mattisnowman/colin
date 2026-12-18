@@ -362,7 +362,7 @@
     </message>
     <message>
         <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the visual scaling of loads, forces and deformations click on the arrow.</source>
-        <translation>Um die Skalierung von Verschiebung, Kräften und Momenten zu ändern klicke auf den Pfeil.</translation>
+        <translation>Passt alle Ansichten so an, dass das ganze Tragwerk sichtbar ist. Um die Skalierung von Verschiebung, Kräften und Momenten zu ändern klicke auf den Pfeil.</translation>
     </message>
     <message>
         <source>Zoom in, zoom out, and specify visible area.</source>
@@ -400,6 +400,82 @@
     <message>
         <source>show all viewports</source>
         <translation>Zeige alle Ansichten</translation>
+    </message>
+    <message>
+        <source>horizontal</source>
+        <translation>horizontal</translation>
+    </message>
+    <message>
+        <source>vertical</source>
+        <translation>vertikal</translation>
+    </message>
+    <message>
+        <source>rotation</source>
+        <translation>Verdrehung</translation>
+    </message>
+    <message>
+        <source>normal force</source>
+        <translation>Normalkraft</translation>
+    </message>
+    <message>
+        <source>shear force</source>
+        <translation>Querkraft</translation>
+    </message>
+    <message>
+        <source>moment</source>
+        <translation>Moment</translation>
+    </message>
+    <message>
+        <source>load on node</source>
+        <translation>Knotenlast</translation>
+    </message>
+    <message>
+        <source>uniform load</source>
+        <translation>Gleichlast</translation>
+    </message>
+    <message>
+        <source>increasing load</source>
+        <translation>aufsteigende Last</translation>
+    </message>
+    <message>
+        <source>decreasing load</source>
+        <translation>absteigende Last</translation>
+    </message>
+    <message>
+        <source>temperature</source>
+        <translation>Temperatur</translation>
+    </message>
+    <message>
+        <source>double load</source>
+        <translation>Doppellast</translation>
+    </message>
+    <message>
+        <source>zoom area</source>
+        <translation>Bereich vergrößern</translation>
+    </message>
+    <message>
+        <source>grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <source>crossings</source>
+        <translation>Kreuzungen</translation>
+    </message>
+    <message>
+        <source>middle of beams</source>
+        <translation>Stabmitte</translation>
+    </message>
+    <message>
+        <source>orthogonal</source>
+        <translation>orthogonal</translation>
+    </message>
+    <message>
+        <source>orthogonal to beams</source>
+        <translation>orthogonal zu Stäben</translation>
+    </message>
+    <message>
+        <source>range</source>
+        <translation>Reichweite</translation>
     </message>
 </context>
 <context>
@@ -572,13 +648,6 @@ Line %2, column %3</source>
     <message>
         <source>locked</source>
         <translation>gesperrt</translation>
-    </message>
-</context>
-<context>
-    <name>cMenu</name>
-    <message>
-        <source>range</source>
-        <translation>Reichweite</translation>
     </message>
 </context>
 <context>

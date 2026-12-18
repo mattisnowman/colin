@@ -180,6 +180,9 @@ void viewPortPresenter::mouseMoveEvent(QMouseEvent *e)
 
 void viewPortPresenter::mouseReleaseEvent(QMouseEvent *)
 {
+    if(mouseRect.x() < 0) // the button was pressed somewhere else
+        return;
+
     const int rowmax = central->rowmax();
     const int rw = width() / rowmax;
     const int wcount = central->viewCount();
@@ -202,5 +205,5 @@ void viewPortPresenter::mouseReleaseEvent(QMouseEvent *)
     }
     central->setVisibleViews(vis);
     mouseRect = QRect(-1, -1, 0, 0);
-    static_cast<QWidget *>(parent())->hide();
+    emit picked();
 }

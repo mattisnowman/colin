@@ -414,7 +414,7 @@ signals:
     void changedActiveCLS();
     void changedCurrentBLS();
 
-    // signals for viewport and viewMenu
+    // signals for viewport and scalePanel
     void changedUScale(const double &s);
     void changedPScale(const double &s);
     void changedMScale(const double &s);

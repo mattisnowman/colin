@@ -364,7 +364,7 @@
     </message>
     <message>
         <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the visual scaling of loads, forces and deformations click on the arrow.</source>
-        <translation>Adatta la graduazione per visualizzare tutta la struttura.Per adattare la visualizzazione di spostamento, forza e torsione fare clic sulla freccia.</translation>
+        <translation>Adatta la graduazione per visualizzare tutta la struttura. Per adattare la visualizzazione di spostamento, forza e torsione fare clic sulla freccia.</translation>
     </message>
     <message>
         <source>Zoom in, zoom out, and specify visible area.</source>
@@ -398,6 +398,22 @@
     <message>
         <source>full screen</source>
         <translation>schermo intero</translation>
+    </message>
+    <message>
+        <source>horizontal</source>
+        <translation>orizzontale</translation>
+    </message>
+    <message>
+        <source>vertical</source>
+        <translation>verticale</translation>
+    </message>
+    <message>
+        <source>rotation</source>
+        <translation>rotazione</translation>
+    </message>
+    <message>
+        <source>grid</source>
+        <translation>griglia</translation>
     </message>
 </context>
 <context>
@@ -570,13 +586,6 @@ Line %2, column %3</source>
     <message>
         <source>locked</source>
         <translation type="unfinished">gesperrt</translation>
-    </message>
-</context>
-<context>
-    <name>cMenu</name>
-    <message>
-        <source>range</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

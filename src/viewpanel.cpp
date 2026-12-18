@@ -22,26 +22,31 @@
  *
  ***********************************************************/
 
-#include "viewmenu2.h"
+#include "viewpanel.h"
 
-viewMenu2::viewMenu2(cWidget *c, QWidget *parent) :
-    QMenu(parent)
+#include "viewportpresenter.h"
+
+viewPanel::viewPanel(cWidget *c, const QList<QAction *> &actions, QWidget *parent) :
+    dropDown(parent)
 {
-    centralWidget = c;
-
-    neededHeight = 0;
-
-    vp = new viewPortPresenter(c, this);
+    viewPortPresenter *vp = new viewPortPresenter(c, this);
     vp->setFixedSize(250, 250);
-    setFixedWidth(254);
-}
+    box->addWidget(vp, 0, Qt::AlignHCenter);
+    connect(vp, SIGNAL(picked()),
+                       this, SLOT(hide()));
 
-void viewMenu2::showEvent(QShowEvent *)
-{
-    if(neededHeight == 0)
+    foreach(QAction *a, actions)
     {
-        setFixedHeight(height() + 254);
-        neededHeight = height();
-        vp->setGeometry(2, height() - 252, 250, 250);
+        panelButton *b = new panelButton(a->icon(), a->text(), this);
+        b->setIconSize(QSize(16, 16));
+        b->setCheckable(a->isCheckable());
+        b->setChecked(a->isChecked());
+        box->addWidget(b);
+        connect(a, SIGNAL(toggled(bool)),
+                          b, SLOT(setChecked(bool)));
+        connect(b, SIGNAL(clicked()),
+                          this, SLOT(hide()));
+        connect(b, SIGNAL(clicked()),
+                          a, SLOT(trigger()));
     }
 }

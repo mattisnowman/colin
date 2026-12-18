@@ -268,9 +268,11 @@ void MainWindow::initActions()
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));
     a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
+    a->setCheckable(true);
+    a->setChecked(true);
     a->setWhatsThis(tr("object-, grid- and orthogonalsnap. "
                        "Click on the arrow for more options."));
-    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true, this, SLOT(launchViewMenu2()));
+    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true, this, SLOT(openViewPanel()));
     a->setWhatsThis(tr("adjust viewports."));
     newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true,
               centralWidget, SLOT(showAll()));
@@ -333,15 +335,73 @@ void MainWindow::initMenu()
     menuBar()->addMenu(aboutm);
 }
 
+QToolButton *MainWindow::toolButton(const QString &id) const
+{
+    return static_cast<QToolButton *>(toolbar->widgetForAction(shortcutSettings::instance().action(id)));
+}
+
+// The panel belongs to the button and not to the action,
+// the action would be a submenu in the menu bar
+void MainWindow::addPanel(const QString &id, dropDown *panel, const QToolButton::ToolButtonPopupMode &mode)
+{
+    toolButton(id)->setMenu(panel);
+    toolButton(id)->setPopupMode(mode);
+    connect(panel, SIGNAL(aboutToShow()),
+                          toolBarTip, SLOT(hide()));
+}
+
+// The button of the toolbar shows and starts the last used tool of the panel.
+// family: is always part of the tool, even if all switches are off
+void MainWindow::newToolPanel(const QString &id, const toolPanel::Mode &mode,
+                              const QList<QPair<Colin::Action, QString>> &members, const int &family)
+{
+    QAction *a = shortcutSettings::instance().action(id);
+    toolPanel *panel = new toolPanel(mode, this);
+    for(const QPair<Colin::Action, QString> &t : members)
+        panel->addTool(t.first, colinIcons::instance().icon(t.first), t.second);
+    panel->setValue(a->data().toInt());
+    addPanel(id, panel, QToolButton::MenuButtonPopup);
+
+    connect(panel, &toolPanel::valueChanged, a, [=](int value)
+            {
+                const int tool = value | family;
+                a->setIcon(colinIcons::instance().icon(Colin::Actions(tool)));
+                a->setData(tool);
+                a->trigger(); // see actionSelected()
+            });
+}
+
+void MainWindow::newSnapPanel()
+{
+    const colinIcons &icons = colinIcons::instance();
+    QAction *a = shortcutSettings::instance().action("snap");
+    toolPanel *panel = new toolPanel(toolPanel::Switches, this);
+    panel->addTool(catcher::CatchedGrid, icons.icon(catcher::CatchedGrid), tr("grid"));
+    panel->addTool(catcher::CatchedNode, icons.icon(catcher::CatchedNode), tr("nodes"));
+    panel->addTool(catcher::CatchedCrossing, icons.icon(catcher::CatchedCrossing), tr("crossings"));
+    panel->addTool(catcher::CatchedMiddle, icons.icon(catcher::CatchedMiddle), tr("middle of beams"));
+    panel->addTool(catcher::CatchedBeam, icons.icon(catcher::CatchedBeam), tr("beams"));
+    panel->addTool(catcher::CatchedOrthoGlob, icons.icon(catcher::CatchedOrthoGlob), tr("orthogonal"));
+    panel->addTool(catcher::CatchedOrthoLokal, icons.icon(catcher::CatchedOrthoLokal), tr("orthogonal to beams"));
+    panel->setValue(catcher::instance().whatsOn());
+    panel->addSlider(tr("range"), "px", 10, 50, catcher::instance().catchRange());
+    addPanel("snap", panel, QToolButton::MenuButtonPopup);
+
+    connect(panel, &toolPanel::valueChanged, this, [](int value)
+            { catcher::instance().setCatchOn(catcher::CatchCases(value)); });
+    connect(panel, &toolPanel::sliderChanged, this, [](int value)
+            { catcher::instance().setCatchRange(value); });
+    connect(a, &QAction::toggled, panel, [=](bool on)
+            {
+                catcher::instance().setCatchOn(on);
+                panel->setToolsEnabled(on); });
+}
+
 void MainWindow::initToolBar()
 {
     const shortcutSettings &scS = shortcutSettings::instance();
 
     toolBarTip = new colinToolTip(this);
-
-    viewm = new viewMenu(this);                  // scales of u, N, Q and M
-    viewm2 = new viewMenu2(centralWidget, this); // visible viewports, full screen
-    showActions(viewm2, {"fullscreen", "allviews"});
 
     toolbar = new cToolBar(tr("toolbar"), this);
     toolbar->setIconSize(colinIcons::iconSize());
@@ -356,12 +416,31 @@ void MainWindow::initToolBar()
 
     showActions(toolbar, {"calculate", "", "snap", "view"});
 
-    new bMenu(scS.action("supports"), this);
-    new jMenu(scS.action("hinges"), this);
-    new lMenu(scS.action("loads"), this);
-    new zMenu(scS.action("zoom"), this);
-    new cMenu(scS.action("snap"), this);
-    scS.action("zoomall")->setMenu(viewm);
+    newToolPanel("supports", toolPanel::Switches,
+                 {{Colin::drawBearingH, tr("horizontal")},
+                  {Colin::drawBearingV, tr("vertical")},
+                  {Colin::drawBearingM, tr("rotation")}},
+                 Colin::drawBearing);
+    newToolPanel("hinges", toolPanel::PickOne,
+                 {{Colin::drawJointN, tr("normal force")},
+                  {Colin::drawJointQ, tr("shear force")},
+                  {Colin::drawJointM, tr("moment")}});
+    newToolPanel("loads", toolPanel::PickOne,
+                 {{Colin::drawNLoad, tr("load on node")},
+                  {Colin::drawMoment, tr("moment")},
+                  {Colin::drawULoad, tr("uniform load")},
+                  {Colin::drawILoad, tr("increasing load")},
+                  {Colin::drawDLoad, tr("decreasing load")},
+                  {Colin::drawTemp, tr("temperature")},
+                  {Colin::drawDoubleLoad, tr("double load")}});
+    newToolPanel("zoom", toolPanel::PickOne,
+                 {{Colin::drawZoomIn, tr("zoom in")},
+                  {Colin::drawZoomOut, tr("zoom out")},
+                  {Colin::drawZoomRect, tr("zoom area")}});
+    newSnapPanel();
+    addPanel("zoomall", new scalePanel(this), QToolButton::MenuButtonPopup);
+    addPanel("view", new viewPanel(centralWidget, {scS.action("allviews"), scS.action("fullscreen")}, this),
+             QToolButton::InstantPopup);
 
     toolbar->setMovable(false);
     addToolBar(toolbar);
@@ -599,13 +678,10 @@ void MainWindow::setCWidget(int i)
     }
 }
 
-void MainWindow::launchViewMenu2()
+// only for the shortcut, a click on the button opens the panel anyway
+void MainWindow::openViewPanel()
 {
-    QRect p;
-    p = toolbar->actionGeometry(toolbar->actions().at(toolbar->actions().size() - 1));
-    viewm2->show();
-    viewm2->move(mapToGlobal(p.bottomRight()).x() - viewm2->width(),
-                 mapToGlobal(toolbar->geometry().bottomLeft()).y());
+    toolButton("view")->showMenu();
 }
 
 void MainWindow::actionSelected(QAction *a)

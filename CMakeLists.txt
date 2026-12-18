@@ -40,16 +40,12 @@ qt_add_executable(Colin
     src/appearance.h
     src/beammenu.cpp
     src/beammenu.h
-    src/bmenu.cpp
-    src/bmenu.h
     src/catcher.cpp
     src/catcher.h
     src/closedialog.cpp
     src/closedialog.h
     src/clsselector.cpp
     src/clsselector.h
-    src/cmenu.cpp
-    src/cmenu.h
     src/colin.cpp
     src/colin_namespace.h
     src/colinhmultibutton.cpp
@@ -75,6 +71,8 @@ qt_add_executable(Colin
     src/dloadmenu.h
     src/drawselectionwidget.cpp
     src/drawselectionwidget.h
+    src/dropdown.cpp
+    src/dropdown.h
     src/editmaterialdialog.cpp
     src/editmaterialdialog.h
     src/editprofiledialog.cpp
@@ -83,12 +81,8 @@ qt_add_executable(Colin
     src/filelist.h
     src/grid.cpp
     src/grid.h
-    src/jmenu.cpp
-    src/jmenu.h
     src/libsidebar.cpp
     src/libsidebar.h
-    src/lmenu.cpp
-    src/lmenu.h
     src/loadmenu.cpp
     src/loadmenu.h
     src/loadsetmenu.cpp
@@ -117,6 +111,8 @@ qt_add_executable(Colin
     src/previewwidget.h
     src/resultvisualwidget.cpp
     src/resultvisualwidget.h
+    src/scalepanel.cpp
+    src/scalepanel.h
     src/scalewidget.cpp
     src/scalewidget.h
     src/selectorbox.h
@@ -135,6 +131,8 @@ qt_add_executable(Colin
     src/termovaluewidget.cpp
     src/termovaluewidget.h
     src/toolTipEater.h
+    src/toolpanel.cpp
+    src/toolpanel.h
     src/treedelegate.cpp
     src/treedelegate.h
     src/treeview.cpp
@@ -145,10 +143,8 @@ qt_add_executable(Colin
     src/undocommandmaker.h
     src/unitsettings.cpp
     src/unitsettings.h
-    src/viewmenu.cpp
-    src/viewmenu.h
-    src/viewmenu2.cpp
-    src/viewmenu2.h
+    src/viewpanel.cpp
+    src/viewpanel.h
     src/viewport.cpp
     src/viewport.h
     src/viewportpresenter.cpp
@@ -182,8 +178,6 @@ qt_add_executable(Colin
     src/xmlreader.h
     src/xmlwriter.cpp
     src/xmlwriter.h
-    src/zmenu.cpp
-    src/zmenu.h
     icons/icons.qrc
 )
 target_link_libraries(Colin PRIVATE

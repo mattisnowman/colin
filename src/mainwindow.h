@@ -27,6 +27,7 @@
 
 #include <QMainWindow>
 #include <QActionGroup>
+#include <QToolButton>
 #include <QToolBar>
 #include <QApplication>
 #include <QMenuBar>
@@ -38,17 +39,13 @@
 #include <QUndoView>
 #include <QClipboard>
 
-#include "nwidget.h"   // start page
-#include "swidget.h"   // settings
-#include "ctabbar.h"   // tabs of the open files
-#include "ctoolbar.h"  // toolbar
-#include "viewmenu.h"  // scales of u, N, Q and M
-#include "viewmenu2.h" // visible viewports, full screen
-#include "lmenu.h"     // menu of the load action
-#include "bmenu.h"     // menu of the bearing action
-#include "jmenu.h"     // menu of the joint action
-#include "cmenu.h"     // menu of the snap action
-#include "zmenu.h"     // menu of the zoom action
+#include "nwidget.h"    // start page
+#include "swidget.h"    // settings
+#include "ctabbar.h"    // tabs of the open files
+#include "ctoolbar.h"   // toolbar
+#include "toolpanel.h"  // drop-down panels of the tools
+#include "scalepanel.h" // scales of u, P and M
+#include "viewpanel.h"  // visible viewports
 #include "colintooltip.h"
 #include "shortcutsettings.h"
 #include "treeview.h"
@@ -82,18 +79,25 @@ private:
                      const QString &description, const QString &oldName = QString());
     QAction *newDockAction(const QString &id, const QString &name, QDockWidget *dock);
 
+    // drop-down panels of the toolbar
+    QToolButton *toolButton(const QString &id) const;
+    void addPanel(const QString &id, dropDown *panel, const QToolButton::ToolButtonPopupMode &mode);
+    void newToolPanel(const QString &id, const toolPanel::Mode &mode,
+                      const QList<QPair<Colin::Action, QString>> &members, const int &family = 0);
+    void newSnapPanel();
+
     void showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
                      const QKeySequence &shortcut);
 
 public slots:
-    void setTw(wgv_tw *tw);          // changes the current file
-    void newT();                     // creates a new file
-    void newTab();                   // shows the start page in a new tab
-    void closeTab();                 // closes the current tab
-    void settings();                 // shows the settings page
-    void closeSettings();            // removes the settings page and destroys it
-    void setCWidget(int i);          // selects the page of cStack
-    void launchViewMenu2();          // opens viewm2
+    void setTw(wgv_tw *tw); // changes the current file
+    void newT();            // creates a new file
+    void newTab();          // shows the start page in a new tab
+    void closeTab();        // closes the current tab
+    void settings();        // shows the settings page
+    void closeSettings();   // removes the settings page and destroys it
+    void setCWidget(int i); // selects the page of cStack
+    void openViewPanel();
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
 
     void calculate();
@@ -144,8 +148,6 @@ private:
     nWidget *newWidget;      // start page
     sWidget *settingsWidget; // settings page, only exists while it is open
 
-    viewMenu *viewm;     // scales of u, N, Q and M
-    viewMenu2 *viewm2;   // visible viewports, full screen
     QActionGroup *tools; // nodes, beams, ..., move and select
     QAction *undoA,      // actions of the undo stack
         *redoA,

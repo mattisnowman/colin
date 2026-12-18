@@ -22,36 +22,44 @@
  *
  ***********************************************************/
 
-#ifndef CMENU_H
-#define CMENU_H
+#ifndef SCALEPANEL_H
+#define SCALEPANEL_H
 
-#include <QMenu>
-#include <QPushButton>
-#include <QButtonGroup>
-#include <QSlider>
+#include "dropdown.h"
+#include "scalewidget.h"
+#include "wgv_tw.h"
 
-#include "catcher.h"
-#include "colinicons.h"
-
-class cMenu : public QMenu
+/* The scales of the deformations, forces and moments */
+class scalePanel : public dropDown
 {
     Q_OBJECT
 public:
-    explicit cMenu(QAction *a, QWidget *parent = 0);
-
-    void paintEvent(QPaintEvent *);
-
-signals:
+    explicit scalePanel(QWidget *parent = 0);
 
 private slots:
-    void click();
-    void setRange(int i);
-    void allOn(bool on);
+    void setTw(wgv_tw *t);
+    void dumpTw(QObject *o);
+    void showValues();
+    void setRanges();
+    void autoScale();
 
 private:
-    QButtonGroup *group;
-    QAction *theAction;
-    QSlider *range;
+    struct scale
+    {
+        scaleWidget *widget;
+        double steps; // of the slider per unit of the scale
+        const double &(wgv_tw::*value)() const;
+        void (wgv_tw::*setValue)(const double &);
+        double (wgv_tw::*max)() const; // the biggest value of the results
+    };
+
+    void addScale(const QString &name, scale s);
+    void multiply(const scale &s, const double &factor);
+    void setRange(const scale &s);
+    void autoScale(const scale &s);
+
+    QList<scale> scales;
+    wgv_tw *tw;
 };
 
-#endif // CMENU_H
+#endif // SCALEPANEL_H
