@@ -1164,6 +1164,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                    << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
+        else
+            setBeam(indexFromItem(item->parent()).row());
         break;
         /****************
          *  BEARING X   *
@@ -1190,6 +1192,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                    << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
+        else
+            setNode(indexFromItem(item->parent()).row());
         break;
         /****************
          *  BEARING Z   *
@@ -1216,6 +1220,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                    << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
+        else
+            setNode(indexFromItem(item->parent()).row());
         break;
         /****************
          *  BEARING M   *
@@ -1242,6 +1248,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                    << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         }
+        else
+            setNode(indexFromItem(item->parent()).row());
         break;
         /****************
          *   LOAD POS   *
