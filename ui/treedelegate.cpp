@@ -33,70 +33,37 @@ treeDelegate::treeDelegate(QObject *parent) :
 
 QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
-    if(index.data(32).toInt() == wgv_tw::Mat) // material
+    const int kind = index.data(32).toInt();
+    QStringList items; // to choose from
+    switch(kind)
     {
-        QComboBox *combo = new QComboBox(parent);
-        for(int i = 0; i < LIB.mats_n(); i++)
-        {
-            combo->addItem(LIB.mat(i).name());
-        }
-        connect(combo, SIGNAL(activated(int)),
-                              this, SLOT(emitCommitData()));
-
-        combo->setFocus();
-        return combo;
-    }
-
-    if(index.data(32).toInt() == wgv_tw::Profile) // profile
+    case wgv_tw::Mat:
+        items = LIB.matNames();
+        break;
+    case wgv_tw::Profile:
+        items = LIB.profileNames();
+        break;
+    case wgv_tw::Bearing_h:
+    case wgv_tw::Bearing_v:
+    case wgv_tw::Bearing_m:
+    case wgv_tw::Spring:
+        items << tr("free") << tr("locked");
+        if(index.data(0).toString().startsWith("c = "))
+            items << index.data(0).toString().mid(4);
+        break;
+    case wgv_tw::LoadSet:
+        items << tr("none");
+        Q_FALLTHROUGH();
+    case wgv_tw::CLSBLS:
+    case wgv_tw::newCLSBLS:
     {
-        QComboBox *combo = new QComboBox(parent);
-        for(int i = 0; i < LIB.profiles_n(); i++)
-        {
-            combo->addItem(LIB.Profile(i).name());
-        }
-        connect(combo, SIGNAL(activated(int)),
-                              this, SLOT(emitCommitData()));
-        combo->setFocus();
-        return combo;
+        const wgv_tw *tw = filelist::instance().currentFile();
+        for(int i = 0; i < tw->bls_n(); i++)
+            items << tw->bls(i).name();
+        break;
     }
-
-    if(index.data(32).toInt() == wgv_tw::Bearing_h ||
-       index.data(32).toInt() == wgv_tw::Bearing_v ||
-       index.data(32).toInt() == wgv_tw::Bearing_m)
-    {
-        QComboBox *combo = new QComboBox(parent);
-        combo->addItem(tr("free"));
-        combo->addItem(tr("locked"));
-        QString s = index.data(0).toString();
-        if(s.contains("c = "))
-        {
-            s.remove("c =");
-            combo->addItem(s);
-            combo->setCurrentIndex(combo->count() - 1);
-        }
-        combo->setEditable(true);
-
-        connect(combo, SIGNAL(activated(int)),
-                              this, SLOT(emitCommitData()));
-        combo->setFocus();
-        return combo;
-    }
-
-    if(index.data(32).toInt() == wgv_tw::Spring)
-    {
-        QComboBox *combo = new QComboBox(parent);
-        combo->addItem(tr("free"));
-        combo->addItem(tr("locked"));
-        combo->setEditable(true);
-
-        connect(combo, SIGNAL(activated(int)),
-                              this, SLOT(emitCommitData()));
-        combo->setFocus();
-        return combo;
-    }
-
-    if(index.data(32).toInt() == wgv_tw::newBLS ||
-       index.data(32).toInt() == wgv_tw::newCLS)
+    case wgv_tw::newBLS:
+    case wgv_tw::newCLS:
     {
         QLineEdit *edit = new QLineEdit(parent);
         edit->setPlaceholderText(tr("name"));
@@ -104,27 +71,20 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
         edit->setFocus();
         return edit;
     }
-
-    if(index.data(32).toInt() == wgv_tw::LoadSet ||
-       index.data(32).toInt() == wgv_tw::CLSBLS ||
-       index.data(32).toInt() == wgv_tw::newCLSBLS)
-    {
-        const wgv_tw *tw = filelist::instance().currentFile();
-        QComboBox *combo = new QComboBox(parent);
-        if(index.data(32).toInt() == wgv_tw::LoadSet)
-            combo->addItem(tr("none"));
-        for(int i = 0; i < tw->bls_n(); i++)
-            combo->addItem(tw->bls(i).name());
-
-        connect(combo, SIGNAL(activated(int)),
-                              this, SLOT(emitCommitData()));
-        combo->setFocus();
-        return combo;
+    default:
+        QWidget *edit = QItemDelegate::createEditor(parent, option, index);
+        edit->setFocus();
+        return edit;
     }
 
-    QWidget *temp = QItemDelegate::createEditor(parent, option, index);
-    temp->setFocus();
-    return temp;
+    QComboBox *combo = new QComboBox(parent);
+    combo->addItems(items);
+    combo->setEditable(kind == wgv_tw::Spring || kind == wgv_tw::Bearing_h ||
+                       kind == wgv_tw::Bearing_v || kind == wgv_tw::Bearing_m);
+    connect(combo, SIGNAL(activated(int)),
+                          this, SLOT(emitCommitData()));
+    combo->setFocus();
+    return combo;
 }
 
 void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
@@ -157,4 +117,43 @@ void treeDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, cons
 void treeDelegate::emitCommitData()
 {
     emit commitData(qobject_cast<QWidget *>(sender()));
+}
+
+bool treeDelegate::eventFilter(QObject *obj, QEvent *event)
+{
+    if(event->type() != QEvent::KeyPress)
+        return QItemDelegate::eventFilter(obj, event);
+
+    const auto close = [=]()
+    {
+        emit commitData(static_cast<QWidget *>(obj));
+        obj->deleteLater();
+    };
+    switch(static_cast<QKeyEvent *>(event)->key())
+    {
+    case Qt::Key_Tab:
+        close();
+        emit openNext();
+        return true;
+    case Qt::Key_Backtab:
+        close();
+        emit openPrevious();
+        return true;
+    case Qt::Key_Down:
+        close();
+        emit openNextItem();
+        return true;
+    case Qt::Key_Up:
+        close();
+        emit openPreviousItem();
+        return true;
+    case Qt::Key_Return:
+        close();
+        return true;
+    case Qt::Key_Escape:
+        obj->deleteLater();
+        return true;
+    default:
+        return QItemDelegate::eventFilter(obj, event);
+    }
 }

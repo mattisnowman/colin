@@ -42,60 +42,13 @@ public:
     void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const;
 
 protected:
-    bool eventFilter(QObject *obj, QEvent *event)
-    {
-        if(event->type() == QEvent::KeyPress)
-        {
-            if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab)
-            {
-                commitData(static_cast<QWidget *>(obj));
-                obj->deleteLater();
-                emit openNext();
-                return true;
-            }
-            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Backtab)
-            {
-                commitData(static_cast<QWidget *>(obj));
-                obj->deleteLater();
-                emit openPrevious();
-                return true;
-            }
-            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Down)
-            {
-                commitData(static_cast<QWidget *>(obj));
-                obj->deleteLater();
-                emit openNextItem();
-                return true;
-            }
-            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Up)
-            {
-                commitData(static_cast<QWidget *>(obj));
-                obj->deleteLater();
-                emit openPreviousItem();
-                return true;
-            }
-            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Return)
-            {
-                commitData(static_cast<QWidget *>(obj));
-                obj->deleteLater();
-                return true;
-            }
-            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape)
-            {
-                obj->deleteLater();
-                return true;
-            }
-        }
-        return QItemDelegate::eventFilter(obj, event);
-    }
+    bool eventFilter(QObject *obj, QEvent *event);
 
 signals:
     void openPrevious();
     void openNext();
     void openPreviousItem();
     void openNextItem();
-
-public slots:
 
 private slots:
     void emitCommitData();
