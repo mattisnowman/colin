@@ -156,8 +156,6 @@ void treeView::addBeam(const wgv_beam &b, int i)
     beam->setData(4, 32, wgv_tw::Profile);
     beam->setData(5, 32, wgv_tw::uneditable);
 
-    beamParent->insertChild(i, beam);
-
     QTreeWidgetItem *joints;
 
     for(int j = 0; j < 6; j++)
@@ -171,8 +169,8 @@ void treeView::addBeam(const wgv_beam &b, int i)
         joints->setData(5, 32, wgv_tw::uneditable);
     }
 
+    beamParent->insertChild(i, beam); // with its hinges, changes of a shown row are taken as an input
     setBeam(i, b);
-
     recount(beamParent, i);
 }
 
