@@ -24,6 +24,8 @@
 
 #include "xmlwriter.h"
 
+#include <QLocale>
+
 XmlWriter::XmlWriter(QIODevice *device) :
     QXmlStreamWriter(device)
 {
@@ -34,6 +36,12 @@ XmlWriter::XmlWriter(QByteArray *array) :
 {
 }
 
+// with all digits, so it is the same number when it is read again
+void XmlWriter::writeNumber(const QString &name, const double &value)
+{
+    writeAttribute(name, QString::number(value, 'g', QLocale::FloatingPointShortest));
+}
+
 void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
 {
     const wgv_load &l = tw.load(nr);
@@ -41,11 +49,11 @@ void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
     writeStartDocument();
     writeStartElement("ColinClipboardLoad");
     writeAttribute("version", "0.01");
-    writeAttribute("type", QString("%1").arg(l.typ()));
-    writeAttribute("position", QString("%1").arg(l.at()));
-    writeAttribute("Px", QString("%1").arg(l.Px()));
-    writeAttribute("Pz", QString("%1").arg(l.Pz()));
-    writeAttribute("M", QString("%1").arg(l.M()));
+    writeNumber("type", l.typ());
+    writeNumber("position", l.at());
+    writeNumber("Px", l.Px());
+    writeNumber("Pz", l.Pz());
+    writeNumber("M", l.M());
     if(l.set() >= 0)
         writeAttribute("set", tw.bls(l.set()).name());
     writeEndElement();
@@ -60,8 +68,8 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
     writeStartElement("ColinClipboard");
     writeAttribute("version", "0.01");
 
-    writeAttribute("translationX", QString::number(translation.x()));
-    writeAttribute("translationZ", QString::number(translation.y()));
+    writeNumber("translationX", translation.x());
+    writeNumber("translationZ", translation.y());
     writeRequredLibEntries(tw);
 
     QMap<int, int> nodes;
@@ -228,8 +236,8 @@ void XmlWriter::writeRequredLibEntries(const wgv_tw &tw, bool onlySelection)
 void XmlWriter::writeNode(const wgv_node &n)
 {
     writeStartElement("node");
-    writeAttribute("X", QString("%1").arg(n.x()));
-    writeAttribute("Z", QString("%1").arg(n.z()));
+    writeNumber("X", n.x());
+    writeNumber("Z", n.z());
     if(n.hasbearing())
         writeBearing(n.bearing());
     writeEndElement(); // node
@@ -239,23 +247,23 @@ void XmlWriter::writeBeam(const wgv_beam &s)
 {
     writeStartElement("beam");
 
-    writeAttribute("from", QString("%1").arg(s.leftNodeI()));
+    writeNumber("from", s.leftNodeI());
 
-    writeAttribute("to", QString("%1").arg(s.rightNodeI()));
+    writeNumber("to", s.rightNodeI());
 
-    writeAttribute("material", QString("%1").arg(s.Mat().name()));
-    writeAttribute("profile", QString("%1").arg(s.Profile().name()));
+    writeAttribute("material", s.Mat().name());
+    writeAttribute("profile", s.Profile().name());
 
     if(s.hasJoints())
     {
         writeStartElement("joints");
         for(int i = 0; i < 6; i++)
-            writeAttribute(QString("j%1").arg(i), QString("%1").arg(s.joint(i)));
+            writeNumber(QString("j%1").arg(i), s.joint(i));
         writeEndElement(); // joints
 
         writeStartElement("springs");
         for(int i = 0; i < 6; i++)
-            writeAttribute(QString("s%1").arg(i), QString("%1").arg(s.spring(i)));
+            writeNumber(QString("s%1").arg(i), s.spring(i));
         writeEndElement(); // springs
     }
 
@@ -265,11 +273,11 @@ void XmlWriter::writeBeam(const wgv_beam &s)
 void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
 {
     writeStartElement("load");
-    writeAttribute("type", QString("%1").arg(l.typ()));
-    writeAttribute("position", QString("%1").arg(l.at()));
-    writeAttribute("Px", QString("%1").arg(l.Px()));
-    writeAttribute("Pz", QString("%1").arg(l.Pz()));
-    writeAttribute("M", QString("%1").arg(l.M()));
+    writeNumber("type", l.typ());
+    writeNumber("position", l.at());
+    writeNumber("Px", l.Px());
+    writeNumber("Pz", l.Pz());
+    writeNumber("M", l.M());
     if(l.set() >= 0)
         writeAttribute("set", tw.bls(l.set()).name());
     writeEndElement(); // load
@@ -291,7 +299,7 @@ void XmlWriter::writeCLS(const wgv_cls &c, const wgv_tw &tw)
     {
         writeStartElement("lschild");
         writeAttribute("blsName", tw.bls(c.bls(i)).name());
-        writeAttribute("factor", QString("%1").arg(c.fac(i)));
+        writeNumber("factor", c.fac(i));
         writeEndElement(); // lschild
     }
     writeEndElement(); // cls
@@ -300,14 +308,14 @@ void XmlWriter::writeCLS(const wgv_cls &c, const wgv_tw &tw)
 void XmlWriter::writeBearing(const wgv_bearing &b)
 {
     writeStartElement("bearing");
-    writeAttribute("form", QString("%1").arg(static_cast<int>(b.form())));
+    writeNumber("form", static_cast<int>(b.form()));
 
-    writeAttribute("angle", QString("%1").arg(b.angle()));
+    writeNumber("angle", b.angle());
 
     writeStartElement("springs");
-    writeAttribute(QString("cX"), QString("%1").arg(b.c_x()));
-    writeAttribute(QString("cZ"), QString("%1").arg(b.c_z()));
-    writeAttribute(QString("cPhi"), QString("%1").arg(b.c_phi()));
+    writeNumber("cX", b.c_x());
+    writeNumber("cZ", b.c_z());
+    writeNumber("cPhi", b.c_phi());
     writeEndElement(); // springs
     writeEndElement(); // bearing
 }
@@ -316,8 +324,8 @@ void XmlWriter::writeMat(const wgv_mat &m)
 {
     writeStartElement("material");
     writeAttribute("name", m.name());
-    writeAttribute("E", QString("%1").arg(m.E()));
-    writeAttribute("alphaT", QString("%1").arg(m.alphaT()));
+    writeNumber("E", m.E());
+    writeNumber("alphaT", m.alphaT());
     writeEndElement(); // material
 }
 
@@ -325,8 +333,8 @@ void XmlWriter::writeProfile(const wgv_profile &p)
 {
     writeStartElement("profile");
     writeAttribute("name", p.name());
-    writeAttribute("A", QString("%1").arg(p.A()));
-    writeAttribute("I", QString("%1").arg(p.I()));
-    writeAttribute("h", QString("%1").arg(p.h()));
+    writeNumber("A", p.A());
+    writeNumber("I", p.I());
+    writeNumber("h", p.h());
     writeEndElement(); // profile
 }

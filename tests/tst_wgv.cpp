@@ -244,6 +244,7 @@ private slots:
     // library and files
     void editLibrary();
     void openWithOtherLibrary();
+    void openGivesTheSameNumbers();
 
     // running
     void mechanism();
@@ -1175,6 +1176,20 @@ void tst_wgv::openWithOtherLibrary()
 
     LIB.editMat(m, wgv_mat(E, aT, "steel"));
     LIB.editProfile(p, wgv_profile(A, I, 0.2, "profile"));
+}
+
+void tst_wgv::openGivesTheSameNumbers()
+{
+    structure s(0.3); // gives numbers with many digits
+    frame(s);
+    everyLoad(s, -1, -1, -1);
+    QVERIFY(s.solve());
+
+    structure opened(0.3);
+    QVERIFY(open(&opened.tw, save(s.tw)));
+    QCOMPARE(save(opened.tw), save(s.tw));
+    QVERIFY(opened.solve());
+    QCOMPARE(difference(opened.results(), s.results()), 0.);
 }
 
 /***************

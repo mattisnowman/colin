@@ -38,6 +38,7 @@ public:
     void writeLoad(const wgv_tw &tw, const int &nr);
 
 private:
+    void writeNumber(const QString &name, const double &value);
     void writeRequredLibEntries(const wgv_tw &tw, bool onlySelection = false);
     void writeNode(const wgv_node &n);
     void writeBeam(const wgv_beam &s);
