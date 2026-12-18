@@ -77,8 +77,32 @@ void appearance::setScheme(Scheme s)
 void appearance::apply()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    const Qt::ColorScheme schemes[] = {Qt::ColorScheme::Unknown, Qt::ColorScheme::Light, Qt::ColorScheme::Dark};
-    QGuiApplication::styleHints()->setColorScheme(schemes[scheme_]);
+    QStyleHints *hints = QGuiApplication::styleHints();
+
+    // what the system looks like
+    QGuiApplication::setPalette(QPalette());
+    hints->setColorScheme(Qt::ColorScheme::Unknown);
+
+    if(scheme_ != System)
+    {
+        const Qt::ColorScheme wanted = scheme_ == Dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light;
+        if(hints->colorScheme() != wanted)
+        {
+            // Qt has its own colors for the mode the system does not use,
+            // keep at least the accent color of the system
+            const QPalette system = QGuiApplication::palette();
+            QPalette accent;
+            for(QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive})
+            {
+                accent.setColor(group, QPalette::Highlight, system.color(group, QPalette::Highlight));
+                accent.setColor(group, QPalette::HighlightedText, system.color(group, QPalette::HighlightedText));
+                // the theme of the system only knows Highlight
+                accent.setColor(group, QPalette::Accent, system.color(group, QPalette::Highlight));
+            }
+            QGuiApplication::setPalette(accent);
+        }
+        hints->setColorScheme(wanted);
+    }
 #endif
     actualize();
 }
