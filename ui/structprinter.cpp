@@ -371,8 +371,8 @@ void structPrinter::writeLoads(QPainter *p)
             else
             {
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("nodal force"));
-                p->drawText(QRect(430, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Px() * PPREFIX, 'f', PRECISON));
-                p->drawText(QRect(630, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Pz() * PPREFIX, 'f', PRECISON));
+                p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Px() * PPREFIX, 'f', PRECISON));
+                p->drawText(QRect(730, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Pz() * PPREFIX, 'f', PRECISON));
             }
             usedSpace(br.height(), p);
             j++;
