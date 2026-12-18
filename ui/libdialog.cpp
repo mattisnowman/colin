@@ -65,6 +65,7 @@ void libDialog::addNumber(const QString &name, const double &value, const double
     QLineEdit *edit = new QLineEdit(QString::number(value * factor), this);
     edit->setAlignment(Qt::AlignRight);
     edits.append(edit);
+    values.append(value);
     factors.append(factor);
 
     const int row = grid->rowCount();

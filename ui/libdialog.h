@@ -42,7 +42,8 @@ public:
     void addNumber(const QString &name, const double &value, const double &factor, const QString &unit);
 
     QString name() const { return nameEdit->text(); }
-    double number(const int &i) const { return edits[i]->text().toDouble() / factors[i]; }
+    // the fields show rounded numbers, these are only read if they were changed
+    double number(const int &i) const { return edits[i]->isModified() ? edits[i]->text().toDouble() / factors[i] : values[i]; }
 
 public slots:
     void accept(); // only if everything is valid
@@ -51,7 +52,7 @@ private:
     QGridLayout *grid;
     QLineEdit *nameEdit;
     QList<QLineEdit *> edits;
-    QList<double> factors;
+    QList<double> values, factors;
     QStringList notAllowed;
 };
 
