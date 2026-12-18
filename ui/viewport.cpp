@@ -1744,24 +1744,14 @@ void viewport::selectRect(const QRect &r)
 
 void viewport::zoomRect(const QRectF &r, bool keepSpace)
 {
-    QRectF globR = globalMatrix().inverted().mapRect(r);
-    double zoom;
-    if(keepSpace)
-    {
-        zoom = qMin((width() - 60) / globR.width(),
-                    (height() - 60) / globR.height());
-    }
-    else
-    {
-        zoom = qMin((width()) / globR.width(),
-                    (height()) / globR.height());
-    }
-    QPointF dP = -globR.topLeft() * zoom;
-    dP += QPointF(width() - globR.width() * zoom, height() - globR.height() * zoom) / 2 +
-          (keepSpace ? QPointF(0, 0) : QPointF(30, 30));
-
+    // the symbols of supports, moments and temperatures are up to 100 pixels large
+    const int margin = keepSpace ? qMin(100, qMin(width(), height()) / 4) : 0;
+    const QRectF globR = globalMatrix().inverted().mapRect(r);
+    const double zoom = qMin((width() - 2 * margin) / globR.width(),
+                             (height() - 2 * margin) / globR.height());
     if(zoom > minZoomfactor && zoom < maxZoomfactor)
     {
+        const QPointF dP = QRectF(rect()).center() - globR.center() * zoom;
         globalMatrix() = QTransform(zoom, 0, 0,
                                     0, zoom, 0,
                                     dP.x(), dP.y(), 1);
