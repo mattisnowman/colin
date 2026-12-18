@@ -233,6 +233,9 @@ private slots:
     void severalActiveCombinations();
     void activeCombinationsFollowTheList();
 
+    // editing
+    void undoOfRemovedNode();
+
     // running
     void mechanism();
     void runsAsThread();
@@ -1032,6 +1035,24 @@ void tst_wgv::activeCombinationsFollowTheList()
     s.tw.removeCLS(0);
     QCOMPARE(s.tw.activeCLS_n(), 0);
     QCOMPARE(s.tw.activeCLS(), 0);
+}
+
+/***************
+ *   editing   *
+ ***************/
+
+void tst_wgv::undoOfRemovedNode()
+{
+    structure s;
+    for(int i = 0; i < 4; i++)
+        s.node(i, 0);
+    s.load(wgv_load::nodeLoad, 0, vec(0, P));
+    s.load(wgv_load::nodeLoad, 3, vec(0, P));
+    s.tw.removeNode(2);
+    QCOMPARE(s.tw.load(1).at(), 2);
+    s.stack.undo();
+    QCOMPARE(s.tw.load(0).at(), 0);
+    QCOMPARE(s.tw.load(1).at(), 3);
 }
 
 /***************

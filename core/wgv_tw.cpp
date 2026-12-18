@@ -121,11 +121,8 @@ void wgv_tw::CommandInsertNode(const int &o, const wgv_node &n)
         }
         for(int i = load_n() - 1; i >= 0; i--)
         {
-            if(!load(i).isOnBeam())
-            {
-                if(!load(i).at() < o)
-                    loads[i].setBeam(load(i).at() + 1);
-            }
+            if(!load(i).isOnBeam() && load(i).at() >= o)
+                loads[i].setBeam(load(i).at() + 1);
         }
     }
     emit addedNode(o);
