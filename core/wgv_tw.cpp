@@ -561,27 +561,11 @@ void wgv_tw::removeLoad(const int &o)
     emit removed(o, loads.at(o));
 }
 
-void wgv_tw::setPx(const int &o, const double &Pxn)
+void wgv_tw::setLoadValue(const int &o, const wgv_load::component &c, const double &v)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
     wgv_load l(load(o));
-    l.setPx(Pxn);
-    emit edited(o, l);
-}
-
-void wgv_tw::setPz(const int &o, const double &Pzn)
-{
-    Q_ASSERT(!(o < 0 || o >= load_n()));
-    wgv_load l(load(o));
-    l.setPz(Pzn);
-    emit edited(o, l);
-}
-
-void wgv_tw::setM(const int &o, const double &Mn)
-{
-    Q_ASSERT(!(o < 0 || o >= load_n()));
-    wgv_load l(load(o));
-    l.setM(Mn);
+    l.setValue(c, v);
     emit edited(o, l);
 }
 

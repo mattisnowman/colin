@@ -93,7 +93,7 @@ public:
         I,            // beam(i).I()
         A,            // beam(i).A()
         Spring,       // beam(i).spring(j)
-        Px,           // load(i).Px()
+        Px,           // load(i).Px(), these three are in the order of wgv_load::component
         Pz,           // load(i).Pz()
         M,            // load(i).M()
         LoadTyp,      // load(i).typ()
@@ -163,9 +163,7 @@ public:
     int addLoad(const wgv_load &n);
     void editLoad(const int &o, const wgv_load &n);
     void removeLoad(const int &i);
-    void setPx(const int &o, const double &Pxn);
-    void setPz(const int &o, const double &Pzn);
-    void setM(const int &o, const double &Mn);
+    void setLoadValue(const int &o, const wgv_load::component &c, const double &v);
     void setLoadTyp(const int &o, const wgv_load::form &Typn);
     void setPos(const int &o, const int &Pos);
     void setLoadSet(const int &o, const int &bls);

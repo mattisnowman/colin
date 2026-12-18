@@ -30,6 +30,7 @@
 
 #include "colinicons.h"
 #include "formmenu.h"
+#include "loadvalue.h"
 #include "loadsetmenu.h"
 #include "shortcutsettings.h"
 #include "unitsettings.h"
@@ -231,89 +232,54 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
     const auto setTyp = [=](int t)
     { tw->setLoadTyp(i, wgv_load::form(t)); };
 
-    // units like in the tree
-    const double pFactor = PPREFIX;
-    const double mFactor = MPREFIX;
-    const QString pUnit = unitSettings::instance().Peh();
-    const auto px = [=]()
-    { return tw->load(i).Px() * pFactor; };
-    const auto pz = [=]()
-    { return tw->load(i).Pz() * pFactor; };
-    const auto m = [=]()
-    { return tw->load(i).M() * mFactor; };
-    const auto setPx = [=](double p)
-    { tw->setPx(i, p / pFactor); };
-    const auto setPz = [=](double p)
-    { tw->setPz(i, p / pFactor); };
-    const auto setM = [=](double m)
-    { tw->setM(i, m / mFactor); };
+    const wgv_load &l = tw->load(i);
+    QString title = tr("load #%1");
+    if(l.typ() == wgv_load::moment)
+        title = tr("moment #%1");
+    else if(l.isDouble())
+        title = tr("double load #%1");
+    else if(l.isTemperature())
+        title = tr("temperature #%1");
+    form->addTitle(icons.icon(l.typ()), title.arg(i));
 
-    const QIcon icon = icons.icon(tw->load(i).typ());
-    switch(tw->load(i).typ())
+    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
-    case wgv_load::nodeLoad:
-        form->addTitle(icon, tr("load #%1").arg(i));
-        form->addNumber("Px", pUnit, px, setPx);
-        form->addNumber("Pz", pUnit, pz, setPz);
-        break;
-    case wgv_load::moment:
-        form->addTitle(icon, tr("moment #%1").arg(i));
-        form->addNumber("M", unitSettings::instance().Meh(), m, setM);
-        break;
-    case wgv_load::increasingLinearLoad:
-    case wgv_load::uniformlyDistibutedLoad:
-    case wgv_load::decreasingLinearLoad:
-        form->addTitle(icon, tr("load #%1").arg(i));
-        form->addNumber("Px", pUnit + "/m", px, setPx);
-        form->addNumber("Pz", pUnit + "/m", pz, setPz);
+        // both temperatures have a field, because the type can be switched here
+        if(!l.has(c) && !(l.isTemperature() && c != wgv_load::Phi))
+            continue;
+        const loadValue v(l, c);
+        const auto value = [=]()
+        { return tw->load(i).has(c) ? tw->load(i).value(c) * v.factor : qQNaN(); };
+        const auto setValue = [=](double x)
+        { tw->setLoadValue(i, c, x / v.factor); };
+        form->addNumber(v.name, v.unit, value, setValue);
+    }
+
+    if(l.isDistributed())
         form->addButtons(tr("form"), menuForm::PickOne,
                          {{wgv_load::increasingLinearLoad, icons.icon(Colin::drawILoad)},
                           {wgv_load::uniformlyDistibutedLoad, icons.icon(Colin::drawULoad)},
                           {wgv_load::decreasingLinearLoad, icons.icon(Colin::drawDLoad)}},
                          typ, setTyp);
-        break;
-    case wgv_load::doubleLoadLeft:
-    case wgv_load::doubleLoadRight:
-        form->addTitle(icon, tr("double load #%1").arg(i));
-        form->addNumber("Px", pUnit, px, setPx);
-        form->addNumber("Pz", pUnit, pz, setPz);
-        form->addNumber("M", unitSettings::instance().Meh(), m, setM);
+    else if(l.isDouble())
         form->addButtons(tr("end of beam"), menuForm::PickOne,
                          {{wgv_load::doubleLoadLeft, icons.icon(Colin::drawJoint)},
                           {wgv_load::doubleLoadRight, icons.icon(Colin::RightJoint)}},
                          typ, setTyp);
-        break;
-    case wgv_load::tempChange:
-    case wgv_load::tempDiffrence:
+    else if(l.isTemperature())
     {
         // the change is saved in Px and the difference in Pz
-        const auto isChange = [=]()
-        { return tw->load(i).typ() == wgv_load::tempChange; };
-        const auto change = [=]()
-        { return isChange() ? tw->load(i).Px() : qQNaN(); };
-        const auto difference = [=]()
-        { return isChange() ? qQNaN() : tw->load(i).Pz(); };
-        const auto setChange = [=](double t)
-        { tw->setPx(i, t); };
-        const auto setDifference = [=](double t)
-        { tw->setPz(i, t); };
         const auto setTempTyp = [=](int t)
         {
-            wgv_load l(tw->load(i));
-            l.setTyp(wgv_load::form(t));
-            l.setPx(tw->load(i).Pz());
-            l.setPz(tw->load(i).Px());
-            tw->editLoad(i, l);
+            wgv_load temp(tw->load(i));
+            temp.setTyp(wgv_load::form(t));
+            temp.setP(QPointF(temp.Pz(), temp.Px()));
+            tw->editLoad(i, temp);
         };
-        form->addTitle(icon, tr("temperature #%1").arg(i));
-        form->addNumber("T", "K", change, setChange);
-        form->addNumber("dT/dz", "K/m", difference, setDifference);
         form->addButtons(tr("type"), menuForm::PickOne,
                          {{wgv_load::tempChange, icons.icon(wgv_load::tempChange)},
                           {wgv_load::tempDiffrence, icons.icon(wgv_load::tempDiffrence)}},
                          typ, setTempTyp);
-        break;
-    }
     }
 
     loadSetMenu *sets = new loadSetMenu(menu);

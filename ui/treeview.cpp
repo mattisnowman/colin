@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "treeview.h"
+#include "loadvalue.h"
 #include "unitsettings.h"
 
 #include "loadsetmenu.h"
@@ -191,36 +192,6 @@ void treeView::addLoad(const wgv_load &l, int i)
     load->setData(0, 32, wgv_tw::ID_load);
     load->setData(1, 32, wgv_tw::theLoadsBeam);
     load->setData(5, 32, wgv_tw::LoadSet);
-    if(l.isDistributed() || l.typ() == wgv_load::nodeLoad)
-    {
-        load->setData(2, 32, wgv_tw::Px);
-        load->setData(3, 32, wgv_tw::Pz);
-        load->setData(4, 32, wgv_tw::uneditable);
-    }
-    else if(l.typ() == wgv_load::tempChange)
-    {
-        load->setData(2, 32, wgv_tw::Px);
-        load->setData(3, 32, wgv_tw::uneditable);
-        load->setData(4, 32, wgv_tw::uneditable);
-    }
-    else if(l.typ() == wgv_load::tempDiffrence)
-    {
-        load->setData(2, 32, wgv_tw::uneditable);
-        load->setData(3, 32, wgv_tw::Pz);
-        load->setData(4, 32, wgv_tw::uneditable);
-    }
-    else if(l.typ() == wgv_load::moment)
-    {
-        load->setData(2, 32, wgv_tw::uneditable);
-        load->setData(3, 32, wgv_tw::uneditable);
-        load->setData(4, 32, wgv_tw::M);
-    }
-    else if(l.isDouble())
-    {
-        load->setData(2, 32, wgv_tw::Px);
-        load->setData(3, 32, wgv_tw::Pz);
-        load->setData(4, 32, wgv_tw::M);
-    }
 
     loadParent->insertChild(i, load);
     setLoad(i, l);
@@ -330,43 +301,15 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
 void treeView::setLoad(const int &i, const wgv_load &l)
 {
     blockSignals(true);
-    loadParent->child(i)->setText(1, QString("%1").arg(l.at()));
-    if(l.isDistributed() || l.typ() == wgv_load::nodeLoad)
+    QTreeWidgetItem *load = loadParent->child(i);
+    load->setIcon(0, colinIcons::instance().icon(l.typ()));
+    load->setText(1, QString::number(l.at()));
+    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
-        loadParent->child(i)->setText(2, QString("%1").arg(l.Px() * PPREFIX));
-        loadParent->child(i)->setText(3, QString("%1").arg(l.Pz() * PPREFIX));
-        loadParent->child(i)->setText(4, "-");
+        load->setData(2 + c, 32, l.has(c) ? wgv_tw::Px + c : wgv_tw::uneditable);
+        load->setText(2 + c, l.has(c) ? QString::number(l.value(c) * loadValue(l, c).factor) : "-");
     }
-    else if(l.typ() == wgv_load::tempChange)
-    {
-        loadParent->child(i)->setText(2, QString("%1").arg(l.Px()));
-        loadParent->child(i)->setData(2, 32, wgv_tw::Px);
-        loadParent->child(i)->setText(3, "-");
-        loadParent->child(i)->setData(3, 32, wgv_tw::uneditable);
-        loadParent->child(i)->setText(4, "-");
-    }
-    else if(l.typ() == wgv_load::tempDiffrence)
-    {
-        loadParent->child(i)->setText(2, "-");
-        loadParent->child(i)->setData(2, 32, wgv_tw::uneditable);
-        loadParent->child(i)->setText(3, QString("%1").arg(l.Pz()));
-        loadParent->child(i)->setData(3, 32, wgv_tw::Pz);
-        loadParent->child(i)->setText(4, "-");
-    }
-    else if(l.typ() == wgv_load::moment)
-    {
-        loadParent->child(i)->setText(2, "-");
-        loadParent->child(i)->setText(3, "-");
-        loadParent->child(i)->setText(4, QString("%1").arg(l.M() * MPREFIX));
-    }
-    else if(l.isDouble())
-    {
-        loadParent->child(i)->setText(2, QString("%1").arg(l.Px() * PPREFIX));
-        loadParent->child(i)->setText(3, QString("%1").arg(l.Pz() * PPREFIX));
-        loadParent->child(i)->setText(4, QString("%1").arg(l.M() * MPREFIX));
-    }
-    loadParent->child(i)->setIcon(0, colinIcons::instance().icon(l.typ()));
-    showSet(loadParent->child(i), l);
+    showSet(load, l);
     blockSignals(false);
 }
 
@@ -1145,53 +1088,21 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
 #endif
         break;
         /****************
-         *    LOAD X    *
+         * LOAD X, Z, M *
          ****************/
     case wgv_tw::Px:
-    {
-        const double factor = tw->load(loadParent->indexOfChild(item)).isTemperature() ? 1 : PPREFIX;
-        item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setPx(item->parent()->indexOfChild(item), item->text(column).toDouble() / factor);
-        else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Px() * factor));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        break;
-    }
-        /****************
-         *    LOAD Z    *
-         ****************/
     case wgv_tw::Pz:
+    case wgv_tw::M:
     {
-        const double factor = tw->load(loadParent->indexOfChild(item)).isTemperature() ? 1 : PPREFIX;
-        item->text(column).toDouble(&ok);
+        const int i = loadParent->indexOfChild(item);
+        const wgv_load::component c = wgv_load::component(column - 2);
+        const double value = item->text(column).toDouble(&ok);
         if(ok)
-            tw->setPz(item->parent()->indexOfChild(item), item->text(column).toDouble() / factor);
+            tw->setLoadValue(i, c, value / loadValue(tw->load(i), c).factor);
         else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Pz() * factor));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
+            setLoad(i);
         break;
     }
-        /****************
-         *    LOAD M    *
-         ****************/
-    case wgv_tw::M:
-        item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setM(item->parent()->indexOfChild(item), item->text(column).toDouble() / MPREFIX);
-        else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).M() * MPREFIX));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        break;
         /****************
          *  LOAD SETS   *
          ****************/

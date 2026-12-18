@@ -34,6 +34,7 @@
 #include "abstractcolintooltip.h"
 
 #include "colinicons.h"
+#include "loadvalue.h"
 #include "shortcutsettings.h"
 #include "viewportsettings.h"
 #include "structpainter.h"
@@ -273,65 +274,37 @@ void resultVisualWidget::paintDetails(QPainter *p)
         switch(l.typ())
         {
         case wgv_load::uniformlyDistibutedLoad:
-            text.append(tr("uniform load") + "\n");
-            text.append(tr("on beam") + " #");
+            text = tr("uniform load");
             break;
         case wgv_load::increasingLinearLoad:
-            text.append(tr("increasing, linear load") + "\n");
-            text.append(tr("on beam") + " #");
+            text = tr("increasing, linear load");
             break;
         case wgv_load::decreasingLinearLoad:
-            text.append(tr("decreasing, linear load") + "\n");
-            text.append(tr("on beam") + " #");
+            text = tr("decreasing, linear load");
             break;
         case wgv_load::doubleLoadLeft:
         case wgv_load::doubleLoadRight:
-            text.append(tr("double load") + "\n");
-            text.append(tr("on beam") + " #");
+            text = tr("double load");
             break;
         case wgv_load::moment:
-            text.append(tr("moment") + "\n");
-            text.append(tr("on node") + " #");
+            text = tr("moment");
             break;
         case wgv_load::nodeLoad:
-            text.append(tr("load on node") + "\n");
-            text.append(tr("on node") + " #");
+            text = tr("load on node");
             break;
         case wgv_load::tempChange:
-            text.append(tr("temperature change") + "\n");
-            text.append(tr("on beam") + " #");
+            text = tr("temperature change");
             break;
         case wgv_load::tempDiffrence:
-            text.append(tr("temperature diffrence") + "\n");
-            text.append(tr("on beam") + " #");
-            break;
-        default:
+            text = tr("temperature diffrence");
             break;
         }
-        text.append(QString::number(l.at()) + "\n");
-        if(l.typ() == wgv_load::moment)
+        text.append("\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n");
+        for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         {
-            text.append(QString("M = %1").arg(l.M() * MPREFIX, 0, 'f', PRECISON) + unitSettings::instance().Meh() + "\n");
-        }
-        else if(l.typ() == wgv_load::tempChange)
-        {
-            text.append(QString("T = %1 K\n").arg(l.Px()));
-        }
-        else if(l.typ() == wgv_load::tempDiffrence)
-        {
-            text.append(QString("T = %1 K/m\n").arg(l.Pz()));
-        }
-        else
-        {
-            QString eh;
-            if(l.isDistributed())
-                eh = unitSettings::instance().Peh() + "/m";
-            else
-                eh = unitSettings::instance().Peh();
-            text.append(QString("Px = %1").arg(l.Px() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
-            text.append(QString("Pz = %1").arg(l.Pz() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
-            if(l.isDouble())
-                text.append(QString("M = %1").arg(l.M() * MPREFIX, 0, 'f', PRECISON) + unitSettings::instance().Meh() + "\n");
+            const loadValue v(l, c);
+            if(l.has(c))
+                text.append(v.name + " = " + QString::number(l.value(c) * v.factor, 'f', PRECISON) + " " + v.unit + "\n");
         }
         p->drawPixmap(iconRect, colinIcons::pixmap("load"));
         p->setFont(titleFont);

@@ -46,6 +46,12 @@ public:
         doubleLoadLeft = 7,
         doubleLoadRight = 8,
     };
+    enum component
+    {
+        X,
+        Z,
+        Phi
+    };
 
     wgv_load()
     {
@@ -73,6 +79,24 @@ public:
     const int &at() const { return _at; }
     const int &set() const { return _set; } // basic load set, -1 for none
     const QPolygonF &shape() const { return _shape; }
+    double value(const component &c) const { return c == X ? _Px : (c == Z ? _Pz : _M); }
+    bool has(const component &c) const // the others are not used
+    {
+        switch(_typ)
+        {
+        case moment:
+            return c == Phi;
+        case tempChange:
+            return c == X;
+        case tempDiffrence:
+            return c == Z;
+        case doubleLoadLeft:
+        case doubleLoadRight:
+            return true;
+        default:
+            return c != Phi;
+        }
+    }
     bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment); }
     bool isDistributed() const { return _typ == uniformlyDistibutedLoad || _typ == increasingLinearLoad || _typ == decreasingLinearLoad; }
     bool isDouble() const { return _typ == doubleLoadLeft || _typ == doubleLoadRight; }
@@ -86,6 +110,7 @@ public:
         setPz(P.y());
     }
     void setM(const double &Mn) { _M = Mn; }
+    void setValue(const component &c, const double &v) { (c == X ? _Px : (c == Z ? _Pz : _M)) = v; }
     void setTyp(const form &typn) { _typ = typn; }
     void setBeam(const int &atn) { _at = atn; }
     void setShape(const QPolygonF &shapen) { _shape = shapen; }

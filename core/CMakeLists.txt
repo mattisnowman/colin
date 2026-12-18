@@ -10,6 +10,8 @@ add_library(colin_core STATIC
     colinversion.h
     filelist.cpp
     filelist.h
+    loadvalue.cpp
+    loadvalue.h
     matrix.h
     polynom.h
     undo_commands.cpp
