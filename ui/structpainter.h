@@ -61,6 +61,8 @@ public:
     }
     static void drawMSpring(QPainter *p, const QPointF &po);
 
+    // the symbol with its angle and its springs
+    static void drawBearing(QPainter *p, const wgv_bearing &b, const QPointF &po);
     inline static void drawHBear(QPainter *p, const QPointF &po)
     {
         p->save();

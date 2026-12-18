@@ -312,32 +312,7 @@ void resultVisualWidget::paintMinimap(QPainter *p)
     for(int i = 0; i < tw->node_n(); i++)
     {
         if(tw->node(i).hasbearing())
-        {
-            switch(tw->node(i).bearing().simpleform())
-            {
-            case wgv_bearing::X:
-                structPainter::drawHBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::Z:
-                structPainter::drawVBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::XZ:
-                structPainter::drawHVBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::XPhi:
-                structPainter::drawHMBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::ZPhi:
-                structPainter::drawVMBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::Phi:
-                structPainter::drawMBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            case wgv_bearing::XZPhi:
-                structPainter::drawHVMBear(p, t.map(tw->node(i).toQPointF()));
-                break;
-            }
-        }
+            structPainter::drawBearing(p, tw->node(i).bearing(), t.map(tw->node(i).toQPointF()));
     }
     QColor lBG = p->pen().color();
     lBG.setAlpha(200);

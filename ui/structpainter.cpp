@@ -220,6 +220,11 @@ void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool re
     else
         p->setPen(QPen(color(Colin::C_Bearing), 1));
 
+    drawBearing(p, b, po);
+}
+
+void structPainter::drawBearing(QPainter *p, const wgv_bearing &b, const QPointF &po)
+{
     p->save();
     p->translate(po);
     p->rotate(b.angle() * 180 / M_PI);
@@ -246,11 +251,6 @@ void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool re
         break;
     case wgv_bearing::XZPhi:
         drawHVMBear(p, QPointF(0, 0));
-        break;
-    case wgv_bearing::NoBear:
-        break;
-    default:
-        Q_ASSERT(true);
         break;
     }
 
