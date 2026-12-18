@@ -161,7 +161,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     PEhBox->addItem("kN, kN/m & kNcm", unitSettings::kNcm);
     layout->addWidget(PEhLab, 7, 2, 1, 1);
     layout->addWidget(PEhBox, 7, 3, 1, 1);
-    for(int i = 0; i < 3; i++)
+    for(int i = 0; i < 4; i++)
     {
         if(PEhBox->itemData(i, 32).toInt() == unitSettings::instance().PU())
             PEhBox->setCurrentIndex(i);
