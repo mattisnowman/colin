@@ -349,13 +349,13 @@ void wgv::writeResultsNodes()
 
             nodes[i].bearing_editable().setR(u_, w, phi);
 
-            globalPMax = qMax(globalUMax, nodes[i].bearing().a_x());
-            globalPMax = qMax(globalUMax, nodes[i].bearing().a_z());
-            globalMMax = qMax(globalMMax, nodes[i].bearing().a_m());
+            globalPMax = qMax(globalPMax, fabs(nodes[i].bearing().a_x()));
+            globalPMax = qMax(globalPMax, fabs(nodes[i].bearing().a_z()));
+            globalMMax = qMax(globalMMax, fabs(nodes[i].bearing().a_m()));
         }
 
-        globalUMax = qMax(globalUMax, nodes[i].u());
-        globalUMax = qMax(globalUMax, nodes[i].w());
+        globalUMax = qMax(globalUMax, fabs(nodes[i].u()));
+        globalUMax = qMax(globalUMax, fabs(nodes[i].w()));
 
 #ifndef QT_NO_DEBUG
 

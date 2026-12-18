@@ -217,6 +217,7 @@ private slots:
     void bearingSprings();
     void inclinedRoller_data();
     void inclinedRoller();
+    void largestForce();
 
     // a structure with everything in it
     void equilibriumOfNodes();
@@ -727,6 +728,19 @@ void tst_wgv::inclinedRoller()
     NEAR(beam.M(l / 2), q * l * l / 8, FORCE);
     // deflection below the line between the two ends
     NEAR(beam.w(l / 2) - beam.w(l) / 2, 5 * q * pow(l, 4) / 384 / EI, LENGTH);
+}
+
+void tst_wgv::largestForce()
+{
+    // two spans, the support in the middle carries more than one beam
+    structure s;
+    for(int i = 0; i < 3; i++)
+        s.support(s.node(i * l, 0), i == 0, true, false);
+    for(int i = 0; i < 2; i++)
+        s.load(wgv_load::uniformlyDistibutedLoad, s.beam(i, i + 1), vec(0, q));
+    QVERIFY(s.solve());
+    NEAR(s.reaction(1).z, -1.25 * q * l, FORCE);
+    NEAR(s.tw.pMax(), 1.25 * q * l, FORCE);
 }
 
 /*************************************
