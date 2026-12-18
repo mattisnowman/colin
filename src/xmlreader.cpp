@@ -37,7 +37,7 @@ bool XmlReader::read(QIODevice *device)
     setDevice(device);
     if(readNextStartElement())
     {
-        if(name() == "ColinStruct" && attributes().value("version") == "0.01")
+        if(name() == u"ColinStruct" && attributes().value("version") == u"0.01")
             readTw();
         else
             raiseError(QObject::tr("can't read file!"));
@@ -57,7 +57,7 @@ bool XmlReader::read(const QByteArray &array)
     if(readNextStartElement())
     {
         QPointF translation;
-        if(name() == "ColinClipboard" && attributes().value("version") == "0.01")
+        if(name() == u"ColinClipboard" && attributes().value("version") == u"0.01")
         {
             translation.setX(attributes().value("translationX").toString().toDouble());
             translation.setY(attributes().value("translationZ").toString().toDouble());
@@ -68,7 +68,7 @@ bool XmlReader::read(const QByteArray &array)
                 tw->nodes[i].setZ(tw->node(i).z() - translation.y());
             }
         }
-        else if(name() == "ColinClipboardLoad" && attributes().value("version") == "0.01")
+        else if(name() == u"ColinClipboardLoad" && attributes().value("version") == u"0.01")
         {
             wgv_load l;
             l.setTyp(static_cast<wgv_load::form>(attributes().value("type").toString().toInt()));
@@ -91,23 +91,23 @@ bool XmlReader::read(const QByteArray &array)
 
 void XmlReader::readTw()
 {
-    Q_ASSERT(isStartElement() && (name() == "ColinStruct" || name() == "ColinClipboard"));
+    Q_ASSERT(isStartElement() && (name() == u"ColinStruct" || name() == u"ColinClipboard"));
 
     while(readNextStartElement())
     {
-        if(name() == "node")
+        if(name() == u"node")
             readNode();
-        else if(name() == "beam")
+        else if(name() == u"beam")
             readBeam();
-        else if(name() == "load")
+        else if(name() == u"load")
             readLoad();
-        else if(name() == "material")
+        else if(name() == u"material")
             readMat();
-        else if(name() == "profile")
+        else if(name() == u"profile")
             readProfile();
-        else if(name() == "bls")
+        else if(name() == u"bls")
             readBLS();
-        else if(name() == "cls")
+        else if(name() == u"cls")
             readCLS();
         else
             skipCurrentElement();
@@ -116,13 +116,13 @@ void XmlReader::readTw()
 
 void XmlReader::readNode()
 {
-    Q_ASSERT(isStartElement() && name() == "node");
+    Q_ASSERT(isStartElement() && name() == u"node");
 
     wgv_node n(attributes().value("X").toString().toDouble(),
                attributes().value("Z").toString().toDouble());
     while(readNextStartElement())
     {
-        if(name() == "bearing")
+        if(name() == u"bearing")
         {
             wgv_bearing b = readBearing();
             n.setBearing(b);
@@ -135,7 +135,7 @@ void XmlReader::readNode()
 
 void XmlReader::readBeam()
 {
-    Q_ASSERT(isStartElement() && name() == "beam");
+    Q_ASSERT(isStartElement() && name() == u"beam");
 
     wgv_beam s(tw);
     s.setLeftNode(attributes().value("from").toString().toInt());
@@ -145,7 +145,7 @@ void XmlReader::readBeam()
 
     while(readNextStartElement())
     {
-        if(name() == "joints")
+        if(name() == u"joints")
         {
             for(int i = 0; i < 6; i++)
             {
@@ -155,7 +155,7 @@ void XmlReader::readBeam()
                     s.setJoint(i, false);
             }
         }
-        else if(name() == "springs")
+        else if(name() == u"springs")
         {
             for(int i = 0; i < 6; i++)
             {
@@ -171,7 +171,7 @@ void XmlReader::readBeam()
 
 void XmlReader::readLoad()
 {
-    Q_ASSERT(isStartElement() && name() == "load");
+    Q_ASSERT(isStartElement() && name() == u"load");
 
     wgv_load l;
     l.setTyp(static_cast<wgv_load::form>(attributes().value("type").toString().toInt()));
@@ -186,7 +186,7 @@ void XmlReader::readLoad()
 
 void XmlReader::readBLS()
 {
-    Q_ASSERT(isStartElement() && name() == "bls");
+    Q_ASSERT(isStartElement() && name() == u"bls");
 
     wgv_bls b(attributes().value("name").toString(),
               QColor(attributes().value("color").toString()));
@@ -198,12 +198,12 @@ void XmlReader::readBLS()
 
 void XmlReader::readCLS()
 {
-    Q_ASSERT(isStartElement() && name() == "cls");
+    Q_ASSERT(isStartElement() && name() == u"cls");
 
     wgv_cls c(attributes().value("name").toString());
     while(readNextStartElement())
     {
-        if(name() == "lschild")
+        if(name() == u"lschild")
         {
             const int b = tw->getBLSIDbyName(attributes().value("blsName").toString());
             if(b >= 0)
@@ -216,7 +216,7 @@ void XmlReader::readCLS()
 
 wgv_bearing XmlReader::readBearing()
 {
-    Q_ASSERT(isStartElement() && name() == "bearing");
+    Q_ASSERT(isStartElement() && name() == u"bearing");
 
     wgv_bearing b;
 
@@ -225,7 +225,7 @@ wgv_bearing XmlReader::readBearing()
     b.setAngle(attributes().value("angle").toString().toDouble());
     while(readNextStartElement())
     {
-        if(name() == "springs")
+        if(name() == u"springs")
         {
             b.setCx(attributes().value("cX").toString().toDouble());
             b.setCz(attributes().value("cZ").toString().toDouble());
@@ -240,7 +240,7 @@ wgv_bearing XmlReader::readBearing()
 
 void XmlReader::readMat()
 {
-    Q_ASSERT(isStartElement() && name() == "material");
+    Q_ASSERT(isStartElement() && name() == u"material");
 
     wgv_mat m;
     m.setName(attributes().value("name").toString());
@@ -277,7 +277,7 @@ void XmlReader::readMat()
 
 void XmlReader::readProfile()
 {
-    Q_ASSERT(isStartElement() && name() == "profile");
+    Q_ASSERT(isStartElement() && name() == u"profile");
 
     wgv_profile p;
     p.setName(attributes().value("name").toString());
