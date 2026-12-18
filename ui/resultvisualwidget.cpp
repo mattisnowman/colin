@@ -71,6 +71,102 @@ double validAngle(double angle)
     return angle;
 }
 
+// a line with a head at its end, or at its start if it is not forward. 0 degrees is to the right, 90 is down
+static void drawArrow(QPainter *p, const QPointF &start, const double &angle, const double &length, const bool &forward)
+{
+    p->save();
+    p->translate(start);
+    p->rotate(angle);
+    p->drawLine(QPointF(0, 0), QPointF(length, 0));
+    if(forward)
+        p->drawPolygon(QPolygonF({{length + 5, 0}, {length, -3}, {length, 3}}));
+    else
+        p->drawPolygon(QPolygonF({{-5, 0}, {0, -3}, {0, 3}}));
+    p->restore();
+}
+
+// an arc around the origin, the middle is on the x axis
+static void drawMoment(QPainter *p, const double &radius, const double &M, const double &scale)
+{
+    const double angle = M * scale * viewPortSettings::instance().MtoRad();
+    p->save();
+    p->rotate(-angle / 2);
+    p->drawPolygon(QPolygonF({{radius, M > 0 ? -5. : 5.}, {radius - 3, 0}, {radius + 3, 0}}));
+    p->drawArc(QRectF(-radius, -radius, 2 * radius, 2 * radius), 0, int(-angle * 16));
+    p->restore();
+}
+
+static void setColor(QPainter *p, const Colin::Color &c)
+{
+    p->setPen(viewPortSettings::instance().color(c));
+    p->setBrush(p->pen().color());
+}
+
+// the forces at a cut, N and Q start at these positions on the x axis
+static void drawForces(QPainter *p, const wgv_tw *tw, const double &N, const double &Q, const double &M,
+                       const double &NStart, const double &QStart, const double &MCenter, const double &MRad)
+{
+    const double scale = viewPortSettings::instance().resultsWidgetScale() * tw->scaleP();
+    if(!qFuzzyIsNull(N))
+    {
+        setColor(p, Colin::C_Np);
+        drawArrow(p, QPointF(NStart, 0), 0, fabs(N) * scale, N > 0);
+    }
+    if(!qFuzzyIsNull(Q))
+    {
+        setColor(p, Colin::C_Qp);
+        drawArrow(p, QPointF(QStart, -fabs(Q) * scale / 2), 90, fabs(Q) * scale, Q > 0);
+    }
+    if(!qFuzzyIsNull(M))
+    {
+        setColor(p, Colin::C_Mp);
+        p->translate(MCenter, 0);
+        drawMoment(p, MRad, M, tw->scaleM());
+        p->translate(-MCenter, 0);
+    }
+}
+
+// a line of text, the next one is written below. Nothing is written for 0
+static bool writeValue(QPainter *p, const QString &name, const double &value, const double &factor, const QString &unit,
+                       const char &format = 'f')
+{
+    if(qFuzzyIsNull(value))
+        return false;
+    const int h = p->font().pointSize() + 3;
+    p->drawText(QRect(0, 0, 300, h), name + " = " + QString::number(value * factor, format, PRECISON) + " " + unit,
+                Qt::AlignLeft | Qt::AlignVCenter);
+    p->translate(0, h);
+    return true;
+}
+
+static void drawSeparator(QPainter *p)
+{
+    p->translate(0, 7);
+    p->setRenderHint(QPainter::Antialiasing, false);
+    p->drawLine(-5, -4, 200, -4);
+    p->setRenderHint(QPainter::Antialiasing, true);
+}
+
+static void writeDeformation(QPainter *p, const QString &where, const double &u, const double &w, const double &phi)
+{
+    bool written = writeValue(p, "u" + where, u, 1, "m", 'e');
+    written |= writeValue(p, "w" + where, w, 1, "m", 'e');
+    written |= writeValue(p, QChar(0x03C6) + where, phi, ANGLEPREFIX, "grad", 'e');
+    if(written)
+        drawSeparator(p);
+}
+
+static void writeForces(QPainter *p, const QString &where, const double &N, const double &Q, const double &M)
+{
+    const QString P = unitSettings::instance().Peh();
+    setColor(p, Colin::C_Np);
+    writeValue(p, "N" + where, N, PPREFIX, P);
+    setColor(p, Colin::C_Qp);
+    writeValue(p, "Q" + where, Q, PPREFIX, P);
+    setColor(p, Colin::C_Mp);
+    writeValue(p, "M" + where, M, MPREFIX, unitSettings::instance().Meh());
+}
+
 resultVisualWidget::resultVisualWidget(QWidget *parent) :
     QLabel(parent)
 {
@@ -317,60 +413,38 @@ void resultVisualWidget::paintMinimap(QPainter *p)
     QColor lBG = p->pen().color();
     lBG.setAlpha(200);
     p->setPen(lBG);
+    const QPolygonF arrow({{0, 0}, {-5, -10}, {5, -10}});
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).isDistributed())
+        const wgv_load &l = tw->load(i);
+        const QPolygonF shape = t.map(l.shape());
+        const double angle = atan2(l.Pz(), l.Px()) * 180.0 / M_PI - 90;
+        p->save();
+        if(l.isDistributed())
         {
-            p->drawPolygon(t.map(tw->load(i).shape()));
-
-            QTransform loadT;
-            loadT.rotate(atan2(tw->load(i).Pz(), tw->load(i).Px()) * 180.0 / M_PI - 90);
-
-            QPolygonF arrow(3);
-
-            arrow[0] = QPointF(0, 0);
-            arrow[1] = QPointF(-5, -10);
-            arrow[2] = QPointF(5, -10);
-
-            arrow = loadT.map(arrow);
-            QLineF beamL(t.map(tw->load(i).shape()[0]), t.map(tw->load(i).shape().last()));
-            const int ac = 5;
-
-            p->save();
-            p->setClipRegion(QRegion(t.map(tw->load(i).shape()).toPolygon()));
+            p->drawPolygon(shape);
+            p->setClipRegion(QRegion(shape.toPolygon()));
             p->setBrush(lBG);
-            for(int n = 0; n < ac + 1; n++)
+            const int ac = 5;
+            for(int n = 0; n <= ac; n++)
             {
                 p->save();
-                p->translate((beamL.p1() * (ac - n) + beamL.p2() * n) / ac);
-                p->drawLine(loadT.map(QLineF(0, 0, 0, -300)));
+                p->translate((shape.first() * (ac - n) + shape.last() * n) / ac);
+                p->rotate(angle);
+                p->drawLine(0, 0, 0, -300);
                 p->drawPolygon(arrow);
                 p->restore();
             }
-            p->restore();
         }
-        if(tw->load(i).typ() == wgv_load::nodeLoad)
+        else if(l.typ() == wgv_load::nodeLoad)
         {
-            p->save();
-            p->setBrush(p->pen().color());
-            QTransform loadT;
-            QPointF translation = t.map(tw->node(tw->load(i).at()).toQPointF());
-            loadT.translate(translation.x(), translation.y());
-            loadT.rotate(atan2(tw->load(i).Pz(), tw->load(i).Px()) * 180.0 / M_PI - 90);
-
-            QPolygonF arrow(3);
-
-            arrow[0] = QPointF(0, 0);
-            arrow[1] = QPointF(-5, -10);
-            arrow[2] = QPointF(5, -10);
-
-            arrow = loadT.map(arrow);
-
+            p->setBrush(lBG);
+            p->drawLine(shape.first(), shape.last());
+            p->translate(shape.first());
+            p->rotate(angle);
             p->drawPolygon(arrow);
-            p->drawLine(t.map(QLineF(tw->node(tw->load(i).at()).toQPointF(),
-                                     tw->node(tw->load(i).at()).toQPointF() - tw->scaleP() * QPointF(tw->load(i).Px(), tw->load(i).Pz()))));
-            p->restore();
         }
+        p->restore();
     }
 }
 
@@ -448,8 +522,7 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     const double QStart = 50;
     const double MStart = 60;
     const double MExStart = 25;
-    const double RxStart = 15;
-    const double RzStart = 15;
+    const double RStart = 15;
     const double RpStart = 20;
 
     p->setRenderHint(QPainter::Antialiasing, true);
@@ -494,349 +567,80 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     if(!tw->isCalculated())
         return;
 
-    QPolygonF arrow(3);
-    double scale = viewPortSettings::instance().resultsWidgetScale();
+    // the forces at this end of the beam
+    const auto isLeft = [=](int beam)
+    { return tw->beam(beam).leftNodeI() == object; };
+    const auto end = [=](int beam)
+    { return isLeft(beam) ? 0 : tw->beam(beam).l(); };
 
-    for(int i = 0; i < beams.count(); i++)
+    foreach(int nr, beams.keys())
     {
-        int currentBeam = beams.keys().at(i);
-        bool left = (tw->beam(currentBeam).leftNodeI() == object);
-
+        const wgv_beam &b = tw->beam(nr);
         p->save();
-        p->rotate(beams.value(beams.keys().at(i)) * 180 / M_PI);
-
-        /*******
-         *  N  *
-         *******/
-
-        double stress = tw->beam(currentBeam).N(left ? 0 : tw->beam(currentBeam).l());
-
-        if(!qFuzzyIsNull(stress))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Np));
-
-            if(stress > 0)
-            {
-                arrow[0] = QPointF(NStart + stress * tw->scaleP() * scale + 5, 0);
-                arrow[1] = QPointF(NStart + stress * tw->scaleP() * scale, -3);
-                arrow[2] = QPointF(NStart + stress * tw->scaleP() * scale, 3);
-            }
-            else
-            {
-                arrow[0] = QPointF(NStart - 5, 0);
-                arrow[1] = QPointF(NStart, -3);
-                arrow[2] = QPointF(NStart, 3);
-            }
-            p->setBrush(p->pen().color());
-            p->drawPolygon(arrow);
-            p->drawLine(NStart, 0, NStart + fabs(stress * tw->scaleP() * scale), 0);
-        }
-
-        /*******
-         *  Q  *
-         *******/
-
-        stress = tw->beam(currentBeam).Q(left ? 0 : tw->beam(currentBeam).l());
-
-        if(!qFuzzyIsNull(stress))
-        {
-            arrow[0] = QPointF(QStart, stress * tw->scaleP() * scale / 2 + ((stress > 0) ? 5 : -5));
-            arrow[1] = QPointF(QStart - 3, stress * tw->scaleP() * scale / 2);
-            arrow[2] = QPointF(QStart + 3, stress * tw->scaleP() * scale / 2);
-            p->setPen(viewPortSettings::instance().color(Colin::C_Qp));
-            p->setBrush(p->pen().color());
-            p->drawPolygon(arrow);
-            p->drawLine(QStart, fabs(stress * tw->scaleP() * scale) / 2, QStart, -fabs(stress * tw->scaleP() * scale) / 2);
-        }
-
-        /*******
-         *  M  *
-         *******/
-
-        stress = tw->beam(currentBeam).M(left ? 0 : tw->beam(currentBeam).l()) * (left ? 1 : -1);
-
-        if(!qFuzzyIsNull(stress))
-        {
-            arrow[0] = QPointF(MStart, (stress > 0) ? -5 : 5);
-            arrow[1] = QPointF(MStart - 3, 0);
-            arrow[2] = QPointF(MStart + 3, 0);
-            p->setPen(viewPortSettings::instance().color(Colin::C_Mp));
-            p->setBrush(p->pen().color());
-            p->rotate(-stress * tw->scaleM() / 2 * viewPortSettings::instance().MtoRad());
-            p->drawPolygon(arrow);
-            p->drawArc(-MStart, -MStart, 2 * MStart, 2 * MStart, 0, -stress * tw->scaleM() * 16 * viewPortSettings::instance().MtoRad());
-        }
-
+        p->rotate(beams.value(nr) * 180 / M_PI);
+        drawForces(p, tw, b.N(end(nr)), b.Q(end(nr)), b.M(end(nr)) * (isLeft(nr) ? 1 : -1), NStart, QStart, 0, MStart);
         p->restore();
     }
-    /*************
-     *   loads   *
-     *************/
 
-    p->setPen(viewPortSettings::instance().color(Colin::C_Load1));
-    p->setBrush(p->pen().color());
-
+    // loads
+    const double scale = viewPortSettings::instance().resultsWidgetScale() * tw->scaleP();
+    setColor(p, Colin::C_Load1);
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).at() != object)
+        const wgv_load &l = tw->load(i);
+        if(l.at() != object || l.isOnBeam())
             continue;
-        if(tw->load(i).typ() == wgv_load::nodeLoad)
+        p->save();
+        if(l.typ() == wgv_load::nodeLoad)
         {
-            double nodeangle = atan2(tw->load(i).Pz(), tw->load(i).Px()) * 180. / M_PI + 180;
-            double nodeabs = sqrt(pow(tw->load(i).Px(), 2) + pow(tw->load(i).Pz(), 2));
-            p->rotate(nodeangle);
-
-            arrow[0] = QPointF(RxStart - 5, 0);
-            arrow[1] = QPointF(RxStart, -3);
-            arrow[2] = QPointF(RxStart, 3);
-
-            p->setBrush(p->pen().color());
-            p->drawPolygon(arrow);
-            p->drawLine(RxStart, 0, RxStart + fabs(nodeabs * tw->scaleP() * scale), 0);
-
-            p->rotate(-nodeangle);
+            p->rotate(atan2(l.Pz(), l.Px()) * 180. / M_PI + 180);
+            drawArrow(p, QPointF(RStart, 0), 0, sqrt(pow(l.Px(), 2) + pow(l.Pz(), 2)) * scale, false);
         }
-        else if(tw->load(i).typ() == wgv_load::moment)
+        else
         {
-            arrow[0] = QPointF(MExStart, (tw->load(i).M() > 0) ? -5 : 5);
-            arrow[1] = QPointF(MExStart - 3, 0);
-            arrow[2] = QPointF(MExStart + 3, 0);
-
-            p->save();
-
-            p->rotate(-90 - tw->load(i).M() * tw->scaleM() / 2 * viewPortSettings::instance().MtoRad());
-            p->drawPolygon(arrow);
-            p->drawArc(-MExStart, -MExStart, 2 * MExStart, 2 * MExStart, 0, -tw->load(i).M() * tw->scaleM() * 16 * viewPortSettings::instance().MtoRad());
-
-            p->restore();
+            p->rotate(-90);
+            drawMoment(p, MExStart, l.M(), tw->scaleM());
         }
+        p->restore();
     }
-    if(tw->node(object).hasbearing())
+
+    const QString nr = QString::number(object);
+    const wgv_node &n = tw->node(object);
+    if(n.hasbearing())
     {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Reaction));
-        p->setBrush(p->pen().color());
-        const wgv_bearing &bear = tw->node(object).bearing();
-
-        /*******
-         * Ax  *
-         *******/
-
-        if(!qFuzzyIsNull(bear.a_x()))
+        const double Ax = n.bearing().a_x(), Az = n.bearing().a_z(), Am = n.bearing().a_m();
+        setColor(p, Colin::C_Reaction);
+        if(!qFuzzyIsNull(Ax))
+            drawArrow(p, QPointF(-RStart - fabs(Ax) * scale, 0), 0, fabs(Ax) * scale, Ax > 0);
+        if(!qFuzzyIsNull(Az))
+            drawArrow(p, QPointF(0, RStart), 90, fabs(Az) * scale, Az > 0);
+        if(!qFuzzyIsNull(Am))
         {
-            p->drawLine(-RxStart, 0, -RxStart - fabs(bear.a_x() * scale * tw->scaleP()), 0);
-            if(bear.a_x() > 0)
-            {
-                arrow[0] = QPointF(-RxStart + 5, 0);
-                arrow[1] = QPointF(-RxStart, -3);
-                arrow[2] = QPointF(-RxStart, 3);
-            }
-            else
-            {
-                arrow[0] = QPointF(-RxStart + bear.a_x() * scale * tw->scaleP() - 5, 0);
-                arrow[1] = QPointF(-RxStart + bear.a_x() * scale * tw->scaleP(), -3);
-                arrow[2] = QPointF(-RxStart + bear.a_x() * scale * tw->scaleP(), 3);
-            }
-            p->drawPolygon(arrow);
+            p->rotate(90);
+            drawMoment(p, RpStart, Am, tw->scaleM());
         }
 
-        /*******
-         * Az  *
-         *******/
-
-        if(!qFuzzyIsNull(bear.a_z()))
-        {
-            p->drawLine(0, RzStart, 0, RzStart + fabs(bear.a_z() * scale * tw->scaleP()));
-            if(bear.a_z() < 0)
-            {
-                arrow[0] = QPointF(0, RzStart - 5);
-                arrow[1] = QPointF(-3, RzStart);
-                arrow[2] = QPointF(3, RzStart);
-            }
-            else
-            {
-                arrow[0] = QPointF(0, RzStart + bear.a_z() * scale * tw->scaleP() + 5);
-                arrow[1] = QPointF(-3, RzStart + bear.a_z() * scale * tw->scaleP());
-                arrow[2] = QPointF(3, RzStart + bear.a_z() * scale * tw->scaleP());
-            }
-            p->drawPolygon(arrow);
-        }
-
-        /*******
-         * Am  *
-         *******/
-
-        if(!qFuzzyIsNull(bear.a_m()))
-        {
-            arrow[0] = QPointF(RpStart, (bear.a_m() > 0) ? -5 : 5);
-            arrow[1] = QPointF(RpStart - 3, 0);
-            arrow[2] = QPointF(RpStart + 3, 0);
-
-            p->save();
-
-            p->rotate(90 - bear.a_m() * tw->scaleM() / 2 * viewPortSettings::instance().MtoRad());
-            p->drawPolygon(arrow);
-            p->drawArc(-RpStart, -RpStart, 2 * RpStart, 2 * RpStart, 0, -bear.a_m() * tw->scaleM() * 16 * viewPortSettings::instance().MtoRad());
-
-            p->restore();
-        }
         p->resetTransform();
         p->translate(height() + 10, mode->height() + 3);
-
-        bool atleastOneBear(false);
-
-        /*******
-         * Ax  *
-         *******/
-        if(!qFuzzyIsNull(bear.a_x()))
-        {
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("Ax%1 = %2 %3").arg(object).arg(bear.a_x() * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-            atleastOneBear = true;
-        }
-
-        /*******
-         * Az  *
-         *******/
-
-        if(!qFuzzyIsNull(bear.a_z()))
-        {
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("Az%1 = %2 %3").arg(object).arg(bear.a_z() * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-            atleastOneBear = true;
-        }
-
-        /*******
-         * Am  *
-         *******/
-
-        if(!qFuzzyIsNull(bear.a_m()))
-        {
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("Am%1 = %2 %3").arg(object).arg(bear.a_m() * MPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Meh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-            atleastOneBear = true;
-        }
-        if(atleastOneBear)
-        {
-            p->translate(0, 7);
-            p->setRenderHint(QPainter::Antialiasing, false);
-            p->setPen(palette().color(QPalette::WindowText));
-            p->drawLine(-5, -4, 200, -4);
-            p->setRenderHint(QPainter::Antialiasing, true);
-        }
+        bool written = writeValue(p, "Ax" + nr, Ax, PPREFIX, unitSettings::instance().Peh());
+        written |= writeValue(p, "Az" + nr, Az, PPREFIX, unitSettings::instance().Peh());
+        written |= writeValue(p, "Am" + nr, Am, MPREFIX, unitSettings::instance().Meh());
+        p->setPen(palette().color(QPalette::WindowText));
+        if(written)
+            drawSeparator(p);
     }
     else
     {
         p->resetTransform();
         p->translate(height() - 10, mode->height() + 3);
-    }
-
-    bool atleastOneBear = false;
-    p->setPen(palette().color(QPalette::WindowText));
-
-    /*******
-     *  u  *
-     *******/
-
-    double u = tw->node(object).u();
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("u%1 = %2 m").arg(object).arg(u, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    /*******
-     *  w  *
-     *******/
-
-    u = tw->node(object).w();
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("w%1 = %2 m").arg(object).arg(u, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    /*******
-     *  p  *
-     *******/
-
-    u = tw->node(object).phi();
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("%1%2 = %3 grad").arg(QChar(0x03C6)).arg(object).arg(u * 180 / M_PI, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    // line
-    if(atleastOneBear)
-    {
-        p->translate(0, 7);
-        p->setRenderHint(QPainter::Antialiasing, false);
         p->setPen(palette().color(QPalette::WindowText));
-        p->drawLine(-5, -4, 200, -4);
-        p->setRenderHint(QPainter::Antialiasing, true);
     }
 
+    writeDeformation(p, nr, n.u(), n.w(), n.phi());
     foreach(int nr, beams.keys())
     {
-        bool left = (tw->beam(nr).leftNodeI() == object);
-
-        /*******
-         *  N  *
-         *******/
-
-        double stress = tw->beam(nr).N(left ? 0 : tw->beam(nr).l());
-
-        if(!qFuzzyIsNull(stress))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Np));
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("N%1%2 = %3 %4").arg(left ? "l" : "r").arg(nr).arg(stress * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-        }
-
-        /*******
-         *  Q  *
-         *******/
-        stress = tw->beam(nr).Q(left ? 0 : tw->beam(nr).l());
-
-        if(!qFuzzyIsNull(stress))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Qp));
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("Q%1%2 = %3 %4").arg(left ? "l" : "r").arg(nr).arg(stress * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-        }
-
-        /*******
-         *  M  *
-         *******/
-        stress = tw->beam(nr).M(left ? 0 : tw->beam(nr).l());
-
-        if(!qFuzzyIsNull(stress))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Mp));
-            p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                        QString("M%1%2 = %3 %4").arg(left ? "l" : "r").arg(nr).arg(stress * MPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Meh()),
-                        Qt::AlignLeft | Qt::AlignVCenter);
-            p->translate(0, p->font().pointSize() + 3);
-        }
+        const wgv_beam &b = tw->beam(nr);
+        writeForces(p, (isLeft(nr) ? "l" : "r") + QString::number(nr), b.N(end(nr)), b.Q(end(nr)), b.M(end(nr)));
     }
 }
 
@@ -874,191 +678,22 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
     if(!tw->isCalculated())
         return;
 
-    double M, N, Q;
-    QPolygonF arrow(3);
-    M = tw->beam(object).M(x);
-    N = tw->beam(object).N(x);
-    Q = tw->beam(object).Q(x);
-
-    double scale = viewPortSettings::instance().resultsWidgetScale();
-
+    // both sides of the cut
+    const wgv_beam &b = tw->beam(object);
     for(int i = 0; i < 2; i++)
     {
         p->translate(-dx, 0);
-
-        /*******
-         *  N  *
-         *******/
-        if(!qFuzzyIsNull(N))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Np));
-            if(N > 0)
-            {
-                arrow[0] = QPointF(NStart + fabs(N) * scale * tw->scaleP() + 5, 0);
-                arrow[1] = QPointF(NStart + fabs(N) * scale * tw->scaleP(), 3);
-                arrow[2] = QPointF(NStart + fabs(N) * scale * tw->scaleP(), -3);
-            }
-            else
-            {
-                arrow[0] = QPointF(NStart - 5, 0);
-                arrow[1] = QPointF(NStart, 3);
-                arrow[2] = QPointF(NStart, -3);
-            }
-            p->setBrush(p->pen().color());
-            p->drawLine(NStart, 0, NStart + fabs(N) * scale * tw->scaleP(), 0);
-            p->drawPolygon(arrow);
-        }
-
-        /*******
-         *  Q  *
-         *******/
-        if(!qFuzzyIsNull(Q))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Qp));
-            if(Q > 0)
-            {
-                arrow[0] = QPointF(QStart, Q * scale * tw->scaleP() / 2 + 5);
-            }
-            else
-            {
-                arrow[0] = QPointF(QStart, Q * scale * tw->scaleP() / 2 - 5);
-            }
-            arrow[1] = QPointF(QStart + 3, Q * scale * tw->scaleP() / 2);
-            arrow[2] = QPointF(QStart - 3, Q * scale * tw->scaleP() / 2);
-            p->setBrush(p->pen().color());
-            p->drawLine(QStart, Q * scale * tw->scaleP() / 2, QStart, -Q * scale * tw->scaleP() / 2);
-            p->drawPolygon(arrow);
-        }
-        /*******
-         *  M  *
-         *******/
-        if(!qFuzzyIsNull(M))
-        {
-            p->setPen(viewPortSettings::instance().color(Colin::C_Mp));
-            if(M > 0)
-            {
-                arrow[0] = QPointF(MRad, -5);
-            }
-            else
-            {
-                arrow[0] = QPointF(MRad, 5);
-            }
-            arrow[1] = QPointF(MRad + 3, 0);
-            arrow[2] = QPointF(MRad - 3, 0);
-            p->setBrush(p->pen().color());
-            p->save();
-            p->translate(MStart, 0);
-            if(i)
-                p->scale(1, -1);
-            p->rotate(-M * tw->scaleM() / 2 * viewPortSettings::instance().MtoRad());
-            p->drawPolygon(arrow);
-            p->drawArc(-MRad, -MRad, 2 * MRad, 2 * MRad, 0, -M * tw->scaleM() * 16 * viewPortSettings::instance().MtoRad());
-            p->restore();
-        }
+        drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
         p->translate(dx, 0);
         p->rotate(180);
     }
 
     p->resetTransform();
     p->translate(height() - 20, mode->height() + 3);
-
-    bool atleastOneBear = false;
     p->setPen(palette().color(QPalette::WindowText));
-
-    /*******
-     *  u  *
-     *******/
-
-    double u = tw->beam(object).u(x);
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("u(%1) = %2 m").arg(x, 0, 'f', PRECISON).arg(u, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    /*******
-     *  w  *
-     *******/
-
-    u = tw->beam(object).w(x);
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("w(%1) = %2 m").arg(x, 0, 'f', PRECISON).arg(u, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    /*******
-     *  p  *
-     *******/
-
-    u = tw->beam(object).phi(x);
-    if(u != 0)
-    {
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("%1(%2) = %3 grad").arg(QChar(0x03C6)).arg(x, 0, 'f', PRECISON).arg(u * 180 / M_PI, 0, 'e', PRECISON),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-        atleastOneBear = true;
-    }
-
-    // line
-    if(atleastOneBear)
-    {
-        p->translate(0, 7);
-        p->setRenderHint(QPainter::Antialiasing, false);
-        p->setPen(palette().color(QPalette::WindowText));
-        p->drawLine(-5, -4, 200, -4);
-        p->setRenderHint(QPainter::Antialiasing, true);
-    }
-
-    /*******
-     *  N  *
-     *******/
-
-    double stress = tw->beam(object).N(x);
-
-    if(!qFuzzyIsNull(stress))
-    {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Np));
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("N(%1) = %2 %3").arg(x, 0, 'f', PRECISON).arg(stress * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-    }
-
-    /*******
-     *  Q  *
-     *******/
-    stress = tw->beam(object).Q(x);
-
-    if(!qFuzzyIsNull(stress))
-    {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Qp));
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("Q(%1) = %2 %3").arg(x, 0, 'f', PRECISON).arg(stress * PPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Peh()),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-    }
-
-    /*******
-     *  M  *
-     *******/
-    stress = tw->beam(object).M(x);
-
-    if(!qFuzzyIsNull(stress))
-    {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Mp));
-        p->drawText(QRect(0, 0, 300, p->font().pointSize() + 3),
-                    QString("M(%1) = %2 %3").arg(x, 0, 'f', PRECISON).arg(stress * MPREFIX, 0, 'f', PRECISON).arg(unitSettings::instance().Meh()),
-                    Qt::AlignLeft | Qt::AlignVCenter);
-        p->translate(0, p->font().pointSize() + 3);
-    }
+    const QString where = "(" + QString::number(x, 'f', PRECISON) + ")";
+    writeDeformation(p, where, b.u(x), b.w(x), b.phi(x));
+    writeForces(p, where, b.N(x), b.Q(x), b.M(x));
 }
 
 void resultVisualWidget::fileChanged(wgv_tw *tw)
