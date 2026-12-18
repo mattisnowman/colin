@@ -95,9 +95,13 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
         wgv_bearing b;
         if(tw->node(i).hasbearing()) // keep the springs and the angle
             b = tw->node(i).bearing();
-        b.setX(value & wgv_bearing::X);
-        b.setZ(value & wgv_bearing::Z);
-        b.setPhi(value & wgv_bearing::Phi);
+        const int changed = value ^ support();
+        if(changed & wgv_bearing::X)
+            b.setX(value & wgv_bearing::X);
+        if(changed & wgv_bearing::Z)
+            b.setZ(value & wgv_bearing::Z);
+        if(changed & wgv_bearing::Phi)
+            b.setPhi(value & wgv_bearing::Phi);
         tw->setBearing(i, b);
     };
 
