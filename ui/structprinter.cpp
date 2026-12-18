@@ -420,7 +420,7 @@ void structPrinter::writeLoads(QPainter *p)
     p->drawLine(130, br.bottom() + 2, 730, br.bottom() + 2);
     p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("typ"), &br);
     p->drawText(QRect(330, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("on beam"));
-    p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "T[K]");
+    p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "T[K], [K/m]");
     writeLoadSetHeader(p);
     p->drawLine(130, br.bottom() + 4, 730, br.bottom() + 4);
     usedSpace(br.height() + 5, p);
@@ -437,12 +437,12 @@ void structPrinter::writeLoads(QPainter *p)
             if(tw->load(i).typ() == wgv_load::tempDiffrence)
             {
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("gradient"));
-                p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Pz() * PPREFIX, 'f', PRECISON));
+                p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Pz(), 'f', PRECISON));
             }
             else
             {
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("change"));
-                p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Px() * PPREFIX, 'f', PRECISON));
+                p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).Px(), 'f', PRECISON));
             }
             usedSpace(br.height(), p);
             j++;
