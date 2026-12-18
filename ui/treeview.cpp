@@ -124,10 +124,8 @@ treeView::treeView(QWidget *parent) :
                          this, SLOT(popupMenu(QPoint)));
 }
 
-void treeView::addNode(const wgv_node &n, int i)
+void treeView::addNode(const int &i)
 {
-    if(i == -1)
-        i = nodeParent->childCount();
     QTreeWidgetItem *node = new QTreeWidgetItem();
     node->setIcon(0, colinIcons::instance().icon(Colin::drawNode));
 
@@ -139,14 +137,12 @@ void treeView::addNode(const wgv_node &n, int i)
     node->setData(5, 32, wgv_tw::uneditable);
 
     nodeParent->insertChild(i, node);
-    setNode(i, n);
+    setNode(i);
     recount(nodeParent, i);
 }
 
-void treeView::addBeam(const wgv_beam &b, int i)
+void treeView::addBeam(const int &i)
 {
-    if(i == -1)
-        i = beamParent->childCount();
     QTreeWidgetItem *beam = new QTreeWidgetItem();
     beam->setIcon(0, colinIcons::instance().icon(Colin::drawBeam));
     beam->setData(0, 32, wgv_tw::ID_beam);
@@ -170,14 +166,13 @@ void treeView::addBeam(const wgv_beam &b, int i)
     }
 
     beamParent->insertChild(i, beam); // with its hinges, changes of a shown row are taken as an input
-    setBeam(i, b);
+    setBeam(i);
     recount(beamParent, i);
 }
 
-void treeView::addLoad(const wgv_load &l, int i)
+void treeView::addLoad(const int &i)
 {
-    if(i == -1)
-        i = loadParent->childCount();
+    const wgv_load &l = tw->load(i);
     QTreeWidgetItem *load = new QTreeWidgetItem();
     load->setIcon(0, colinIcons::instance().icon(l.typ()));
     if(!l.isOnBeam())
@@ -190,7 +185,7 @@ void treeView::addLoad(const wgv_load &l, int i)
     load->setData(5, 32, wgv_tw::LoadSet);
 
     loadParent->insertChild(i, load);
-    setLoad(i, l);
+    setLoad(i);
     recount(loadParent, i);
 }
 
@@ -656,11 +651,11 @@ void treeView::setTw(wgv_tw *t)
 void treeView::fill()
 {
     for(int i = 0; i < tw->node_n(); i++)
-        addNode(tw->node(i), i);
+        addNode(i);
     for(int i = 0; i < tw->beam_n(); i++)
-        addBeam(tw->beam(i), i);
+        addBeam(i);
     for(int i = 0; i < tw->load_n(); i++)
-        addLoad(tw->load(i), i);
+        addLoad(i);
     blsParent->addChild(newRow(wgv_tw::newBLS, tr("add BLS"), loadSetMenu::setsIcon(false, true)));
     clsParent->addChild(newRow(wgv_tw::newCLS, tr("add CLS"), loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->bls_n(); i++)

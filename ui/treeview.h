@@ -57,13 +57,9 @@ public slots:
     void popupEditor(const QModelIndex &index);
     void popupMenu(const QPoint &p);
 
-    void addNode(const wgv_node &n, int i = -1);
-    void addBeam(const wgv_beam &b, int i = -1);
-    void addLoad(const wgv_load &l, int i = -1);
-
-    void addNode(const int &i) { addNode(tw->node(i), i); }
-    void addBeam(const int &i) { addBeam(tw->beam(i), i); }
-    void addLoad(const int &i) { addLoad(tw->load(i), i); }
+    void addNode(const int &i);
+    void addBeam(const int &i);
+    void addLoad(const int &i);
 
     void removeNode(const int &i);
     void removeBeam(const int &i);
