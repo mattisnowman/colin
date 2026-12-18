@@ -1115,7 +1115,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         if(ok)
             tw->setRight(item->parent()->indexOfChild(item), item->data(column, 0).toInt());
         else
-            item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).leftNodeI()));
+            item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).rightNodeI()));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
                << (ok ? " value accepted" : " value not accepted") << Qt::endl;
