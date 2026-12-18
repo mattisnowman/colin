@@ -76,7 +76,6 @@ private:
     catcher::CatchCases objectType;
     double x;
     void actualGeometry();
-    bool mouseIsOver;
     showHint sH;
     QPushButton *mode;
     QActionGroup *aGroup;

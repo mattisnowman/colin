@@ -102,8 +102,6 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
     action->setData(Hide);
     aGroup->addAction(action);
 
-    this->mouseIsOver = false;
-
     foreach(action, aGroup->actions())
     {
         sCs.addAction(action, QString("results%1").arg(action->data().toInt()), true,
@@ -133,26 +131,10 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
                                           this, SLOT(fileChanged(wgv_tw*)));
 }
 
+// see-through while the mouse is over it
 void resultVisualWidget::checkForMouseOver()
 {
-    bool actualMouseIsOver;
-    if(rect().contains(mapFromGlobal(QCursor::pos())))
-        actualMouseIsOver = true;
-    else
-        actualMouseIsOver = false;
-    if(actualMouseIsOver != mouseIsOver)
-    {
-        mouseIsOver = actualMouseIsOver;
-        if(mouseIsOver)
-        {
-            graphicsEffect()->setEnabled(true);
-        }
-        else
-        {
-            graphicsEffect()->setEnabled(false);
-        }
-        repaint();
-    }
+    graphicsEffect()->setEnabled(rect().contains(mapFromGlobal(QCursor::pos())));
 }
 
 void resultVisualWidget::paintEvent(QPaintEvent *e)
