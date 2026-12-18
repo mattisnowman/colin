@@ -1706,6 +1706,7 @@ void viewport::addNLoad(QPointF p)
             l.setTyp(wgv_load::moment);
         }
         tw->setlastObjectNode(-1);
+        l.setSet(tw->currentBLS());
         tw->addLoad(l);
     }
 }
@@ -1736,6 +1737,7 @@ void viewport::addSLoad(QPointF p)
             l.setTyp(wgv_load::uniformlyDistibutedLoad);
         else
             l.setTyp(wgv_load::decreasingLinearLoad);
+        l.setSet(tw->currentBLS());
         tw->addLoad(l);
         tw->setlastObjectBeam(-1);
     }
@@ -1849,6 +1851,7 @@ void viewport::addDoubleLoad(QPointF p)
             l.setPx(p.x());
             l.setPz(p.y());
         }
+        l.setSet(tw->currentBLS());
         tw->addLoad(l);
         tw->setlastObjectBeam(-1);
         tw->setlastObjectNode(-1);
@@ -1977,6 +1980,7 @@ void viewport::newTemp(double val, int type)
         temp.setTyp(wgv_load::tempDiffrence);
     }
     temp.setBeam(tw->lastObjectBeam());
+    temp.setSet(tw->currentBLS());
     tw->addLoad(temp);
     tw->setlastObjectBeam(-1);
 }

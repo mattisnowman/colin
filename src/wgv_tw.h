@@ -105,7 +105,14 @@ public:
         leftNode,     // beam(i).leftNodeI()
         rightNode,    // beam(i).rightNodeI()
         Mat,          // beam(i).Mat()
-        Profile       // beam(i).Profile()
+        Profile,      // beam(i).Profile()
+        LoadSet,      // load(i).set()
+        ID_bls,
+        BLSname, // bls(i).name()
+        ID_cls,
+        CLSname,  // cls(i).name()
+        CLSBLS,   // cls(i).bls(j)
+        CLSBLSfac // cls(i).fac(j)
     };
 
     bool isCalculated() const;
@@ -176,6 +183,10 @@ public:
     void setBLSColor(const int &i, const QColor &color);
     int getBLSIDbyName(const QString &name) const;
 
+    // the set new loads are put into, -1 if there are no sets
+    int currentBLS() const { return currentBls; }
+    void setCurrentBLS(const int &i);
+
     // Lastfallkombinationen (combined load sets)
 
     const wgv_cls &cls(const int &i) const { return combinedloadsets.at(i); }
@@ -196,6 +207,7 @@ public:
     int activeCLS() const { return activeCls; }
     void setActiveCLS(const int &i);
     int result_n() const { return results.size(); }
+    bool actsInActiveCLS(const wgv_load &l) const;
 
     int addMat(const wgv_mat &n);
     int editMat(const int &nr, const wgv_mat &n);
@@ -322,6 +334,7 @@ private:
 
     QList<wgv_result> results;
     int activeCls;
+    int currentBls;
 
     QList<QTransform> views;
     double scale_p;
@@ -389,6 +402,7 @@ signals:
     void addedCLS(const int &i);
 
     void changedActiveCLS();
+    void changedCurrentBLS();
 
     // signals for viewport and viewMenu
     void changedUScale(const double &s);

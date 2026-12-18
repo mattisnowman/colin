@@ -218,6 +218,8 @@ bool editLoadUndoCommand::mergeWith(const QUndoCommand *other)
     }
     if(a.at() != b.at())
         return false;
+    if(a.set() != b.set() || oth->a.set() != oth->b.set())
+        return false;
 
     // only Px, Pz, M or deltaT changed, merge the commands
 

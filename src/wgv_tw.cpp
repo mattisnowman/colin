@@ -29,6 +29,7 @@ wgv_tw::wgv_tw() :
 {
     isCalc = false;
     activeCls = 0;
+    currentBls = -1;
 
     lOBeam = -1;
     lONode = -1;
@@ -246,22 +247,17 @@ void wgv_tw::CommandRemoveBLS(const int &o)
     }
 
     // the following sets move down
+    // (all of it before any signal, the indices have to fit to the list)
+    basicloadsets.removeAt(o);
     for(int i = 0; i < load_n(); i++)
-    {
         if(load(i).set() > o)
-        {
             loads[i].setSet(load(i).set() - 1);
-            emit changedLoad(i);
-        }
-    }
     for(int i = 0; i < cls_n(); i++)
-    {
         for(int j = 0; j < cls(i).count(); j++)
             if(cls(i).bls(j) > o)
                 combinedloadsets[i].setBLS(j, cls(i).bls(j) - 1);
-    }
-
-    basicloadsets.removeAt(o);
+    if(currentBls > o || currentBls >= bls_n())
+        currentBls--; //-1 after the last one
     emit erasedBLS(o);
 }
 
@@ -271,20 +267,14 @@ void wgv_tw::CommandInsertBLS(const int &o, const wgv_bls &n)
 
     // the following sets move up
     for(int i = 0; i < load_n(); i++)
-    {
         if(!(load(i).set() < o))
-        {
             loads[i].setSet(load(i).set() + 1);
-            emit changedLoad(i);
-        }
-    }
     for(int i = 0; i < cls_n(); i++)
-    {
         for(int j = 0; j < cls(i).count(); j++)
             if(!(cls(i).bls(j) < o))
                 combinedloadsets[i].setBLS(j, cls(i).bls(j) + 1);
-    }
-
+    if(currentBls >= o || currentBls == -1)
+        currentBls++; // 0 for the first one
     emit addedBLS(o);
 }
 
@@ -767,6 +757,24 @@ void wgv_tw::setActiveCLS(const int &i)
     activeCls = a;
     applyResults();
     emit changedActiveCLS();
+    emit selectionChanged(); // repaints the viewports
+}
+
+bool wgv_tw::actsInActiveCLS(const wgv_load &l) const
+{
+    // without combinations all loads act, see wgv::wgv()
+    if(cls_n() == 0)
+        return true;
+    return l.set() >= 0 && cls(activeCls).facOfBLS(l.set()) != 0;
+}
+
+void wgv_tw::setCurrentBLS(const int &i)
+{
+    Q_ASSERT(!(i < 0 || i >= bls_n()));
+    if(i == currentBls)
+        return;
+    currentBls = i;
+    emit changedCurrentBLS();
 }
 
 void wgv_tw::applyResults()
