@@ -106,7 +106,8 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
 
     foreach(action, aGroup->actions())
     {
-        sCs.addAction(action, true);
+        sCs.addAction(action, QString("results%1").arg(action->data().toInt()), true,
+                      tr("results window") + ": " + action->text());
     }
     sH = Results;
     mode->setMenu(menu);

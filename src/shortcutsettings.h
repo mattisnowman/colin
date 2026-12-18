@@ -28,22 +28,18 @@
 #include <QList>
 #include <QSettings>
 #include <QAction>
-#include "colin_namespace.h"
 
 class act
 {
 public:
-    act(QAction *a_, const QKeySequence &system_, const bool &nF)
-    {
-        a = a_;
-        system = system_;
-        reqFile = nF;
-    }
     QAction *a;
+    QString id;   // never shown and never translated, the shortcut is saved with it
+    QString name; // for the settings page, the text of undo and redo changes all the time
     QKeySequence system;
     bool reqFile;
 };
 
+/* all actions of the program */
 class shortcutSettings
 {
 public:
@@ -54,20 +50,18 @@ public:
         return *instance_;
     }
 
-    void addAction(QAction *a, const bool &needsFile = false);
+    // oldName: the name in the settings of older versions, if it is not the text of the action
+    void addAction(QAction *a, const QString &id, const bool &needsFile = false,
+                   const QString &name = QString(), const QString &oldName = QString());
     void setShortut(const int &i, const QKeySequence &c);
     void restore(const int &i);
-    void loadSettings();
+    void restoreAll();
     void saveSettings() const;
     const act &action(const int &i) const { return actions_.at(i); }
-    QAction *actionWithData(const Colin::otherAction &a) const;
+    QAction *action(const QString &id) const;
     int Count() const { return actions_.size(); }
     const QList<act> &actions() const { return actions_; }
     void hasFile(const bool &t);
-
-signals:
-
-public slots:
 
 private:
     shortcutSettings() {}

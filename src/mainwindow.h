@@ -26,6 +26,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QActionGroup>
 #include <QToolBar>
 #include <QApplication>
 #include <QMenuBar>
@@ -70,8 +71,19 @@ public:
 
 private:
     void init();
+    void initActions();
     void initToolBar();
     void initMenu();
+
+    // oldName: see shortcutSettings::addAction()
+    QAction *newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
+                       bool needsFile, const QObject *receiver = 0, const char *slot = 0, const QString &oldName = QString());
+    QAction *newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
+                     const QString &description, const QString &oldName = QString());
+    QAction *newDockAction(const QString &id, const QString &name, QDockWidget *dock);
+
+    void showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
+                     const QKeySequence &shortcut);
 
 public slots:
     void setTw(wgv_tw *tw);          // changes the current file
@@ -82,8 +94,7 @@ public slots:
     void closeSettings();            // removes the settings page and destroys it
     void setCWidget(int i);          // selects the page of cStack
     void launchViewMenu2();          // opens viewm2
-    void actionSelected(QAction *a); // connected with the action group of the toolbar,
-                                     // sets viewPortSettings::toDraw
+    void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
 
     void calculate();
     void calcFinished();
@@ -133,13 +144,14 @@ private:
     nWidget *newWidget;      // start page
     sWidget *settingsWidget; // settings page, only exists while it is open
 
-    viewMenu *viewm;   // scales of u, N, Q and M
-    viewMenu2 *viewm2; // visible viewports, full screen
-    QAction *undoA,    // actions of the undo stack
+    viewMenu *viewm;     // scales of u, N, Q and M
+    viewMenu2 *viewm2;   // visible viewports, full screen
+    QActionGroup *tools; // nodes, beams, ..., move and select
+    QAction *undoA,      // actions of the undo stack
         *redoA,
-        *stdA,
-        *snapA,
-        *calcA;
+        *stdA, // the tool without anything to draw
+        *calcA,
+        *fullScreenA;
 
     colinToolTip *toolBarTip,
         *calcInfo;

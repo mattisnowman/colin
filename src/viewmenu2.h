@@ -38,10 +38,6 @@ public:
     explicit viewMenu2(cWidget *c, QWidget *parent = 0);
 
     void showEvent(QShowEvent *);
-signals:
-    void fullScreenRequested(const bool &on);
-public slots:
-    void emitFullScreen(const bool &on);
 
 private:
     int neededHeight;

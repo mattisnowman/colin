@@ -26,15 +26,30 @@
 
 shortcutSettings *shortcutSettings::instance_ = NULL;
 
-void shortcutSettings::addAction(QAction *a, const bool &needsFile)
+void shortcutSettings::addAction(QAction *a, const QString &id, const bool &needsFile,
+                                 const QString &name, const QString &oldName)
 {
-    QSettings settings("clazzes.org", "Colin");
-    QKeySequence key = a->shortcut();
-    a->setShortcut(QKeySequence(settings.value(QString("shortcuts/%1").arg(a->text()),
-                                               QVariant(key.toString()))
-                                    .toString()));
+    Q_ASSERT(!action(id));
 
-    actions_.append(act(a, key, needsFile));
+    act n;
+    n.a = a;
+    n.id = id;
+    n.name = name.isEmpty() ? a->text() : name;
+    n.system = a->shortcut();
+    n.reqFile = needsFile;
+    actions_.append(n);
+
+    // older versions saved the shortcuts with the visible text of the action
+    QSettings settings("clazzes.org", "Colin");
+    const QStringList keys = {"keys/" + id, "shortcuts/" + oldName, "shortcuts/" + a->text()};
+    for(const QString &key : keys)
+    {
+        if(!key.endsWith('/') && settings.contains(key))
+        {
+            a->setShortcut(QKeySequence(settings.value(key).toString()));
+            return;
+        }
+    }
 }
 
 void shortcutSettings::setShortut(const int &i, const QKeySequence &c)
@@ -47,21 +62,18 @@ void shortcutSettings::restore(const int &i)
     actions_.at(i).a->setShortcut(actions_.at(i).system);
 }
 
-void shortcutSettings::loadSettings()
+void shortcutSettings::restoreAll()
 {
     for(int i = 0; i < actions_.size(); i++)
         restore(i);
 }
 
-QAction *shortcutSettings::actionWithData(const Colin::otherAction &a) const
+QAction *shortcutSettings::action(const QString &id) const
 {
-    foreach(act ac, actions_)
+    for(const act &ac : actions_)
     {
-        Colin::otherAction data = static_cast<Colin::otherAction>(ac.a->data().toInt());
-        if(data == a)
-        {
+        if(ac.id == id)
             return ac.a;
-        }
     }
     return 0;
 }
@@ -69,17 +81,15 @@ QAction *shortcutSettings::actionWithData(const Colin::otherAction &a) const
 void shortcutSettings::saveSettings() const
 {
     QSettings settings("clazzes.org", "Colin");
-    for(int i = 0; i < actions_.size(); i++)
-    {
-        settings.setValue(QString("shortcuts/%1").arg(actions_.at(i).a->text()), QVariant(actions_.at(i).a->shortcut().toString(QKeySequence::PortableText)));
-    }
+    for(const act &ac : actions_)
+        settings.setValue("keys/" + ac.id, ac.a->shortcut().toString(QKeySequence::PortableText));
 }
 
 void shortcutSettings::hasFile(const bool &t)
 {
-    foreach(act a, actions_)
+    for(const act &ac : actions_)
     {
-        if(a.reqFile)
-            a.a->setDisabled(!t);
+        if(ac.reqFile)
+            ac.a->setDisabled(!t);
     }
 }

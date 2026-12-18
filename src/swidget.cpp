@@ -91,7 +91,7 @@ void sWidget::restore()
     appearance::instance().loadSettings();
     unitSettings::instance().loadSettings();
     viewPortSettings::instance().loadSettings();
-    shortcutSettings::instance().loadSettings();
+    shortcutSettings::instance().restoreAll();
     colors->actualize();
     emit closeMe();
 }

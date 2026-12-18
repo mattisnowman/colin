@@ -24,6 +24,24 @@
 
 #include "shortcutsettingswidget.h"
 
+shortcutEdit::shortcutEdit(QWidget *parent) :
+    QKeySequenceEdit(parent)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    setMaximumSequenceLength(1);
+#endif
+}
+
+void shortcutEdit::keyPressEvent(QKeyEvent *e)
+{
+    if(e->modifiers() == Qt::NoModifier && e->key() == Qt::Key_Escape)
+        emit canceled();
+    else if(e->modifiers() == Qt::NoModifier && e->key() == Qt::Key_Backspace)
+        emit removed();
+    else
+        QKeySequenceEdit::keyPressEvent(e);
+}
+
 shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
     QWidget(parent)
 {
@@ -41,10 +59,10 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
     QLabel *name = NULL;
     QLabel *shortcut = NULL;
 
-    editor = new QLineEdit(this);
+    editor = new shortcutEdit(this);
     editor->hide();
     int i = 0;
-    foreach(act a, scS.actions())
+    for(const act &a : scS.actions())
     {
         setB = new QPushButton(tr("change"), this);
         setB->setFixedWidth(180);
@@ -56,7 +74,7 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
                                { return actionIcon.pixmap(32); });
         icon->setFixedHeight(32);
 
-        name = new QLabel(a.a->text(), this);
+        name = new QLabel(a.name, this);
 
         shortcut = new QLabel(this);
         colinIcons::showPixmap(shortcut, [=]()
@@ -78,7 +96,8 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 
     QLabel *explain = new QLabel(this);
 
-    explain->setText(tr("Use the appelations like \"Ctrl\", \"Alt\"and \"Space\" or simply characters divided with  \"+\" to change the shortcuts:\n\n"));
+    explain->setText(tr("Click on \"change\" and press the new keys.\n"
+                        "Esc keeps the old shortcut, Backspace removes it."));
 
     layout->addWidget(explain, 1, 6, i, 1, Qt::AlignTop);
 
@@ -87,8 +106,14 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
     connect(setter, SIGNAL(idClicked(int)),
                            this, SLOT(buttonClicked(int)));
 
-    connect(editor, SIGNAL(returnPressed()),
+    connect(editor, SIGNAL(editingFinished()),
                            this, SLOT(setShortCut()));
+
+    connect(editor, SIGNAL(canceled()),
+                           this, SLOT(closeEditor()));
+
+    connect(editor, SIGNAL(removed()),
+                           this, SLOT(removeShortCut()));
 
     connect(restorer, SIGNAL(idClicked(int)),
                              this, SLOT(restoreShortCut(int)));
@@ -96,53 +121,71 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 
 void shortcutSettingsWidget::buttonClicked(const int &i)
 {
-    if(old != -1)
-        setter->button(old)->show();
+    closeEditor();
     setter->button(i)->hide();
     layout->addWidget(editor, i, 3, 1, 1);
-    editor->setText(shortcutSettings::instance().action(i).a->shortcut().toString(QKeySequence::NativeText));
+    editor->clear();
     editor->show();
     editor->setFocus();
     old = i;
 }
 
+void shortcutSettingsWidget::closeEditor()
+{
+    if(old == -1)
+        return;
+    const int i = old;
+    old = -1;
+    setter->button(i)->show();
+    setter->button(i)->setFocus(); // the editor finishes, but there is no row to change anymore
+    editor->hide();
+}
+
 void shortcutSettingsWidget::setShortCut()
 {
-    QKeySequence newOne(editor->text());
+    if(old == -1)
+        return;
+    const int i = old;
+    const QKeySequence keys = editor->keySequence();
+    closeEditor();
+    if(!keys.isEmpty()) // empty if the editor just lost the focus
+        assign(i, QKeySequence(keys[0]));
+}
 
-    int i = 0;
-    foreach(act a, shortcutSettings::instance().actions())
-    {
-        if(a.a->shortcut() == newOne && old != i && newOne.toString() != "")
-        {
-            if(!QMessageBox::question(this,
-                                      tr("shortcut in use!"),
-                                      QString(tr("The shortcut you choose is ocupied by the action") + " \"%1\".\n" + tr("Replace?")).arg(a.a->text()),
-                                      tr("yes"),
-                                      tr("no")))
-            {
-                return;
-            }
-        }
-        i++;
-    }
-    shortcutSettings::instance().setShortut(old, newOne);
-    setter->button(old)->show();
-
-    if(old == shortcutSettings::instance().Count() - 1)
-        setter->button(0)->setFocus();
-    else
-        setter->button(old + 1)->setFocus();
-
-    shortcuts[old]->setPixmap(colinIcons::instance().icon(newOne));
-
-    old = -1;
-    editor->hide();
+void shortcutSettingsWidget::removeShortCut()
+{
+    if(old == -1)
+        return;
+    const int i = old;
+    closeEditor();
+    assign(i, QKeySequence());
 }
 
 void shortcutSettingsWidget::restoreShortCut(const int &i)
 {
-    shortcutSettings::instance().restore(i);
+    assign(i, shortcutSettings::instance().action(i).system);
+}
+
+void shortcutSettingsWidget::assign(const int &i, const QKeySequence &keys)
+{
+    shortcutSettings &scS = shortcutSettings::instance();
+    for(int j = 0; j < scS.Count(); j++)
+    {
+        if(j == i || keys.isEmpty() || scS.action(j).a->shortcut() != keys)
+            continue;
+        if(QMessageBox::question(this,
+                                 tr("shortcut in use!"),
+                                 QString(tr("The shortcut you choose is occupied by the action") + " \"%1\".\n" + tr("Replace?")).arg(scS.action(j).name)) != QMessageBox::Yes)
+            return;
+        scS.setShortut(j, QKeySequence()); // a shortcut of two actions starts none of them
+        actualize(j);
+    }
+    scS.setShortut(i, keys);
+    actualize(i);
+}
+
+void shortcutSettingsWidget::actualize(const int &i)
+{
     shortcuts[i]->setPixmap(colinIcons::instance().icon(
         shortcutSettings::instance().action(i).a->shortcut()));
 }

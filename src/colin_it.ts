@@ -122,7 +122,7 @@
         <translation>Ctrlg+I</translation>
     </message>
     <message>
-        <source>deselct all</source>
+        <source>deselect all</source>
         <translation>deseleziona tutto</translation>
     </message>
     <message>
@@ -267,8 +267,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>object-, grid- and orthogonalsnap. For more options keep pressed left mouse button.</source>
-        <translation>cattura oggetto, griglia, ortogonale. Per ulteriori opzioni tenere premuto il pulsante del mouse.</translation>
+        <source>object-, grid- and orthogonalsnap. Click on the arrow for more options.</source>
+        <translation>cattura oggetto, griglia, ortogonale. Per ulteriori opzioni fare clic sulla freccia.</translation>
     </message>
     <message>
         <source>copy selection into clipboard.</source>
@@ -283,7 +283,7 @@
         <translation>incolla selezione dal clipboard</translation>
     </message>
     <message>
-        <source>ben thinks this is self-explanatory! if you don&apos;t understand it, please write to ben.jacobs@student.uibk.ac.at.</source>
+        <source>ben thinks this is self-explanatory!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -335,16 +335,16 @@
         <translation> appoggi</translation>
     </message>
     <message>
-        <source>Add supports to existing nodes. For more options keep mouse button pressed. </source>
-        <translation>aggiungi  appoggi a nodi. Per ulteriori opzioni tenere premuto il pulsante del mouse.</translation>
+        <source>Add supports to existing nodes. Click on the arrow for more options.</source>
+        <translation>aggiungi  appoggi a nodi. Per ulteriori opzioni fare clic sulla freccia.</translation>
     </message>
     <message>
         <source>loads</source>
         <translation>carichi</translation>
     </message>
     <message>
-        <source>Add loads to existing beams and nodes. For more options keep mouse button pressed.</source>
-        <translation>aggiungi carichi. Per ulteriori opzioni tenere premuto il pulsante del mouse.</translation>
+        <source>Add loads to existing beams and nodes. Click on the arrow for more options.</source>
+        <translation>aggiungi carichi. Per ulteriori opzioni fare clic sulla freccia.</translation>
     </message>
     <message>
         <source>move everything you want and even sometimes things you don&apos;t want! (beta, you know..!?)</source>
@@ -363,8 +363,8 @@
         <translation>visualizza tutta la struttura</translation>
     </message>
     <message>
-        <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the viusal scaling of loads, forces and deformations keep mouse button pressed.</source>
-        <translation>Adatta la graduazione per visualizzare tutta la struttura.Per adattare la visualizzazione di spostamento, forza e torsione tenere premuto il pulsante del mouse.</translation>
+        <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the visual scaling of loads, forces and deformations click on the arrow.</source>
+        <translation>Adatta la graduazione per visualizzare tutta la struttura.Per adattare la visualizzazione di spostamento, forza e torsione fare clic sulla freccia.</translation>
     </message>
     <message>
         <source>Zoom in, zoom out, and specify visible area.</source>
@@ -389,6 +389,15 @@
     <message>
         <source>Colin - 42</source>
         <translation></translation>
+    </message>
+    <message>
+        <source>&amp;view</source>
+        <comment>menu | viewmenu(don&apos;t remve the &quot;&amp;&quot;</comment>
+        <translation>&amp;visualizza</translation>
+    </message>
+    <message>
+        <source>full screen</source>
+        <translation>schermo intero</translation>
     </message>
 </context>
 <context>
@@ -1177,17 +1186,16 @@ Line %2, column %3</source>
         <translation type="unfinished">Wiederherstellen</translation>
     </message>
     <message>
-        <source>Use the appelations like &quot;Ctrl&quot;, &quot;Alt&quot;and &quot;Space&quot; or simply characters divided with  &quot;+&quot; to change the shortcuts:
-
-</source>
-        <translation type="unfinished">Benutzte Beschreibungen wie &quot;Strg&quot;, &quot;Umschalt&quot;, &quot;Alt&quot; und &quot;Leertaste&quot; sowie Buchstaben getrennt mit &quot;+&quot; um die Tastenkombinationen zu ändern:</translation>
+        <source>Click on &quot;change&quot; and press the new keys.
+Esc keeps the old shortcut, Backspace removes it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>shortcut in use!</source>
         <translation type="unfinished">Tastenkombination in Benutzung!</translation>
     </message>
     <message>
-        <source>The shortcut you choose is ocupied by the action</source>
+        <source>The shortcut you choose is occupied by the action</source>
         <translation type="unfinished">Die gewählte Tastenkombination ist belegt mit</translation>
     </message>
     <message>
@@ -1445,17 +1453,6 @@ Line %2, column %3</source>
     <message>
         <source>position</source>
         <translation type="unfinished">Position</translation>
-    </message>
-</context>
-<context>
-    <name>viewMenu2</name>
-    <message>
-        <source>fullscreen</source>
-        <translation type="unfinished">Vollbild</translation>
-    </message>
-    <message>
-        <source>show all</source>
-        <translation type="unfinished">Zeige alle</translation>
     </message>
 </context>
 <context>

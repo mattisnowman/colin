@@ -30,12 +30,27 @@
 #include <QPushButton>
 #include <QButtonGroup>
 #include <QLabel>
-#include <QLineEdit>
+#include <QKeySequenceEdit>
 #include <QMessageBox>
 #include <QKeyEvent>
 
 #include "colinicons.h"
 #include "shortcutsettings.h"
+
+/* takes the pressed keys as shortcut, Esc and Backspace have a special meaning */
+class shortcutEdit : public QKeySequenceEdit
+{
+    Q_OBJECT
+public:
+    explicit shortcutEdit(QWidget *parent = 0);
+
+signals:
+    void canceled();
+    void removed();
+
+protected:
+    void keyPressEvent(QKeyEvent *e);
+};
 
 class shortcutSettingsWidget : public QWidget
 {
@@ -43,21 +58,24 @@ class shortcutSettingsWidget : public QWidget
 public:
     explicit shortcutSettingsWidget(QWidget *parent = 0);
 
-signals:
-
 public slots:
     void buttonClicked(const int &i);
     void setShortCut();
+    void removeShortCut();
     void restoreShortCut(const int &i);
+    void closeEditor();
 
 private:
+    void assign(const int &i, const QKeySequence &keys);
+    void actualize(const int &i);
+
     QButtonGroup *setter;
     QButtonGroup *restorer;
-    QLineEdit *editor;
+    shortcutEdit *editor;
     QGridLayout *layout;
 
     QList<QLabel *> shortcuts;
-    int old;
+    int old; // the row of the editor, -1 if it is hidden
 };
 
 #endif // SHORTCUTSETTINGSWIDGET_H

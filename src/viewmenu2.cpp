@@ -23,26 +23,17 @@
  ***********************************************************/
 
 #include "viewmenu2.h"
-#include "colinicons.h"
-#include "shortcutsettings.h"
 
 viewMenu2::viewMenu2(cWidget *c, QWidget *parent) :
     QMenu(parent)
 {
     centralWidget = c;
 
-    QAction *a = addAction(tr("fullscreen"));
-    a->setCheckable(true);
-    addAction(colinIcons::svgIcon("zoom_all"), tr("show all"), c, SLOT(showAll()));
-
     neededHeight = 0;
 
     vp = new viewPortPresenter(c, this);
     vp->setFixedSize(250, 250);
     setFixedWidth(254);
-
-    connect(a, SIGNAL(toggled(bool)),
-                      this, SLOT(emitFullScreen(bool)));
 }
 
 void viewMenu2::showEvent(QShowEvent *)
@@ -53,9 +44,4 @@ void viewMenu2::showEvent(QShowEvent *)
         neededHeight = height();
         vp->setGeometry(2, height() - 252, 250, 250);
     }
-}
-
-void viewMenu2::emitFullScreen(const bool &on)
-{
-    emit fullScreenRequested(on);
 }

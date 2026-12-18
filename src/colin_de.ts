@@ -120,7 +120,7 @@
         <translation>Strg+I</translation>
     </message>
     <message>
-        <source>deselct all</source>
+        <source>deselect all</source>
         <translation>Auswahl aufheben</translation>
     </message>
     <message>
@@ -265,8 +265,8 @@
         <translation>Nichts zu wiederholen</translation>
     </message>
     <message>
-        <source>object-, grid- and orthogonalsnap. For more options keep pressed left mouse button.</source>
-        <translation>Objekt-, Raster- und Orthogonalfang. Für weite Optionen halte die Maustaste gedrückt.</translation>
+        <source>object-, grid- and orthogonalsnap. Click on the arrow for more options.</source>
+        <translation>Objekt-, Raster- und Orthogonalfang. Für weitere Optionen klicke auf den Pfeil.</translation>
     </message>
     <message>
         <source>copy selection into clipboard.</source>
@@ -281,7 +281,7 @@
         <translation>Einfügen aus der Zwischenablage</translation>
     </message>
     <message>
-        <source>ben thinks this is self-explanatory! if you don&apos;t understand it, please write to ben.jacobs@student.uibk.ac.at.</source>
+        <source>ben thinks this is self-explanatory!</source>
         <translation></translation>
     </message>
     <message>
@@ -333,16 +333,16 @@
         <translation>Auflager</translation>
     </message>
     <message>
-        <source>Add supports to existing nodes. For more options keep mouse button pressed. </source>
-        <translation>Fügt Auflager zu existierenden Knoten hinzu. Für weitere Optionen halte die Maustaste gedrückt.</translation>
+        <source>Add supports to existing nodes. Click on the arrow for more options.</source>
+        <translation>Fügt Auflager zu existierenden Knoten hinzu. Für weitere Optionen klicke auf den Pfeil.</translation>
     </message>
     <message>
         <source>loads</source>
         <translation>Lasten</translation>
     </message>
     <message>
-        <source>Add loads to existing beams and nodes. For more options keep mouse button pressed.</source>
-        <translation>Füge Lasten auf Stäbe und Knoten hinzu. Für weitere Optionen halte die Maustaste gedrückt.</translation>
+        <source>Add loads to existing beams and nodes. Click on the arrow for more options.</source>
+        <translation>Füge Lasten auf Stäbe und Knoten hinzu. Für weitere Optionen klicke auf den Pfeil.</translation>
     </message>
     <message>
         <source>move everything you want and even sometimes things you don&apos;t want! (beta, you know..!?)</source>
@@ -361,8 +361,8 @@
         <translation>Zeige ganzes Tragwerk</translation>
     </message>
     <message>
-        <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the viusal scaling of loads, forces and deformations keep mouse button pressed.</source>
-        <translation>Um die Skalierung von Verschiebung, Kräften und Momenten zu ändern halte die Maustaste gedrückt.</translation>
+        <source>Adjusts the scaling of all viewports so you can see the entire structure. To adjust the visual scaling of loads, forces and deformations click on the arrow.</source>
+        <translation>Um die Skalierung von Verschiebung, Kräften und Momenten zu ändern klicke auf den Pfeil.</translation>
     </message>
     <message>
         <source>Zoom in, zoom out, and specify visible area.</source>
@@ -387,6 +387,19 @@
     <message>
         <source>Colin - 42</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;view</source>
+        <comment>menu | viewmenu(don&apos;t remve the &quot;&amp;&quot;</comment>
+        <translation>&amp;Ansicht</translation>
+    </message>
+    <message>
+        <source>full screen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <source>show all viewports</source>
+        <translation>Zeige alle Ansichten</translation>
     </message>
 </context>
 <context>
@@ -1144,6 +1157,10 @@ Line %2, column %3</source>
         <source>load</source>
         <translation>Last</translation>
     </message>
+    <message>
+        <source>results window</source>
+        <translation>Ergebnisfenster</translation>
+    </message>
 </context>
 <context>
     <name>sWidget</name>
@@ -1175,17 +1192,17 @@ Line %2, column %3</source>
         <translation>Wiederherstellen</translation>
     </message>
     <message>
-        <source>Use the appelations like &quot;Ctrl&quot;, &quot;Alt&quot;and &quot;Space&quot; or simply characters divided with  &quot;+&quot; to change the shortcuts:
-
-</source>
-        <translation>Benutzte Beschreibungen wie &quot;Strg&quot;, &quot;Umschalt&quot;, &quot;Alt&quot; und &quot;Leertaste&quot; sowie Buchstaben getrennt mit &quot;+&quot; um die Tastenkombinationen zu ändern:</translation>
+        <source>Click on &quot;change&quot; and press the new keys.
+Esc keeps the old shortcut, Backspace removes it.</source>
+        <translation>Klicke auf &quot;Ändern&quot; und drücke die neuen Tasten.
+Esc behält die alte Tastenkombination, die Rücktaste entfernt sie.</translation>
     </message>
     <message>
         <source>shortcut in use!</source>
         <translation>Tastenkombination in Benutzung!</translation>
     </message>
     <message>
-        <source>The shortcut you choose is ocupied by the action</source>
+        <source>The shortcut you choose is occupied by the action</source>
         <translation>Die gewählte Tastenkombination ist belegt mit</translation>
     </message>
     <message>
@@ -1443,17 +1460,6 @@ Line %2, column %3</source>
     <message>
         <source>position</source>
         <translation>Position</translation>
-    </message>
-</context>
-<context>
-    <name>viewMenu2</name>
-    <message>
-        <source>fullscreen</source>
-        <translation>Vollbild</translation>
-    </message>
-    <message>
-        <source>show all</source>
-        <translation>Zeige alle</translation>
     </message>
 </context>
 <context>

@@ -36,6 +36,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent)
 {
     init();
+    initActions();
     initMenu();
     initToolBar();
 
@@ -80,36 +81,6 @@ void MainWindow::init()
     cStack->addWidget(newWidget);
     cStack->addWidget(centralWidget);
 
-    shortcutSettings &scS = shortcutSettings::instance();
-
-    // next and previous tab
-
-    QAction *nextTab = new QAction(tr("next tab"), this);
-    nextTab->setShortcut(QKeySequence::NextChild);
-    scS.addAction(nextTab);
-
-    QAction *previousTab = new QAction(tr("previous tab"), this);
-    previousTab->setShortcut(QKeySequence::PreviousChild);
-    scS.addAction(previousTab);
-
-    addAction(nextTab);
-    addAction(previousTab);
-
-    // zoom in and out with Ctrl++ and Ctrl+-
-
-    QAction *zoomIn = new QAction(tr("zoom in"), this);
-    zoomIn->setShortcut(QKeySequence::ZoomIn);
-    zoomIn->setIcon(colinIcons::instance().icon(Colin::drawZoomIn));
-    scS.addAction(zoomIn);
-
-    QAction *zoomOut = new QAction(tr("zoom out"), this);
-    zoomOut->setShortcut(QKeySequence::ZoomOut);
-    zoomOut->setIcon(colinIcons::instance().icon(Colin::drawZoomOut));
-    scS.addAction(zoomOut);
-
-    addAction(zoomIn);
-    addAction(zoomOut);
-
     tV = new treeView(this);
     treeSideBar = new QDockWidget(tr("tree structure"), this);
     treeSideBar->setWidget(tV);
@@ -131,12 +102,6 @@ void MainWindow::init()
 
     connect(calcInfoHider, SIGNAL(timeout()),
                                   calcInfo, SLOT(hide()));
-
-    connect(nextTab, SIGNAL(triggered()),
-                            &filelist::instance(), SLOT(nextTab()));
-
-    connect(previousTab, SIGNAL(triggered()),
-                                &filelist::instance(), SLOT(previousTab()));
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -165,169 +130,202 @@ void MainWindow::init()
     connect(centralWidget, SIGNAL(basePoint(QPointF)),
                                   this, SLOT(copyBase(QPointF)));
 
-    connect(zoomIn, SIGNAL(triggered()),
-                           this, SLOT(zoomIn()));
-
-    connect(zoomOut, SIGNAL(triggered()),
-                            this, SLOT(zoomOut()));
-
     QWidget *r = new resultVisualWidget(this);
     this->installEventFilter(r);
     r->hide();
 }
 
-void MainWindow::initMenu()
+QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
+                               bool needsFile, const QObject *receiver, const char *slot, const QString &oldName)
 {
-    shortcutSettings &scS = shortcutSettings::instance();
+    QAction *a = new QAction(icon, name, this);
+    a->setShortcut(shortcut);
+    if(receiver)
+        connect(a, SIGNAL(triggered()), receiver, slot);
+    shortcutSettings::instance().addAction(a, id, needsFile, QString(), oldName);
+    addAction(a); // the shortcuts also have to work if the menu bar is hidden
+    return a;
+}
 
-    /*****************************
-     *         filemenu          *
-     *****************************/
+QAction *MainWindow::newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
+                             const QString &description, const QString &oldName)
+{
+    QAction *a = newAction(id, name, colinIcons::instance().icon(tool), shortcut, true, NULL, NULL, oldName);
+    a->setData(tool);
+    a->setCheckable(true);
+    a->setWhatsThis(description);
+    tools->addAction(a);
+    return a;
+}
 
-    QMenu *filem = new QMenu(tr("&file", "menu | filemenu(don't remve the \"&\""), this);
+QAction *MainWindow::newDockAction(const QString &id, const QString &name, QDockWidget *dock)
+{
+    QAction *a = newAction(id, name, QIcon(), QKeySequence(), true);
+    a->setCheckable(true);
+    connect(a, SIGNAL(triggered(bool)),
+                      dock, SLOT(setVisible(bool)));
+    connect(dock, SIGNAL(visibilityChanged(bool)),
+                         a, SLOT(setChecked(bool)));
+    return a;
+}
 
-    scS.addAction(
-        filem->addAction(tr("new tab"),
-                         this, SLOT(newTab()), QKeySequence::AddTab));
+/* All actions of the main window. The menus and the toolbar only show them,
+ * see initMenu() and initToolBar(). The text of "What's this" is the
+ * description in the tooltip of the toolbar, see launchToolTip() */
+void MainWindow::initActions()
+{
+    const colinIcons &icons = colinIcons::instance();
+    const QIcon none;
+    QAction *a;
 
-    scS.addAction(
-        filem->addAction(tr("new"),
-                         this, SLOT(newT()), QKeySequence::New));
+    // files and tabs
+    newAction("newtab", tr("new tab"), none, QKeySequence::AddTab, false, this, SLOT(newTab()));
+    newAction("new", tr("new"), none, QKeySequence::New, false, this, SLOT(newT()));
+    newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, SLOT(openT()));
+    newAction("print", tr("print"), none, QKeySequence::Print, true, this, SLOT(print()));
+    newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, SLOT(saveCurrent()));
+    newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, SLOT(saveAsT()));
+    newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false,
+              this, SLOT(closeTab()));
+    newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false,
+              &filelist::instance(), SLOT(nextTab()));
+    newAction("previoustab", tr("previous tab"), none, QKeySequence::PreviousChild, false,
+              &filelist::instance(), SLOT(previousTab()));
+    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false,
+              &filelist::instance(), SLOT(showSettings()));
+    newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, SLOT(close()));
 
-    scS.addAction(
-        filem->addAction(colinIcons::instance().icon(Colin::Open), tr("open"),
-                         this, SLOT(openT()), QKeySequence::Open));
-    filem->addSeparator();
-
-    scS.addAction(
-        filem->addAction(tr("print"),
-                         this, SLOT(print()), QKeySequence::Print), true);
-    filem->addSeparator();
-
-    scS.addAction(
-        filem->addAction(colinIcons::instance().icon(Colin::Save), tr("save"),
-                         this, SLOT(saveCurrent()), QKeySequence::Save), true);
-
-    scS.addAction(
-        filem->addAction(tr("save as"),
-                         this, SLOT(saveAsT()), QKeySequence::SaveAs), true);
-    filem->addSeparator();
-
-    scS.addAction(
-        filem->addAction(tr("close tab"),
-                         this, SLOT(closeTab()), QKeySequence(tr("Ctrl+W", "action | close tab"))));
-
-    scS.addAction(
-        filem->addAction(colinIcons::instance().icon(Colin::Close), tr("quit"),
-                         this, SLOT(close()), QKeySequence::Quit));
-
-    menuBar()->addMenu(filem);
-
-    /*****************************
-     *         editmenu          *
-     *****************************/
-
-    // undo and redo
-    QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
-
+    // undo and redo, the undo group enables them and changes their text
     undoA = filelist::instance().undoGroup()->createUndoAction(this);
-    undoA->setIcon(colinIcons::instance().icon(Colin::Undo));
+    undoA->setIcon(icons.icon(Colin::Undo));
     undoA->setShortcut(QKeySequence::Undo);
-    editm->addAction(undoA);
+    shortcutSettings::instance().addAction(undoA, "undo", false, tr("undo"));
+    addAction(undoA);
     redoA = filelist::instance().undoGroup()->createRedoAction(this);
-    redoA->setIcon(colinIcons::instance().icon(Colin::Redo));
+    redoA->setIcon(icons.icon(Colin::Redo));
     redoA->setShortcut(QKeySequence::Redo);
-    editm->addAction(redoA);
-    editm->addSeparator();
+    shortcutSettings::instance().addAction(redoA, "redo", false, tr("redo"));
+    addAction(redoA);
 
     // clipboard
-    QAction *act;
-    act = editm->addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"),
-                           this, SLOT(copy()), QKeySequence::Copy);
-    act->setData(Colin::Copy);
-    scS.addAction(act, true);
-
-    scS.addAction(
-        editm->addAction(colinIcons::instance().icon(Colin::Copy), tr("copy with basepoint"),
-                         this, SLOT(copyBase()), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint"))), true);
-
-    act = editm->addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"),
-                           this, SLOT(cut()), QKeySequence::Cut);
-    act->setData(Colin::Cut);
-    scS.addAction(act, true);
-
-    scS.addAction(
-        editm->addAction(colinIcons::instance().icon(Colin::Cut), tr("cut with basepoint"),
-                         this, SLOT(cutBase()), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint"))), true);
-
-    act = editm->addAction(colinIcons::instance().icon(Colin::Paste), tr("paste"),
-                           this, SLOT(paste()), QKeySequence::Paste);
-    act->setData(Colin::Paste);
-    scS.addAction(act, true);
-
-    editm->addSeparator();
+    a = newAction("copy", tr("copy"), icons.icon(Colin::Copy), QKeySequence::Copy, true, this, SLOT(copy()));
+    a->setWhatsThis(tr("copy selection into clipboard."));
+    newAction("copybase", tr("copy with basepoint"), icons.icon(Colin::Copy), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true,
+              this, SLOT(copyBase()));
+    a = newAction("cut", tr("cut"), icons.icon(Colin::Cut), QKeySequence::Cut, true, this, SLOT(cut()));
+    a->setWhatsThis(tr("move selection into clipboard."));
+    newAction("cutbase", tr("cut with basepoint"), icons.icon(Colin::Cut), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true,
+              this, SLOT(cutBase()));
+    a = newAction("paste", tr("paste"), icons.icon(Colin::Paste), QKeySequence::Paste, true, this, SLOT(paste()));
+    a->setWhatsThis(tr("paste from clipboard"));
 
     // selection
+    newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, SLOT(selectAll()));
+    newAction("invert", tr("invert selection"), none, QKeySequence(tr("Ctrl+I", "action | invert selection")), true,
+              this, SLOT(invertSelection()));
+    newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
+              this, SLOT(deselectAll()), "deselct all");
+    newAction("delete", tr("delete"), none, QKeySequence::Delete, true, this, SLOT(deleteSelection()));
 
-    scS.addAction(
-        editm->addAction(tr("select all"),
-                         this, SLOT(selectAll()), QKeySequence::SelectAll), true);
+    // tools, one of them is always active
+    tools = new QActionGroup(this);
+    newTool("nodes", tr("nodes"), Colin::drawNode, QKeySequence(tr("Ctrl+K", "Action | drawNode")),
+            tr("Create new nodes by clicking on the designated position. "
+               "Furthermore you might use this action to split a beam "
+               "or to unite two crossing beams."),
+            "draw Nodes");
+    newTool("beams", tr("beams"), Colin::drawBeam, QKeySequence(tr("Ctrl+F", "Action | drawBeam")),
+            tr("Connect nodes with beams or simply create new beams."),
+            "draw beams");
+    newTool("supports", tr("supports"), Colin::drawBearingHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
+            tr("Add supports to existing nodes. "
+               "Click on the arrow for more options."),
+            "draw support");
+    newTool("hinges", tr("hinges"), Colin::drawJointM, QKeySequence(tr("Ctrl+J", "Action | drawHinge")),
+            tr("define hinges."),
+            "draw joints");
+    newTool("loads", tr("loads"), Colin::drawNLoad, QKeySequence(tr("Ctrl+L", "Action | drawLoad")),
+            tr("Add loads to existing beams and nodes. "
+               "Click on the arrow for more options."),
+            "draw loads");
+    stdA = newTool("move", tr("move"), Colin::drawMove, QKeySequence(),
+                   tr("move everything you want and even sometimes things you don't want! (beta, you know..!?)"));
+    newTool("select", tr("select"), Colin::drawSelec, QKeySequence(tr("Ctrl+D", "action | select")),
+            tr("select single objects or create a selection area. "
+               "Keep Ctrl pressed to add an object to the selection."));
+    newTool("zoom", tr("zoom"), Colin::drawZoomRect, QKeySequence(),
+            tr("Zoom in, zoom out, and specify visible area."));
+    stdA->setChecked(true);
 
-    scS.addAction(
-        editm->addAction(tr("invert selection"),
-                         this, SLOT(invertSelection()), QKeySequence(tr("Ctrl+I", "action | invert selection"))), true);
+    connect(tools, SIGNAL(triggered(QAction*)),
+                          this, SLOT(actionSelected(QAction*)));
 
-    scS.addAction(
-        editm->addAction(tr("deselct all"),
-                         this, SLOT(deselectAll()), QKeySequence(tr("Ctrl+Shift+A", "action | deselect"))), true);
-    editm->addSeparator();
+    // view
+    a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true,
+                  this, SLOT(zoomAll()), "zoom all");
+    a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure. "
+                       "To adjust the visual scaling of loads, forces and deformations click on the arrow."));
+    newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
+    newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));
+    a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
+    a->setWhatsThis(tr("object-, grid- and orthogonalsnap. "
+                       "Click on the arrow for more options."));
+    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true, this, SLOT(launchViewMenu2()));
+    a->setWhatsThis(tr("adjust viewports."));
+    newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true,
+              centralWidget, SLOT(showAll()));
+    fullScreenA = newAction("fullscreen", tr("full screen"), none, QKeySequence(Qt::Key_F11), false);
+    fullScreenA->setCheckable(true);
+    connect(fullScreenA, SIGNAL(toggled(bool)),
+                                this, SLOT(fullScreen(bool)));
 
-    // delete
+    // calculation
+    calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
+                      this, SLOT(calculate()));
+    calcA->setWhatsThis(tr("ben thinks this is self-explanatory!"));
 
-    scS.addAction(
-        editm->addAction(tr("delete"),
-                         this, SLOT(deleteSelection()), QKeySequence::Delete));
+    // side bars
+    newDockAction("tree", tr("tree structure"), treeSideBar);
+    newDockAction("library", tr("library"), libSideBar);
+    newDockAction("history", tr("history"), historySideBar);
+}
 
-    editm->addSeparator();
+// shows the actions in a menu or a toolbar, an empty id is a separator
+static void showActions(QWidget *w, const QStringList &ids)
+{
+    for(const QString &id : ids)
+    {
+        QAction *a;
+        if(id.isEmpty())
+        {
+            a = new QAction(w);
+            a->setSeparator(true);
+        }
+        else
+            a = shortcutSettings::instance().action(id);
+        Q_ASSERT(a);
+        w->addAction(a);
+    }
+}
 
-    // settings
-    scS.addAction(
-        editm->addAction(colinIcons::instance().icon(Colin::Settings), tr("settings"),
-                         &filelist::instance(), SLOT(showSettings()), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings"))));
+void MainWindow::initMenu()
+{
+    QMenu *filem = new QMenu(tr("&file", "menu | filemenu(don't remve the \"&\""), this);
+    showActions(filem, {"newtab", "new", "open", "", "print", "", "save", "saveas", "", "closetab", "quit"});
+    menuBar()->addMenu(filem);
+
+    QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
+    showActions(editm, {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
+                        "selectall", "invert", "deselect", "", "delete", "", "calculate", "", "settings"});
     menuBar()->addMenu(editm);
 
-    /*****************************
-     *        windowsmenu        *
-     *****************************/
+    QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu(don't remve the \"&\""), this);
+    showActions(viewm, {"zoomall", "zoomin", "zoomout", "", "snap", "", "allviews", "fullscreen"});
+    menuBar()->addMenu(viewm);
 
     QMenu *windowm = new QMenu(tr("&windows", "menu | windowmenu(don't remve the \"&\""), this);
-    QAction *action = windowm->addAction(tr("tree structure"));
-    action->setCheckable(true);
-    scS.addAction(action, true);
-    connect(action, SIGNAL(triggered(bool)),
-                           treeSideBar, SLOT(setVisible(bool)));
-    connect(treeSideBar, SIGNAL(visibilityChanged(bool)),
-                                action, SLOT(setChecked(bool)));
-    action = windowm->addAction(tr("library"));
-    action->setCheckable(true);
-    scS.addAction(action, true);
-    connect(action, SIGNAL(triggered(bool)),
-                           libSideBar, SLOT(setVisible(bool)));
-    connect(libSideBar, SIGNAL(visibilityChanged(bool)),
-                               action, SLOT(setChecked(bool)));
-    action = windowm->addAction(tr("history"));
-    action->setCheckable(true);
-    scS.addAction(action, true);
-    connect(action, SIGNAL(triggered(bool)),
-                           historySideBar, SLOT(setVisible(bool)));
-    connect(historySideBar, SIGNAL(visibilityChanged(bool)),
-                                   action, SLOT(setChecked(bool)));
-
+    showActions(windowm, {"tree", "library", "history"});
     menuBar()->addMenu(windowm);
-
-    /*****************************
-     *        aboutmenu          *
-     *****************************/
 
     QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu(don't remve the \"&\""), this);
     aboutm->addAction("Colin", this, SLOT(aboutMe()));
@@ -337,130 +335,33 @@ void MainWindow::initMenu()
 
 void MainWindow::initToolBar()
 {
-    shortcutSettings &scS = shortcutSettings::instance();
+    const shortcutSettings &scS = shortcutSettings::instance();
 
     toolBarTip = new colinToolTip(this);
 
     viewm = new viewMenu(this);                  // scales of u, N, Q and M
     viewm2 = new viewMenu2(centralWidget, this); // visible viewports, full screen
+    showActions(viewm2, {"fullscreen", "allviews"});
 
     toolbar = new cToolBar(tr("toolbar"), this);
-    QActionGroup *aGroup = new QActionGroup(this);
-    aGroup->setExclusive(true);
     toolbar->setIconSize(colinIcons::iconSize());
-    // nodes
-    QAction *action = new QAction(colinIcons::instance().icon(Colin::drawNode), "draw Nodes", this);
-    action->setData(Colin::drawNode);
-    action->setShortcut(QKeySequence(tr("Ctrl+K", "Action | drawNode")));
-    toolbar->addAction(action);
-    aGroup->addAction(action);
-    scS.addAction(action);
-
-    // beam
-    action = new QAction(colinIcons::instance().icon(Colin::drawBeam), "draw beams", this);
-    action->setData(Colin::drawBeam);
-    action->setShortcut(QKeySequence(tr("Ctrl+F", "Action | drawBeam")));
-    toolbar->addAction(action);
-    aGroup->addAction(action);
-    scS.addAction(action);
-
-    // bearing
-    action = new QAction("draw support", this);
-    action->setShortcut(QKeySequence(tr("Ctrl+B", "Action | drawBearing")));
-    aGroup->addAction(action);
-    toolbar->addAction(action);
-    scS.addAction(action);
-    new bMenu(aGroup->actions().at(2), this);
-
-    // joint
-    action = new QAction("draw joints", this);
-    action->setShortcut(QKeySequence(tr("Ctrl+J", "Action | drawHinge")));
-    aGroup->addAction(action);
-    toolbar->addAction(action);
-    scS.addAction(action);
-    new jMenu(aGroup->actions().at(3), this);
-
-    // load
-    action = new QAction("draw loads", this);
-    action->setShortcut(QKeySequence(tr("Ctrl+L", "Action | drawLoad")));
-    aGroup->addAction(action);
-    toolbar->addAction(action);
-    scS.addAction(action);
-    new lMenu(aGroup->actions().at(4), this);
-
-    // undo-redo
-    toolbar->addSeparator();
-    toolbar->addAction(undoA);
-    toolbar->addAction(redoA);
-    scS.addAction(undoA);
-    scS.addAction(redoA);
-    toolbar->addSeparator();
-
-    // clipboard
-    toolbar->addAction(shortcutSettings::instance().actionWithData(Colin::Copy));
-    toolbar->addAction(shortcutSettings::instance().actionWithData(Colin::Cut));
-    toolbar->addAction(shortcutSettings::instance().actionWithData(Colin::Paste));
-    toolbar->addSeparator();
-
-    // move and selection
-    aGroup->addAction(toolbar->addAction(colinIcons::instance().icon(Colin::drawMove),
-                                         tr("move")));
-    stdA = aGroup->actions().last();
-    aGroup->actions().last()->setData(Colin::drawMove);
-    aGroup->addAction(toolbar->addAction(colinIcons::instance().icon(Colin::drawSelec), tr("select")));
-    aGroup->actions().last()->setData(Colin::drawSelec);
-    aGroup->actions().last()->setShortcut(tr("Ctrl+D", "action | select"));
-    scS.addAction(aGroup->actions().last());
-
-    // zoom
-    toolbar->addSeparator();
-    action = new QAction(("zoom all"), this);
-    action->setIcon(QIcon(colinIcons::instance().icon(Colin::drawZoomAll)));
-    action->setData(Colin::drawZoomAll);
-    action->setShortcut(QKeySequence(tr("Ctrl+E", "action | zoom all")));
-    toolbar->addAction(action);
-    action->setMenu(viewm);
-    connect(action, SIGNAL(triggered()),
-                           this, SLOT(zoomAll()));
-    scS.addAction(action, true);
-
-    action = new QAction(tr("zoom"), this);
-    aGroup->addAction(action);
-    toolbar->addAction(action);
-    new zMenu(action, this);
+    showActions(toolbar, {"nodes", "beams", "supports", "hinges", "loads", "",
+                          "undo", "redo", "", "copy", "cut", "paste", "",
+                          "move", "select", "", "zoomall", "zoom"});
 
     // spacer, moves the following actions to the right
     QWidget *dummy = new QWidget(toolbar);
     dummy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     toolbar->addWidget(dummy);
 
-    // calculate
-    calcA = toolbar->addAction(colinIcons::instance().icon(Colin::Calculate), tr("calculate"));
-    calcA->setData(Colin::Calculate);
-    calcA->setShortcut(QKeySequence(tr("Ctrl+R", "action | calculate")));
-    connect(calcA, SIGNAL(triggered()),
-                          this, SLOT(calculate()));
-    toolbar->addSeparator();
-    scS.addAction(calcA, true);
+    showActions(toolbar, {"calculate", "", "snap", "view"});
 
-    // snap options
-    snapA = new QAction(tr("snap"), this);
-    snapA->setIcon(colinIcons::instance().icon(Colin::Snap));
-    snapA->setShortcut(QKeySequence(tr("Ctrl+U", "action | snap on-off")));
-    scS.addAction(snapA);
-
-    toolbar->addAction(snapA);
-    new cMenu(snapA, this);
-
-    // view options
-    action = toolbar->addAction(colinIcons::instance().icon(Colin::Windows), tr("view"),
-                                this, SLOT(launchViewMenu2()));
-    action->setData(Colin::Windows);
-
-    // the drawing actions are checkable
-    foreach(QAction *a, aGroup->actions())
-        a->setCheckable(true);
-    aGroup->actions().at(aGroup->actions().count() - 2)->setChecked(true);
+    new bMenu(scS.action("supports"), this);
+    new jMenu(scS.action("hinges"), this);
+    new lMenu(scS.action("loads"), this);
+    new zMenu(scS.action("zoom"), this);
+    new cMenu(scS.action("snap"), this);
+    scS.action("zoomall")->setMenu(viewm);
 
     toolbar->setMovable(false);
     addToolBar(toolbar);
@@ -480,8 +381,6 @@ void MainWindow::initToolBar()
     {
         connect(a, SIGNAL(hovered()),
                           this, SLOT(launchToolTip()));
-
-        a->setToolTip("");
     }
 
     connect(toolbar, SIGNAL(actionTriggered(QAction*)),
@@ -489,14 +388,6 @@ void MainWindow::initToolBar()
 
     connect(toolbar, SIGNAL(mouseLeft()),
                             toolBarTip, SLOT(hide()));
-
-    connect(aGroup, SIGNAL(triggered(QAction*)),
-                           this, SLOT(actionSelected(QAction*)));
-
-    connect(viewm2, SIGNAL(fullScreenRequested(bool)),
-                           this, SLOT(fullScreen(bool)));
-
-    stdA->toggle();
 }
 
 void MainWindow::keyPressEvent(QKeyEvent *e)
@@ -805,8 +696,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
     unitSettings::instance().saveSettings();
     shortcutSettings::instance().saveSettings();
 
-    if(this->isFullScreen())
-        fullScreen(false);
+    fullScreenA->setChecked(false);
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());
@@ -817,190 +707,61 @@ void MainWindow::closeEvent(QCloseEvent *e)
     }
 }
 
+// below a button of the toolbar
+void MainWindow::showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
+                             const QKeySequence &shortcut)
+{
+    const QRect button = toolbar->actionGeometry(a);
+    tip->popup(title, description, a->icon(), shortcut,
+               toolbar->mapToGlobal(QPoint(button.left(), toolbar->height())),
+               button.center().x() > toolbar->width() / 2);
+}
+
 void MainWindow::launchToolTip()
 {
-    if(menuBar()->actions().at(1)->menu()->isVisible())
+    // the menus have the same actions, but no tooltips
+    if(QApplication::activePopupWidget())
         return;
-    // undo and redo can also be triggered from the menu,
-    // in this case Colin does not show the tooltip
 
-    QAction *senderA = static_cast<QAction *>(QObject::sender());
-    QString title;
-    QString description;
-    QIcon icon;
-    QPoint p;
-    bool alignright = false;
-    QKeySequence shortcut = senderA->shortcut();
+    QAction *a = static_cast<QAction *>(QObject::sender());
+    QString title = a->text();
+    QString description = a->whatsThis();
+    QKeySequence shortcut = a->shortcut();
 
-    p = mapToGlobal(toolbar->actionGeometry(senderA).bottomLeft()) + QPoint(0, 24);
-
-    if(senderA == undoA)
+    if(a == undoA)
     {
         title = tr("undo");
         description = filelist::instance().undoGroup()->undoText();
         if(description == "")
             description = tr("nothing to undo");
-        icon = colinIcons::svgIcon("undo");
     }
-    else if(senderA == redoA)
+    else if(a == redoA)
     {
         title = tr("redo");
         description = filelist::instance().undoGroup()->redoText();
         if(description == "")
             description = tr("nothing to redo");
-        icon = colinIcons::svgIcon("redo");
     }
-    else if(senderA == snapA)
+    else if(a == stdA)
     {
-        title = tr("snap");
-        description = tr("object-, grid- and orthogonalsnap. "
-                         "For more options keep pressed left mouse button.");
-        icon = colinIcons::svgIcon("magnet");
-        alignright = true;
+        shortcut = QKeySequence(Qt::Key_Escape); // see keyPressEvent()
     }
-    else if(senderA->data().toInt() > Colin::startsAt)
+    else if(a == calcA && filelist::instance().currentFile() != 0)
     {
-        Colin::otherAction cA = static_cast<Colin::otherAction>(senderA->data().toInt());
-        if(cA == Colin::Copy)
-        {
-            title = tr("copy");
-            description = tr("copy selection into clipboard.");
-            icon = colinIcons::svgIcon("copy");
-            shortcut = QKeySequence::Copy;
-        }
-        else if(cA == Colin::Cut)
-        {
-            title = tr("cut");
-            description = tr("move selection into clipboard.");
-            icon = colinIcons::svgIcon("cut");
-            shortcut = QKeySequence::Cut;
-        }
-        else if(cA == Colin::Paste)
-        {
-            title = tr("paste");
-            description = tr("paste from clipboard");
-            icon = colinIcons::svgIcon("paste");
-            shortcut = QKeySequence::Paste;
-        }
-        else if(cA == Colin::Calculate)
-        {
-            title = tr("calculate");
-            description = tr("ben thinks this is self-explanatory! if you don't understand it, please write to ben.jacobs@student.uibk.ac.at.");
-            if(filelist::instance().currentFile() != 0)
-            {
-                int statBestimmt = filelist::instance().currentFile()->bestimmt();
-                if(statBestimmt == 0)
-                {
-                    description.append("\n\n" + tr("system is statically determinate.") + " (n = " + QString::number(statBestimmt) + " )");
-                }
-                else if(statBestimmt > 0)
-                {
-                    description.append("\n\n" + tr("structure is statically indeterminate.") + " (n = " + QString::number(statBestimmt) + " )");
-                }
-                else
-                {
-                    description.append("\n\n" + tr("sry, but this is a kinematic problem.") + " (n = " + QString::number(statBestimmt) + " )");
-                }
-            }
-
-            icon = colinIcons::svgIcon("calc");
-            alignright = true;
-        }
-        else if(cA == Colin::Windows)
-        {
-            title = tr("viewports");
-            description = tr("adjust viewports.");
-            icon = colinIcons::svgIcon("windows");
-            alignright = true;
-        }
+        const int statBestimmt = filelist::instance().currentFile()->bestimmt();
+        if(statBestimmt == 0)
+            description.append("\n\n" + tr("system is statically determinate."));
+        else if(statBestimmt > 0)
+            description.append("\n\n" + tr("structure is statically indeterminate."));
         else
-        {
-            toolBarTip->hide();
-            return;
-        }
+            description.append("\n\n" + tr("sry, but this is a kinematic problem."));
+        description.append(" (n = " + QString::number(statBestimmt) + " )");
     }
+
+    if(description.isEmpty()) // separators
+        toolBarTip->hide();
     else
-    {
-        Colin::Actions cA = static_cast<Colin::Actions>(senderA->data().toInt());
-        if(cA == Colin::drawNode)
-        {
-            title = tr("nodes");
-            description = tr("Create new nodes by clicking on the designated position. "
-                             "Furthermore you might use this action to split a beam "
-                             "or to unite two crossing beams.");
-            icon = colinIcons::svgIcon("node");
-        }
-        else if(cA == Colin::drawBeam)
-        {
-            title = tr("beams");
-            description = tr("Connect nodes with beams or simply create new beams.");
-            icon = colinIcons::svgIcon("beam");
-        }
-        else if((cA & Colin::drawJoint) == Colin::drawJoint)
-        {
-            title = tr("hinges");
-            description = tr("define hinges.");
-            icon = colinIcons::svgIcon("joint");
-        }
-        else if((cA & Colin::drawBearing) == Colin::drawBearing)
-        {
-            title = tr("supports");
-            description = tr("Add supports to existing nodes. "
-                             "For more options keep mouse button pressed. ");
-            icon = colinIcons::svgIcon("bearing");
-        }
-        else if(cA == Colin::drawNLoad ||
-                cA == Colin::drawULoad ||
-                cA == Colin::drawILoad ||
-                cA == Colin::drawDLoad ||
-                cA == Colin::drawTemp ||
-                cA == Colin::drawDoubleLoad)
-        {
-            title = tr("loads");
-            description = tr("Add loads to existing beams and nodes. "
-                             "For more options keep mouse button pressed.");
-            icon = colinIcons::svgIcon("load");
-        }
-        else if(cA == Colin::drawMove)
-        {
-            title = tr("move");
-
-            description = tr("move everything you want and even sometimes things you don't want! (beta, you know..!?)");
-
-            icon = colinIcons::svgIcon("move");
-            shortcut = QKeySequence(Qt::Key_Escape);
-        }
-        else if(cA == Colin::drawSelec)
-        {
-            title = tr("selection");
-            description = tr("select single objects or create a selection area. "
-                             "Keep Ctrl pressed to add an object to the selection.");
-            icon = colinIcons::svgIcon("select");
-        }
-        else if(cA == Colin::drawZoomAll)
-        {
-            title = tr("zoom all");
-            description = tr("Adjusts the scaling of all viewports so you can see the entire structure. "
-                             "To adjust the viusal scaling of loads, forces and deformations keep mouse button pressed.");
-            icon = colinIcons::svgIcon("zoom_all");
-        }
-        else if(cA == Colin::drawZoomRect ||
-                cA == Colin::drawZoomIn ||
-                cA == Colin::drawZoomOut)
-        {
-            title = tr("zoom");
-            description = tr("Zoom in, zoom out, and specify visible area.");
-            icon = colinIcons::svgIcon("zoom");
-        }
-        else
-        {
-            toolBarTip->hide();
-            return;
-        }
-    }
-
-    toolBarTip->popup(title, description, icon, shortcut,
-                      p, alignright);
+        showToolTip(toolBarTip, a, title, description, shortcut);
 }
 
 void MainWindow::aboutMe()
@@ -1098,7 +859,7 @@ void MainWindow::fullScreen(const bool &on)
     else
     {
         menuBar()->show();
-        if(wasMaximized) // uninitialized if the window was not in full screen before
+        if(wasMaximized)
             showMaximized();
         else
         {
@@ -1139,20 +900,14 @@ void MainWindow::calcFinished()
 
     QString title;
     QString description;
-    QIcon icon;
-    QPoint p;
 
-    p = mapToGlobal(toolbar->actionGeometry(calcA).bottomLeft()) + QPoint(0, 24);
-
-    icon = colinIcons::svgIcon("calc");
     if(filelist::instance().file(calculatedTw)->isCalculated())
         title.append(tr("successfully calculated!"));
     else
         title.append(tr("calculation failed!"));
     description = tr("calculation finished");
     description.append(" - " + filelist::instance().filename(calculatedTw));
-    calcInfo->popup(title, description, icon, QKeySequence(),
-                    p, true);
+    showToolTip(calcInfo, calcA, title, description, QKeySequence());
     calcInfoHider->start(4000);
 }
 
