@@ -544,13 +544,15 @@ void wgv_tw::setProfile(const int &o, const QString &QsName)
 }
 
 // All these beams get the same new node at p, its number is returned. The old
-// beam is the left part, the right one is new. The hinges stay at the outer ends.
+// beam is the left part, the right one is new. The hinges stay at the outer ends
+// and the loads where they are.
 int wgv_tw::splitBeams(const QList<int> &which, const QPointF &p)
 {
     beginScript(tr("insert node into beam"));
     const int newNode = addNode(wgv_node(p.x(), p.y()));
     for(const int &i : which)
     {
+        const double at = QLineF(beam(i).leftNode().toQPointF(), p).length() / beam(i).l();
         wgv_beam left(beam(i)), right(beam(i));
         left.setRightNode(newNode);
         right.setLeftNode(newNode);
@@ -560,10 +562,51 @@ int wgv_tw::splitBeams(const QList<int> &which, const QPointF &p)
             right.setJoint(wgv_beam::Nl + j, false);
         }
         editBeam(i, left);
-        addBeam(right);
+        splitLoads(i, addBeam(right), at);
     }
     endScript();
     return newNode;
+}
+
+static wgv_load partOfLoad(wgv_load l, const int &beam, const wgv_load::form &typ, const double &factor)
+{
+    l.setBeam(beam);
+    l.setTyp(typ);
+    l.setP(QPointF(l.Px(), l.Pz()) * factor);
+    return l;
+}
+
+// The loads of the beam left, that was split at (0 to 1) of its old length.
+// A triangle is a triangle on one part and a trapezoid on the other one.
+void wgv_tw::splitLoads(const int &left, const int &right, const double &at)
+{
+    const int n = load_n(); // the new loads are behind the old ones
+    for(int i = 0; i < n; i++)
+    {
+        const wgv_load l(load(i));
+        if(!l.isOnBeam() || l.at() != left)
+            continue;
+        switch(l.typ())
+        {
+        case wgv_load::doubleLoadLeft:
+            break;
+        case wgv_load::doubleLoadRight:
+            setPos(i, right);
+            break;
+        case wgv_load::increasingLinearLoad:
+            editLoad(i, partOfLoad(l, left, l.typ(), at));
+            addLoad(partOfLoad(l, right, wgv_load::uniformlyDistibutedLoad, at));
+            addLoad(partOfLoad(l, right, l.typ(), 1 - at));
+            break;
+        case wgv_load::decreasingLinearLoad:
+            editLoad(i, partOfLoad(l, left, wgv_load::uniformlyDistibutedLoad, 1 - at));
+            addLoad(partOfLoad(l, left, l.typ(), at));
+            addLoad(partOfLoad(l, right, l.typ(), 1 - at));
+            break;
+        default: // uniform loads and temperatures
+            addLoad(partOfLoad(l, right, l.typ(), 1));
+        }
+    }
 }
 
 int wgv_tw::addLoad(const wgv_load &n)

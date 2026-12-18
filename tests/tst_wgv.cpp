@@ -1090,8 +1090,7 @@ void tst_wgv::splitBeams()
     // nodes in the beams change nothing, the new nodes and beams are the last ones
     structure s;
     frame(s);
-    s.load(wgv_load::nodeLoad, 1, vec(4e3, 7e3));
-    s.load(wgv_load::nodeLoad, 3, vec(-3e3, 5e3));
+    everyLoad(s, -1, -1, -1);
     QVERIFY(s.solve());
     const QVector<double> before = s.results();
 

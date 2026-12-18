@@ -333,6 +333,7 @@ private:
     void CommandRemoveCLS(const int &o);
     void CommandInsertCLS(const int &o, const wgv_cls &n);
 
+    void splitLoads(const int &left, const int &right, const double &at);
     QString uniqueName(const QString &name, bool cls) const;
     void changeActiveCLS(const QList<bool> &active);
     void applyResults();
