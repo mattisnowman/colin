@@ -26,6 +26,7 @@
 #define STRUCTPRINTER_H
 
 #include <QPrinter>
+#include <functional>
 #include "structpainter.h"
 #include "viewportsettings.h"
 #include "polynom.h"
@@ -42,16 +43,25 @@ private:
     int pageCount;
     int dx;
 
+    // the current table
+    QList<int> columns; // their widths
+    int row;
+
+    void startChapter(QPainter *p, const QString &title);
+    void startTable(QPainter *p, const QString &caption, const QStringList &header, const QList<int> &widths);
+    void writeRow(QPainter *p, const QStringList &cells, const Qt::Alignment &last = Qt::AlignRight);
+    QString springText(const bool &locked, const double &c, const int &direction) const;
+
     void addHeader(QPainter *p);
     void addPage(QPainter *p);
 
+    void drawScale(QPainter *p, const int &y, const QColor &color, const double &length, const QString &text);
     void drawElementInfo(QPainter *p, const Colin::Elements &e, const QPointF &dp_);
     void writeMats(QPainter *p);
     void writeNodes(QPainter *p);
     void writeBeams(QPainter *p);
     void writeLoads(QPainter *p);
-    void writeLoadSetHeader(QPainter *p);
-    void writeLoadSet(QPainter *p, const int &load);
+    void writeLoadTable(QPainter *p, const QString &caption, const std::function<bool(const wgv_load &)> &ofKind);
     QString activeCombination() const;
     void writeResultsNodes(QPainter *p);
     void writeResultsBeams(QPainter *p);

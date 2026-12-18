@@ -25,6 +25,8 @@
 #include "loadvalue.h"
 #include "unitsettings.h"
 
+#include <QCoreApplication>
+
 loadValue::loadValue(const wgv_load &l, const wgv_load::component &c)
 {
     if(l.isTemperature())
@@ -45,4 +47,35 @@ loadValue::loadValue(const wgv_load &l, const wgv_load::component &c)
         unit = unitSettings::instance().Peh() + (l.isDistributed() ? "/m" : "");
         factor = PPREFIX;
     }
+}
+
+static QString tr(const char *text)
+{
+    return QCoreApplication::translate("load", text);
+}
+
+QString loadName(const wgv_load &l)
+{
+    switch(l.typ())
+    {
+    case wgv_load::nodeLoad:
+        return tr("load on node");
+    case wgv_load::moment:
+        return tr("moment");
+    case wgv_load::uniformlyDistibutedLoad:
+        return tr("uniform load");
+    case wgv_load::increasingLinearLoad:
+        return tr("increasing, linear load");
+    case wgv_load::decreasingLinearLoad:
+        return tr("decreasing, linear load");
+    case wgv_load::tempChange:
+        return tr("temperature change");
+    case wgv_load::tempDiffrence:
+        return tr("temperature difference");
+    case wgv_load::doubleLoadLeft:
+        return tr("double load, left");
+    case wgv_load::doubleLoadRight:
+        return tr("double load, right");
+    }
+    return QString();
 }

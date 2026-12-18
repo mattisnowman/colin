@@ -269,37 +269,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
     if(objectType == catcher::CatchedLoad || objectType == catcher::CatchedTemp)
     {
         const wgv_load &l = filelist::instance().currentFile()->load(object);
-        QString text;
-
-        switch(l.typ())
-        {
-        case wgv_load::uniformlyDistibutedLoad:
-            text = tr("uniform load");
-            break;
-        case wgv_load::increasingLinearLoad:
-            text = tr("increasing, linear load");
-            break;
-        case wgv_load::decreasingLinearLoad:
-            text = tr("decreasing, linear load");
-            break;
-        case wgv_load::doubleLoadLeft:
-        case wgv_load::doubleLoadRight:
-            text = tr("double load");
-            break;
-        case wgv_load::moment:
-            text = tr("moment");
-            break;
-        case wgv_load::nodeLoad:
-            text = tr("load on node");
-            break;
-        case wgv_load::tempChange:
-            text = tr("temperature change");
-            break;
-        case wgv_load::tempDiffrence:
-            text = tr("temperature diffrence");
-            break;
-        }
-        text.append("\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n");
+        QString text = loadName(l) + "\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n";
         for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         {
             const loadValue v(l, c);

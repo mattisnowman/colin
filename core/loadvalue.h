@@ -36,4 +36,6 @@ struct loadValue
     double factor; // from the saved number to the unit
 };
 
+QString loadName(const wgv_load &l);
+
 #endif // LOADVALUE_H
