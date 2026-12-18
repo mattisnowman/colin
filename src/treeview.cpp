@@ -278,61 +278,62 @@ void treeView::setNode(const int &i, const wgv_node &n)
     QTreeWidgetItem *bear;
     node->setText(1, QString("%1").arg(n.x()));
     node->setText(2, QString("%1").arg(n.z()));
+    // the angle belongs to the support, without one there is nothing to rotate
+    node->setData(3, 32, n.hasbearing() ? wgv_tw::alpha_k : wgv_tw::uneditable);
+    node->setText(3, n.hasbearing() ? QString("%1").arg(-n.angle() * ANGLEPREFIX) : QString());
     if(n.hasbearing())
     {
         if(node->childCount() == 0)
         {
             bear = new QTreeWidgetItem(node);
             bear->setData(0, 32, wgv_tw::uneditable);
-            bear->setData(1, 32, wgv_tw::alpha_k);
-            bear->setData(2, 32, wgv_tw::Bearing_h);
-            bear->setData(3, 32, wgv_tw::Bearing_v);
-            bear->setData(4, 32, wgv_tw::Bearing_m);
+            bear->setData(1, 32, wgv_tw::Bearing_h);
+            bear->setData(2, 32, wgv_tw::Bearing_v);
+            bear->setData(3, 32, wgv_tw::Bearing_m);
+            bear->setData(4, 32, wgv_tw::uneditable);
             bear->setData(5, 32, wgv_tw::uneditable);
             bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
         }
         else
             bear = node->child(0);
 
-        bear->setText(1, QString("%1").arg(-n.angle() * ANGLEPREFIX));
-
         if(n.bearing().x())
         {
-            bear->setText(2, tr("locked"));
+            bear->setText(1, tr("locked"));
         }
         else if(n.bearing().xf())
         {
-            bear->setText(2, QString("c = %1").arg(n.bearing().c_x() * FPREFIX));
+            bear->setText(1, QString("c = %1").arg(n.bearing().c_x() * FPREFIX));
+        }
+        else
+        {
+            bear->setText(1, tr("free"));
+        }
+
+        if(n.bearing().z())
+        {
+            bear->setText(2, tr("locked"));
+        }
+        else if(n.bearing().zf())
+        {
+            bear->setText(2, QString("c = %1").arg(n.bearing().c_z() * FPREFIX));
         }
         else
         {
             bear->setText(2, tr("free"));
         }
 
-        if(n.bearing().z())
+        if(n.bearing().phi())
         {
             bear->setText(3, tr("locked"));
         }
-        else if(n.bearing().zf())
+        else if(n.bearing().phif())
         {
-            bear->setText(3, QString("c = %1").arg(n.bearing().c_z() * FPREFIX));
+            bear->setText(3, QString("c = %1").arg(n.bearing().c_phi() * FMPREFIX));
         }
         else
         {
             bear->setText(3, tr("free"));
-        }
-
-        if(n.bearing().phi())
-        {
-            bear->setText(4, tr("locked"));
-        }
-        else if(n.bearing().phif())
-        {
-            bear->setText(4, QString("c = %1").arg(n.bearing().c_phi() * FMPREFIX));
-        }
-        else
-        {
-            bear->setText(4, tr("free"));
         }
     }
     else
@@ -667,6 +668,7 @@ void treeView::setHeader()
 {
     nodeParent->setText(1, "X[m]");
     nodeParent->setText(2, "Z[m]");
+    nodeParent->setText(3, QString(QChar(0x03B1)) + "[grad]");
     beamParent->setText(1, tr("left node"));
     beamParent->setText(2, tr("right node"));
     beamParent->setText(3, tr("material"));
@@ -1115,11 +1117,14 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
          *  NODE ANGLE  *
          ****************/
     case wgv_tw::alpha_k:
-        item->text(column).toDouble(&ok);
+    {
+        const int i = nodeParent->indexOfChild(item);
+        const double angle = item->text(column).toDouble(&ok);
         if(ok)
-            tw->setAngle(indexFromItem(item->parent()).row(), -item->data(column, 0).toDouble() / ANGLEPREFIX);
+            tw->setAngle(i, -angle / ANGLEPREFIX);
         else
-            item->setText(column, QString::number(tw->node(item->parent()->indexOfChild(item)).angle() * ANGLEPREFIX));
+            setNode(i, tw->node(i));
+    }
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
                << (ok ? " value accepted" : " value not accepted") << Qt::endl;

@@ -55,14 +55,18 @@ private slots:
     void bearChanged();
     void xChanged();
     void zChanged();
+    void angleChanged();
     void actionTriggered();
 
 private:
+    void showAngle(const int &i);
+
     int cNode;
     nodeMenu();
     static nodeMenu *instance_;
     QLineEdit *x,
-        *z;
+        *z,
+        *alpha;
     ColinPushButtonPart *h,
         *v,
         *m;

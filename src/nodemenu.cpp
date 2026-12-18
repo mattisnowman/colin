@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "nodemenu.h"
+#include "unitsettings.h"
 
 #include <QMimeData>
 #include <QApplication>
@@ -52,6 +53,7 @@ nodeMenu::nodeMenu() :
     addSeparator();
 
     act = addAction(tr(""));
+    QAction *angleAct = addAction(QString(QChar(0x03B1)) + "[grad]");
     addSeparator();
 
     h = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingH), "");
@@ -77,6 +79,13 @@ nodeMenu::nodeMenu() :
 
     addWidgetForAction(act, multi);
 
+    // the angle belongs to the support, without one there is nothing to rotate
+    alpha = new QLineEdit(this);
+    alpha->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    alpha->setAlignment(Qt::AlignRight);
+    alpha->setPlaceholderText(tr("no support"));
+    addWidgetForAction(angleAct, alpha);
+
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -89,12 +98,16 @@ nodeMenu::nodeMenu() :
     setTabOrder(z, h);
     setTabOrder(h, v);
     setTabOrder(v, m);
+    setTabOrder(m, alpha);
 
     connect(x, SIGNAL(editingFinished()),
                       this, SLOT(xChanged()));
 
     connect(z, SIGNAL(editingFinished()),
                       this, SLOT(zChanged()));
+
+    connect(alpha, SIGNAL(editingFinished()),
+                          this, SLOT(angleChanged()));
 
     connect(g, SIGNAL(idClicked(int)),
                       this, SLOT(bearChanged()));
@@ -119,7 +132,18 @@ void nodeMenu::set(const int &i)
         m->setChecked(false);
     }
     bearChanged();
+    showAngle(i);
     cNode = i;
+}
+
+void nodeMenu::showAngle(const int &i)
+{
+    const wgv_node &n = filelist::instance().currentFile()->node(i);
+    alpha->setEnabled(n.hasbearing());
+    if(n.hasbearing())
+        alpha->setText(QString("%1").arg(-n.angle() * ANGLEPREFIX));
+    else
+        alpha->clear();
 }
 
 void nodeMenu::bearChanged()
@@ -148,6 +172,7 @@ void nodeMenu::bearChanged()
     b.setZ(form.testFlag(wgv_bearing::Z));
     b.setPhi(form.testFlag(wgv_bearing::Phi));
     filelist::instance().currentFile()->setBearing(cNode, b);
+    showAngle(cNode);
 }
 
 void nodeMenu::xChanged()
@@ -170,6 +195,20 @@ void nodeMenu::zChanged()
     if(ok)
         filelist::instance().currentFile()->setZ(cNode, newVal);
     z->setText(QString("%1").arg(filelist::instance().currentFile()->node(cNode).z()));
+}
+
+void nodeMenu::angleChanged()
+{
+    if(cNode == -1)
+        return;
+    wgv_tw *tw = filelist::instance().currentFile();
+    if(cNode >= tw->node_n() || !tw->node(cNode).hasbearing())
+        return;
+    bool ok;
+    double newVal = alpha->text().toDouble(&ok);
+    if(ok && alpha->isModified())
+        tw->setAngle(cNode, -newVal / ANGLEPREFIX);
+    showAngle(cNode);
 }
 
 void nodeMenu::actionTriggered()
