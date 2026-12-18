@@ -67,13 +67,13 @@ QString unitSettings::FMeh() const
     switch(EUnit)
     {
     case N_m2:
-        return QString("N/rad");
+        return QString("Nm/rad");
     case kN_m2:
-        return QString("kN/rad");
+        return QString("kNm/rad");
     case kN_cm2:
-        return QString("kN/rad");
+        return QString("kNm/rad");
     case N_cm2:
-        return QString("N/rad");
+        return QString("Nm/rad");
     default:
         return QString();
     }
