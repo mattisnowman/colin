@@ -52,7 +52,7 @@ wgv_lib::wgv_lib()
     int profileCount = settings.value("lib/profileCount", QVariant(int(1))).toInt(&ok);
     if(!ok)
         profileCount = 1;
-    for(int i = 0; i < matCount; i++)
+    for(int i = 0; i < profileCount; i++)
     {
         QString name = settings.value("lib/profile" + QString::number(i) + "_name", QVariant(QString("IDontCare"))).toString();
         double A = settings.value("lib/profile" + QString::number(i) + "_A", QVariant(double(1e-02))).toDouble(&ok);

@@ -251,8 +251,21 @@ private:
 
 void tst_wgv::initTestCase()
 {
-    LIB.addMat(wgv_mat(E, aT, "steel"));
-    LIB.addProfile(wgv_profile(A, I, 0.2, "profile"));
+    // a saved library with more profiles than materials
+    QSettings settings("clazzes.org", "Colin");
+    settings.setValue("lib/matCount", 1);
+    settings.setValue("lib/mat0_name", "steel");
+    settings.setValue("lib/mat0_E", E);
+    settings.setValue("lib/mat0_alphaT", aT);
+    settings.setValue("lib/profileCount", 2);
+    settings.setValue("lib/profile0_name", "other");
+    settings.setValue("lib/profile1_name", "profile");
+    settings.setValue("lib/profile1_A", A);
+    settings.setValue("lib/profile1_I", I);
+    settings.setValue("lib/profile1_h", 0.2);
+
+    QCOMPARE(LIB.mats_n(), 1);
+    QCOMPARE(LIB.profiles_n(), 2);
     QCOMPARE(LIB.mat(LIB.IndexFromMatByName("steel")).E(), E);
     QCOMPARE(LIB.Profile(LIB.IndexFromProfileByName("profile")).I(), I);
 }
