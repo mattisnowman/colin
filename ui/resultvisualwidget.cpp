@@ -326,7 +326,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
         }
         else if(l.typ() == wgv_load::tempDiffrence)
         {
-            text.append(QString("T = %1 K\n").arg(l.Pz()));
+            text.append(QString("T = %1 K/m\n").arg(l.Pz()));
         }
         else
         {

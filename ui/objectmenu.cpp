@@ -295,15 +295,14 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
         // the change is saved in Px and the difference in Pz
         const auto isChange = [=]()
         { return tw->load(i).typ() == wgv_load::tempChange; };
-        const auto t = [=]()
-        { return isChange() ? tw->load(i).Px() : tw->load(i).Pz(); };
-        const auto setT = [=](double t)
-        {
-            if(isChange())
-                tw->setPx(i, t);
-            else
-                tw->setPz(i, t);
-        };
+        const auto change = [=]()
+        { return isChange() ? tw->load(i).Px() : qQNaN(); };
+        const auto difference = [=]()
+        { return isChange() ? qQNaN() : tw->load(i).Pz(); };
+        const auto setChange = [=](double t)
+        { tw->setPx(i, t); };
+        const auto setDifference = [=](double t)
+        { tw->setPz(i, t); };
         const auto setTempTyp = [=](int t)
         {
             wgv_load l(tw->load(i));
@@ -313,7 +312,8 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
             tw->editLoad(i, l);
         };
         form->addTitle(icon, tr("temperature #%1").arg(i));
-        form->addNumber("T", "K", t, setT);
+        form->addNumber("T", "K", change, setChange);
+        form->addNumber("dT/dz", "K/m", difference, setDifference);
         form->addButtons(tr("type"), menuForm::PickOne,
                          {{wgv_load::tempChange, icons.icon(wgv_load::tempChange)},
                           {wgv_load::tempDiffrence, icons.icon(wgv_load::tempDiffrence)}},
