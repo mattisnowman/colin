@@ -251,7 +251,6 @@ void wgv::writeBack()
     }
     tw->results = results;
     tw->isCalc = true;
-    tw->activeCls = qBound(0, tw->activeCls, results.size() - 1);
     tw->applyResults();
     tw->globalMMax = globalMMax;
     tw->globalPMax = globalPMax;

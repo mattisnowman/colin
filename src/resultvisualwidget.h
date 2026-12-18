@@ -69,6 +69,7 @@ private:
     void paintDetails(QPainter *p);
     void paintMinimap(QPainter *p);
     void paintResults(QPainter *p);
+    QString combinationName() const;
     void paintNodeResults(QPainter *p);
     void paintBeamResults(QPainter *p);
     int object;

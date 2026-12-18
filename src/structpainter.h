@@ -102,6 +102,12 @@ private:
         scaleU;
 
     bool drawResults;
+    QList<const wgv_result *> results;
+
+    // the N, Q or M lines of a beam, one for every active combination
+    template <class P>
+    void drawDiagram(const QList<P> &f, const int &max_n, QColor cp, QColor cm,
+                     const double &l, const double &scale, const double &prefix);
 
     bool ignoreSelection_;
 

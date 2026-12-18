@@ -494,6 +494,15 @@ void resultVisualWidget::paintMinimap(QPainter *p)
     }
 }
 
+QString resultVisualWidget::combinationName() const
+{
+    // the values belong to the first active combination
+    const wgv_tw *tw = filelist::instance().currentFile();
+    if(!tw->isCalculated() || tw->cls_n() == 0)
+        return QString();
+    return tw->cls(tw->activeCLS()).name();
+}
+
 void resultVisualWidget::paintResults(QPainter *p)
 {
     switch(objectType)
@@ -512,6 +521,7 @@ void resultVisualWidget::paintResults(QPainter *p)
 void resultVisualWidget::paintNodeResults(QPainter *p)
 {
     p->setPen(palette().color(QPalette::ToolTipText));
+    p->drawText(QRect(2, 2, 250, 100), combinationName(), Qt::AlignLeft | Qt::AlignTop);
     wgv_tw *tw = filelist::instance().currentFile();
     QMap<int, double> beams;
     QList<double> beamangles;
@@ -971,7 +981,7 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
     beam.lineTo(QPointF(-lenght, d / 2));
 
     p->setPen(palette().color(QPalette::ToolTipText));
-    p->drawText(QRect(2, 2, 250, 100), QString(tr("beam") + " #%1, x = %2 m").arg(object).arg(x, 0, 'f', PRECISON), Qt::AlignLeft | Qt::AlignTop);
+    p->drawText(QRect(2, 2, 250, 100), QString(tr("beam") + " #%1, x = %2 m").arg(object).arg(x, 0, 'f', PRECISON) + "\n" + combinationName(), Qt::AlignLeft | Qt::AlignTop);
     p->translate(height() / 2, height() / 2);
     QTransform t;
     t.translate(-dx, 0);

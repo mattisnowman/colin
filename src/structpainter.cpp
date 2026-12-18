@@ -70,7 +70,9 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     toDraw = toDraw_;
     struct_ = &t;
 
-    drawResults = t.isCalculated();
+    // every active combination is drawn, all over each other
+    results = t.activeResults();
+    drawResults = !results.isEmpty();
 
     p->setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
 
@@ -152,15 +154,18 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
 
     if(drawResults && toDraw.testFlag(Colin::node))
     {
-        p->setPen(QPen(v->color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
-        p->drawPoint(po + QPointF(n.u(), n.w()) * trm->m11() * scaleU);
-        if(n.hasbearing())
+        foreach(const wgv_result *res, results)
         {
-            drawBearing(n.bearing(), QPointF(po + QPointF(n.u(), n.w()) * trm->m11() * scaleU));
+            const QPointF moved = po + QPointF(res->nodes.at(i).u, res->nodes.at(i).w) * trm->m11() * scaleU;
+            p->setPen(QPen(v->color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
+            p->drawPoint(moved);
+            if(n.hasbearing())
+                drawBearing(n.bearing(), moved);
         }
     }
 
-    if(drawResults && toDraw.testFlag(Colin::bearing) && n.hasbearing())
+    // the reactions of several combinations would cover each other
+    if(results.size() == 1 && toDraw.testFlag(Colin::bearing) && n.hasbearing())
     {
         const int dP = 20;
         int dp;
@@ -278,6 +283,90 @@ void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool re
     }
 
     p->restore();
+}
+
+template <class P>
+void structPainter::drawDiagram(const QList<P> &f, const int &max_n, QColor cp, QColor cm,
+                                const double &l, const double &scale, const double &prefix)
+{
+    const int dh = 20;
+    const int alphaC = 100;
+
+    QLinearGradient grad(0, dh, 0, -dh);
+    grad.setColorAt(0, cp);
+    grad.setColorAt(1, cm);
+    p->setPen(QPen(QBrush(grad), 1));
+    cp.setAlpha(alphaC);
+    cm.setAlpha(alphaC);
+    grad.setColorAt(0, cp);
+    grad.setColorAt(1, cm);
+
+    // the areas are filled together, otherwise the color gets darker where they overlap
+    QPainterPath area;
+    area.setFillRule(Qt::WindingFill);
+    for(int k = 0; k < f.size(); k++)
+    {
+        QPainterPath line;
+        line.moveTo(0, 0);
+        double x = 0;
+        for(int i = 0; i <= roundness; i++)
+        {
+            line.lineTo(QPointF(x, f.at(k)(x) * scale) * trm->m11());
+            x += l / roundness;
+        }
+        line.lineTo(l * trm->m11(), 0);
+        area.addPath(line);
+    }
+    p->setBrush(QBrush(grad));
+    p->drawPath(area);
+
+    for(int k = 0; k < f.size(); k++)
+    {
+        QList<double> toW;
+        toW << 0;
+        for(int i = 0; i < max_n; i++)
+            toW << (qFuzzyIsNull(f.at(k).max(i)) ? 0 : f.at(k).max(i));
+        toW << l;
+
+        QList<double> done;
+        foreach(const double &x, toW)
+        {
+            const double value = f.at(k)(x);
+            if(!(x >= 0 && x <= l) || done.contains(x) || qFuzzyIsNull(value))
+                continue;
+            done.append(x);
+
+            // only the outermost line gets the value
+            bool hidden = false;
+            for(int j = 0; j < f.size() && !hidden; j++)
+            {
+                const double other = f.at(j)(x);
+                if(fabs(other - value) <= 1e-9 * fabs(value))
+                    hidden = (j < k);
+                else
+                    hidden = (value > 0 ? other > value : other < value);
+            }
+            if(hidden)
+                continue;
+
+            p->save();
+            if(value <= 0)
+            {
+                p->translate(x * trm->m11(), value * scale * trm->m11() - 6);
+                p->drawLine(0, 0, 0, 6);
+                p->rotate(-45);
+            }
+            else
+            {
+                p->translate(x * trm->m11(), value * scale * trm->m11() + 6);
+                p->drawLine(0, 0, 0, -6);
+                p->rotate(45);
+            }
+            p->drawLine(0, 0, 20, 0);
+            p->drawText(QPointF(5, -2), QString::number(value * prefix, 'f', PRECISON));
+            p->restore();
+        }
+    }
 }
 
 void structPainter::drawBeam(const wgv_beam &s, const int &i)
@@ -408,194 +497,42 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
         }
     }
 
-    const int dh = 20;
-    const int alphaC = 100;
-
-    QPainterPath uline;
     if(drawResults)
     {
+        QList<polynom<2>> N, Q;
+        QList<polynom<3>> M;
+        foreach(const wgv_result *res, results)
+        {
+            N.append(res->beams.at(i).N);
+            Q.append(res->beams.at(i).Q);
+            M.append(res->beams.at(i).M);
+        }
+
         // u/w
-        QLinearGradient grad(0, dh, 0, -dh);
         if(toDraw.testFlag(Colin::u))
         {
             p->setBrush(Qt::NoBrush);
             p->setPen(v->color(Colin::C_Beam));
-            uline.moveTo(QPointF(s.u(0), s.w(0)) * scaleU * trm->m11());
-            double x = 0;
-            for(int i = 0; i < roundness; i++)
+            foreach(const wgv_result *res, results)
             {
-                x += s.l() / roundness;
-                uline.lineTo((QPointF(x, 0) + QPointF(s.u(x), s.w(x)) * scaleU) * trm->m11());
+                const wgv_beam_result &b = res->beams.at(i);
+                QPainterPath uline;
+                uline.moveTo(QPointF(b.u(0), b.w(0)) * scaleU * trm->m11());
+                double x = 0;
+                for(int j = 0; j < roundness; j++)
+                {
+                    x += s.l() / roundness;
+                    uline.lineTo((QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11());
+                }
+                p->drawPath(uline);
             }
-            p->drawPath(uline);
-            uline = QPainterPath();
         }
-        // N
         if(toDraw.testFlag(Colin::N))
-        {
-            QColor c1 = v->color(Colin::C_Np);
-            QColor c2 = v->color(Colin::C_Nm);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setPen(QPen(QBrush(grad), 1));
-            c1.setAlpha(alphaC);
-            c2.setAlpha(alphaC);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setBrush(QBrush(grad));
-            uline.moveTo(0, 0);
-            double x = 0;
-            for(int i = 0; i <= roundness; i++)
-            {
-                uline.lineTo(QPointF(x, s.N(x) * scaleP) * trm->m11());
-                x += s.l() / roundness;
-            }
-            uline.lineTo(len, 0);
-            p->drawPath(uline);
-            uline = QPainterPath();
-
-            double toW[3];
-
-            toW[0] = 0;
-            toW[1] = qFuzzyIsNull(s.Nmax(0)) ? 0 : s.Nmax(0);
-            toW[2] = s.l();
-
-            QList<double> done;
-            for(int i = 0; i < 3; i++)
-            {
-                if(toW[i] >= 0 && toW[i] <= s.l() && !done.contains(toW[i]) && !qFuzzyIsNull(s.N(toW[i])))
-                {
-                    done.append(toW[i]);
-                    p->save();
-                    if(s.N(toW[i]) <= 0)
-                    {
-                        p->translate(toW[i] * trm->m11(), s.N(toW[i]) * scaleP * trm->m11() - 6);
-                        p->drawLine(0, 0, 0, 6);
-                        p->rotate(-45);
-                    }
-                    else
-                    {
-                        p->translate(toW[i] * trm->m11(), s.N(toW[i]) * scaleP * trm->m11() + 6);
-                        p->drawLine(0, 0, 0, -6);
-                        p->rotate(45);
-                    }
-                    p->drawLine(0, 0, 20, 0);
-                    p->drawText(QPointF(5, -2), QString::number(s.N(toW[i]) * PPREFIX, 'f', PRECISON));
-                    p->restore();
-                }
-            }
-        }
-        // Q
+            drawDiagram(N, 1, v->color(Colin::C_Np), v->color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
         if(toDraw.testFlag(Colin::Q))
-        {
-            QColor c1 = v->color(Colin::C_Qp);
-            QColor c2 = v->color(Colin::C_Qm);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setPen(QPen(QBrush(grad), 1));
-            c1.setAlpha(alphaC);
-            c2.setAlpha(alphaC);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setBrush(QBrush(grad));
-            uline.moveTo(0, 0);
-            double x = 0;
-            for(int i = 0; i <= roundness; i++)
-            {
-                uline.lineTo(QPointF(x, s.Q(x) * scaleP) * trm->m11());
-                x += s.l() / roundness;
-            }
-            uline.lineTo(len, 0);
-            p->drawPath(uline);
-            uline = QPainterPath();
-
-            double toW[3];
-
-            toW[0] = 0;
-            toW[1] = qFuzzyIsNull(s.Qmax(0)) ? 0 : s.Qmax(0);
-            toW[2] = s.l();
-
-            QList<double> done;
-            for(int i = 0; i < 3; i++)
-            {
-                if(toW[i] >= 0 && toW[i] <= s.l() && !done.contains(toW[i]) && !qFuzzyIsNull(s.Q(toW[i])))
-                {
-                    done.append(toW[i]);
-                    p->save();
-                    if(s.Q(toW[i]) <= 0)
-                    {
-                        p->translate(toW[i] * trm->m11(), s.Q(toW[i]) * scaleP * trm->m11() - 6);
-                        p->drawLine(0, 0, 0, 6);
-                        p->rotate(-45);
-                    }
-                    else
-                    {
-                        p->translate(toW[i] * trm->m11(), s.Q(toW[i]) * scaleP * trm->m11() + 6);
-                        p->drawLine(0, 0, 0, -6);
-                        p->rotate(45);
-                    }
-                    p->drawLine(0, 0, 20, 0);
-                    p->drawText(QPointF(5, -2), QString::number(s.Q(toW[i]) * PPREFIX, 'f', PRECISON));
-                    p->restore();
-                }
-            }
-        }
-        // M
+            drawDiagram(Q, 1, v->color(Colin::C_Qp), v->color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
         if(toDraw.testFlag(Colin::M))
-        {
-            QColor c1 = v->color(Colin::C_Mp);
-            QColor c2 = v->color(Colin::C_Mm);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setPen(QPen(QBrush(grad), 1));
-            c1.setAlpha(alphaC);
-            c2.setAlpha(alphaC);
-            grad.setColorAt(0, c1);
-            grad.setColorAt(1, c2);
-            p->setBrush(QBrush(grad));
-            uline.moveTo(0, 0);
-            double x = 0;
-            for(int i = 0; i <= roundness; i++)
-            {
-                uline.lineTo(QPointF(x, s.M(x) * scaleM) * trm->m11());
-                x += s.l() / roundness;
-            }
-            uline.lineTo(len, 0);
-            p->drawPath(uline);
-            uline = QPainterPath();
-
-            double toW[4];
-
-            toW[0] = 0;
-            toW[1] = qFuzzyIsNull(s.Mmax(0)) ? 0 : s.Mmax(0);
-            toW[2] = qFuzzyIsNull(s.Mmax(1)) ? 0 : s.Mmax(1);
-            toW[3] = s.l();
-
-            QList<double> done;
-            for(int i = 0; i < 4; i++)
-            {
-                if(toW[i] >= 0 && toW[i] <= s.l() && !done.contains(toW[i]) && !qFuzzyIsNull(s.M(toW[i])))
-                {
-                    done.append(toW[i]);
-                    p->save();
-                    if(s.M(toW[i]) <= 0)
-                    {
-                        p->translate(toW[i] * trm->m11(), s.M(toW[i]) * scaleM * trm->m11() - 6);
-                        p->drawLine(0, 0, 0, 6);
-                        p->rotate(-45);
-                    }
-                    else
-                    {
-                        p->translate(toW[i] * trm->m11(), s.M(toW[i]) * scaleM * trm->m11() + 6);
-                        p->drawLine(0, 0, 0, -6);
-                        p->rotate(45);
-                    }
-                    p->drawLine(0, 0, 20, 0);
-                    p->drawText(QPointF(5, -2), QString::number(s.M(toW[i]) * MPREFIX, 'f', PRECISON));
-                    p->restore();
-                }
-            }
-        }
+            drawDiagram(M, 2, v->color(Colin::C_Mp), v->color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
     }
 
     if(s.isSelected() && !ignoreSelection_)

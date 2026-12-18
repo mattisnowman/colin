@@ -230,6 +230,8 @@ private slots:
     void loadsWithoutSetAreIgnored();
     void setTwiceInCombination();
     void emptyCombination();
+    void severalActiveCombinations();
+    void activeCombinationsFollowTheList();
 
     // running
     void mechanism();
@@ -958,6 +960,78 @@ void tst_wgv::emptyCombination()
     s.tw.addCLS(wgv_cls("empty"));
     QVERIFY(s.solve());
     QCOMPARE(difference(s.results(), QVector<double>(s.results().size(), 0)), 0.);
+}
+
+void tst_wgv::severalActiveCombinations()
+{
+    structure s;
+    frame(s);
+    addSets(s);
+    everyLoad(s, 0, 1, 2);
+    s.tw.addCLS(combination("a", 1, 0, 0));
+    s.tw.addCLS(combination("b", 0, 1, 0));
+    s.tw.addCLS(combination("c", 0, 0, 1));
+    QVERIFY(s.tw.activeResults().isEmpty()); // nothing calculated
+    QVERIFY(s.solve());
+
+    QVector<double> single[3];
+    for(int c = 0; c < 3; c++)
+    {
+        s.tw.setActiveCLS(c);
+        QCOMPARE(s.tw.activeCLS_n(), 1);
+        single[c] = s.results();
+    }
+
+    // the nodes and beams have the results of the first active one
+    QSignalSpy changed(&s.tw, SIGNAL(changedActiveCLS()));
+    s.tw.setActiveCLS(1, true);
+    QCOMPARE(s.tw.activeCLS(), 1);
+    QCOMPARE(s.tw.activeResults().size(), 2);
+    QCOMPARE(difference(s.results(), single[1]), 0.);
+    s.tw.setActiveCLS(1, true); // no change
+    QCOMPARE(changed.count(), 1);
+    s.tw.setActiveCLS(1, false);
+    QCOMPARE(difference(s.results(), single[2]), 0.);
+    QVERIFY(s.tw.activeResults().at(0)->beams.at(0).M(0) == s.tw.beam(0).Mconst()(0));
+    QVERIFY(s.tw.isCalculated());
+
+    // loads are drawn faded if they act in none of the active ones
+    const int last = 3; // see everyLoad(): a load of set 1 or 2
+    const int set = s.tw.load(last).set();
+    s.tw.setActiveCLS(set);
+    QVERIFY(s.tw.actsInActiveCLS(s.tw.load(last)));
+    s.tw.setActiveCLS((set + 1) % 3);
+    QVERIFY(!s.tw.actsInActiveCLS(s.tw.load(last)));
+    s.tw.setActiveCLS(set, true);
+    QVERIFY(s.tw.actsInActiveCLS(s.tw.load(last)));
+
+    // none is allowed, too
+    for(int c = 0; c < 3; c++)
+        s.tw.setActiveCLS(c, false);
+    QCOMPARE(s.tw.activeCLS_n(), 0);
+    QVERIFY(s.tw.activeResults().isEmpty());
+    QVERIFY(s.tw.isCalculated());
+}
+
+void tst_wgv::activeCombinationsFollowTheList()
+{
+    structure s;
+    QCOMPARE(s.tw.activeCLS_n(), 0);
+    s.tw.addCLS(wgv_cls("a"));
+    QVERIFY(s.tw.isActiveCLS(0)); // the first one is shown at once
+    s.tw.addCLS(wgv_cls("b"));
+    s.tw.addCLS(wgv_cls("c"));
+    QVERIFY(s.tw.isActiveCLS(0) && !s.tw.isActiveCLS(1) && !s.tw.isActiveCLS(2));
+
+    s.tw.setActiveCLS(2);
+    s.tw.removeCLS(0);
+    QVERIFY(!s.tw.isActiveCLS(0) && s.tw.isActiveCLS(1));
+    s.tw.removeCLS(1); // its neighbour is shown instead
+    QCOMPARE(s.tw.cls_n(), 1);
+    QVERIFY(s.tw.isActiveCLS(0));
+    s.tw.removeCLS(0);
+    QCOMPARE(s.tw.activeCLS_n(), 0);
+    QCOMPARE(s.tw.activeCLS(), 0);
 }
 
 /***************

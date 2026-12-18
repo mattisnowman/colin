@@ -39,6 +39,7 @@ public:
     void set(const int &load);
 
     static QIcon icon(const QColor &color);
+    static QIcon setsIcon(bool combination, bool add = false);
 
 private slots:
     void setChosen(QAction *a);

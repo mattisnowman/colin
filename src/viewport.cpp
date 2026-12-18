@@ -64,13 +64,17 @@ viewport::viewport(QWidget *parent) :
     lastMousePosition = QPoint(-100, 100);
 
     selec = new drawSelectionWidget(id(), this);
-    selec->move(30, 30);
+    combinations = new clsSelector(this);
+    connect(combinations, SIGNAL(resized()),
+                                 this, SLOT(placeSelectors()));
+    placeSelectors();
 
     setCursor(Qt::OpenHandCursor);
     maximizer->setCursor(Qt::ArrowCursor);
     hider->setCursor(Qt::ArrowCursor);
     allshower->setCursor(Qt::ArrowCursor);
     selec->setCursor(Qt::ArrowCursor);
+    combinations->setCursor(Qt::ArrowCursor);
 
     tooltip = new viewPortToolTip(this);
 
@@ -79,6 +83,7 @@ viewport::viewport(QWidget *parent) :
     hider->installEventFilter(tooltip);
     allshower->installEventFilter(tooltip);
     selec->installEventFilter(tooltip);
+    combinations->installEventFilter(tooltip);
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -978,12 +983,30 @@ void viewport::wheelEvent(QWheelEvent *e)
     update();
 }
 
+bool viewport::isTopLeft() const
+{
+    return geometry().topLeft().manhattanLength() < 50;
+}
+
+void viewport::moveEvent(QMoveEvent *)
+{
+    combinations->allowToShow(isTopLeft());
+}
+
+void viewport::placeSelectors()
+{
+    // the selection of the results is right below the combinations
+    combinations->move(30, 30);
+    selec->move(30, combinations->isHidden() ? 30 : 30 + combinations->height() + 6);
+}
+
 void viewport::resizeEvent(QResizeEvent *)
 {
     const int s = 20;
     maximizer->setGeometry(width() - s * 2 - 4, 2, s, s);
     hider->setGeometry(width() - s - 2, 2, s, s);
     allshower->setGeometry(width() - s - 2, 2, s, s);
+    combinations->allowToShow(isTopLeft());
 }
 
 void viewport::mousePressEvent(QMouseEvent *e)
@@ -1178,6 +1201,7 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
         hider->setCursor(Qt::ArrowCursor);
         allshower->setCursor(Qt::ArrowCursor);
         selec->setCursor(Qt::ArrowCursor);
+        combinations->setCursor(Qt::ArrowCursor);
         return;
     case Colin::drawSelec:
         r.setLeft(qMin(lastMousePosition.x(), e->pos().x()));
@@ -1366,6 +1390,7 @@ void viewport::setDrawCursor(Colin::Actions a)
     hider->setCursor(Qt::ArrowCursor);
     allshower->setCursor(Qt::ArrowCursor);
     selec->setCursor(Qt::ArrowCursor);
+    combinations->setCursor(Qt::ArrowCursor);
 
     if(a != Colin::drawTemp)
         termoValueWidget::deleteInstance();
@@ -1392,6 +1417,7 @@ void viewport::setClipCursor(Colin::clipboardAction a)
     hider->setCursor(Qt::ArrowCursor);
     allshower->setCursor(Qt::ArrowCursor);
     selec->setCursor(Qt::ArrowCursor);
+    combinations->setCursor(Qt::ArrowCursor);
 }
 
 void viewport::findMoveObject(QPointF p)

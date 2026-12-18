@@ -51,7 +51,6 @@
 #include "colintooltip.h"
 #include "shortcutsettings.h"
 #include "treeview.h"
-#include "clsselector.h"
 #include "libsidebar.h"
 #include "wgv.h"
 #include "structprinter.h"

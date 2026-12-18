@@ -110,9 +110,13 @@ public:
         ID_bls,
         BLSname, // bls(i).name()
         ID_cls,
-        CLSname,  // cls(i).name()
-        CLSBLS,   // cls(i).bls(j)
-        CLSBLSfac // cls(i).fac(j)
+        CLSname,   // cls(i).name()
+        CLSBLS,    // cls(i).bls(j)
+        CLSBLSfac, // cls(i).fac(j)
+        CLSactive, // isActiveCLS(i)
+        newBLS,    // the last rows of the tree: a name creates a new one
+        newCLS,
+        newCLSBLS
     };
 
     bool isCalculated() const;
@@ -202,11 +206,16 @@ public:
     void setCLSBLS(const int &clsi, const int &j, const int &blsi);
     int getCLSIDbyName(const QString &name) const;
 
-    // results: one set per combined load set (one if there are none),
-    // the active one is stored in the nodes and beams
-    int activeCLS() const { return activeCls; }
-    void setActiveCLS(const int &i);
+    // results: one set per combined load set (one if there are none).
+    // Any number of combinations can be active, that means drawn. The results of
+    // the first active one are stored in the nodes and beams
+    int activeCLS() const { return qMax(0, int(activeCls.indexOf(true))); }
+    bool isActiveCLS(const int &i) const { return activeCls.at(i); }
+    int activeCLS_n() const { return activeCls.count(true); }
+    void setActiveCLS(const int &i); // only this one
+    void setActiveCLS(const int &i, const bool &active);
     int result_n() const { return results.size(); }
+    QList<const wgv_result *> activeResults() const;
     bool actsInActiveCLS(const wgv_load &l) const;
 
     int addMat(const wgv_mat &n);
@@ -324,6 +333,7 @@ private:
     void CommandInsertCLS(const int &o, const wgv_cls &n);
 
     QString uniqueName(const QString &name, bool cls) const;
+    void changeActiveCLS(const QList<bool> &active);
     void applyResults();
 
     void emitCalculationFinished() { emit calculationFinished(); }
@@ -333,7 +343,7 @@ private:
     QList<wgv_cls> combinedloadsets;
 
     QList<wgv_result> results;
-    int activeCls;
+    QList<bool> activeCls; // one for every combined load set
     int currentBls;
 
     QList<QTransform> views;

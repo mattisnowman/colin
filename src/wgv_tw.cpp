@@ -28,7 +28,6 @@ wgv_tw::wgv_tw() :
     wgv_abstract_tw()
 {
     isCalc = false;
-    activeCls = 0;
     currentBls = -1;
 
     lOBeam = -1;
@@ -297,8 +296,8 @@ void wgv_tw::CommandRemoveCLS(const int &o)
     isCalc = false;
     calculationThread = 0;
     combinedloadsets.removeAt(o);
-    if(activeCls > o || activeCls >= qMax(cls_n(), 1))
-        activeCls--;
+    if(activeCls.takeAt(o) && !activeCls.contains(true) && cls_n() > 0)
+        activeCls[qMin(o, cls_n() - 1)] = true; // show its neighbour instead
     emit erasedCLS(o);
 }
 
@@ -307,8 +306,7 @@ void wgv_tw::CommandInsertCLS(const int &o, const wgv_cls &n)
     isCalc = false;
     calculationThread = 0;
     combinedloadsets.insert(o, n);
-    if(activeCls >= o && cls_n() > 1)
-        activeCls++;
+    activeCls.insert(o, cls_n() == 1); // the first one is shown at once
     emit addedCLS(o);
 }
 
@@ -751,10 +749,25 @@ int wgv_tw::getCLSIDbyName(const QString &name) const
 
 void wgv_tw::setActiveCLS(const int &i)
 {
-    const int a = qBound(0, i, qMax(cls_n(), 1) - 1);
-    if(a == activeCls)
+    QList<bool> active(cls_n(), false);
+    if(cls_n() > 0)
+        active[qBound(0, i, cls_n() - 1)] = true;
+    changeActiveCLS(active);
+}
+
+void wgv_tw::setActiveCLS(const int &i, const bool &active)
+{
+    Q_ASSERT(!(i < 0 || i >= cls_n()));
+    QList<bool> a = activeCls;
+    a[i] = active;
+    changeActiveCLS(a);
+}
+
+void wgv_tw::changeActiveCLS(const QList<bool> &active)
+{
+    if(active == activeCls)
         return;
-    activeCls = a;
+    activeCls = active;
     applyResults();
     emit changedActiveCLS();
     emit selectionChanged(); // repaints the viewports
@@ -763,9 +776,24 @@ void wgv_tw::setActiveCLS(const int &i)
 bool wgv_tw::actsInActiveCLS(const wgv_load &l) const
 {
     // without combinations all loads act, see wgv::wgv()
-    if(cls_n() == 0)
+    if(activeCLS_n() == 0)
         return true;
-    return l.set() >= 0 && cls(activeCls).facOfBLS(l.set()) != 0;
+    for(int i = 0; i < cls_n(); i++)
+        if(isActiveCLS(i) && l.set() >= 0 && cls(i).facOfBLS(l.set()) != 0)
+            return true;
+    return false;
+}
+
+QList<const wgv_result *> wgv_tw::activeResults() const
+{
+    QList<const wgv_result *> active;
+    if(!isCalc)
+        return active;
+    for(int i = 0; i < results.size(); i++)
+        if((cls_n() == 0 || isActiveCLS(i)) &&
+           results.at(i).nodes.size() == node_n() && results.at(i).beams.size() == beam_n())
+            active.append(&results.at(i));
+    return active;
 }
 
 void wgv_tw::setCurrentBLS(const int &i)
@@ -780,9 +808,9 @@ void wgv_tw::setCurrentBLS(const int &i)
 void wgv_tw::applyResults()
 {
     // copy the results of the active combination to the nodes and beams
-    if(!isCalc || activeCls >= results.size())
+    if(!isCalc || activeCLS() >= results.size())
         return;
-    const wgv_result &r = results.at(activeCls);
+    const wgv_result &r = results.at(activeCLS());
     if(r.nodes.size() != node_n() || r.beams.size() != beam_n())
         return;
     for(int i = 0; i < node_n(); i++)

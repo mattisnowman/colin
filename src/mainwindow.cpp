@@ -434,10 +434,6 @@ void MainWindow::initToolBar()
     dummy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     toolbar->addWidget(dummy);
 
-    // load combination whose results are shown
-    clsSelector *combinations = new clsSelector(toolbar);
-    combinations->setAction(toolbar->addWidget(combinations));
-
     // calculate
     calcA = toolbar->addAction(colinIcons::instance().icon(Colin::Calculate), tr("calculate"));
     calcA->setData(Colin::Calculate);

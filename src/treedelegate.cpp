@@ -24,6 +24,8 @@
 
 #include "treedelegate.h"
 
+#include <QLineEdit>
+
 treeDelegate::treeDelegate(QObject *parent) :
     QItemDelegate(parent)
 {
@@ -93,13 +95,24 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
         return combo;
     }
 
+    if(index.data(32).toInt() == wgv_tw::newBLS ||
+       index.data(32).toInt() == wgv_tw::newCLS)
+    {
+        QLineEdit *edit = new QLineEdit(parent);
+        edit->setPlaceholderText(tr("name"));
+        edit->setAutoFillBackground(true);
+        edit->setFocus();
+        return edit;
+    }
+
     if(index.data(32).toInt() == wgv_tw::LoadSet ||
-       index.data(32).toInt() == wgv_tw::CLSBLS)
+       index.data(32).toInt() == wgv_tw::CLSBLS ||
+       index.data(32).toInt() == wgv_tw::newCLSBLS)
     {
         const wgv_tw *tw = filelist::instance().currentFile();
         QComboBox *combo = new QComboBox(parent);
         if(index.data(32).toInt() == wgv_tw::LoadSet)
-            combo->addItem("-"); // no load set
+            combo->addItem(tr("none"));
         for(int i = 0; i < tw->bls_n(); i++)
             combo->addItem(tw->bls(i).name());
 
@@ -116,6 +129,10 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
 
 void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
 {
+    // the text of these rows is only a hint, start with an empty name
+    if(index.data(32).toInt() == wgv_tw::newBLS ||
+       index.data(32).toInt() == wgv_tw::newCLS)
+        return;
     QComboBox *combo = qobject_cast<QComboBox *>(editor);
     if(!combo)
     {

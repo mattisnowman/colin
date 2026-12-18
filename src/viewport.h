@@ -38,6 +38,7 @@
 #include "catcher.h"
 #include "colinicons.h"
 #include "termovaluewidget.h"
+#include "clsselector.h"
 #include "drawselectionwidget.h"
 #include "viewporttooltip.h"
 #include "resultvisualwidget.h"
@@ -51,6 +52,7 @@ public:
     void paintEvent(QPaintEvent *);
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
+    void moveEvent(QMoveEvent *);
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
     void mouseMoveEvent(QMouseEvent *e);
@@ -73,6 +75,7 @@ signals:
 public slots:
     void setTw(wgv_tw *t);
     void setFullyArea(bool doI);
+    void placeSelectors();
     void emit_maximizeMe() { emit maximizeMe(); }
     void emit_hideMe() { emit hideMe(); }
     void emit_showAll() { emit showAll(); }
@@ -118,6 +121,8 @@ private:
         *allshower;
 
     drawSelectionWidget *selec;
+    clsSelector *combinations;
+    bool isTopLeft() const;
 
     viewPortToolTip *tooltip;
 

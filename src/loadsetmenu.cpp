@@ -27,6 +27,7 @@
 #include <QPainter>
 #include <QPixmap>
 
+#include "colinicons.h"
 #include "filelist.h"
 
 enum
@@ -52,6 +53,13 @@ QIcon loadSetMenu::icon(const QColor &color)
     p.setBrush(color);
     p.drawRect(4, 4, 15, 15);
     return QIcon(pix);
+}
+
+QIcon loadSetMenu::setsIcon(bool combination, bool add)
+{
+    if(combination)
+        return colinIcons::svgIcon(add ? "cls_plus" : "cls");
+    return colinIcons::svgIcon(add ? "bls_plus" : "bls");
 }
 
 void loadSetMenu::set(const int &load)
