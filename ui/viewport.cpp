@@ -1468,180 +1468,55 @@ void viewport::findMoveObject(QPointF p)
     }
 }
 
+// the node at p, with what the catcher found there. There is a new one if it was no node
+int viewport::nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional)
+{
+    QPointF pos = globalMatrix().inverted().map(p);
+    switch(cC)
+    {
+    case catcher::CatchedNode:
+        return catched;
+    case catcher::CatchedBeam:
+    case catcher::CatchedMiddle:
+        return tw->splitBeams({catched}, pos);
+    case catcher::CatchedCrossing:
+        return tw->splitBeams({catched, aditional}, pos);
+    case catcher::CatchedGrid:
+        fuzzyNull(&pos);
+        break;
+    default:
+        break;
+    }
+    return tw->addNode(wgv_node(pos.x(), pos.y()));
+}
+
 void viewport::addNode(QPointF p)
 {
-    catcher::CatchCases cC(catcher::CatchStdNode);
-    int aditional;
-    int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &aditional);
-    p = globalMatrix().inverted().map(p);
-    if(cC == catcher::CatchedGrid)
-        fuzzyNull(&p);
-
-    if(cC == catcher::CatchedGrid)
-    {
-        tw->addNode(wgv_node(p.x(), p.y()));
-    }
-    else if(cC == catcher::CatchedBeam || cC == catcher::CatchedMiddle)
-    {
-        tw->beginScript(tr("insert node into beam"));
-        int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-        wgv_beam s(tw->beam(catched));
-        tw->setRight(catched, newNode);
-        s.setLeftNode(newNode);
-        tw->setJoint(catched, 3, false);
-        tw->setJoint(catched, 4, false);
-        tw->setJoint(catched, 5, false);
-        s.setJoint(0, false);
-        s.setJoint(1, false);
-        s.setJoint(2, false);
-        tw->addBeam(s);
-        tw->endScript();
-    }
-    else if(cC == catcher::CatchedNothing)
-    {
-        tw->addNode(wgv_node(p.x(), p.y()));
-    }
-    else if(cC == catcher::CatchedCrossing)
-    {
-        tw->beginScript(tr("insert node into beam"));
-        int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-        wgv_beam s(tw->beam(catched));
-        wgv_beam s2(tw->beam(aditional));
-        tw->setRight(catched, newNode);
-        tw->setRight(aditional, newNode);
-        s.setLeftNode(newNode);
-        s2.setLeftNode(newNode);
-        tw->setJoint(catched, 3, false);
-        tw->setJoint(catched, 4, false);
-        tw->setJoint(catched, 5, false);
-        tw->setJoint(aditional, 3, false);
-        tw->setJoint(aditional, 4, false);
-        tw->setJoint(aditional, 5, false);
-        s.setJoint(0, false);
-        s.setJoint(1, false);
-        s.setJoint(2, false);
-        s2.setJoint(0, false);
-        s2.setJoint(1, false);
-        s2.setJoint(2, false);
-        tw->addBeam(s);
-        tw->addBeam(s2);
-        tw->endScript();
-    }
+    int aditional = -1;
+    catcher::CatchCases cC = catcher::CatchStdNode;
+    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &aditional);
+    nodeAt(p, cC, catched, aditional);
 }
 
 void viewport::addBeam(QPointF p)
 {
-    int aditional;
+    int aditional = -1;
     catcher::CatchCases cC = catcher::CatchStdBeam;
-    int nextObject = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &aditional);
-    p = globalMatrix().inverted().map(p);
-    if(cC == catcher::CatchedGrid)
-        fuzzyNull(&p);
-    if(tw->lastObjectNode() == -1)
+    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &aditional);
+    const int first = tw->lastObjectNode();
+    if(first == -1)
     {
-        if(cC == catcher::CatchedNode)
-            tw->setlastObjectNode(nextObject);
-        else if(cC == catcher::CatchedBeam || cC == catcher::CatchedMiddle)
-        {
-            tw->beginScript(tr("insert node into beam"));
-            int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-            wgv_beam s(tw->beam(nextObject));
-            tw->setRight(nextObject, newNode);
-            s.setLeftNode(newNode);
-            tw->setJoint(nextObject, 3, false);
-            tw->setJoint(nextObject, 4, false);
-            tw->setJoint(nextObject, 5, false);
-            s.setJoint(0, false);
-            s.setJoint(1, false);
-            s.setJoint(2, false);
-            tw->addBeam(s);
-            tw->setlastObjectNode(newNode);
-            tw->endScript();
-        }
-        else if(cC == catcher::CatchedCrossing)
-        {
-            tw->beginScript(tr("insert node into beam"));
-            int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-            wgv_beam s(tw->beam(nextObject));
-            wgv_beam s2(tw->beam(aditional));
-            tw->setRight(nextObject, newNode);
-            tw->setRight(aditional, newNode);
-            s.setLeftNode(newNode);
-            s2.setLeftNode(newNode);
-            tw->setJoint(nextObject, 3, false);
-            tw->setJoint(nextObject, 4, false);
-            tw->setJoint(nextObject, 5, false);
-            tw->setJoint(aditional, 3, false);
-            tw->setJoint(aditional, 4, false);
-            tw->setJoint(aditional, 5, false);
-            s.setJoint(0, false);
-            s.setJoint(1, false);
-            s.setJoint(2, false);
-            s2.setJoint(0, false);
-            s2.setJoint(1, false);
-            s2.setJoint(2, false);
-            tw->addBeam(s);
-            tw->addBeam(s2);
-            tw->setlastObjectNode(newNode);
-            tw->endScript();
-        }
-        else
-            tw->setlastObjectNode(tw->addNode(wgv_node(p.x(), p.y())));
+        tw->setlastObjectNode(nodeAt(p, cC, catched, aditional));
+        return;
     }
-    else
-    {
-        int lastObject = tw->lastObjectNode();
+    if(cC == catcher::CatchedNode && catched == first)
+        return;
 
-        if(cC == catcher::CatchedBeam || cC == catcher::CatchedMiddle)
-        {
-            tw->beginScript(tr("insert node into beam"));
-            wgv_beam s(tw->beam(nextObject));
-            int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-            tw->setRight(nextObject, newNode);
-            s.setLeftNode(newNode);
-            tw->addBeam(s);
-            nextObject = newNode;
-        }
-        else if(cC == catcher::CatchedCrossing)
-        {
-            tw->beginScript(tr("insert node into beam"));
-            int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-            wgv_beam s(tw->beam(nextObject));
-            wgv_beam s2(tw->beam(aditional));
-            tw->setRight(nextObject, newNode);
-            tw->setRight(aditional, newNode);
-            s.setLeftNode(newNode);
-            s2.setLeftNode(newNode);
-            tw->setJoint(nextObject, 3, false);
-            tw->setJoint(nextObject, 4, false);
-            tw->setJoint(nextObject, 5, false);
-            tw->setJoint(aditional, 3, false);
-            tw->setJoint(aditional, 4, false);
-            tw->setJoint(aditional, 5, false);
-            s.setJoint(0, false);
-            s.setJoint(1, false);
-            s.setJoint(2, false);
-            s2.setJoint(0, false);
-            s2.setJoint(1, false);
-            s2.setJoint(2, false);
-            tw->addBeam(s);
-            tw->addBeam(s2);
-            nextObject = newNode;
-        }
-        else if(cC != catcher::CatchedNode)
-        {
-            tw->beginScript(tr("add node and beam"));
-            nextObject = tw->addNode(wgv_node(p.x(), p.y()));
-        }
-        tw->addBeam(wgv_beam(tw,
-                             lastObject,
-                             nextObject,
-                             LIB.currentMaterial(), LIB.currentProfile()));
-
-        if(cC != catcher::CatchedNode)
-            tw->endScript();
-        tw->setlastObjectNode(nextObject);
-    }
+    tw->beginScript(tr("add beam"));
+    const int second = nodeAt(p, cC, catched, aditional);
+    tw->addBeam(wgv_beam(tw, first, second, LIB.currentMaterial(), LIB.currentProfile()));
+    tw->endScript();
+    tw->setlastObjectNode(second);
 }
 
 void viewport::addBearing(QPointF p)
@@ -1662,32 +1537,11 @@ void viewport::addNLoad(QPointF p)
     if(tw->lastObjectNode() < 0)
     {
         catcher::CatchCases cC = catcher::CatchStdLoad;
-        int nextObject = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-        if(cC == catcher::CatchedNode)
+        const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
+        if(cC == catcher::CatchedNode || cC == catcher::CatchedBeam || cC == catcher::CatchedMiddle)
         {
-            tw->setlastObjectNode(nextObject);
+            tw->setlastObjectNode(nodeAt(p, cC, catched));
             tw->setlastObjectClick(tw->node(tw->lastObjectNode()).toQPointF());
-        }
-        else if(cC == catcher::CatchedBeam || cC == catcher::CatchedMiddle)
-        {
-            p = globalMatrix().inverted().map(p);
-            tw->beginScript(tr("add nodal force on beam"));
-            int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-            wgv_beam s(tw->beam(nextObject));
-            tw->setRight(nextObject, newNode);
-            s.setLeftNode(newNode);
-
-            tw->setJoint(nextObject, 3, false);
-            tw->setJoint(nextObject, 4, false);
-            tw->setJoint(nextObject, 5, false);
-            s.setJoint(0, false);
-            s.setJoint(1, false);
-            s.setJoint(2, false);
-
-            tw->addBeam(s);
-            tw->setlastObjectNode(newNode);
-            tw->setlastObjectClick(tw->node(tw->lastObjectNode()).toQPointF());
-            tw->endScript();
         }
     }
     else
@@ -1772,43 +1626,24 @@ void viewport::addTemp(QPointF p)
 
 void viewport::addJoint(QPointF p)
 {
+    int joint = wgv_beam::Nl;
+    if(vS->toDraw() == Colin::drawJointQ)
+        joint = wgv_beam::Ql;
+    if(vS->toDraw() == Colin::drawJointM)
+        joint = wgv_beam::Ml;
+
     catcher::CatchCases cC = catcher::CatchStdJoint;
-    int position;
-    int beamnr = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &position, true);
+    int right = 0; // end of the beam
+    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), &right, true);
     if(cC == catcher::CatchedBeamEnd)
     {
-        position *= 3;
-        if(vS->toDraw() == Colin::drawJointQ)
-            position += 1;
-        if(vS->toDraw() == Colin::drawJointM)
-            position += 2;
-        tw->setJoint(beamnr, position, true);
+        tw->setJoint(catched, joint + 3 * right, true);
     }
     else if(cC == catcher::CatchedMiddle || cC == catcher::CatchedBeam)
     {
-        p = globalMatrix().inverted().map(p);
         tw->beginScript(tr("added hinge on beam"));
-        int newNode = tw->addNode(wgv_node(p.x(), p.y()));
-        wgv_beam s(tw->beam(beamnr));
-        tw->setRight(beamnr, newNode);
-        s.setLeftNode(newNode);
-
-        tw->setJoint(beamnr, 3, false);
-        tw->setJoint(beamnr, 4, false);
-        tw->setJoint(beamnr, 5, false);
-        if(vS->toDraw() != Colin::drawJointN)
-            s.setJoint(0, false);
-        else
-            s.setJoint(0, true);
-        if(vS->toDraw() != Colin::drawJointQ)
-            s.setJoint(1, false);
-        else
-            s.setJoint(1, true);
-        if(vS->toDraw() != Colin::drawJointM)
-            s.setJoint(2, false);
-        else
-            s.setJoint(2, true);
-        tw->addBeam(s);
+        nodeAt(p, cC, catched);
+        tw->setJoint(tw->beam_n() - 1, joint, true); // the new beam starts at the new node
         tw->endScript();
     }
 }

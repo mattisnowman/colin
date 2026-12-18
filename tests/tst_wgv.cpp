@@ -237,6 +237,7 @@ private slots:
     // editing
     void undoOfRemovedNode();
     void pasteSupportOnSupport();
+    void splitBeams();
 
     // running
     void mechanism();
@@ -1082,6 +1083,29 @@ void tst_wgv::pasteSupportOnSupport()
     const wgv_bearing &b = s.tw.node(0).bearing();
     QVERIFY(b.x() && !b.z() && !b.phi());
     QCOMPARE(b.angle(), 0.5);
+}
+
+void tst_wgv::splitBeams()
+{
+    // nodes in the beams change nothing, the new nodes and beams are the last ones
+    structure s;
+    frame(s);
+    s.load(wgv_load::nodeLoad, 1, vec(4e3, 7e3));
+    s.load(wgv_load::nodeLoad, 3, vec(-3e3, 5e3));
+    QVERIFY(s.solve());
+    const QVector<double> before = s.results();
+
+    const int steps = s.stack.index(), beams = s.tw.beam_n();
+    for(int i = 0; i < beams; i++)
+        s.tw.splitBeams({i}, s.tw.beam(i).toQLineF().pointAt(0.3));
+    QCOMPARE(s.tw.beam_n(), 2 * beams);
+    QVERIFY(s.solve());
+    const int nodes = 5 * 3 + 3 * 3; // displacements and reactions of frame()
+    QVERIFY(difference(s.results().mid(0, nodes), before.mid(0, nodes)) < 1e-8);
+
+    s.stack.setIndex(steps);
+    QVERIFY(s.solve());
+    QCOMPARE(difference(s.results(), before), 0.);
 }
 
 /***************

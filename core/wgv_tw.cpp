@@ -543,6 +543,29 @@ void wgv_tw::setProfile(const int &o, const QString &QsName)
     setProfile(o, LIB.IndexFromProfileByName(QsName));
 }
 
+// All these beams get the same new node at p, its number is returned. The old
+// beam is the left part, the right one is new. The hinges stay at the outer ends.
+int wgv_tw::splitBeams(const QList<int> &which, const QPointF &p)
+{
+    beginScript(tr("insert node into beam"));
+    const int newNode = addNode(wgv_node(p.x(), p.y()));
+    for(const int &i : which)
+    {
+        wgv_beam left(beam(i)), right(beam(i));
+        left.setRightNode(newNode);
+        right.setLeftNode(newNode);
+        for(int j = 0; j < 3; j++)
+        {
+            left.setJoint(wgv_beam::Nr + j, false);
+            right.setJoint(wgv_beam::Nl + j, false);
+        }
+        editBeam(i, left);
+        addBeam(right);
+    }
+    endScript();
+    return newNode;
+}
+
 int wgv_tw::addLoad(const wgv_load &n)
 {
     emit appended(n);

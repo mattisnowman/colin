@@ -88,6 +88,7 @@ private:
     const int &id() const;
     int id_;
 
+    int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
     void addNode(QPointF p);
     void addBeam(QPointF p);
     void addBearing(QPointF p);

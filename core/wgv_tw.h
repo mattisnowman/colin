@@ -158,6 +158,7 @@ public:
     void setProfile(const int &o, const int &QsIndex);
     void setMat(const int &o, const QString &matName);
     void setProfile(const int &o, const QString &QsName);
+    int splitBeams(const QList<int> &which, const QPointF &p);
 
     int f_n;
 
