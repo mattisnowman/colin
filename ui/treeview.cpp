@@ -1275,30 +1275,36 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
          *    LOAD X    *
          ****************/
     case wgv_tw::Px:
+    {
+        const double factor = tw->load(loadParent->indexOfChild(item)).isTemperature() ? 1 : PPREFIX;
         item->text(column).toDouble(&ok);
         if(ok)
-            tw->setPx(item->parent()->indexOfChild(item), item->text(column).toDouble() / PPREFIX);
+            tw->setPx(item->parent()->indexOfChild(item), item->text(column).toDouble() / factor);
         else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Px() * PPREFIX));
+            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Px() * factor));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
                << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
+    }
         /****************
          *    LOAD Z    *
          ****************/
     case wgv_tw::Pz:
+    {
+        const double factor = tw->load(loadParent->indexOfChild(item)).isTemperature() ? 1 : PPREFIX;
         item->text(column).toDouble(&ok);
         if(ok)
-            tw->setPz(item->parent()->indexOfChild(item), item->text(column).toDouble() / PPREFIX);
+            tw->setPz(item->parent()->indexOfChild(item), item->text(column).toDouble() / factor);
         else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Pz() * PPREFIX));
+            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).Pz() * factor));
 #ifndef QT_NO_DEBUG
         debugS << "treeView: handled: " << item->data(column, 32).toInt()
                << (ok ? " value accepted" : " value not accepted") << Qt::endl;
 #endif
         break;
+    }
         /****************
          *    LOAD M    *
          ****************/
