@@ -239,6 +239,9 @@ private slots:
     void pasteSupportOnSupport();
     void splitBeams();
 
+    // library and files
+    void editLibrary();
+
     // running
     void mechanism();
     void runsAsThread();
@@ -1118,6 +1121,22 @@ void tst_wgv::splitBeams()
     s.stack.setIndex(steps);
     QVERIFY(s.solve());
     QCOMPARE(difference(s.results(), before), 0.);
+}
+
+/*************************
+ *   library and files   *
+ *************************/
+
+void tst_wgv::editLibrary()
+{
+    // more materials than profiles
+    const int old = LIB.mats_n();
+    while(LIB.mats_n() <= LIB.profiles_n())
+        LIB.addMat(wgv_mat(E, aT, "new"));
+    LIB.editMat(LIB.mats_n() - 1, wgv_mat(E, aT, "edited"));
+    QCOMPARE(LIB.mat(LIB.mats_n() - 1).name(), QString("edited"));
+    while(LIB.mats_n() > old)
+        LIB.removeMat(LIB.mats_n() - 1);
 }
 
 /***************

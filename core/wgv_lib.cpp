@@ -78,13 +78,11 @@ void wgv_lib::addProfile(const wgv_profile &n)
 }
 void wgv_lib::editProfile(const int &nr, const wgv_profile &n)
 {
-    Q_ASSERT(!(nr < 0 || nr >= profiles_n()));
     profiles[nr] = n;
     emit profileEdited(nr);
 }
 void wgv_lib::removeProfile(const int &nr)
 {
-    Q_ASSERT(!(nr < 0 || nr >= profiles_n()));
     profiles.removeAt(nr);
     emit profileRemoved(nr);
 }
@@ -96,13 +94,11 @@ void wgv_lib::addMat(const wgv_mat &n)
 }
 void wgv_lib::editMat(const int &nr, const wgv_mat &n)
 {
-    Q_ASSERT(!(nr < 0 || nr >= profiles_n()));
     mats[nr] = n;
     emit matEdited(nr);
 }
 void wgv_lib::removeMat(const int &nr)
 {
-    Q_ASSERT(!(nr < 0 || nr >= profiles_n()));
     mats.removeAt(nr);
     emit matRemoved(nr);
 }
