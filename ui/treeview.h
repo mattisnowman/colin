@@ -105,13 +105,16 @@ private:
     QTreeWidgetItem *blsParent;
     QTreeWidgetItem *clsParent;
 
-    // the last row of the sets, the combinations and every combination adds a new one
-    QTreeWidgetItem *newRow(const int &kind, const QString &text, const QIcon &icon);
-    static int rowCount(const QTreeWidgetItem *parent) { return qMax(parent->childCount() - 1, 0); }
+    // the last row of all lists but the loads and of every combination adds a new one
+    QTreeWidgetItem *newRow(const int &kind, const QStringList &hints, const QIcon &icon);
+    int rowCount(const QTreeWidgetItem *parent) const
+    {
+        return parent == loadParent ? parent->childCount() : qMax(parent->childCount() - 1, 0);
+    }
 
     void openEditor(QTreeWidgetItem *item, const int &column);
     void closeOpenEditor();
-    void showHint(QTreeWidgetItem *item, const QString &hint);
+    void showHint(QTreeWidgetItem *item, const int &column);
     static QString springText(const bool &locked, const double &c);
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
     void chooseColor(const int &bls);

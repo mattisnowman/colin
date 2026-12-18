@@ -302,14 +302,18 @@ void treeView::showSet(QTreeWidgetItem *item, const wgv_load &l)
     item->setIcon(5, l.set() < 0 ? QIcon() : loadSetMenu::icon(tw->bls(l.set()).color()));
 }
 
-QTreeWidgetItem *treeView::newRow(const int &kind, const QString &text, const QIcon &icon)
+QTreeWidgetItem *treeView::newRow(const int &kind, const QStringList &hints, const QIcon &icon)
 {
     QTreeWidgetItem *row = new QTreeWidgetItem();
     for(int j = 0; j < columnCount(); j++)
         row->setData(j, 32, wgv_tw::uneditable);
-    row->setData(1, 32, kind);
     row->setIcon(0, icon);
-    row->setText(1, text);
+    for(int j = 0; j < hints.size(); j++)
+    {
+        row->setData(j + 1, 32, kind);
+        row->setData(j + 1, treeDelegate::hintRole, hints.at(j));
+        showHint(row, j + 1);
+    }
     if(kind == wgv_tw::newCLSBLS)
         row->setText(2, tr("factor"));
     for(int j = 0; j < columnCount(); j++)
@@ -378,7 +382,7 @@ void treeView::addCLS(const int &i)
     set->setData(1, 32, wgv_tw::CLSname);
     set->setData(2, 32, wgv_tw::CLSactive);
     set->setIcon(0, loadSetMenu::setsIcon(true));
-    set->addChild(newRow(wgv_tw::newCLSBLS, tr("add bls"), loadSetMenu::setsIcon(false, true)));
+    set->addChild(newRow(wgv_tw::newCLSBLS, {tr("add bls")}, loadSetMenu::setsIcon(false, true)));
 
     clsParent->insertChild(i, set);
     set->setExpanded(true);
@@ -514,7 +518,7 @@ void treeView::popupCLSMenu(const QPoint &p, const int &cls, const int &part)
 
 void treeView::recount(QTreeWidgetItem *parent, const int &i)
 {
-    for(int j = i; j < parent->childCount(); j++)
+    for(int j = i; j < rowCount(parent); j++)
     {
         parent->child(j)->setText(0, QString("#%1").arg(j));
     }
@@ -650,14 +654,16 @@ void treeView::setTw(wgv_tw *t)
 
 void treeView::fill()
 {
+    nodeParent->addChild(newRow(wgv_tw::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
+    beamParent->addChild(newRow(wgv_tw::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
+    blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add BLS")}, loadSetMenu::setsIcon(false, true)));
+    clsParent->addChild(newRow(wgv_tw::newCLS, {tr("add CLS")}, loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->node_n(); i++)
         addNode(i);
     for(int i = 0; i < tw->beam_n(); i++)
         addBeam(i);
     for(int i = 0; i < tw->load_n(); i++)
         addLoad(i);
-    blsParent->addChild(newRow(wgv_tw::newBLS, tr("add BLS"), loadSetMenu::setsIcon(false, true)));
-    clsParent->addChild(newRow(wgv_tw::newCLS, tr("add CLS"), loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->bls_n(); i++)
         addBLS(i);
     for(int i = 0; i < tw->cls_n(); i++)
@@ -788,13 +794,14 @@ void treeView::popupMenu(const QPoint &p)
         popupCLSMenu(p, i, j < tw->cls(i).count() ? j : -1);
         return;
     }
+    const int kind = item->data(0, 32).toInt();
     const int i = item->parent()->indexOfChild(item);
     const QPoint pos = viewport()->mapToGlobal(p);
-    if(item->parent() == nodeParent)
+    if(kind == wgv_tw::ID_node)
         objectMenu::openNode(tw, i, pos, this);
-    else if(item->parent() == beamParent)
+    else if(kind == wgv_tw::ID_beam)
         objectMenu::openBeam(tw, i, pos, this);
-    else if(item->parent() == loadParent)
+    else if(kind == wgv_tw::ID_load)
         objectMenu::openLoad(tw, i, pos, this);
 }
 
@@ -823,7 +830,11 @@ void treeView::openEditor(QTreeWidgetItem *item, const int &column)
 
 void treeView::nextColumn()
 {
-    if(opencolumn < columnCount() - 1)
+    // the last value of a new node or beam is followed by the first one of the next
+    const int kind = currentItem()->data(opencolumn, 32).toInt();
+    if(opencolumn == 2 && (kind == wgv_tw::newNode || kind == wgv_tw::newBeam))
+        openEditor(currentItem(), 1);
+    else if(opencolumn < columnCount() - 1)
         openEditor(currentItem(), opencolumn + 1);
 }
 
@@ -853,6 +864,14 @@ void treeView::previousItem()
     }
 }
 
+// the number of a node or a beam, -1 if there is none with this number
+static int toIndex(const QString &text, const int &count)
+{
+    bool isNumber;
+    const int index = text.toInt(&isNumber);
+    return isNumber && index >= 0 && index < count ? index : -1;
+}
+
 void treeView::writeData(QTreeWidgetItem *item, int column)
 {
     closePersistentEditor(item, column);
@@ -860,9 +879,9 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     const int row = indexFromItem(item).row();
     const int parentRow = indexFromItem(item->parent()).row();
     const QString text = item->text(column);
-    bool isNumber, isIndex;
+    bool isNumber;
     const double number = QString(text).remove("c = ").toDouble(&isNumber); // springs are shown as c = 5
-    const int index = text.toInt(&isIndex);
+    const int node = toIndex(text, tw->node_n());
 
     // a wrong input is replaced by the old value
     switch(item->data(column, 32).toInt())
@@ -906,18 +925,32 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         tw->setBearing(parentRow, b);
         break;
     }
+    case wgv_tw::newNode:
+    {
+        bool hasX, hasZ;
+        const wgv_node n(item->text(1).toDouble(&hasX), item->text(2).toDouble(&hasZ));
+        if(!isNumber)
+            showHint(item, column);
+        else if(hasX && hasZ)
+        {
+            showHint(item, 1);
+            showHint(item, 2);
+            tw->addNode(n);
+        }
+        break;
+    }
         /****************
          *     BEAMS    *
          ****************/
     case wgv_tw::leftNode:
-        if(isIndex && index >= 0 && index < tw->node_n())
-            tw->setLeft(row, index);
+        if(node >= 0)
+            tw->setLeft(row, node);
         else
             setBeam(row);
         break;
     case wgv_tw::rightNode:
-        if(isIndex && index >= 0 && index < tw->node_n())
-            tw->setRight(row, index);
+        if(node >= 0)
+            tw->setRight(row, node);
         else
             setBeam(row);
         break;
@@ -937,15 +970,32 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         else
             setBeam(parentRow);
         break;
+    case wgv_tw::newBeam:
+    {
+        const int left = toIndex(item->text(1), tw->node_n());
+        const int right = toIndex(item->text(2), tw->node_n());
+        if(node < 0 || left == right)
+            showHint(item, column);
+        else if(left >= 0 && right >= 0)
+        {
+            showHint(item, 1);
+            showHint(item, 2);
+            tw->addBeam(wgv_beam(tw, left, right, LIB.currentMaterial(), LIB.currentProfile()));
+        }
+        break;
+    }
         /****************
          *     LOADS    *
          ****************/
     case wgv_tw::theLoadsBeam:
-        if(isIndex && index >= 0 && index < (tw->load(row).isOnBeam() ? tw->beam_n() : tw->node_n()))
-            tw->setPos(row, index);
+    {
+        const int at = toIndex(text, tw->load(row).isOnBeam() ? tw->beam_n() : tw->node_n());
+        if(at >= 0)
+            tw->setPos(row, at);
         else
             setLoad(row);
         break;
+    }
     case wgv_tw::Px:
     case wgv_tw::Pz:
     case wgv_tw::M:
@@ -974,7 +1024,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         setBLS(row);
         break;
     case wgv_tw::newBLS:
-        showHint(item, tr("add BLS"));
+        showHint(item, column);
         if(!text.trimmed().isEmpty())
             tw->addBLS(wgv_bls(text.trimmed()));
         break;
@@ -989,7 +1039,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         tw->setActiveCLS(row, item->checkState(column) == Qt::Checked);
         break;
     case wgv_tw::newCLS:
-        showHint(item, tr("add CLS"));
+        showHint(item, column);
         if(!text.trimmed().isEmpty())
             tw->addCLS(wgv_cls(text.trimmed()));
         break;
@@ -1010,7 +1060,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     case wgv_tw::newCLSBLS:
     {
         const int set = tw->getBLSIDbyName(text);
-        showHint(item, tr("add bls"));
+        showHint(item, column);
         if(set >= 0)
             tw->addBLStoCLS(parentRow, set, 1);
         break;
@@ -1019,8 +1069,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
 }
 
 // the row to add something shows its hint again
-void treeView::showHint(QTreeWidgetItem *item, const QString &hint)
+void treeView::showHint(QTreeWidgetItem *item, const int &column)
 {
     const QSignalBlocker blocker(this);
-    item->setText(1, hint);
+    item->setText(column, item->data(column, treeDelegate::hintRole).toString());
 }

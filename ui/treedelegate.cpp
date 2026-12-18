@@ -89,18 +89,11 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
 
 void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
 {
-    // the text of these rows is only a hint, start with an empty name
-    if(index.data(32).toInt() == wgv_tw::newBLS ||
-       index.data(32).toInt() == wgv_tw::newCLS)
-        return;
     QComboBox *combo = qobject_cast<QComboBox *>(editor);
-    if(!combo)
-    {
+    if(combo)
+        combo->setCurrentIndex(combo->findText(index.data().toString(), Qt::MatchExactly));
+    else if(index.data() != index.data(hintRole)) // the editor starts empty instead of with the hint
         QItemDelegate::setEditorData(editor, index);
-        return;
-    }
-    int pos = combo->findText(index.model()->data(index).toString(), Qt::MatchExactly);
-    combo->setCurrentIndex(pos);
 }
 
 void treeDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const

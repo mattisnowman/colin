@@ -86,7 +86,9 @@ public:
         CLSBLS,    // cls(i).bls(j)
         CLSBLSfac, // cls(i).fac(j)
         CLSactive, // isActiveCLS(i)
-        newBLS,    // the last rows of the tree: a name creates a new one
+        newNode,   // the last rows of the tree: their values create a new one
+        newBeam,
+        newBLS,
         newCLS,
         newCLSBLS
     };
