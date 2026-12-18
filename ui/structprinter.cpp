@@ -470,7 +470,7 @@ void structPrinter::writeLoads(QPainter *p)
                 p->fillRect(QRect(30, dx, 1130, br.height()), QColor(70, 70, 110, 50));
             p->drawText(QRect(30, dx, 100, 100), Qt::AlignTop | Qt::AlignRight, "<" + QString::number(i) + ">", &br);
             writeLoadSet(p, i);
-            if(tw->load(i).typ() == wgv_load::doubleLoadLeft)
+            if(tw->load(i).typ() == wgv_load::doubleLoadRight)
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("right side of"));
             else
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("left side of"));
