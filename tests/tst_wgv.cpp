@@ -1,0 +1,1036 @@
+/***********************************************************
+ * Colin
+ *
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 3
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see
+ *
+ * http://www.gnu.org/licenses/.
+ *
+ * Author: Matthias Rauter
+ *
+ ***********************************************************/
+
+/*
+ * Unit tests of the solver wgv.
+ *
+ * The expected values are closed-form solutions of beam theory. Every
+ * structure is described in its own coordinate system (x along the beam, z
+ * down) and is solved in several orientations, so the transformations between
+ * beam, node and global system are tested as well.
+ *
+ * Signs: N > 0 is tension, M > 0 is tension at the bottom, a node turns and a
+ * moment acts with phi = -dw/dx. Reactions act on the structure.
+ */
+
+#include <QtTest>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QUndoStack>
+
+#include <cmath>
+#include <cstdio>
+
+#include "matrix.h"
+#include "undocommandmaker.h"
+#include "wgv.h"
+#include "wgv_tw.h"
+
+static const double E = 2.1e11, A = 5e-3, I = 8e-5, aT = 1.2e-5;
+static const double EA = E * A, EI = E * I;
+
+static const double l = 5;   // m
+static const double q = 4e3; // N/m
+static const double P = 7e3; // N
+static const double M = 3e3; // Nm
+static const double dT = 30; // K
+static const double gT = 15; // K/m
+
+// a deviation of 1e-8 of these is accepted
+static const double LENGTH = 1e-3;
+static const double FORCE = 1e4;
+
+#define NEAR(actual, expected, scale)                                                                                \
+    do                                                                                                               \
+    {                                                                                                                \
+        const double a_ = (actual), e_ = (expected);                                                                 \
+        QVERIFY2(std::fabs(a_ - e_) <= 1e-8 * (scale),                                                               \
+                 qPrintable(QString("%1 is %2, expected %3").arg(#actual).arg(a_, 0, 'g', 12).arg(e_, 0, 'g', 12))); \
+    } while(0)
+
+struct vec
+{
+    vec(double x_ = 0, double z_ = 0, double phi_ = 0) :
+        x(x_), z(z_), phi(phi_) {}
+    double x, z, phi;
+
+    // to a system that is turned by angle and back
+    vec to(double angle) const { return vec(cos(angle) * x + sin(angle) * z, -sin(angle) * x + cos(angle) * z, phi); }
+    vec from(double angle) const { return to(-angle); }
+};
+
+/* A structure in its own coordinate system, turned by rot as a whole. */
+class structure
+{
+public:
+    explicit structure(double rot_ = 0) :
+        commander(&tw, &stack), rot(rot_) {}
+
+    int node(double x, double z)
+    {
+        const vec p = vec(x, z).from(rot);
+        return tw.addNode(wgv_node(p.x, p.z));
+    }
+    void bearing(int n, wgv_bearing b, double angle = 0)
+    {
+        b.setAngle(angle + rot);
+        tw.setBearing(n, b);
+    }
+    void support(int n, bool x, bool z, bool phi, double angle = 0)
+    {
+        wgv_bearing b;
+        b.setX(x);
+        b.setZ(z);
+        b.setPhi(phi);
+        bearing(n, b, angle);
+    }
+    void clamp(int n, double angle = 0) { support(n, true, true, true, angle); }
+
+    // joint: position 0..5 (-1 for none), c: its spring
+    int beam(int from, int to, int joint = -1, double c = 0)
+    {
+        wgv_beam b(&tw, from, to, LIB.IndexFromMatByName("steel"), LIB.IndexFromProfileByName("profile"));
+        if(joint >= 0 && c == 0)
+            b.setJoint(joint, true);
+        else if(joint >= 0)
+            b.setSpring(joint, c);
+        return tw.addBeam(b);
+    }
+
+    void load(wgv_load::form typ, int at, vec p, int set = -1)
+    {
+        // double loads and temperatures belong to the beam, all others to the global system
+        if(typ == wgv_load::nodeLoad ||
+           typ == wgv_load::uniformlyDistibutedLoad ||
+           typ == wgv_load::increasingLinearLoad ||
+           typ == wgv_load::decreasingLinearLoad)
+            p = p.from(rot);
+        tw.addLoad(wgv_load(typ, at, p.x, p.z, p.phi, set));
+    }
+
+    bool solve()
+    {
+        wgv *w = new wgv(&tw); // deleted by writeBack() or with tw
+        w->run();
+        w->writeBack();
+        return tw.isCalculated();
+    }
+
+    vec displacement(int n) const { return vec(tw.node(n).u(), tw.node(n).w(), tw.node(n).phi()).to(rot); }
+    vec reaction(int n) const { return vec(tw.node(n).Ax(), tw.node(n).Az(), tw.node(n).Am()).to(rot); }
+
+    // all results of the combination that is shown
+    QVector<double> results() const
+    {
+        QVector<double> r;
+        for(int i = 0; i < tw.node_n(); i++)
+        {
+            const vec d = displacement(i);
+            r << d.x / LENGTH << d.z / LENGTH << d.phi / LENGTH;
+            if(tw.node(i).hasbearing())
+            {
+                const vec a = reaction(i);
+                r << a.x / FORCE << a.z / FORCE << a.phi / FORCE;
+            }
+        }
+        for(int i = 0; i < tw.beam_n(); i++)
+        {
+            const wgv_beam &b = tw.beam(i);
+            for(int k = 0; k <= 4; k++)
+            {
+                const double x = b.l() * k / 4;
+                r << b.N(x) / FORCE << b.Q(x) / FORCE << b.M(x) / FORCE
+                  << b.u(x) / LENGTH << b.w(x) / LENGTH << b.phi(x) / LENGTH;
+            }
+        }
+        return r;
+    }
+
+    wgv_tw tw;
+    QUndoStack stack;
+    UndoCommander commander;
+    const double rot;
+};
+
+static double difference(const QVector<double> &a, const QVector<double> &b)
+{
+    if(a.size() != b.size())
+        return INFINITY;
+    double d = 0;
+    for(int i = 0; i < a.size(); i++)
+    {
+        if(!(std::fabs(a.at(i) - b.at(i)) <= d)) // also true for nan
+            d = std::fabs(a.at(i) - b.at(i));
+        if(std::isnan(d))
+            return d;
+    }
+    return d;
+}
+
+static const double rotations[] = {0, 0.5, M_PI / 2, 2.5, -1.1};
+
+class tst_wgv : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase();
+
+    // matrix.h
+    void solveSwapsRows();
+    void solveSeveralRightSides();
+    void solveRejectsSingularMatrix();
+
+    // one beam
+    void cantilever_data();
+    void cantilever();
+    void clampedBeam_data();
+    void clampedBeam();
+    void joint_data();
+    void joint();
+    void jointSpring_data();
+    void jointSpring();
+    void doubleLoad_data();
+    void doubleLoad();
+    void doubleLoadWithoutJoint();
+    void bearingSprings_data();
+    void bearingSprings();
+    void inclinedRoller_data();
+    void inclinedRoller();
+
+    // a structure with everything in it
+    void equilibriumOfNodes();
+    void rotatedStructure_data();
+    void rotatedStructure();
+    void reciprocity();
+
+    // load combinations
+    void withoutCombinationsAllLoadsAct();
+    void combinationsAreSuperpositions();
+    void loadsWithoutSetAreIgnored();
+    void setTwiceInCombination();
+    void emptyCombination();
+
+    // running
+    void mechanism();
+    void runsAsThread();
+    void replacedCalculationIsIgnored();
+
+private:
+    static void everyLoad(structure &s, int set0, int set1, int set2, int only = -1);
+    static void frame(structure &s);
+};
+
+void tst_wgv::initTestCase()
+{
+    LIB.addMat(wgv_mat(E, aT, "steel"));
+    LIB.addProfile(wgv_profile(A, I, 0.2, "profile"));
+    QCOMPARE(LIB.mat(LIB.IndexFromMatByName("steel")).E(), E);
+    QCOMPARE(LIB.Profile(LIB.IndexFromProfileByName("profile")).I(), I);
+}
+
+/**************
+ *   matrix   *
+ **************/
+
+static void fill(quadmatrix<double> &m, const double *values)
+{
+    for(int i = 0; i < m.fullSize(); i++)
+        for(int j = 0; j < m.fullSize(); j++)
+            m[i][j] = values[i * m.fullSize() + j];
+}
+
+void tst_wgv::solveSwapsRows()
+{
+    // the first pivot is 0
+    const double values[] = {0, 2, 1,
+                             1, 0, 3,
+                             4, 1, 0};
+    quadmatrix<double> a(3);
+    fill(a, values);
+    quadvector<double> b(3), x;
+    b[0] = 7; // x = 1, 2, 3
+    b[1] = 10;
+    b[2] = 6;
+    solve(a, &b, &x, 1);
+    QCOMPARE(x.size(), 3);
+    for(int i = 0; i < 3; i++)
+        NEAR(x[i], i + 1, 1e-4);
+}
+
+void tst_wgv::solveSeveralRightSides()
+{
+    const double values[] = {1, 2, 0,
+                             5, 1, 2,
+                             0, 3, 4};
+    quadmatrix<double> a(3);
+    fill(a, values);
+    quadvector<double> b[4], x[4];
+    for(int c = 0; c < 4; c++)
+    {
+        b[c] = quadvector<double>(3);
+        for(int i = 0; i < 3; i++)
+            for(int j = 0; j < 3; j++)
+                b[c][i] += a[i][j] * (c == 3 ? 0 : (j + 1) * (c + 1) - c * c);
+    }
+    solve(a, b, x, 4);
+    for(int c = 0; c < 4; c++)
+        for(int j = 0; j < 3; j++)
+            NEAR(x[c][j], (c == 3 ? 0 : (j + 1) * (c + 1) - c * c), 1e-4);
+}
+
+void tst_wgv::solveRejectsSingularMatrix()
+{
+    const double values[] = {1, 2, 3,
+                             2, 4, 6,
+                             1, 0, 1};
+    quadmatrix<double> a(3);
+    fill(a, values);
+    quadvector<double> b(3), x;
+    bool rejected = false;
+    try
+    {
+        solve(a, &b, &x, 1);
+    }
+    catch(SingularMatrixException &)
+    {
+        rejected = true;
+    }
+    QVERIFY(rejected);
+}
+
+/****************
+ *   one beam   *
+ ****************/
+
+Q_DECLARE_METATYPE(vec)
+
+static void addRotations(const char *name, const QList<QVariant> &values)
+{
+    for(unsigned i = 0; i < sizeof(rotations) / sizeof(rotations[0]); i++)
+    {
+        QTestData &row = QTest::newRow(qPrintable(QString("%1, turned by %2").arg(name).arg(rotations[i])));
+        row << rotations[i];
+        foreach(const QVariant &v, values)
+        {
+            if(v.userType() == qMetaTypeId<vec>())
+                row << v.value<vec>();
+            else if(v.userType() == QMetaType::Int)
+                row << v.toInt();
+            else
+                row << v.toDouble();
+        }
+    }
+}
+#define V(x, z, phi) QVariant::fromValue(vec(x, z, phi))
+
+void tst_wgv::cantilever_data()
+{
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<int>("typ");
+    QTest::addColumn<vec>("load");
+    QTest::addColumn<vec>("tip"); // displacement of the free end
+    QTest::addColumn<vec>("reaction");
+
+    addRotations("uniform, along the beam", QList<QVariant>() << int(wgv_load::uniformlyDistibutedLoad)
+                                                              << V(q, 0, 0) << V(q * l * l / 2 / EA, 0, 0) << V(-q * l, 0, 0));
+    addRotations("uniform, across", QList<QVariant>() << int(wgv_load::uniformlyDistibutedLoad)
+                                                      << V(0, q, 0) << V(0, q * pow(l, 4) / 8 / EI, -q * pow(l, 3) / 6 / EI) << V(0, -q * l, q * l * l / 2));
+    addRotations("increasing, along the beam", QList<QVariant>() << int(wgv_load::increasingLinearLoad)
+                                                                 << V(q, 0, 0) << V(q * l * l / 3 / EA, 0, 0) << V(-q * l / 2, 0, 0));
+    addRotations("increasing, across", QList<QVariant>() << int(wgv_load::increasingLinearLoad)
+                                                         << V(0, q, 0) << V(0, 11 * q * pow(l, 4) / 120 / EI, -q * pow(l, 3) / 8 / EI) << V(0, -q * l / 2, q * l * l / 3));
+    addRotations("decreasing, along the beam", QList<QVariant>() << int(wgv_load::decreasingLinearLoad)
+                                                                 << V(q, 0, 0) << V(q * l * l / 6 / EA, 0, 0) << V(-q * l / 2, 0, 0));
+    addRotations("decreasing, across", QList<QVariant>() << int(wgv_load::decreasingLinearLoad)
+                                                         << V(0, q, 0) << V(0, q * pow(l, 4) / 30 / EI, -q * pow(l, 3) / 24 / EI) << V(0, -q * l / 2, q * l * l / 6));
+    addRotations("force at the end, along the beam", QList<QVariant>() << int(wgv_load::nodeLoad)
+                                                                       << V(P, 0, 0) << V(P * l / EA, 0, 0) << V(-P, 0, 0));
+    addRotations("force at the end, across", QList<QVariant>() << int(wgv_load::nodeLoad)
+                                                               << V(0, P, 0) << V(0, P * pow(l, 3) / 3 / EI, -P * l * l / 2 / EI) << V(0, -P, P * l));
+    addRotations("moment at the end", QList<QVariant>() << int(wgv_load::moment)
+                                                        << V(0, 0, M) << V(0, -M * l * l / 2 / EI, M * l / EI) << V(0, 0, -M));
+    addRotations("temperature", QList<QVariant>() << int(wgv_load::tempChange)
+                                                  << V(dT, 0, 0) << V(aT * dT * l, 0, 0) << V(0, 0, 0));
+    addRotations("temperature gradient", QList<QVariant>() << int(wgv_load::tempDiffrence)
+                                                           << V(0, gT, 0) << V(0, -aT * gT * l * l / 2, aT * gT * l) << V(0, 0, 0));
+}
+
+void tst_wgv::cantilever()
+{
+    QFETCH(double, rot);
+    QFETCH(int, typ);
+    QFETCH(vec, load);
+    QFETCH(vec, tip);
+    QFETCH(vec, reaction);
+
+    for(int reversed = 0; reversed < 2; reversed++)
+    {
+        // reversed: the same structure, but the beam starts at the free end
+        structure s(rot);
+        const int a = s.node(0, 0), b = s.node(l, 0);
+        s.clamp(a, 0.7 * rot); // the angle of a clamped support doesn't matter
+        const int n = reversed ? s.beam(b, a) : s.beam(a, b);
+
+        wgv_load::form form = wgv_load::form(typ);
+        vec p(load);
+        if(reversed && form == wgv_load::increasingLinearLoad)
+            form = wgv_load::decreasingLinearLoad;
+        else if(reversed && form == wgv_load::decreasingLinearLoad)
+            form = wgv_load::increasingLinearLoad;
+        else if(reversed && form == wgv_load::tempDiffrence)
+            p.z = -p.z; // top and bottom of the beam are swapped
+        s.load(form, (form == wgv_load::nodeLoad || form == wgv_load::moment) ? b : n, p);
+        QVERIFY(s.solve());
+
+        NEAR(s.displacement(a).x, 0, LENGTH);
+        NEAR(s.displacement(a).z, 0, LENGTH);
+        NEAR(s.displacement(a).phi, 0, LENGTH);
+        NEAR(s.displacement(b).x, tip.x, LENGTH);
+        NEAR(s.displacement(b).z, tip.z, LENGTH);
+        NEAR(s.displacement(b).phi, tip.phi, LENGTH);
+        NEAR(s.reaction(a).x, reaction.x, FORCE);
+        NEAR(s.reaction(a).z, reaction.z, FORCE);
+        NEAR(s.reaction(a).phi, reaction.phi, FORCE);
+
+        // the functions along the beam end in the same values
+        const wgv_beam &beam = s.tw.beam(n);
+        const double xa = reversed ? l : 0, xb = reversed ? 0 : l;
+        const double sign = reversed ? -1 : 1;
+        NEAR(beam.u(xb), sign * tip.x, LENGTH);
+        NEAR(beam.w(xb), sign * tip.z, LENGTH);
+        NEAR(beam.phi(xb), -tip.phi, LENGTH);
+        NEAR(beam.u(xa), 0, LENGTH);
+        NEAR(beam.w(xa), 0, LENGTH);
+        NEAR(beam.phi(xa), 0, LENGTH);
+        NEAR(beam.N(xa), -reaction.x, FORCE);
+        NEAR(beam.Q(xa), -reaction.z, FORCE);
+        NEAR(beam.M(xa), -sign * reaction.phi, FORCE);
+        const bool atEnd = (form == wgv_load::nodeLoad || form == wgv_load::moment);
+        NEAR(beam.N(xb), atEnd ? load.x : 0, FORCE);
+        NEAR(beam.Q(xb), atEnd ? load.z : 0, FORCE);
+        NEAR(beam.M(xb), atEnd ? sign * load.phi : 0, FORCE);
+    }
+}
+
+void tst_wgv::clampedBeam_data()
+{
+    // both ends clamped: these are the fixed-end forces of make_s0()
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<int>("typ");
+    QTest::addColumn<vec>("load");
+    QTest::addColumn<vec>("left"); // N, Q, M
+    QTest::addColumn<vec>("right");
+    QTest::addColumn<double>("middle"); // w(l/2)
+
+    addRotations("uniform", QList<QVariant>() << int(wgv_load::uniformlyDistibutedLoad) << V(P, q, 0)
+                                              << V(P * l / 2, q * l / 2, -q * l * l / 12) << V(-P * l / 2, -q * l / 2, -q * l * l / 12) << q * pow(l, 4) / 384 / EI);
+    addRotations("increasing", QList<QVariant>() << int(wgv_load::increasingLinearLoad) << V(P, q, 0)
+                                                 << V(P * l / 6, 3 * q * l / 20, -q * l * l / 30) << V(-P * l / 3, -7 * q * l / 20, -q * l * l / 20) << q * pow(l, 4) / 768 / EI);
+    addRotations("decreasing", QList<QVariant>() << int(wgv_load::decreasingLinearLoad) << V(P, q, 0)
+                                                 << V(P * l / 3, 7 * q * l / 20, -q * l * l / 20) << V(-P * l / 6, -3 * q * l / 20, -q * l * l / 30) << q * pow(l, 4) / 768 / EI);
+    addRotations("temperature", QList<QVariant>() << int(wgv_load::tempChange) << V(dT, 0, 0)
+                                                  << V(-EA * aT * dT, 0, 0) << V(-EA * aT * dT, 0, 0) << 0.);
+    addRotations("temperature gradient", QList<QVariant>() << int(wgv_load::tempDiffrence) << V(0, gT, 0)
+                                                           << V(0, 0, -EI * aT * gT) << V(0, 0, -EI * aT * gT) << 0.);
+}
+
+void tst_wgv::clampedBeam()
+{
+    QFETCH(double, rot);
+    QFETCH(int, typ);
+    QFETCH(vec, load);
+    QFETCH(vec, left);
+    QFETCH(vec, right);
+    QFETCH(double, middle);
+
+    structure s(rot);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a, 0.3 * rot);
+    s.clamp(b, -0.6 * rot);
+    s.beam(a, b);
+    // two loads of one half each have to add up
+    s.load(wgv_load::form(typ), 0, vec(load.x / 2, load.z / 2));
+    s.load(wgv_load::form(typ), 0, vec(load.x / 2, load.z / 2));
+    QVERIFY(s.solve());
+    const wgv_beam &beam = s.tw.beam(0);
+
+    NEAR(beam.N(0), left.x, FORCE);
+    NEAR(beam.Q(0), left.z, FORCE);
+    NEAR(beam.M(0), left.phi, FORCE);
+    NEAR(beam.N(l), right.x, FORCE);
+    NEAR(beam.Q(l), right.z, FORCE);
+    NEAR(beam.M(l), right.phi, FORCE);
+    NEAR(beam.w(l / 2), middle, LENGTH);
+    NEAR(beam.u(l), 0, LENGTH);
+    NEAR(beam.w(l), 0, LENGTH);
+    NEAR(beam.phi(l), 0, LENGTH);
+}
+
+void tst_wgv::joint_data()
+{
+    // both ends clamped, one joint, uniform load P along and q across the beam
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<int>("joint");
+    QTest::addColumn<vec>("left");
+    QTest::addColumn<vec>("right");
+
+    const double c = q * l * l / 12;
+    addRotations("left, N", QList<QVariant>() << 0 << V(0, q * l / 2, -c) << V(-P * l, -q * l / 2, -c));
+    addRotations("left, Q", QList<QVariant>() << 1 << V(P * l / 2, 0, q * l * l / 6) << V(-P * l / 2, -q * l, -q * l * l / 3));
+    addRotations("left, M", QList<QVariant>() << 2 << V(P * l / 2, 3 * q * l / 8, 0) << V(-P * l / 2, -5 * q * l / 8, -q * l * l / 8));
+    addRotations("right, N", QList<QVariant>() << 3 << V(P * l, q * l / 2, -c) << V(0, -q * l / 2, -c));
+    addRotations("right, Q", QList<QVariant>() << 4 << V(P * l / 2, q * l, -q * l * l / 3) << V(-P * l / 2, 0, q * l * l / 6));
+    addRotations("right, M", QList<QVariant>() << 5 << V(P * l / 2, 5 * q * l / 8, -q * l * l / 8) << V(-P * l / 2, -3 * q * l / 8, 0));
+}
+
+void tst_wgv::joint()
+{
+    QFETCH(double, rot);
+    QFETCH(int, joint);
+    QFETCH(vec, left);
+    QFETCH(vec, right);
+
+    structure s(rot);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a, 0.4 * rot);
+    s.clamp(b, -0.2 * rot);
+    s.beam(a, b, joint);
+    s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(P, q));
+    QVERIFY(s.solve());
+    const wgv_beam &beam = s.tw.beam(0);
+
+    NEAR(beam.N(0), left.x, FORCE);
+    NEAR(beam.Q(0), left.z, FORCE);
+    NEAR(beam.M(0), left.phi, FORCE);
+    NEAR(beam.N(l), right.x, FORCE);
+    NEAR(beam.Q(l), right.z, FORCE);
+    NEAR(beam.M(l), right.phi, FORCE);
+
+    // only the released displacement may differ from the clamped ends
+    const double v[6] = {beam.u(0), beam.w(0), beam.phi(0), beam.u(l), beam.w(l), beam.phi(l)};
+    for(int j = 0; j < 6; j++)
+    {
+        if(j == joint)
+            QVERIFY(std::fabs(v[j]) > 1e-6);
+        else
+            NEAR(v[j], 0, LENGTH);
+    }
+}
+
+void tst_wgv::jointSpring_data()
+{
+    // cantilever with P along, P across and M at the free end: displacement
+    // of the free end caused by the spring in the joint
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<int>("joint");
+    QTest::addColumn<double>("c");
+    QTest::addColumn<vec>("additional");
+
+    const double c = 3e6;
+    const double turn = (M - P * l) / c; // of the spring at the clamped end
+    addRotations("left, N", QList<QVariant>() << 0 << c << V(P / c, 0, 0));
+    addRotations("left, Q", QList<QVariant>() << 1 << c << V(0, P / c, 0));
+    addRotations("left, M", QList<QVariant>() << 2 << c << V(0, -turn * l, turn));
+    addRotations("right, N", QList<QVariant>() << 3 << c << V(P / c, 0, 0));
+    addRotations("right, Q", QList<QVariant>() << 4 << c << V(0, P / c, 0));
+    addRotations("right, M", QList<QVariant>() << 5 << c << V(0, 0, M / c));
+}
+
+void tst_wgv::jointSpring()
+{
+    QFETCH(double, rot);
+    QFETCH(int, joint);
+    QFETCH(double, c);
+    QFETCH(vec, additional);
+
+    vec tip[2];
+    for(int spring = 0; spring < 2; spring++)
+    {
+        structure s(rot);
+        const int a = s.node(0, 0), b = s.node(l, 0);
+        s.clamp(a, 0.5 * rot);
+        s.beam(a, b, spring ? joint : -1, c);
+        s.load(wgv_load::nodeLoad, b, vec(P, P));
+        s.load(wgv_load::moment, b, vec(0, 0, M));
+        QVERIFY(s.solve());
+        tip[spring] = s.displacement(b);
+        NEAR(s.reaction(a).x, -P, FORCE);
+        NEAR(s.reaction(a).z, -P, FORCE);
+        NEAR(s.reaction(a).phi, P * l - M, FORCE);
+    }
+    NEAR(tip[1].x - tip[0].x, additional.x, LENGTH);
+    NEAR(tip[1].z - tip[0].z, additional.z, LENGTH);
+    NEAR(tip[1].phi - tip[0].phi, additional.phi, LENGTH);
+}
+
+void tst_wgv::doubleLoad_data()
+{
+    // both ends clamped, a pair of forces in a joint
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<int>("joint");
+    QTest::addColumn<vec>("left");
+    QTest::addColumn<vec>("right");
+
+    addRotations("left, N", QList<QVariant>() << 0 << V(P, 0, 0) << V(P, 0, 0));
+    addRotations("left, Q", QList<QVariant>() << 1 << V(0, P, -P * l / 2) << V(0, P, P * l / 2));
+    addRotations("left, M", QList<QVariant>() << 2 << V(0, -3 * M / 2 / l, M) << V(0, -3 * M / 2 / l, -M / 2));
+    addRotations("right, N", QList<QVariant>() << 3 << V(P, 0, 0) << V(P, 0, 0));
+    addRotations("right, Q", QList<QVariant>() << 4 << V(0, P, -P * l / 2) << V(0, P, P * l / 2));
+    // unlike N and Q, M has the opposite sign at the right end
+    addRotations("right, M", QList<QVariant>() << 5 << V(0, -3 * M / 2 / l, M / 2) << V(0, -3 * M / 2 / l, -M));
+}
+
+void tst_wgv::doubleLoad()
+{
+    QFETCH(double, rot);
+    QFETCH(int, joint);
+    QFETCH(vec, left);
+    QFETCH(vec, right);
+
+    structure s(rot);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a, 0.4 * rot);
+    s.clamp(b, -0.2 * rot);
+    s.beam(a, b, joint);
+    // the two components without a joint have no effect
+    s.load(joint < 3 ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight, 0, vec(P, P, M));
+    QVERIFY(s.solve());
+    const wgv_beam &beam = s.tw.beam(0);
+
+    NEAR(beam.N(0), left.x, FORCE);
+    NEAR(beam.Q(0), left.z, FORCE);
+    NEAR(beam.M(0), left.phi, FORCE);
+    NEAR(beam.N(l), right.x, FORCE);
+    NEAR(beam.Q(l), right.z, FORCE);
+    NEAR(beam.M(l), right.phi, FORCE);
+    NEAR(s.reaction(a).x + s.reaction(b).x, 0, FORCE);
+    NEAR(s.reaction(a).z + s.reaction(b).z, 0, FORCE);
+}
+
+void tst_wgv::doubleLoadWithoutJoint()
+{
+    structure s(0.5);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a);
+    s.beam(a, b);
+    s.load(wgv_load::doubleLoadLeft, 0, vec(P, P, M));
+    s.load(wgv_load::doubleLoadRight, 0, vec(P, P, M));
+    QVERIFY(s.solve());
+    QVERIFY(difference(s.results(), QVector<double>(s.results().size(), 0)) < 1e-8);
+}
+
+void tst_wgv::bearingSprings_data()
+{
+    QTest::addColumn<double>("rot");
+    addRotations("springs", QList<QVariant>());
+}
+
+void tst_wgv::bearingSprings()
+{
+    // cantilever on three springs, the two linear ones are inclined
+    QFETCH(double, rot);
+    const double angle = 0.4, cx = 2e6, cz = 5e6, cphi = 3e6;
+
+    vec tip[2];
+    for(int spring = 0; spring < 2; spring++)
+    {
+        structure s(rot);
+        const int a = s.node(0, 0), b = s.node(l, 0);
+        wgv_bearing springs;
+        springs.setCx(cx);
+        springs.setCz(cz);
+        springs.setCphi(cphi);
+        if(spring)
+            s.bearing(a, springs, angle);
+        else
+            s.clamp(a);
+        s.beam(a, b);
+        s.load(wgv_load::nodeLoad, b, vec(P, 2 * P));
+        QVERIFY(s.solve());
+        tip[spring] = s.displacement(b);
+
+        NEAR(s.reaction(a).x, -P, FORCE);
+        NEAR(s.reaction(a).z, -2 * P, FORCE);
+        NEAR(s.reaction(a).phi, 2 * P * l, FORCE);
+        if(!spring)
+            continue;
+
+        vec d = vec(P, 2 * P).to(angle);
+        d = vec(d.x / cx, d.z / cz).from(angle);
+        const double phi = -2 * P * l / cphi;
+        NEAR(s.displacement(a).x, d.x, LENGTH);
+        NEAR(s.displacement(a).z, d.z, LENGTH);
+        NEAR(s.displacement(a).phi, phi, LENGTH);
+        NEAR(tip[1].x - tip[0].x, d.x, LENGTH);
+        NEAR(tip[1].z - tip[0].z, d.z - phi * l, LENGTH);
+        NEAR(tip[1].phi - tip[0].phi, phi, LENGTH);
+    }
+}
+
+void tst_wgv::inclinedRoller_data()
+{
+    QTest::addColumn<double>("rot");
+    addRotations("roller", QList<QVariant>());
+}
+
+void tst_wgv::inclinedRoller()
+{
+    // simple beam, the right support slides on an inclined plane
+    QFETCH(double, rot);
+    const double angle = 0.35;
+
+    structure s(rot);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.support(a, true, true, false, -0.8);
+    s.support(b, false, true, false, angle);
+    s.beam(a, b);
+    s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, q));
+    QVERIFY(s.solve());
+    const wgv_beam &beam = s.tw.beam(0);
+
+    const double H = q * l / 2 * tan(angle);
+    NEAR(s.reaction(a).x, -H, FORCE);
+    NEAR(s.reaction(a).z, -q * l / 2, FORCE);
+    NEAR(s.reaction(a).phi, 0, FORCE);
+    NEAR(s.reaction(b).x, H, FORCE);
+    NEAR(s.reaction(b).z, -q * l / 2, FORCE);
+    NEAR(s.displacement(b).x, H * l / EA, LENGTH);
+    NEAR(s.displacement(b).z, H * l / EA * tan(angle), LENGTH);
+    NEAR(beam.N(l / 2), H, FORCE);
+    NEAR(beam.M(l / 2), q * l * l / 8, FORCE);
+    // deflection below the line between the two ends
+    NEAR(beam.w(l / 2) - beam.w(l) / 2, 5 * q * pow(l, 4) / 384 / EI, LENGTH);
+}
+
+/*************************************
+ *   a structure with everything     *
+ *************************************/
+
+void tst_wgv::frame(structure &s)
+{
+    const int n0 = s.node(0, 0), n1 = s.node(-3, -4), n2 = s.node(2, -6), n3 = s.node(6, -2), n4 = s.node(5, 3);
+    s.clamp(n0, 0.7);
+    s.support(n2, false, true, false, 2.0);
+    wgv_bearing b;
+    b.setX(true);
+    b.setCz(4e7);
+    s.bearing(n4, b, -1.1);
+    s.beam(n1, n0, 4, 4e7);
+    s.beam(n1, n2, 0);
+    s.beam(n3, n2, 5);
+    s.beam(n4, n3, 2, 3e6);
+    s.beam(n1, n3);
+}
+
+void tst_wgv::everyLoad(structure &s, int set0, int set1, int set2, int only)
+{
+    // loads for frame() in three groups, only one of them if only >= 0
+    if(only < 0 || only == 0)
+    {
+        s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(2e3, -1e3), set0);
+        s.load(wgv_load::increasingLinearLoad, 1, vec(-1e3, 4e3), set0);
+        s.load(wgv_load::decreasingLinearLoad, 2, vec(2.5e3, 1e3), set0);
+    }
+    if(only < 0 || only == 1)
+    {
+        s.load(wgv_load::nodeLoad, 3, vec(4e3, 7e3), set1);
+        s.load(wgv_load::nodeLoad, 2, vec(-3e3, 5e3), set1);
+        s.load(wgv_load::moment, 2, vec(0, 0, -2e3), set1);
+        s.load(wgv_load::doubleLoadRight, 0, vec(0, 1e3, 0), set1);
+        s.load(wgv_load::doubleLoadLeft, 3, vec(0, 0, 4e2), set1);
+    }
+    if(only < 0 || only == 2)
+    {
+        s.load(wgv_load::tempChange, 3, vec(-20, 0), set2);
+        s.load(wgv_load::tempDiffrence, 4, vec(0, -15), set2);
+    }
+}
+
+void tst_wgv::equilibriumOfNodes()
+{
+    structure s;
+    frame(s);
+    everyLoad(s, -1, -1, -1);
+    QVERIFY(s.solve());
+
+    QVector<vec> sum(s.tw.node_n());
+    for(int i = 0; i < s.tw.node_n(); i++)
+        if(s.tw.node(i).hasbearing())
+            sum[i] = s.reaction(i);
+    for(int i = 0; i < s.tw.load_n(); i++)
+    {
+        const wgv_load &ld = s.tw.load(i);
+        if(ld.isOnBeam())
+            continue;
+        sum[ld.at()].x += ld.Px();
+        sum[ld.at()].z += ld.Pz();
+        sum[ld.at()].phi += ld.M();
+    }
+    for(int i = 0; i < s.tw.beam_n(); i++)
+    {
+        // the section forces act on the nodes
+        const wgv_beam &b = s.tw.beam(i);
+        const vec left = vec(b.N(0), b.Q(0), b.M(0)).from(b.angle());
+        const vec right = vec(-b.N(b.l()), -b.Q(b.l()), -b.M(b.l())).from(b.angle());
+        sum[b.leftNodeI()] = vec(sum[b.leftNodeI()].x + left.x, sum[b.leftNodeI()].z + left.z, sum[b.leftNodeI()].phi + left.phi);
+        sum[b.rightNodeI()] = vec(sum[b.rightNodeI()].x + right.x, sum[b.rightNodeI()].z + right.z, sum[b.rightNodeI()].phi + right.phi);
+    }
+    for(int i = 0; i < sum.size(); i++)
+    {
+        NEAR(sum[i].x, 0, FORCE);
+        NEAR(sum[i].z, 0, FORCE);
+        NEAR(sum[i].phi, 0, FORCE);
+    }
+}
+
+void tst_wgv::rotatedStructure_data()
+{
+    QTest::addColumn<double>("rot");
+    addRotations("frame", QList<QVariant>());
+}
+
+void tst_wgv::rotatedStructure()
+{
+    // turning structure and loads together only turns the results
+    QFETCH(double, rot);
+    structure s0, s(rot);
+    frame(s0);
+    everyLoad(s0, -1, -1, -1);
+    QVERIFY(s0.solve());
+    frame(s);
+    everyLoad(s, -1, -1, -1);
+    QVERIFY(s.solve());
+    QVERIFY(difference(s0.results(), s.results()) < 1e-8);
+}
+
+void tst_wgv::reciprocity()
+{
+    // Maxwell-Betti: the displacement at b from a load at a is the
+    // displacement at a from the same load at b, i.e. K is symmetric
+    structure s1, s2;
+    frame(s1);
+    frame(s2);
+    s1.load(wgv_load::nodeLoad, 1, vec(P, 0));
+    s2.load(wgv_load::nodeLoad, 3, vec(0, P));
+    QVERIFY(s1.solve());
+    QVERIFY(s2.solve());
+    QVERIFY(std::fabs(s1.displacement(3).z) > 1e-6);
+    NEAR(s1.displacement(3).z, s2.displacement(1).x, LENGTH);
+}
+
+/*************************
+ *   load combinations   *
+ *************************/
+
+static wgv_cls combination(const QString &name, double f0, double f1, double f2)
+{
+    wgv_cls c(name);
+    if(f0 != 0)
+        c.addBLS(0, f0);
+    if(f1 != 0)
+        c.addBLS(1, f1);
+    if(f2 != 0)
+        c.addBLS(2, f2);
+    return c;
+}
+
+static void addSets(structure &s)
+{
+    for(int i = 0; i < 3; i++)
+        s.tw.addBLS(wgv_bls(QString("set %1").arg(i)));
+}
+
+void tst_wgv::withoutCombinationsAllLoadsAct()
+{
+    structure plain, sets;
+    frame(plain);
+    everyLoad(plain, -1, -1, -1);
+    QVERIFY(plain.solve());
+
+    frame(sets);
+    addSets(sets);
+    everyLoad(sets, 0, 1, -1); // load sets alone change nothing
+    QVERIFY(sets.solve());
+    QCOMPARE(sets.tw.result_n(), 1);
+    QCOMPARE(difference(plain.results(), sets.results()), 0.);
+}
+
+void tst_wgv::combinationsAreSuperpositions()
+{
+    QVector<double> single[3];
+    for(int i = 0; i < 3; i++)
+    {
+        structure s;
+        frame(s);
+        everyLoad(s, -1, -1, -1, i);
+        QVERIFY(s.solve());
+        single[i] = s.results();
+    }
+
+    const double factors[4][3] = {{1.35, 1.5, 0}, {1, 1, 0.6}, {0, 0, 1}, {-1, 0, 2}};
+    structure s;
+    frame(s);
+    addSets(s);
+    everyLoad(s, 0, 1, 2);
+    for(int c = 0; c < 4; c++)
+        s.tw.addCLS(combination(QString("combination %1").arg(c), factors[c][0], factors[c][1], factors[c][2]));
+    QVERIFY(s.solve());
+    QCOMPARE(s.tw.result_n(), 4);
+
+    const int order[] = {2, 0, 3, 1, 0}; // switching doesn't need a new calculation
+    for(int k = 0; k < 5; k++)
+    {
+        const int c = order[k];
+        s.tw.setActiveCLS(c);
+        QVERIFY(s.tw.isCalculated());
+        QVector<double> sum(single[0].size(), 0);
+        for(int i = 0; i < 3; i++)
+            for(int j = 0; j < sum.size(); j++)
+                sum[j] += factors[c][i] * single[i].at(j);
+        QVERIFY2(difference(s.results(), sum) < 1e-8, qPrintable(QString("combination %1").arg(c)));
+    }
+
+    // the factors are not written into the loads of the user
+    QCOMPARE(s.tw.load(3).Px(), 4e3);
+}
+
+void tst_wgv::loadsWithoutSetAreIgnored()
+{
+    structure with, without;
+    frame(with);
+    frame(without);
+    addSets(with);
+    addSets(without);
+    everyLoad(with, 0, -1, -1);
+    everyLoad(without, 0, 1, 2, 0);
+    with.tw.addCLS(combination("c", 1, 1, 1));
+    without.tw.addCLS(combination("c", 1, 1, 1));
+    QVERIFY(with.solve());
+    QVERIFY(without.solve());
+    QCOMPARE(difference(with.results(), without.results()), 0.);
+}
+
+void tst_wgv::setTwiceInCombination()
+{
+    structure s;
+    frame(s);
+    addSets(s);
+    everyLoad(s, 0, 1, 2);
+    wgv_cls twice("twice");
+    twice.addBLS(0, 0.5);
+    twice.addBLS(0, 1.5);
+    s.tw.addCLS(twice);
+    s.tw.addCLS(combination("once", 2, 0, 0));
+    QVERIFY(s.solve());
+    s.tw.setActiveCLS(0);
+    const QVector<double> r = s.results();
+    s.tw.setActiveCLS(1);
+    QVERIFY(difference(r, s.results()) < 1e-8);
+}
+
+void tst_wgv::emptyCombination()
+{
+    structure s;
+    frame(s);
+    addSets(s);
+    everyLoad(s, 0, 1, 2);
+    s.tw.addCLS(wgv_cls("empty"));
+    QVERIFY(s.solve());
+    QCOMPARE(difference(s.results(), QVector<double>(s.results().size(), 0)), 0.);
+}
+
+/***************
+ *   running   *
+ ***************/
+
+void tst_wgv::mechanism()
+{
+    // nothing holds the beam in its own direction
+    structure s;
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.support(a, false, true, false);
+    s.support(b, false, true, false);
+    s.beam(a, b);
+    s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, q));
+    QVERIFY(!s.solve());
+}
+
+void tst_wgv::runsAsThread()
+{
+    // the way the program uses it
+    structure s;
+    frame(s);
+    everyLoad(s, -1, -1, -1);
+    QVERIFY(s.solve());
+    const QVector<double> expected = s.results();
+
+    structure t;
+    frame(t);
+    everyLoad(t, -1, -1, -1);
+    wgv *w = new wgv(&t.tw);
+    QSignalSpy finished(w, SIGNAL(calcFinished()));
+    w->start();
+    QVERIFY(finished.wait(10000));
+    QVERIFY(t.tw.isCalculated());
+    QCOMPARE(difference(t.results(), expected), 0.);
+}
+
+void tst_wgv::replacedCalculationIsIgnored()
+{
+    structure s;
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a);
+    s.beam(a, b);
+    s.load(wgv_load::nodeLoad, b, vec(0, P));
+    wgv *first = new wgv(&s.tw);
+    wgv *second = new wgv(&s.tw);
+    first->run();
+    first->writeBack();
+    QVERIFY(!s.tw.isCalculated());
+    second->run();
+    second->writeBack();
+    QVERIFY(s.tw.isCalculated());
+    NEAR(s.displacement(b).z, P * pow(l, 3) / 3 / EI, LENGTH);
+}
+
+int main(int argc, char **argv)
+{
+    // the library of materials is saved in the settings: keep away from those of the user
+    QTemporaryDir settings;
+    qputenv("XDG_CONFIG_HOME", settings.path().toLocal8Bit());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settings.path());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
+
+    QCoreApplication app(argc, argv);
+    if(!settings.isValid() || !QSettings("clazzes.org", "Colin").fileName().startsWith(settings.path()))
+    {
+        fprintf(stderr, "can't redirect the settings\n");
+        return 1;
+    }
+    tst_wgv test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_wgv.moc"
