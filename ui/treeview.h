@@ -33,10 +33,6 @@
 #include "colinicons.h"
 #include "treedelegate.h"
 
-#ifndef QT_NO_DEBUG
-#include <QTextStream>
-#endif
-
 class treeView : public QTreeWidget
 {
     Q_OBJECT
@@ -119,6 +115,7 @@ private:
 
     void openEditor(QTreeWidgetItem *item, const int &column);
     void closeOpenEditor();
+    void showHint(QTreeWidgetItem *item, const QString &hint);
     static QString springText(const bool &locked, const double &c);
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
     void chooseColor(const int &bls);
@@ -131,7 +128,6 @@ private:
     bool selectionisUpToDate;
     wgv_tw *tw;
     treeDelegate *delegate;
-    bool isChanging;
 };
 
 #endif // TREEVIEW_H

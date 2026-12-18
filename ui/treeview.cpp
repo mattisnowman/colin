@@ -39,8 +39,6 @@ treeView::treeView(QWidget *parent) :
     this->setRootIsDecorated(true);
     this->setRootIndex(QModelIndex());
 
-    isChanging = false;
-
     nodeParent = new QTreeWidgetItem(this);
     nodeParent->setIcon(0, colinIcons::instance().icon(Colin::drawNode));
 
@@ -200,33 +198,21 @@ void treeView::addLoad(const wgv_load &l, int i)
 
 void treeView::removeNode(const int &i)
 {
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
+    closeOpenEditor();
     delete nodeParent->child(i);
     recount(nodeParent, i);
 }
 
 void treeView::removeBeam(const int &i)
 {
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
+    closeOpenEditor();
     delete beamParent->child(i);
     recount(beamParent, i);
 }
 
 void treeView::removeLoad(const int &i)
 {
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
+    closeOpenEditor();
     delete loadParent->child(i);
     recount(loadParent, i);
 }
@@ -579,28 +565,7 @@ void treeView::setTw(wgv_tw *t)
     openitem = 0;
 
     if(tw)
-    {
-        tw->disconnect(this, SLOT(actualSelection()));
-        tw->disconnect(this, SLOT(addBeam(int)));
-        tw->disconnect(this, SLOT(addLoad(int)));
-        tw->disconnect(this, SLOT(addNode(int)));
-        tw->disconnect(this, SLOT(removeBeam(int)));
-        tw->disconnect(this, SLOT(removeLoad(int)));
-        tw->disconnect(this, SLOT(removeNode(int)));
-        tw->disconnect(this, SLOT(setBeam(int)));
-        tw->disconnect(this, SLOT(setLoad(int)));
-        tw->disconnect(this, SLOT(setNode(int)));
-        tw->disconnect(this, SLOT(disableSelection()));
-        tw->disconnect(this, SLOT(enableSelection()));
-        tw->disconnect(this, SLOT(addBLS(int)));
-        tw->disconnect(this, SLOT(addCLS(int)));
-        tw->disconnect(this, SLOT(removeBLS(int)));
-        tw->disconnect(this, SLOT(removeCLS(int)));
-        tw->disconnect(this, SLOT(setBLS(int)));
-        tw->disconnect(this, SLOT(setCLS(int)));
-        tw->disconnect(this, SLOT(actualizeBLS()));
-        tw->disconnect(this, SLOT(actualizeCLS()));
-    }
+        tw->disconnect(this);
     tw = t;
     QTreeWidgetItem *par = 0;
     for(int j = 0; j < topLevelItemCount(); j++)
@@ -842,19 +807,14 @@ void treeView::popupMenu(const QPoint &p)
 
 void treeView::popupEditor(const QModelIndex &index)
 {
-    if(index.data(32).toInt() == wgv_tw::CLSactive)
-        return; // the check box is handled in writeData()
-    if(index.column() == 2 && itemFromIndex(index)->parent() == blsParent && index.row() < tw->bls_n())
+    QTreeWidgetItem *item = itemFromIndex(index);
+    if(index.column() == 2 && item->parent() == blsParent && index.row() < tw->bls_n())
     {
         closeOpenEditor();
         chooseColor(index.row());
-        return;
     }
-    if(index.data(32).toInt() == wgv_tw::uneditable)
-        return;
-    if(index.column() == 0)
-        return;
-    openEditor(itemFromIndex(index), index.column());
+    else if(index.column() != 0)
+        openEditor(item, index.column());
 }
 
 void treeView::openEditor(QTreeWidgetItem *item, const int &column)
@@ -902,273 +862,172 @@ void treeView::previousItem()
 
 void treeView::writeData(QTreeWidgetItem *item, int column)
 {
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-#endif
+    closePersistentEditor(item, column);
 
-    this->closePersistentEditor(item, column);
+    const int row = indexFromItem(item).row();
+    const int parentRow = indexFromItem(item->parent()).row();
+    const QString text = item->text(column);
+    bool isNumber, isIndex;
+    const double number = text.toDouble(&isNumber);
+    const int index = text.toInt(&isIndex);
 
-    bool ok;
+    // a wrong input is replaced by the old value
     switch(item->data(column, 32).toInt())
     {
         /****************
-         * X COORDINATE *
+         *     NODES    *
          ****************/
     case wgv_tw::x:
-        item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setX(item->parent()->indexOfChild(item), item->text(column).toDouble());
+        if(isNumber)
+            tw->setX(row, number);
         else
-            item->setText(column, QString("%1").arg(tw->node(item->parent()->indexOfChild(item)).x()));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
+            setNode(row);
         break;
-        /****************
-         * Z COORDINATE *
-         ****************/
     case wgv_tw::z:
-        item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setZ(item->parent()->indexOfChild(item), item->data(column, 0).toDouble());
+        if(isNumber)
+            tw->setZ(row, number);
         else
-            item->setText(column, QString("%1").arg(tw->node(item->parent()->indexOfChild(item)).z()));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
+            setNode(row);
         break;
-        /****************
-         *  NODE ANGLE  *
-         ****************/
     case wgv_tw::alpha_k:
-    {
-        const int i = nodeParent->indexOfChild(item);
-        const double angle = item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setAngle(i, -angle / ANGLEPREFIX);
+        if(isNumber)
+            tw->setAngle(row, -number / ANGLEPREFIX);
         else
-            setNode(i, tw->node(i));
-    }
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
+            setNode(row);
         break;
-        /****************
-         *  LEFT NODE   *
-         ****************/
-    case wgv_tw::leftNode:
-        if(item->text(column).toInt(&ok) < 0 || item->text(column).toInt(&ok) >= tw->node_n())
-            ok = false;
-        if(ok)
-            tw->setLeft(item->parent()->indexOfChild(item), item->data(column, 0).toInt());
-        else
-            item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).leftNodeI()));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        break;
-        /****************
-         *  RIGHT NODE  *
-         ****************/
-    case wgv_tw::rightNode:
-        if(item->text(column).toInt(&ok) < 0 || item->text(column).toInt(&ok) >= tw->node_n())
-            ok = false;
-        if(ok)
-            tw->setRight(item->parent()->indexOfChild(item), item->data(column, 0).toInt());
-        else
-            item->setText(column, QString("%1").arg(tw->beam(item->parent()->indexOfChild(item)).rightNodeI()));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        break;
-        /*******************
-         *     MATERIAL    *
-         *******************/
-    case wgv_tw::Mat:
-        if(item->text(column) != "")
-            tw->setMat(item->parent()->indexOfChild(item), item->text(column));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt() << Qt::endl;
-#endif
-        break;
-        /*******************
-         *     PROFILE     *
-         *******************/
-    case wgv_tw::Profile:
-        if(item->text(column) != "")
-            tw->setProfile(item->parent()->indexOfChild(item), item->text(column));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt() << Qt::endl;
-#endif
-        break;
-        /*******************
-         *  JOINT/SPRING   *
-         *******************/
-    case wgv_tw::Spring:
-    {
-        const int i = beamParent->indexOfChild(item->parent());
-        const int j = item->parent()->indexOfChild(item);
-        const double c = item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free") || item->text(column) == tr("locked"))
-            tw->setJoint(i, j, item->text(column) == tr("free"));
-        else if(ok)
-            tw->setSpring(i, j, c / unitSettings::instance().springFactor(j));
-        else
-            setBeam(i);
-        break;
-    }
-        /****************
-         *   SUPPORT    *
-         ****************/
     case wgv_tw::Bearing_h:
     case wgv_tw::Bearing_v:
     case wgv_tw::Bearing_m:
     {
-        const int i = nodeParent->indexOfChild(item->parent());
         const int direction = column - 1;
-        wgv_bearing b = tw->node(i).bearing();
-        const double c = item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free") || item->text(column) == tr("locked"))
-            b.setFixed(direction, item->text(column) == tr("locked"));
-        else if(ok)
-            b.setC(direction, c / unitSettings::instance().springFactor(direction));
+        wgv_bearing b = tw->node(parentRow).bearing();
+        if(text == tr("free") || text == tr("locked"))
+            b.setFixed(direction, text == tr("locked"));
+        else if(isNumber)
+            b.setC(direction, number / unitSettings::instance().springFactor(direction));
         else
         {
-            setNode(i);
+            setNode(parentRow);
             break;
         }
-        tw->setBearing(i, b);
+        tw->setBearing(parentRow, b);
         break;
     }
         /****************
-         *   LOAD POS   *
+         *     BEAMS    *
          ****************/
-    case wgv_tw::theLoadsBeam:
-        if(item->text(column).toInt(&ok) < 0 ||
-           item->text(column).toInt(&ok) >= ((!tw->load(item->parent()->indexOfChild(item)).isOnBeam())
-                                                 ? tw->node_n()
-                                                 : tw->beam_n()))
-            ok = false;
-        if(ok)
-            tw->setPos(item->parent()->indexOfChild(item), item->text(column).toInt());
+    case wgv_tw::leftNode:
+        if(isIndex && index >= 0 && index < tw->node_n())
+            tw->setLeft(row, index);
         else
-            item->setText(column, QString::number(tw->load(item->parent()->indexOfChild(item)).at()));
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: handled: " << item->data(column, 32).toInt()
-               << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
+            setBeam(row);
+        break;
+    case wgv_tw::rightNode:
+        if(isIndex && index >= 0 && index < tw->node_n())
+            tw->setRight(row, index);
+        else
+            setBeam(row);
+        break;
+    case wgv_tw::Mat:
+        if(!text.isEmpty())
+            tw->setMat(row, text);
+        break;
+    case wgv_tw::Profile:
+        if(!text.isEmpty())
+            tw->setProfile(row, text);
+        break;
+    case wgv_tw::Spring:
+        if(text == tr("free") || text == tr("locked"))
+            tw->setJoint(parentRow, row, text == tr("free"));
+        else if(isNumber)
+            tw->setSpring(parentRow, row, number / unitSettings::instance().springFactor(row));
+        else
+            setBeam(parentRow);
         break;
         /****************
-         * LOAD X, Z, M *
+         *     LOADS    *
          ****************/
+    case wgv_tw::theLoadsBeam:
+        if(isIndex && index >= 0 && index < (tw->load(row).isOnBeam() ? tw->beam_n() : tw->node_n()))
+            tw->setPos(row, index);
+        else
+            setLoad(row);
+        break;
     case wgv_tw::Px:
     case wgv_tw::Pz:
     case wgv_tw::M:
     {
-        const int i = loadParent->indexOfChild(item);
         const wgv_load::component c = wgv_load::component(column - 2);
-        const double value = item->text(column).toDouble(&ok);
-        if(ok)
-            tw->setLoadValue(i, c, value / loadValue(tw->load(i), c).factor);
+        if(isNumber)
+            tw->setLoadValue(row, c, number / loadValue(tw->load(row), c).factor);
         else
-            setLoad(i);
+            setLoad(row);
+        break;
+    }
+    case wgv_tw::LoadSet:
+    {
+        const int set = tw->getBLSIDbyName(text);
+        if((set >= 0 || text == treeDelegate::tr("none")) && set != tw->load(row).set())
+            tw->setLoadSet(row, set);
+        else
+            setLoad(row);
         break;
     }
         /****************
          *  LOAD SETS   *
          ****************/
-    case wgv_tw::LoadSet:
-    {
-        const int i = loadParent->indexOfChild(item);
-        const int set = tw->getBLSIDbyName(item->text(column));
-        if((set >= 0 || item->text(column) == treeDelegate::tr("none")) && set != tw->load(i).set())
-            tw->setLoadSet(i, set);
-        else
-            setLoad(i);
-        break;
-    }
     case wgv_tw::BLSname:
-    {
-        const int i = blsParent->indexOfChild(item);
-        tw->setBLSName(i, item->text(column).trimmed());
-        setBLS(i);
+        tw->setBLSName(row, text.trimmed());
+        setBLS(row);
         break;
-    }
+    case wgv_tw::newBLS:
+        showHint(item, tr("add BLS"));
+        if(!text.trimmed().isEmpty())
+            tw->addBLS(wgv_bls(text.trimmed()));
+        break;
         /****************
          * COMBINATIONS *
          ****************/
     case wgv_tw::CLSname:
-    {
-        const int i = clsParent->indexOfChild(item);
-        tw->setCLSName(i, item->text(column).trimmed());
-        setCLS(i);
+        tw->setCLSName(row, text.trimmed());
+        setCLS(row);
         break;
-    }
     case wgv_tw::CLSactive:
-    {
-        tw->setActiveCLS(clsParent->indexOfChild(item), item->checkState(column) == Qt::Checked);
+        tw->setActiveCLS(row, item->checkState(column) == Qt::Checked);
         break;
-    }
-    case wgv_tw::newBLS:
     case wgv_tw::newCLS:
-    {
-        const bool combination = (item->data(column, 32).toInt() == wgv_tw::newCLS);
-        const QString name = item->text(column).trimmed();
-        {
-            const QSignalBlocker blocker(this);
-            item->setText(column, combination ? tr("add CLS") : tr("add BLS"));
-        }
-        if(name.isEmpty())
-            break;
-        if(combination)
-            tw->addCLS(wgv_cls(name));
-        else
-            tw->addBLS(wgv_bls(name));
+        showHint(item, tr("add CLS"));
+        if(!text.trimmed().isEmpty())
+            tw->addCLS(wgv_cls(text.trimmed()));
         break;
-    }
-    case wgv_tw::newCLSBLS:
-    {
-        const int i = clsParent->indexOfChild(item->parent());
-        const int set = tw->getBLSIDbyName(item->text(column));
-        {
-            const QSignalBlocker blocker(this);
-            item->setText(column, tr("add bls"));
-        }
-        if(set >= 0)
-            tw->addBLStoCLS(i, set, 1);
-        break;
-    }
     case wgv_tw::CLSBLS:
     {
-        const int i = clsParent->indexOfChild(item->parent());
-        const int j = item->parent()->indexOfChild(item);
-        const int set = tw->getBLSIDbyName(item->text(column));
-        if(set >= 0 && set != tw->cls(i).bls(j))
-            tw->setCLSBLS(i, j, set);
-        setCLS(i);
+        const int set = tw->getBLSIDbyName(text);
+        if(set >= 0 && set != tw->cls(parentRow).bls(row))
+            tw->setCLSBLS(parentRow, row, set);
+        setCLS(parentRow);
         break;
     }
     case wgv_tw::CLSBLSfac:
-    {
-        const int i = clsParent->indexOfChild(item->parent());
-        const int j = item->parent()->indexOfChild(item);
-        const double fac = item->text(column).toDouble(&ok);
         // the cell shows a rounded value, don't write that back
-        if(ok && item->text(column) != QString::number(tw->cls(i).fac(j)))
-            tw->setCLSFactor(i, j, fac);
-        setCLS(i);
+        if(isNumber && text != QString::number(tw->cls(parentRow).fac(row)))
+            tw->setCLSFactor(parentRow, row, number);
+        setCLS(parentRow);
+        break;
+    case wgv_tw::newCLSBLS:
+    {
+        const int set = tw->getBLSIDbyName(text);
+        showHint(item, tr("add bls"));
+        if(set >= 0)
+            tw->addBLStoCLS(parentRow, set, 1);
         break;
     }
-    default:
-#ifndef QT_NO_DEBUG
-        debugS << "treeView: not handled:" << item->data(column, 32).toInt() << Qt::endl;
-#endif
-        break;
     }
-    isChanging = false;
+}
+
+// the row to add something shows its hint again
+void treeView::showHint(QTreeWidgetItem *item, const QString &hint)
+{
+    const QSignalBlocker blocker(this);
+    item->setText(1, hint);
 }
