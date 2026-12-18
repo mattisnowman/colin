@@ -54,10 +54,9 @@ bool wgv_tw::isCalculated() const
     return isCalc;
 }
 
-void wgv_tw::CommandEditNode(const int &k, const wgv_node &n)
+void wgv_tw::commandEdit(const int &k, const wgv_node &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     nodes[k] = n;
     for(int i = 0; i < beams.size(); i++)
     {
@@ -67,10 +66,9 @@ void wgv_tw::CommandEditNode(const int &k, const wgv_node &n)
     emit changedNode(k);
 }
 
-void wgv_tw::CommandRemoveNode(const int &k)
+void wgv_tw::commandRemove(const int &k, const wgv_node &)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     for(int i = 0; i < load_n();)
     {
         if(!load(i).isOnBeam())
@@ -105,10 +103,9 @@ void wgv_tw::CommandRemoveNode(const int &k)
     emit erasedNode(k);
 }
 
-void wgv_tw::CommandInsertNode(const int &o, const wgv_node &n)
+void wgv_tw::commandInsert(const int &o, const wgv_node &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     nodes.insert(o, n);
     if(o != node_n() - 1)
     {
@@ -128,22 +125,16 @@ void wgv_tw::CommandInsertNode(const int &o, const wgv_node &n)
     emit addedNode(o);
 }
 
-void wgv_tw::CommandEditBeam(const int &o, const wgv_beam &n)
+void wgv_tw::commandEdit(const int &o, const wgv_beam &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     beams[o] = n;
     emit changedBeam(o);
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << "beam " << o << " changed" << Qt::endl;
-#endif
 }
 
-void wgv_tw::CommandRemoveBeam(const int &o)
+void wgv_tw::commandRemove(const int &o, const wgv_beam &)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     for(int i = 0; i < load_n();)
     {
         if(load(i).isOnBeam())
@@ -167,10 +158,9 @@ void wgv_tw::CommandRemoveBeam(const int &o)
     emit erasedBeam(o);
 }
 
-void wgv_tw::CommandInsertBeam(const int &o, const wgv_beam &n)
+void wgv_tw::commandInsert(const int &o, const wgv_beam &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     for(int i = 0; i < load_n();)
     {
         if(load(i).isOnBeam())
@@ -187,38 +177,35 @@ void wgv_tw::CommandInsertBeam(const int &o, const wgv_beam &n)
     emit addedBeam(o);
 }
 
-void wgv_tw::CommandEditLoad(const int &o, const wgv_load &n)
+void wgv_tw::commandEdit(const int &o, const wgv_load &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     loads[o] = n;
     emit changedLoad(o);
 }
 
-void wgv_tw::CommandRemoveLoad(const int &o)
+void wgv_tw::commandRemove(const int &o, const wgv_load &)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     loads.removeAt(o);
     emit erasedLoad(o);
 }
 
-void wgv_tw::CommandInsertLoad(const int &o, const wgv_load &n)
+void wgv_tw::commandInsert(const int &o, const wgv_load &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     loads.insert(o, n);
     emit addedLoad(o);
 }
 
-void wgv_tw::CommandEditBLS(const int &o, const wgv_bls &n)
+void wgv_tw::commandEdit(const int &o, const wgv_bls &n)
 {
     // only name and color, the results stay valid
     basicloadsets[o] = n;
     emit changedBLS(o);
 }
 
-void wgv_tw::CommandRemoveBLS(const int &o)
+void wgv_tw::commandRemove(const int &o, const wgv_bls &)
 {
     // the loads of this set lose it, the combinations drop it (undoable)
     for(int i = 0; i < load_n(); i++)
@@ -257,7 +244,7 @@ void wgv_tw::CommandRemoveBLS(const int &o)
     emit erasedBLS(o);
 }
 
-void wgv_tw::CommandInsertBLS(const int &o, const wgv_bls &n)
+void wgv_tw::commandInsert(const int &o, const wgv_bls &n)
 {
     basicloadsets.insert(o, n);
 
@@ -274,34 +261,31 @@ void wgv_tw::CommandInsertBLS(const int &o, const wgv_bls &n)
     emit addedBLS(o);
 }
 
-void wgv_tw::CommandEditCLS(const int &o, const wgv_cls &n)
+void wgv_tw::commandEdit(const int &o, const wgv_cls &n)
 {
     bool sameCombination = (cls(o).count() == n.count());
     for(int j = 0; sameCombination && j < n.count(); j++)
         sameCombination = (cls(o).bls(j) == n.bls(j) && cls(o).fac(j) == n.fac(j));
     if(!sameCombination)
     {
-        isCalc = false;
-        calculationThread = 0;
+        resetCals();
     }
     combinedloadsets[o] = n;
     emit changedCLS(o);
 }
 
-void wgv_tw::CommandRemoveCLS(const int &o)
+void wgv_tw::commandRemove(const int &o, const wgv_cls &)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     combinedloadsets.removeAt(o);
     if(activeCls.takeAt(o) && !activeCls.contains(true) && cls_n() > 0)
         activeCls[qMin(o, cls_n() - 1)] = true; // show its neighbour instead
     emit erasedCLS(o);
 }
 
-void wgv_tw::CommandInsertCLS(const int &o, const wgv_cls &n)
+void wgv_tw::commandInsert(const int &o, const wgv_cls &n)
 {
-    isCalc = false;
-    calculationThread = 0;
+    resetCals();
     combinedloadsets.insert(o, n);
     activeCls.insert(o, cls_n() == 1); // the first one is shown at once
     emit addedCLS(o);

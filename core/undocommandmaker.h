@@ -28,50 +28,19 @@
 #include <QObject>
 #include <QUndoStack>
 
-#include "undo_commands.h"
+#include "wgv_tw.h"
 
+/* Puts an undo command on the stack for every change of the structure */
 class UndoCommander : public QObject
 {
     Q_OBJECT
 public:
-    UndoCommander(QObject *parent = 0) :
-        QObject(parent)
-    {
-        t = 0;
-        stack = 0;
-    }
-    UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent = 0) :
-        QObject(parent)
-    {
-        t = 0;
-        stack = us;
-        setTw(tw);
-    }
-    void setTw(wgv_tw *tw);
-    void setStack(QUndoStack *us);
-
-public slots:
-    void save_edited(const int &id, const wgv_node &after);
-    void save_appended(const wgv_node &n);
-    void save_removed(const int &id, const wgv_node &r);
-
-    void save_edited(const int &id, const wgv_beam &after);
-    void save_appended(const wgv_beam &n);
-    void save_removed(const int &id, const wgv_beam &r);
-
-    void save_edited(const int &id, const wgv_load &after);
-    void save_appended(const wgv_load &n);
-    void save_removed(const int &id, const wgv_load &r);
-
-    void save_edited(const int &id, const wgv_bls &after);
-    void save_appended(const wgv_bls &n);
-    void save_removed(const int &id, const wgv_bls &r);
-
-    void save_edited(const int &id, const wgv_cls &after);
-    void save_appended(const wgv_cls &n);
-    void save_removed(const int &id, const wgv_cls &r);
+    UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent = 0);
 
 private:
+    template <typename T>
+    void listen(QList<T> wgv_tw::*objects);
+
     wgv_tw *t;
     QUndoStack *stack;
 };

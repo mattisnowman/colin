@@ -43,25 +43,11 @@
 
 class wgv_tw : public wgv_abstract_tw
 {
-    friend class editNodeUndoCommand;
-    friend class newNodeUndoCommand;
-    friend class removeNodeUndoCommand;
-
-    friend class editBeamUndoCommand;
-    friend class newBeamUndoCommand;
-    friend class removeBeamUndoCommand;
-
-    friend class editLoadUndoCommand;
-    friend class newLoadUndoCommand;
-    friend class removeLoadUndoCommand;
-
-    friend class editBLSUndoCommand;
-    friend class newBLSUndoCommand;
-    friend class removeBLSUndoCommand;
-
-    friend class editCLSUndoCommand;
-    friend class newCLSUndoCommand;
-    friend class removeCLSUndoCommand;
+    template <typename T>
+    friend class editCommand;
+    template <typename T>
+    friend class insertCommand;
+    friend class UndoCommander;
 
     friend class wgv;
 
@@ -309,21 +295,22 @@ public slots:
     }
 
 private:
-    void CommandEditNode(const int &k, const wgv_node &n);
-    void CommandRemoveNode(const int &k);
-    void CommandInsertNode(const int &o, const wgv_node &n);
-    void CommandEditBeam(const int &o, const wgv_beam &n);
-    void CommandRemoveBeam(const int &o);
-    void CommandInsertBeam(const int &o, const wgv_beam &n);
-    void CommandEditLoad(const int &o, const wgv_load &n);
-    void CommandRemoveLoad(const int &o);
-    void CommandInsertLoad(const int &o, const wgv_load &n);
-    void CommandEditBLS(const int &o, const wgv_bls &n);
-    void CommandRemoveBLS(const int &o);
-    void CommandInsertBLS(const int &o, const wgv_bls &n);
-    void CommandEditCLS(const int &o, const wgv_cls &n);
-    void CommandRemoveCLS(const int &o);
-    void CommandInsertCLS(const int &o, const wgv_cls &n);
+    // for the undo commands only. The object to remove just selects the function
+    void commandEdit(const int &o, const wgv_node &n);
+    void commandRemove(const int &o, const wgv_node &);
+    void commandInsert(const int &o, const wgv_node &n);
+    void commandEdit(const int &o, const wgv_beam &n);
+    void commandRemove(const int &o, const wgv_beam &);
+    void commandInsert(const int &o, const wgv_beam &n);
+    void commandEdit(const int &o, const wgv_load &n);
+    void commandRemove(const int &o, const wgv_load &);
+    void commandInsert(const int &o, const wgv_load &n);
+    void commandEdit(const int &o, const wgv_bls &n);
+    void commandRemove(const int &o, const wgv_bls &);
+    void commandInsert(const int &o, const wgv_bls &n);
+    void commandEdit(const int &o, const wgv_cls &n);
+    void commandRemove(const int &o, const wgv_cls &);
+    void commandInsert(const int &o, const wgv_cls &n);
 
     void splitLoads(const int &left, const int &right, const double &at);
     QString uniqueName(const QString &name, bool cls) const;
@@ -366,7 +353,7 @@ signals:
     void appended(const wgv_beam &);
     void removed(const int &, const wgv_beam &);
 
-    void edited(const int &, wgv_node);
+    void edited(const int &, const wgv_node &);
     void appended(const wgv_node &);
     void removed(const int &, const wgv_node &);
 

@@ -65,10 +65,10 @@ bool XmlReader::read(const QByteArray &array)
         else if(name() == u"ColinClipboardLoad" && attributes().value("version") == u"0.01")
         {
             if(attributes().hasAttribute("set"))
-                tw->CommandInsertBLS(0, wgv_bls(attributes().value("set").toString()));
+                tw->commandInsert(0, wgv_bls(attributes().value("set").toString()));
             wgv_load l = load();
             l.setBeam(0);
-            tw->CommandInsertLoad(0, l);
+            tw->commandInsert(0, l);
         }
         else
             raiseError(QObject::tr("can't read file!"));
@@ -109,7 +109,7 @@ void XmlReader::readNode()
         else
             skipCurrentElement();
     }
-    tw->CommandInsertNode(tw->node_n(), n);
+    tw->commandInsert(tw->node_n(), n);
 }
 
 void XmlReader::readBeam()
@@ -139,7 +139,7 @@ void XmlReader::readBeam()
         skipCurrentElement();
     }
 
-    tw->CommandInsertBeam(tw->beam_n(), s);
+    tw->commandInsert(tw->beam_n(), s);
 }
 
 wgv_load XmlReader::load() const
@@ -151,7 +151,7 @@ wgv_load XmlReader::load() const
 
 void XmlReader::readLoad()
 {
-    tw->CommandInsertLoad(tw->load_n(), load());
+    tw->commandInsert(tw->load_n(), load());
     skipCurrentElement();
 }
 
@@ -161,7 +161,7 @@ void XmlReader::readBLS()
               QColor(attributes().value("color").toString()));
     if(!b.color().isValid()) // files of colin2 have no colors
         b.setColor(wgv_bls::standardColor(tw->bls_n()));
-    tw->CommandInsertBLS(tw->bls_n(), b);
+    tw->commandInsert(tw->bls_n(), b);
     skipCurrentElement();
 }
 
@@ -178,7 +178,7 @@ void XmlReader::readCLS()
         }
         skipCurrentElement();
     }
-    tw->CommandInsertCLS(tw->cls_n(), c);
+    tw->commandInsert(tw->cls_n(), c);
 }
 
 wgv_bearing XmlReader::readBearing()

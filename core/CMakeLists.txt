@@ -14,7 +14,6 @@ add_library(colin_core STATIC
     loadvalue.h
     matrix.h
     polynom.h
-    undo_commands.cpp
     undo_commands.h
     undocommandmaker.cpp
     undocommandmaker.h
