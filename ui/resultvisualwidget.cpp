@@ -331,12 +331,14 @@ void resultVisualWidget::paintDetails(QPainter *p)
         else
         {
             QString eh;
-            if(l.typ() == wgv_load::nodeLoad)
-                eh = unitSettings::instance().Peh();
-            else
+            if(l.isDistributed())
                 eh = unitSettings::instance().Peh() + "/m";
+            else
+                eh = unitSettings::instance().Peh();
             text.append(QString("Px = %1").arg(l.Px() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
             text.append(QString("Pz = %1").arg(l.Pz() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
+            if(l.isDouble())
+                text.append(QString("M = %1").arg(l.M() * MPREFIX, 0, 'f', PRECISON) + unitSettings::instance().Meh() + "\n");
         }
         p->drawPixmap(iconRect, colinIcons::pixmap("load"));
         p->setFont(titleFont);

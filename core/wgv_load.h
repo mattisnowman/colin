@@ -73,6 +73,8 @@ public:
     const int &set() const { return _set; } // basic load set, -1 for none
     const QPolygonF &shape() const { return _shape; }
     bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment); }
+    bool isDistributed() const { return _typ == uniformlyDistibutedLoad || _typ == increasingLinearLoad || _typ == decreasingLinearLoad; }
+    bool isDouble() const { return _typ == doubleLoadLeft || _typ == doubleLoadRight; }
     bool isTemperature() const { return _typ == tempChange || _typ == tempDiffrence; }
 
     void setPx(const double &Pxn) { _Px = Pxn; }
