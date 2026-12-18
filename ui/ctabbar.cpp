@@ -25,6 +25,7 @@
 #include "ctabbar.h"
 
 #include "savefile.h"
+
 cTabBar::cTabBar(QWidget *parent) :
     QToolBar(parent)
 {

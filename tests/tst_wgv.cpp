@@ -42,6 +42,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "filelist.h"
 #include "matrix.h"
 #include "undocommandmaker.h"
 #include "unitsettings.h"
@@ -247,6 +248,7 @@ private slots:
     void openWithOtherLibrary();
     void openGivesTheSameNumbers();
     void copySelection();
+    void savedFileIsUnchanged();
     void units();
 
     // running
@@ -1238,6 +1240,24 @@ void tst_wgv::copySelection()
     QCOMPARE(load.load(0).Pz(), 2e3);
     QCOMPARE(load.load(0).set(), 0);
     QCOMPARE(load.bls(0).name(), QString("set"));
+}
+
+void tst_wgv::savedFileIsUnchanged()
+{
+    QTemporaryDir dir;
+    filelist &files = filelist::instance();
+    wgv_tw *tw = new wgv_tw();
+    files.append(tw);
+    QVERIFY(!files.isChanged(0));
+    tw->addNode(wgv_node(1, 2));
+    QVERIFY(files.isChanged(0));
+    QVERIFY(!files.saveAs(0, dir.filePath("missing/test.xcs")));
+    QVERIFY(files.isChanged(0));
+    QVERIFY(files.saveAs(0, dir.filePath("test.xcs")));
+    QVERIFY(!files.isChanged(0));
+    files.undoGroup()->undo();
+    QVERIFY(files.isChanged(0));
+    files.removeAt(0);
 }
 
 void tst_wgv::units()

@@ -64,7 +64,7 @@ closeDialog::closeDialog(QWidget *parent) :
     for(int i = 0; i < fL.filecount(); i++)
     {
         checker.append(new QCheckBox(fL.filename(i)));
-        if(!fL.undoGroup()->stacks().at(i)->canUndo())
+        if(!fL.isChanged(i))
         {
             checker[i]->setDisabled(true);
             checker[i]->setText(checker[i]->text() + " - " + tr("unchanged"));

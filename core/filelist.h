@@ -74,6 +74,7 @@ public:
     const inline bool &settingsVisible() const { return settingsVisible_; }
 
     QUndoGroup *undoGroup() { return g; }
+    bool isChanged(const int &i) const { return !stacks.at(i)->isClean(); } // since it was saved
 
     QString recUsedFileName(const int &i) const;
     void removeRecUsedFile(const int &i);

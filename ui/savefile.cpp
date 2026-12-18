@@ -59,7 +59,7 @@ bool saveFileAs(const int &i, QWidget *parent)
 void closeFile(const int &i, QWidget *parent)
 {
     filelist &files = filelist::instance();
-    if(i >= 0 && files.undoGroup()->stacks().at(i)->canUndo()) // the start page and the settings are < 0
+    if(i >= 0 && files.isChanged(i)) // the start page and the settings are < 0
     {
         QMessageBox question(parent);
         question.setText(QObject::tr("The file \"%1\" has been modified.").arg(files.filename(i)));

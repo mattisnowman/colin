@@ -710,7 +710,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
     filelist &fL = filelist::instance();
     for(int i = 0; i < fL.filecount(); i++)
     {
-        if(fL.undoGroup()->stacks().at(i)->canUndo())
+        if(fL.isChanged(i))
         {
             somethingToSave = true;
         }

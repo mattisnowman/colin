@@ -254,6 +254,7 @@ bool filelist::save(const int &i)
     Xw.writeTw(*files.at(i).tw);
 
     f.close();
+    stacks.at(i)->setClean();
     appendtoRecUsed(files[i].filepath);
     return true;
 }
