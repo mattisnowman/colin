@@ -58,6 +58,8 @@ qt_add_executable(Colin
     previewwidget.h
     resultvisualwidget.cpp
     resultvisualwidget.h
+    savefile.cpp
+    savefile.h
     scalepanel.cpp
     scalepanel.h
     scalewidget.cpp

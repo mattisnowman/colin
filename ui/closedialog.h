@@ -35,16 +35,11 @@ class closeDialog : public QDialog
 public:
     explicit closeDialog(QWidget *parent = 0);
 
-signals:
-
-public slots:
+private slots:
     void oke();
-    void esc();
     void saveAll();
-    void closewS();
 
 private:
-    QString getFileName();
     QList<QCheckBox *> checker;
 };
 

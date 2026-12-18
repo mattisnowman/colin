@@ -98,8 +98,6 @@ public slots:
     void nextTab();
     void previousTab();
 
-    bool saveCurrent();
-    bool saveCurrent(const QString &url);
     bool openT(const QString &url);
     bool save(const int &i);
     bool saveAs(const int &i, const QString &url);

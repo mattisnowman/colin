@@ -24,8 +24,7 @@
 
 #include "ctabbar.h"
 
-#include <QMessageBox>
-#include <QFileDialog>
+#include "savefile.h"
 cTabBar::cTabBar(QWidget *parent) :
     QToolBar(parent)
 {
@@ -253,45 +252,7 @@ void cTabBar::mousePressEvent(QMouseEvent *e)
             containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
             if(containing)
             {
-                if(files.undoGroup()->stacks().at(i)->canUndo())
-                {
-                    QMessageBox msgBox;
-                    msgBox.setText(tr("The file \"%1\" has been modified.").arg(files.filename(i)));
-                    msgBox.setInformativeText(tr("Do you want to save your changes?"));
-                    msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-                    msgBox.setDefaultButton(QMessageBox::Save);
-                    int ret = msgBox.exec();
-                    QString fileName;
-                    switch(ret)
-                    {
-                    case QMessageBox::Save:
-                        if(files.filepath(i) == "")
-                        {
-                            fileName = QFileDialog::getSaveFileName(
-                                this, tr("save file"), QDir::homePath(),
-                                tr("colin structs") + " (*.xcs)");
-
-                            if(fileName.isEmpty())
-                                return;
-                            if(fileName.right(4) != QString(".xcs"))
-                            {
-                                if(!QFileInfo(fileName + ".xcs").exists())
-                                    fileName += QString(".xcs");
-                            }
-                            files.saveAs(i, fileName);
-                        }
-                        else
-                            files.save(i);
-                        break;
-                    case QMessageBox::Discard:
-                        break;
-                    case QMessageBox::Cancel:
-                        return;
-                    default:
-                        return;
-                    }
-                }
-                files.removeAt(i);
+                closeFile(i, this);
                 return;
             }
             crossrect = QRect(dwtab() * i, 0, dwtab(), height());

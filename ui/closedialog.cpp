@@ -25,9 +25,9 @@
 #include "closedialog.h"
 #include <QGridLayout>
 #include <QScrollArea>
-#include <QFileDialog>
 #include "colinicons.h"
 #include "filelist.h"
+#include "savefile.h"
 
 closeDialog::closeDialog(QWidget *parent) :
     QDialog(parent)
@@ -86,67 +86,27 @@ closeDialog::closeDialog(QWidget *parent) :
     connect(sA, SIGNAL(clicked()),
                        this, SLOT(saveAll()));
     connect(escape, SIGNAL(clicked()),
-                           this, SLOT(esc()));
+                           this, SLOT(reject()));
     connect(wS, SIGNAL(clicked()),
-                       this, SLOT(closewS()));
+                       this, SLOT(accept()));
 }
 
 void closeDialog::oke()
 {
-    filelist &fL = filelist::instance();
-    for(int i = 0; i < fL.filecount(); i++)
+    for(int i = 0; i < checker.count(); i++)
     {
-        if(checker[i]->isChecked())
-        {
-            if(filelist::instance().filepath(i) == "")
-            {
-                fL.saveAs(i, getFileName());
-            }
-            else
-                fL.save(i);
-        }
+        if(checker[i]->isChecked() && !saveFile(i, this))
+            return;
     }
     accept();
-}
-
-void closeDialog::esc()
-{
-    reject();
 }
 
 void closeDialog::saveAll()
 {
-    filelist &fL = filelist::instance();
-    for(int i = 0; i < fL.filecount(); i++)
+    for(int i = 0; i < checker.count(); i++)
     {
-        if(filelist::instance().filepath(i) == "")
-        {
-            fL.saveAs(i, getFileName());
-        }
-        else
-            fL.save(i);
+        if(!saveFile(i, this))
+            return;
     }
     accept();
-}
-
-void closeDialog::closewS()
-{
-    accept();
-}
-
-QString closeDialog::getFileName()
-{
-    QString fileName;
-    fileName = QFileDialog::getSaveFileName(
-        this, tr("save file"), QDir::homePath(),
-        tr("colin structs (*.xcs)"));
-
-    if(fileName.isEmpty())
-        return fileName;
-    if(fileName.right(4) != QString(".xcs"))
-    {
-        if(!QFileInfo(fileName + ".xcs").exists())
-            fileName += QString(".xcs");
-    }
-    return fileName;
 }

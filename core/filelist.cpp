@@ -243,18 +243,6 @@ bool filelist::openT(const QString &url)
     return true;
 }
 
-bool filelist::saveCurrent()
-{
-    return save(currentIndex());
-}
-
-bool filelist::saveCurrent(const QString &url)
-{
-    files[current_].filepath = url;
-    files[current_].filename = QFileInfo(url).fileName();
-    return saveCurrent();
-}
-
 bool filelist::save(const int &i)
 {
     QFile f(files[i].filepath);

@@ -25,6 +25,7 @@
 #include "mainwindow.h"
 #include "unitsettings.h"
 #include "closedialog.h"
+#include "savefile.h"
 #include "colinversion.h"
 
 #include <QMimeData>
@@ -612,31 +613,7 @@ void MainWindow::newTab()
 
 void MainWindow::closeTab()
 {
-    if(filelist::instance().currentFile() != 0)
-    {
-        if(filelist::instance().undoGroup()->activeStack()->canUndo())
-        {
-            QMessageBox msgBox;
-            msgBox.setText(tr("The file has been modified."));
-            msgBox.setInformativeText(tr("Do you want to save your changes?"));
-            msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-            msgBox.setDefaultButton(QMessageBox::Save);
-            int ret = msgBox.exec();
-            switch(ret)
-            {
-            case QMessageBox::Save:
-                saveCurrent();
-                break;
-            case QMessageBox::Discard:
-                break;
-            case QMessageBox::Cancel:
-                return;
-            default:
-                return;
-            }
-        }
-    }
-    filelist::instance().removeAt(filelist::instance().currentIndex());
+    closeFile(filelist::instance().currentIndex(), this);
 }
 
 void MainWindow::settings()
@@ -718,27 +695,12 @@ void MainWindow::autoOpen()
 
 void MainWindow::saveCurrent()
 {
-    if(filelist::instance().filepath(filelist::instance().currentIndex()) != "")
-        filelist::instance().saveCurrent();
-    else
-        saveAsT();
+    saveFile(filelist::instance().currentIndex(), this);
 }
 
 void MainWindow::saveAsT()
 {
-    QString fileName;
-    fileName = QFileDialog::getSaveFileName(
-        this, tr("save file"), QDir::homePath(),
-        tr("colin structs") + " (*.xcs)");
-
-    if(fileName.isEmpty())
-        return;
-    if(fileName.right(4) != QString(".xcs"))
-    {
-        if(!QFileInfo(fileName + ".xcs").exists())
-            fileName += QString(".xcs");
-    }
-    filelist::instance().saveCurrent(fileName);
+    saveFileAs(filelist::instance().currentIndex(), this);
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)
