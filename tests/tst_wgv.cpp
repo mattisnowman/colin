@@ -245,6 +245,7 @@ private slots:
     void editLibrary();
     void openWithOtherLibrary();
     void openGivesTheSameNumbers();
+    void copySelection();
 
     // running
     void mechanism();
@@ -1190,6 +1191,51 @@ void tst_wgv::openGivesTheSameNumbers()
     QCOMPARE(save(opened.tw), save(s.tw));
     QVERIFY(opened.solve());
     QCOMPARE(difference(opened.results(), s.results()), 0.);
+}
+
+void tst_wgv::copySelection()
+{
+    // a beam, a load on another beam and one on a node take along what they need
+    structure s;
+    frame(s);
+    s.tw.addBLS(wgv_bls("unused"));
+    s.tw.addBLS(wgv_bls("set"));
+    s.load(wgv_load::uniformlyDistibutedLoad, 3, vec(1e3, 2e3), 1);
+    s.load(wgv_load::nodeLoad, 0, vec(3e3, 4e3));
+    s.load(wgv_load::nodeLoad, 2, vec(5e3, 6e3));
+    s.tw.selectBeam(1, true); // from node 1 to 2
+    s.tw.selectLoad(0, true);
+    s.tw.selectLoad(1, true);
+
+    QByteArray data;
+    XmlWriter(&data).writeSelection(s.tw, s.tw.node(1).toQPointF());
+    wgv_tw copy;
+    QVERIFY(XmlReader(&copy).read(data));
+    QCOMPARE(copy.node_n(), 5);
+    QCOMPARE(copy.beam_n(), 2);
+    QCOMPARE(copy.load_n(), 2);
+    QCOMPARE(copy.bls_n(), 1);
+    QCOMPARE(copy.beam(0).leftNode().toQPointF(), QPointF(0, 0));
+    QCOMPARE(copy.beam(0).rightNode().toQPointF(), QPointF(5, -2));
+    QVERIFY(copy.beam(0).rightNode().hasbearing());
+    QCOMPARE(copy.load(0).at(), 1);
+    QCOMPARE(copy.load(0).Pz(), 2e3);
+    QCOMPARE(copy.bls(copy.load(0).set()).name(), QString("set"));
+    QCOMPARE(copy.beam(1).leftNode().toQPointF(), QPointF(8, 7));
+    QCOMPARE(copy.beam(1).spring(2), 3e6);
+    QCOMPARE(copy.node(copy.load(1).at()).toQPointF(), QPointF(3, 4));
+    QCOMPARE(copy.load(1).Px(), 3e3);
+
+    // a single load
+    data.clear();
+    XmlWriter(&data).writeLoad(s.tw, 0);
+    wgv_tw load;
+    QVERIFY(XmlReader(&load).read(data));
+    QCOMPARE(load.node_n(), 0);
+    QCOMPARE(load.load_n(), 1);
+    QCOMPARE(load.load(0).Pz(), 2e3);
+    QCOMPARE(load.load(0).set(), 0);
+    QCOMPARE(load.bls(0).name(), QString("set"));
 }
 
 /***************

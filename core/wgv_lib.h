@@ -45,18 +45,22 @@ public:
         return *instance_;
     }
 
-    const inline wgv_mat &mat(const int &i) const { return mats.at(i); }
-    const inline wgv_mat &mat(const QString &_name) const { return mat(IndexFromMatByName(_name)); }
-    int mats_n() const { return (mats.size()); }
-    int IndexFromMatByName(const QString &_name) const
+    // index of the one with this name or -1
+    template <typename T>
+    static int indexFromName(const QList<T> &list, const QString &name)
     {
-        for(int i = 0; i < mats_n(); i++)
+        for(int i = 0; i < list.size(); i++)
         {
-            if(mat(i).name() == _name)
+            if(list.at(i).name() == name)
                 return i;
         }
         return -1;
     }
+
+    const inline wgv_mat &mat(const int &i) const { return mats.at(i); }
+    const inline wgv_mat &mat(const QString &_name) const { return mat(IndexFromMatByName(_name)); }
+    int mats_n() const { return (mats.size()); }
+    int IndexFromMatByName(const QString &_name) const { return indexFromName(mats, _name); }
     void addProfile(const wgv_profile &n);
     void editProfile(const int &nr, const wgv_profile &n);
     void removeProfile(const int &nr);
@@ -64,18 +68,14 @@ public:
     const inline wgv_profile &Profile(const int &i) const { return profiles.at(i); }
     const inline wgv_profile &Profile(const QString &_name) const { return Profile(IndexFromProfileByName(_name)); }
     int profiles_n() const { return (profiles.size()); }
-    int IndexFromProfileByName(const QString &_name) const
-    {
-        for(int i = 0; i < profiles_n(); i++)
-        {
-            if(Profile(i).name() == _name)
-                return i;
-        }
-        return -1;
-    }
+    int IndexFromProfileByName(const QString &_name) const { return indexFromName(profiles, _name); }
     void addMat(const wgv_mat &n);
     void editMat(const int &nr, const wgv_mat &n);
     void removeMat(const int &nr);
+
+    // returns the index, an equal one with the same name is not added again
+    int addMissing(wgv_mat m);
+    int addMissing(wgv_profile p);
 
     void setCurrentMaterial(const int &i)
     {
@@ -110,8 +110,8 @@ public slots:
 
 private:
     wgv_lib();
-    int currentM;
-    int currentP;
+    int currentM = 0;
+    int currentP = 0;
 
     static wgv_lib *instance_;
     QList<wgv_mat> mats;

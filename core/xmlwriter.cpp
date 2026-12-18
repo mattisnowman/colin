@@ -44,18 +44,11 @@ void XmlWriter::writeNumber(const QString &name, const double &value)
 
 void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
 {
-    const wgv_load &l = tw.load(nr);
     setAutoFormatting(true);
     writeStartDocument();
     writeStartElement("ColinClipboardLoad");
     writeAttribute("version", "0.01");
-    writeNumber("type", l.typ());
-    writeNumber("position", l.at());
-    writeNumber("Px", l.Px());
-    writeNumber("Pz", l.Pz());
-    writeNumber("M", l.M());
-    if(l.set() >= 0)
-        writeAttribute("set", tw.bls(l.set()).name());
+    writeLoadAttributes(tw.load(nr), tw);
     writeEndElement();
     writeEndDocument();
 }
@@ -72,112 +65,53 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
     writeNumber("translationZ", translation.y());
     writeRequredLibEntries(tw);
 
-    QMap<int, int> nodes;
-    QMap<int, int> beams;
-    int beamCount = 0;
-    int nodeCount = 0;
+    // What is written already: the place in the list is the number in the clipboard.
+    // Beams need their nodes and loads their beam or node, selected or not.
+    QList<int> nodes, beams, sets;
+    const auto nodeNr = [&](const int &i)
+    {
+        if(!nodes.contains(i))
+        {
+            writeNode(tw.node(i));
+            nodes.append(i);
+        }
+        return nodes.indexOf(i);
+    };
+    const auto beamNr = [&](const int &i)
+    {
+        if(!beams.contains(i))
+        {
+            wgv_beam b = tw.beam(i);
+            b.setLeftNode(nodeNr(b.leftNodeI()));
+            b.setRightNode(nodeNr(b.rightNodeI()));
+            writeBeam(b);
+            beams.append(i);
+        }
+        return beams.indexOf(i);
+    };
 
     for(int i = 0; i < tw.node_n(); i++)
     {
-        if(tw.node(i).isSelected())
-        {
-            writeNode(tw.node(i));
-            nodes.insert(i, nodeCount++);
-        }
-        else if(tw.node(i).hasbearing())
-        {
-            if(tw.node(i).bearing().isSelected())
-            {
-                writeNode(tw.node(i));
-                nodes.insert(i, nodeCount++);
-            }
-        }
+        if(tw.node(i).isSelected() || (tw.node(i).hasbearing() && tw.node(i).bearing().isSelected()))
+            nodeNr(i);
     }
-
     for(int i = 0; i < tw.beam_n(); i++)
     {
         if(tw.beam(i).isSelected())
-        {
-            if(!nodes.contains(tw.beam(i).leftNodeI()))
-            {
-                writeNode(tw.beam(i).leftNode());
-                nodes.insert(tw.beam(i).leftNodeI(), nodeCount++);
-            }
-            if(!nodes.contains(tw.beam(i).rightNodeI()))
-            {
-                writeNode(tw.beam(i).rightNode());
-                nodes.insert(tw.beam(i).rightNodeI(), nodeCount++);
-            }
-
-            wgv_beam b = tw.beam(i);
-            b.setLeftNode(nodes.value(tw.beam(i).leftNodeI(), -1));
-            b.setRightNode(nodes.value(tw.beam(i).rightNodeI(), -1));
-
-            Q_ASSERT(b.leftNodeI() != -1);
-            Q_ASSERT(b.rightNodeI() != -1);
-
-            writeBeam(b);
-            beams.insert(i, beamCount++);
-        }
+            beamNr(i);
     }
-    // the load sets of the copied loads
-    QList<int> sets;
     for(int i = 0; i < tw.load_n(); i++)
     {
-        if(tw.load(i).isSelected() && tw.load(i).set() >= 0 && !sets.contains(tw.load(i).set()))
+        if(!tw.load(i).isSelected())
+            continue;
+        wgv_load l = tw.load(i);
+        if(l.set() >= 0 && !sets.contains(l.set()))
         {
-            writeBLS(tw.bls(tw.load(i).set()));
-            sets.append(tw.load(i).set());
+            writeBLS(tw.bls(l.set()));
+            sets.append(l.set());
         }
-    }
-
-    for(int i = 0; i < tw.load_n(); i++)
-    {
-        if(tw.load(i).isSelected())
-        {
-            if(tw.load(i).isOnBeam())
-            {
-                if(!beams.contains(tw.load(i).at()))
-                {
-                    if(!nodes.contains(tw.beam(tw.load(i).at()).leftNodeI()))
-                    {
-                        writeNode(tw.beam(tw.load(i).at()).leftNode());
-                        nodes.insert(tw.beam(tw.load(i).at()).leftNodeI(), nodeCount++);
-                    }
-                    if(!nodes.contains(tw.beam(tw.load(i).at()).rightNodeI()))
-                    {
-                        writeNode(tw.beam(tw.load(i).at()).rightNode());
-                        nodes.insert(tw.beam(tw.load(i).at()).rightNodeI(), nodeCount++);
-                    }
-
-                    wgv_beam b = tw.beam(tw.load(i).at());
-                    b.setLeftNode(nodes.value(tw.beam(tw.load(i).at()).leftNodeI(), -1));
-                    b.setRightNode(nodes.value(tw.beam(tw.load(i).at()).rightNodeI(), -1));
-
-                    Q_ASSERT(b.leftNodeI() != -1);
-                    Q_ASSERT(b.rightNodeI() != -1);
-
-                    writeBeam(b);
-                    beams.insert(tw.load(i).at(), beamCount++);
-                }
-                wgv_load l = tw.load(i);
-                l.setBeam(beams.value(tw.load(i).at(), -1));
-                Q_ASSERT(l.at() != -1);
-                writeLoad(l, tw);
-            }
-            else
-            {
-                if(!nodes.contains(tw.load(i).at()))
-                {
-                    writeNode(tw.node(tw.load(i).at()));
-                    nodes.insert(tw.load(i).at(), nodeCount++);
-                }
-                wgv_load l = tw.load(i);
-                l.setBeam(nodes.value(tw.load(i).at(), -1));
-                Q_ASSERT(l.at() != -1);
-                writeLoad(l, tw);
-            }
-        }
+        l.setBeam(l.isOnBeam() ? beamNr(l.at()) : nodeNr(l.at()));
+        writeLoad(l, tw);
     }
 
     writeEndElement(); // struct
@@ -212,23 +146,21 @@ void XmlWriter::writeTw(const wgv_tw &tw)
     writeEndDocument();
 }
 
-void XmlWriter::writeRequredLibEntries(const wgv_tw &tw, bool onlySelection)
+void XmlWriter::writeRequredLibEntries(const wgv_tw &tw)
 {
-    QList<int> writtenM;
-    QList<int> writtenP;
+    QList<int> mats, profiles; // written already
     for(int i = 0; i < tw.beam_n(); i++)
     {
-        if(onlySelection && !tw.beam(i).isSelected())
-            continue;
-        if(!writtenM.contains(tw.beam(i).MatI()))
+        const wgv_beam &b = tw.beam(i);
+        if(!mats.contains(b.MatI()))
         {
-            writeMat(tw.beam(i).Mat());
-            writtenM.append(tw.beam(i).MatI());
+            writeMat(b.Mat());
+            mats.append(b.MatI());
         }
-        if(!writtenP.contains(tw.beam(i).ProfileI()))
+        if(!profiles.contains(b.ProfileI()))
         {
-            writeProfile(tw.beam(i).Profile());
-            writtenP.append(tw.beam(i).ProfileI());
+            writeProfile(b.Profile());
+            profiles.append(b.ProfileI());
         }
     }
 }
@@ -273,6 +205,12 @@ void XmlWriter::writeBeam(const wgv_beam &s)
 void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
 {
     writeStartElement("load");
+    writeLoadAttributes(l, tw);
+    writeEndElement(); // load
+}
+
+void XmlWriter::writeLoadAttributes(const wgv_load &l, const wgv_tw &tw)
+{
     writeNumber("type", l.typ());
     writeNumber("position", l.at());
     writeNumber("Px", l.Px());
@@ -280,7 +218,6 @@ void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
     writeNumber("M", l.M());
     if(l.set() >= 0)
         writeAttribute("set", tw.bls(l.set()).name());
-    writeEndElement(); // load
 }
 
 void XmlWriter::writeBLS(const wgv_bls &b)

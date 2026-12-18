@@ -54,20 +54,8 @@ public:
     inline void setI(const double &I_) { i = I_; }
     inline void setH(const double &h_) { height = h_; }
 
-    friend bool operator!=(wgv_profile const &one, wgv_profile const &sec)
-    {
-        if(one.A() != sec.A())
-            return true;
-        if(one.I() != sec.I())
-            return true;
-        if(one.h() != sec.h())
-            return true;
-        return false;
-    }
-    friend bool operator==(wgv_profile const &one, wgv_profile const &sec)
-    {
-        return !(one != sec);
-    }
+    // everything but the name
+    bool operator==(const wgv_profile &other) const { return a == other.a && i == other.i && height == other.height; }
 
 private:
     double a;

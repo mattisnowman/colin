@@ -32,43 +32,58 @@ wgv_lib::wgv_lib()
                          this, SLOT(dump()));
 
     QSettings settings("clazzes.org", "Colin");
-
-    bool ok;
-    int matCount = settings.value("lib/matCount", QVariant(int(1))).toInt(&ok);
-    if(!ok)
-        matCount = 1;
+    const int matCount = settings.value("lib/matCount").toInt();
     for(int i = 0; i < matCount; i++)
     {
-        QString name = settings.value("lib/mat" + QString::number(i) + "_name", QVariant(QString("IDontCare"))).toString();
-        double E = settings.value("lib/mat" + QString::number(i) + "_E", QVariant(double(2e+11))).toDouble(&ok);
-        if(!ok)
-            break;
-        double alphaT = settings.value("lib/mat" + QString::number(i) + "_alphaT", QVariant(double(1e-05))).toDouble(&ok);
-        if(!ok)
-            break;
-        this->addMat(wgv_mat(E, alphaT, name));
+        const QString key = QString("lib/mat%1_").arg(i);
+        mats.append(wgv_mat(settings.value(key + "E").toDouble(),
+                            settings.value(key + "alphaT").toDouble(),
+                            settings.value(key + "name").toString()));
     }
 
-    int profileCount = settings.value("lib/profileCount", QVariant(int(1))).toInt(&ok);
-    if(!ok)
-        profileCount = 1;
+    const int profileCount = settings.value("lib/profileCount").toInt();
     for(int i = 0; i < profileCount; i++)
     {
-        QString name = settings.value("lib/profile" + QString::number(i) + "_name", QVariant(QString("IDontCare"))).toString();
-        double A = settings.value("lib/profile" + QString::number(i) + "_A", QVariant(double(1e-02))).toDouble(&ok);
-        if(!ok)
-            break;
-        double I = settings.value("lib/profile" + QString::number(i) + "_I", QVariant(double(1e-04))).toDouble(&ok);
-        if(!ok)
-            break;
-        double h = settings.value("lib/profile" + QString::number(i) + "_h", QVariant(double(1e-01))).toDouble(&ok);
-        if(!ok)
-            break;
-        this->addProfile(wgv_profile(A, I, h, name));
-
-        currentM = 0;
-        currentP = 0;
+        const QString key = QString("lib/profile%1_").arg(i);
+        profiles.append(wgv_profile(settings.value(key + "A").toDouble(),
+                                    settings.value(key + "I").toDouble(),
+                                    settings.value(key + "h").toDouble(),
+                                    settings.value(key + "name").toString()));
     }
+    setUp();
+}
+
+// Index of t in the list, -1 if it is not there. If another one has the same
+// name, t gets a new one.
+template <typename T>
+static int findOrRename(const QList<T> &list, T *t)
+{
+    const QString name = t->name();
+    for(int n = 1;; n++)
+    {
+        const int i = wgv_lib::indexFromName(list, t->name());
+        if(i < 0 || list.at(i) == *t)
+            return i;
+        t->setName(name + "(" + QString::number(n) + ")");
+    }
+}
+
+int wgv_lib::addMissing(wgv_mat m)
+{
+    const int i = findOrRename(mats, &m);
+    if(i >= 0)
+        return i;
+    addMat(m);
+    return mats_n() - 1;
+}
+
+int wgv_lib::addMissing(wgv_profile p)
+{
+    const int i = findOrRename(profiles, &p);
+    if(i >= 0)
+        return i;
+    addProfile(p);
+    return profiles_n() - 1;
 }
 
 void wgv_lib::addProfile(const wgv_profile &n)
@@ -111,17 +126,19 @@ void wgv_lib::dump()
     settings.setValue("lib/profileCount", profiles_n());
     for(int i = 0; i < mats_n(); i++)
     {
-        settings.setValue("lib/mat" + QString::number(i) + "_name", mat(i).name());
-        settings.setValue("lib/mat" + QString::number(i) + "_E", mat(i).E());
-        settings.setValue("lib/mat" + QString::number(i) + "_alphaT", mat(i).alphaT());
+        const QString key = QString("lib/mat%1_").arg(i);
+        settings.setValue(key + "name", mat(i).name());
+        settings.setValue(key + "E", mat(i).E());
+        settings.setValue(key + "alphaT", mat(i).alphaT());
     }
 
     for(int i = 0; i < profiles_n(); i++)
     {
-        settings.setValue("lib/profile" + QString::number(i) + "_name", Profile(i).name());
-        settings.setValue("lib/profile" + QString::number(i) + "_A", Profile(i).A());
-        settings.setValue("lib/profile" + QString::number(i) + "_I", Profile(i).I());
-        settings.setValue("lib/profile" + QString::number(i) + "_h", Profile(i).h());
+        const QString key = QString("lib/profile%1_").arg(i);
+        settings.setValue(key + "name", Profile(i).name());
+        settings.setValue(key + "A", Profile(i).A());
+        settings.setValue(key + "I", Profile(i).I());
+        settings.setValue(key + "h", Profile(i).h());
     }
 }
 

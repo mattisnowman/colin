@@ -47,18 +47,8 @@ public:
     void setAlphaT(const double &_alphaT) { at = _alphaT; }
     void setName(const QString &_name) { n = _name; }
 
-    friend bool operator!=(wgv_mat const &one, wgv_mat const &sec)
-    {
-        if(one.E() != sec.E())
-            return true;
-        if(one.alphaT() != sec.alphaT())
-            return true;
-        return false;
-    }
-    friend bool operator==(wgv_mat const &one, wgv_mat const &sec)
-    {
-        return !(one != sec);
-    }
+    // everything but the name
+    bool operator==(const wgv_mat &other) const { return e == other.e && at == other.at; }
 
 private:
     double e;

@@ -48,6 +48,9 @@ public:
     QString errors() const;
 
 private:
+    double number(const QString &name) const;
+    wgv_load load() const;
+
     wgv_tw *tw;
 
     QMap<QString, int> materialMap;
