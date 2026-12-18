@@ -36,7 +36,8 @@ public:
     abstractColinToolTip(QWidget *parent = 0) :
         QLabel(parent)
     {
-        setWindowFlags(Qt::ToolTip);
+        // the mouse must never hit the tooltip, only what is below it
+        setWindowFlags(Qt::ToolTip | Qt::WindowTransparentForInput);
 
         setForegroundRole(QPalette::ToolTipText);
         setBackgroundRole(QPalette::ToolTipBase);
@@ -44,6 +45,14 @@ public:
         ensurePolished();
         setFrameStyle(QFrame::NoFrame);
         setWindowOpacity(style()->styleHint(QStyle::SH_ToolTipLabel_Opacity, 0, this) / 255.);
+
+        if(parent)
+            parent->installEventFilter(this);
+    }
+
+    void setVisible(bool visible)
+    {
+        QLabel::setVisible(visible && allowed());
     }
 
     void paintEvent(QPaintEvent *e)
@@ -60,6 +69,21 @@ public:
     QSize sizeHint() const
     {
         return QWidget::sizeHint();
+    }
+
+protected:
+    // false if the tooltip must not be visible, even if somebody calls show()
+    virtual bool allowed() const
+    {
+        return !parentWidget() || parentWidget()->isActiveWindow();
+    }
+
+    // the tooltip is a window of its own, it does not disappear with its parent
+    bool eventFilter(QObject *obj, QEvent *event)
+    {
+        if(obj == parent() && (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::Hide))
+            hide();
+        return QLabel::eventFilter(obj, event);
     }
 };
 

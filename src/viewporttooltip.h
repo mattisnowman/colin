@@ -38,6 +38,7 @@ public:
     void set(const QIcon &i, const QString &s, const QString &more);
 
 protected:
+    bool allowed() const;
     bool eventFilter(QObject *obj, QEvent *event);
 
 private:

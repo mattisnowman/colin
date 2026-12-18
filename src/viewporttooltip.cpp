@@ -61,28 +61,34 @@ void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
         this->show();
 }
 
+bool viewPortToolTip::allowed() const
+{
+    // visible over the viewport itself, hidden over its buttons and outside.
+    // The cursor position alone is not enough, another window can cover the viewport
+    const QWidget *view = parentWidget();
+    return abstractColinToolTip::allowed() && view->underMouse() &&
+           !view->childAt(view->mapFromGlobal(QCursor::pos()));
+}
+
 bool viewPortToolTip::eventFilter(QObject *obj, QEvent *event)
 {
     if(obj != parent() && obj->parent() != parent())
-        return QObject::eventFilter(obj, event);
+        return abstractColinToolTip::eventFilter(obj, event);
 
     if(event->type() == QEvent::Enter || event->type() == QEvent::Leave)
     {
-        // visible over the viewport itself, hidden over its buttons and outside.
-        // Decide by the cursor position and only toggle on a real change: Qt 6
-        // resends Enter whenever a window appears or disappears under the mouse,
-        // so toggling on every Enter/Leave never ends.
-        QWidget *view = parentWidget();
-        const QPoint p = view->mapFromGlobal(QCursor::pos());
-        const bool wanted = view->rect().contains(p) && !view->childAt(p);
+        // only toggle on a real change: Qt 6 resends Enter whenever a window
+        // appears or disappears under the mouse, so toggling on every
+        // Enter/Leave never ends.
+        const bool wanted = allowed();
         if(wanted != isVisible())
             setVisible(wanted);
-        return QObject::eventFilter(obj, event);
+        return abstractColinToolTip::eventFilter(obj, event);
     }
 
     if(obj == parent() && event->type() == QEvent::MouseMove)
     {
         this->move(QCursor::pos() + QPoint(30, 30));
     }
-    return QObject::eventFilter(obj, event);
+    return abstractColinToolTip::eventFilter(obj, event);
 }
