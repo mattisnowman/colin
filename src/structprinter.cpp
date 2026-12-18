@@ -52,6 +52,7 @@ void structPrinter::print()
     structPainter sP;
     sP.ignoreHotSpots(true);
     sP.ignoreSelection(true);
+    sP.onPaper(true);
     QRectF source = tw->boundingRect();
     QRectF target = QRectF(marging, marging, width() / 2 - 4 * marging, height() / 2 - headerSize - 4 * marging);
     QTransform t;
@@ -93,10 +94,10 @@ void structPrinter::print()
     p.translate(0, (height() - headerSize - marging));
     p.drawLine(50, -100, scale + 50, -100);
     p.drawText(QRect(50 + scale + 10, -100 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1m");
-    p.setPen(viewPortSettings::instance().color(Colin::C_Np));
+    p.setPen(viewPortSettings::instance().color(Colin::C_Np, false));
     p.drawLine(50, -120, scale * tw->scaleP() / PPREFIX + 50, -120);
     p.drawText(QRect(50 + scale * tw->scaleP() / PPREFIX + 10, -120 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1 " + unitSettings::instance().Peh());
-    p.setPen(viewPortSettings::instance().color(Colin::C_Mp));
+    p.setPen(viewPortSettings::instance().color(Colin::C_Mp, false));
     p.drawLine(50, -140, scale * tw->scaleM() / MPREFIX + 50, -140);
     p.drawText(QRect(50 + scale * tw->scaleM() / MPREFIX + 10, -140 - 20, 500, 40), Qt::AlignVCenter | Qt::AlignLeft, "1 " + unitSettings::instance().Peh());
 
@@ -635,28 +636,28 @@ void structPrinter::drawElementInfo(QPainter *p, const Colin::Elements &e, const
     QSizeF s(p->font().pointSizeF() * 2.5, p->font().pointSizeF() * 4);
     if(e.testFlag(Colin::u))
     {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Beam));
+        p->setPen(viewPortSettings::instance().color(Colin::C_Beam, false));
         p->drawRect(QRectF(dp, s));
         p->drawText(QRectF(dp, s), "u", Qt::AlignHCenter | Qt::AlignVCenter);
         p->translate(s.width() + 5, 0);
     }
     if(e.testFlag(Colin::N))
     {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Np));
+        p->setPen(viewPortSettings::instance().color(Colin::C_Np, false));
         p->drawRect(QRectF(dp, s));
         p->drawText(QRectF(dp, s), "N", Qt::AlignHCenter | Qt::AlignVCenter);
         p->translate(s.width() + 5, 0);
     }
     if(e.testFlag(Colin::Q))
     {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Qp));
+        p->setPen(viewPortSettings::instance().color(Colin::C_Qp, false));
         p->drawRect(QRectF(dp, s));
         p->drawText(QRectF(dp, s), "Q", Qt::AlignHCenter | Qt::AlignVCenter);
         p->translate(s.width() + 5, 0);
     }
     if(e.testFlag(Colin::M))
     {
-        p->setPen(viewPortSettings::instance().color(Colin::C_Mp));
+        p->setPen(viewPortSettings::instance().color(Colin::C_Mp, false));
         p->drawRect(QRectF(dp, s));
         p->drawText(QRectF(dp, s), "M", Qt::AlignHCenter | Qt::AlignVCenter);
         p->translate(s.width() + 5, 0);

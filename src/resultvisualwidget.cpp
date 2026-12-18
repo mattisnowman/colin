@@ -31,7 +31,7 @@
 #include <QGraphicsBlurEffect>
 #include <QStylePainter>
 #include <QStyleOptionFrame>
-#include <QToolTip>
+#include "abstractcolintooltip.h"
 
 #include "colinicons.h"
 #include "shortcutsettings.h"
@@ -81,12 +81,6 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
     x = 0;
     setAttribute(Qt::WA_TransparentForMouseEvents, true);
     setAttribute(Qt::WA_TranslucentBackground, true);
-    setForegroundRole(QPalette::ToolTipText);
-    setBackgroundRole(QPalette::ToolTipBase);
-    setPalette(QToolTip::palette());
-    ensurePolished();
-    setFrameStyle(QFrame::NoFrame);
-    setWindowOpacity(style()->styleHint(QStyle::SH_ToolTipLabel_Opacity, 0, this) / 255.);
     setFixedSize(bSize());
 
     shortcutSettings &sCs = shortcutSettings::instance();
@@ -162,16 +156,8 @@ void resultVisualWidget::checkForMouseOver()
 
 void resultVisualWidget::paintEvent(QPaintEvent *e)
 {
-    QStylePainter p(this);
-    if(!mouseIsOver)
-    {
-        QPainterPath clip;
-        clip.addRoundedRect(rect(), 2, 2);
-        p.setClipPath(clip);
-    }
-    QStyleOptionFrame opt;
-    opt.initFrom(this);
-    p.drawPrimitive(QStyle::PE_PanelTipLabel, opt);
+    QPainter p(this);
+    abstractColinToolTip::drawPanel(&p, rect(), palette());
     p.end();
 
     QLabel::paintEvent(e);
@@ -280,7 +266,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
                 text.append(tr("free"));
         }
 
-        p->drawPixmap(iconRect, colinIcons::pixmap("node", false));
+        p->drawPixmap(iconRect, colinIcons::pixmap("node"));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("node") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);
@@ -297,7 +283,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
         text.append(QString("%1 = %2\n").arg(QChar(0x03B1)).arg(-b.angle() * ANGLEPREFIX));
         text.append(QString(tr("material") + " = %1\n").arg(b.Mat().name()));
         text.append(QString(tr("cross section") + " = %1\n").arg(b.Profile().name()));
-        p->drawPixmap(iconRect, colinIcons::pixmap("beam", false));
+        p->drawPixmap(iconRect, colinIcons::pixmap("beam"));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("beam") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);
@@ -369,7 +355,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
             text.append(QString("Px = %1").arg(l.Px() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
             text.append(QString("Pz = %1").arg(l.Pz() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
         }
-        p->drawPixmap(iconRect, colinIcons::pixmap("load", false));
+        p->drawPixmap(iconRect, colinIcons::pixmap("load"));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("load") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);
@@ -380,7 +366,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
 void resultVisualWidget::paintMinimap(QPainter *p)
 {
     p->setRenderHint(QPainter::Antialiasing, true);
-    p->setPen(palette().color(QPalette::ToolTipText));
+    p->setPen(palette().color(QPalette::WindowText));
     wgv_tw *tw = filelist::instance().currentFile();
 
     QTransform t(1.0, 0.0, 0.0,
@@ -520,7 +506,7 @@ void resultVisualWidget::paintResults(QPainter *p)
 
 void resultVisualWidget::paintNodeResults(QPainter *p)
 {
-    p->setPen(palette().color(QPalette::ToolTipText));
+    p->setPen(palette().color(QPalette::WindowText));
     p->drawText(QRect(2, 2, 250, 100), combinationName(), Qt::AlignLeft | Qt::AlignTop);
     wgv_tw *tw = filelist::instance().currentFile();
     QMap<int, double> beams;
@@ -845,7 +831,7 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
         {
             p->translate(0, 7);
             p->setRenderHint(QPainter::Antialiasing, false);
-            p->setPen(palette().color(QPalette::ToolTipText));
+            p->setPen(palette().color(QPalette::WindowText));
             p->drawLine(-5, -4, 200, -4);
             p->setRenderHint(QPainter::Antialiasing, true);
         }
@@ -857,7 +843,7 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     }
 
     bool atleastOneBear = false;
-    p->setPen(palette().color(QPalette::ToolTipText));
+    p->setPen(palette().color(QPalette::WindowText));
 
     /*******
      *  u  *
@@ -906,7 +892,7 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     {
         p->translate(0, 7);
         p->setRenderHint(QPainter::Antialiasing, false);
-        p->setPen(palette().color(QPalette::ToolTipText));
+        p->setPen(palette().color(QPalette::WindowText));
         p->drawLine(-5, -4, 200, -4);
         p->setRenderHint(QPainter::Antialiasing, true);
     }
@@ -980,7 +966,7 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
                  QPointF(0, d / 2));
     beam.lineTo(QPointF(-lenght, d / 2));
 
-    p->setPen(palette().color(QPalette::ToolTipText));
+    p->setPen(palette().color(QPalette::WindowText));
     p->drawText(QRect(2, 2, 250, 100), QString(tr("beam") + " #%1, x = %2 m").arg(object).arg(x, 0, 'f', PRECISON) + "\n" + combinationName(), Qt::AlignLeft | Qt::AlignTop);
     p->translate(height() / 2, height() / 2);
     QTransform t;
@@ -1083,7 +1069,7 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
     p->translate(height() - 20, mode->height() + 3);
 
     bool atleastOneBear = false;
-    p->setPen(palette().color(QPalette::ToolTipText));
+    p->setPen(palette().color(QPalette::WindowText));
 
     /*******
      *  u  *
@@ -1132,7 +1118,7 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
     {
         p->translate(0, 7);
         p->setRenderHint(QPainter::Antialiasing, false);
-        p->setPen(palette().color(QPalette::ToolTipText));
+        p->setPen(palette().color(QPalette::WindowText));
         p->drawLine(-5, -4, 200, -4);
         p->setRenderHint(QPainter::Antialiasing, true);
     }

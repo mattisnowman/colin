@@ -81,6 +81,7 @@ public slots:
     void emit_showAll() { emit showAll(); }
     void setDrawCursor(Colin::Actions a);
     void setClipCursor(Colin::clipboardAction a);
+    void renewCursor(); // its icon follows the light and dark mode
     void newTemp(double val, int type);
 
 private:
@@ -105,6 +106,7 @@ private:
 
     void drawStruct(QPainter *p);
     void drawCursorAxes(QPainter *p);
+    void drawCoordinate(QPainter *p, const double &value, QPoint pos, bool above);
     void drawCurrentObject(QPainter *p, const QPointF &cursorpos);
     void translate(const QPoint &p);
     void selectRect(const QRect &r);

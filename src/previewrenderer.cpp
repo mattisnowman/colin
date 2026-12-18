@@ -72,7 +72,7 @@ void previewRenderer::run()
          *************************/
 
         QImage device(size, QImage::Format_RGB32);
-        device.fill(qRgb(255, 255, 255));
+        device.fill(viewPortSettings::instance().color(Colin::C_Background));
 
         wgv_tw tw;
         QFile f(current);

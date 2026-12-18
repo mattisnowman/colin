@@ -76,7 +76,6 @@ nWidget::nWidget(QWidget *parent) :
 
     layout->setRowMinimumHeight(4, 140);
 
-    colinicon = colinIcons::pixmap("node", true);
 #ifdef CLAZZES_DOT_ORG_ICON
     clazzesicon = QPixmap(colinIcons::icondir_ + "clazzes-logo-alpha_64x64.png");
 #endif
@@ -88,7 +87,7 @@ void nWidget::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setPen(Qt::NoPen);
 
-    p.drawPixmap(QRect(15, height() - 15 - 64, 64, 64), colinicon);
+    colinIcons::instance().icon(Colin::drawNode).paint(&p, QRect(15, height() - 15 - 64, 64, 64));
 
     QRect br;
     QFont f(p.font());
@@ -97,8 +96,10 @@ void nWidget::paintEvent(QPaintEvent *)
     QLinearGradient grad;
     grad.setStart(0, height() - 15 - 128);
     grad.setFinalStop(0, height() - 15);
-    grad.setColorAt(0, QColor(30, 30, 30));
-    grad.setColorAt(1, QColor(90, 90, 90));
+    QColor text = palette().color(QPalette::WindowText);
+    grad.setColorAt(0, text);
+    text.setAlpha(180);
+    grad.setColorAt(1, text);
     p.setPen(QPen(QBrush(grad), 2));
 
     p.drawText(QRect(15 + 64, height() - 15 - 64, width(), 64),
@@ -115,7 +116,8 @@ void nWidget::paintEvent(QPaintEvent *)
     {
         poly.setPoint(i, QPoint(cos(M_PI * 2 / polyCount * i) * ((i % 2 == 1) ? innerRad : outerRad), sin(M_PI * 2 / polyCount * i) * ((i % 2 == 1) ? innerRad : outerRad)) + middle);
     }
-    p.setPen(QPen(p.pen().brush(), 1));
+    const QPen textPen = p.pen();
+    p.setPen(QColor(30, 30, 30)); // on yellow
     f.setPixelSize(23);
     p.setFont(f);
     p.setBrush(QColor(255, 200, 0));
@@ -125,6 +127,7 @@ void nWidget::paintEvent(QPaintEvent *)
 
     f.setPixelSize(40);
     p.setFont(f);
+    p.setPen(textPen);
 
 #ifdef CLAZZES_DOT_ORG_ICON
     p.drawPixmap(width() - 15 - 64, height() - 15 - 64, 64, 64, clazzesicon);

@@ -35,39 +35,37 @@ colinToolTip::colinToolTip(QWidget *parent) :
     shortcut = new QLabel(tr("shortcut") + ":", this);
     sequence = new QLabel("", this);
     QFont f = title->font();
-    f.setPixelSize(30);
+    f.setBold(true);
+    f.setPointSizeF(f.pointSizeF() * 1.25);
     title->setFont(f);
-    title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
+    icon->setFixedSize(QSize(40, 40));
     description->setWordWrap(true);
+    description->setFixedWidth(320);
+    shortcut->setEnabled(false); // less important
 
-    icon->setFixedSize(QSize(64, 64));
-    title->setFixedHeight(64);
-    sequence->setFixedHeight(32);
+    layout->setContentsMargins(14, 12, 14, 12);
+    layout->setHorizontalSpacing(12);
+    layout->setVerticalSpacing(10);
+    layout->setColumnStretch(1, 1);
 
     layout->addWidget(icon, 0, 0, 1, 1);
-    layout->addWidget(title, 0, 1, 1, 1);
-
-    layout->setRowStretch(1, 20);
-
-    layout->addWidget(description, 2, 0, 1, 2);
-
-    layout->setRowStretch(3, 20);
-
-    layout->addWidget(shortcut, 4, 0, 1, 2);
-    layout->addWidget(sequence, 5, 0, 1, 2);
+    layout->addWidget(title, 0, 1, 1, 2);
+    layout->addWidget(description, 1, 0, 1, 3);
+    layout->addWidget(shortcut, 2, 0, 1, 2);
+    layout->addWidget(sequence, 2, 2, 1, 1, Qt::AlignRight);
 }
 
-void colinToolTip::popup(const QString &title, const QString &text_, const QPixmap &icon,
+void colinToolTip::popup(const QString &title, const QString &text_, const QIcon &icon,
                          const QKeySequence &shortcut_, const QPoint &pos, bool r)
 {
     move(pos);
     this->title->setText(title);
     this->description->setText(text_);
-    this->icon->setPixmap(icon);
+    this->icon->setPixmap(icon.pixmap(this->icon->size()));
     if(shortcut_ != QKeySequence())
     {
-        this->sequence->setPixmap(colinIcons::instance().icon(shortcut_, colinIcons::instance().darkIcons()));
+        this->sequence->setPixmap(colinIcons::instance().icon(shortcut_));
         this->sequence->show();
         this->shortcut->show();
     }

@@ -81,13 +81,17 @@ sWidget::sWidget(QWidget *parent) :
 void sWidget::restore()
 {
     QSettings settings("clazzes.org", "Colin");
+    settings.remove("appearance");
     settings.remove("colors");
+    settings.remove("colorsDark");
     settings.remove("elements");
     settings.remove("modifier");
     settings.remove("drawing");
     settings.remove("EH");
+    appearance::instance().loadSettings();
     unitSettings::instance().loadSettings();
     viewPortSettings::instance().loadSettings();
     shortcutSettings::instance().loadSettings();
+    colors->actualize();
     emit closeMe();
 }

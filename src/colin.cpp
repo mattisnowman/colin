@@ -22,6 +22,7 @@
  *
  ***********************************************************/
 
+#include "appearance.h"
 #include "mainwindow.h"
 #include "toolTipEater.h"
 
@@ -36,6 +37,8 @@ int main(int argc, char *argv[])
     toolTipEater NomNomMampfMampf;
     a.installEventFilter(&NomNomMampfMampf);            // disable tooltips
     a.setAttribute(Qt::AA_DontShowIconsInMenus, false); // show icons in menus
+
+    appearance::instance().loadSettings(); // light or dark
 
     QSettings settings("clazzes.org", "Colin");
     QString langKey = "";

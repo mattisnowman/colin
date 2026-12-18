@@ -51,13 +51,16 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
         restoreB = new QPushButton(tr("restore"), this);
 
         icon = new QLabel(this);
-        icon->setPixmap(a.a->icon().pixmap(32));
+        const QIcon actionIcon = a.a->icon();
+        colinIcons::showPixmap(icon, [=]()
+                               { return actionIcon.pixmap(32); });
         icon->setFixedHeight(32);
 
         name = new QLabel(a.a->text(), this);
 
         shortcut = new QLabel(this);
-        shortcut->setPixmap(colinIcons::instance().icon(a.a->shortcut(), true));
+        colinIcons::showPixmap(shortcut, [=]()
+                               { return colinIcons::instance().icon(shortcutSettings::instance().action(i).a->shortcut()); });
 
         shortcuts.append(shortcut);
 
@@ -131,7 +134,7 @@ void shortcutSettingsWidget::setShortCut()
     else
         setter->button(old + 1)->setFocus();
 
-    shortcuts[old]->setPixmap(colinIcons::instance().icon(newOne, true));
+    shortcuts[old]->setPixmap(colinIcons::instance().icon(newOne));
 
     old = -1;
     editor->hide();
@@ -141,5 +144,5 @@ void shortcutSettingsWidget::restoreShortCut(const int &i)
 {
     shortcutSettings::instance().restore(i);
     shortcuts[i]->setPixmap(colinIcons::instance().icon(
-        shortcutSettings::instance().action(i).a->shortcut(), true));
+        shortcutSettings::instance().action(i).a->shortcut()));
 }

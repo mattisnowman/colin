@@ -76,7 +76,8 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     for(int i = 0; i < 3; i++)
     {
         middleM = new QLabel(this);
-        middleM->setPixmap(colinIcons::pixmap("mouse_wheel", true));
+        colinIcons::showPixmap(middleM, []()
+                               { return colinIcons::pixmap("mouse_wheel"); });
         layout->addWidget(middleM, i + 3, 0, 1, 1);
         middleM = new QLabel(this);
         QFont f = middleM->font();
@@ -92,13 +93,16 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
         layout->addWidget(middleM, i + 3, 3, 1, 1);
     }
     QLabel *ctrl = new QLabel(this);
-    ctrl->setPixmap(colinIcons::instance().icon(tr("Ctrl", "mousewheel modificator | Control"), true));
+    colinIcons::showPixmap(ctrl, []()
+                           { return colinIcons::instance().icon(tr("Ctrl", "mousewheel modificator | Control")); });
 
     QLabel *shift = new QLabel(this);
-    shift->setPixmap(colinIcons::instance().icon(tr("Shift", "mousewheel modificator | Shift"), true));
+    colinIcons::showPixmap(shift, []()
+                           { return colinIcons::instance().icon(tr("Shift", "mousewheel modificator | Shift")); });
 
     QLabel *alt = new QLabel(this);
-    alt->setPixmap(colinIcons::instance().icon(tr("Alt", "mousewheel modificator | Alt"), true));
+    colinIcons::showPixmap(alt, []()
+                           { return colinIcons::instance().icon(tr("Alt", "mousewheel modificator | Alt")); });
 
     layout->addWidget(ctrl, 3, 2, 1, 1);
     layout->addWidget(shift, 4, 2, 1, 1);
@@ -236,17 +240,6 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     connect(mRLE, SIGNAL(valueChanged(double)),
                          this, SLOT(mRadChanged(double)));
 
-    QLabel *tooltipLab = new QLabel(tr("icons in tooltips"), this);
-
-    QComboBox *tooltip = new QComboBox(this);
-    tooltip->addItem(tr("light"));
-    tooltip->addItem(tr("dark"));
-    tooltip->setCurrentIndex(colinIcons::instance().darkIcons());
-    layout->addWidget(tooltipLab, 15, 2, 1, 1);
-    layout->addWidget(tooltip, 15, 3, 1, 1);
-    connect(tooltip, SIGNAL(currentIndexChanged(int)),
-                            this, SLOT(tooltipColor(int)));
-
     for(int i = 0; i < 7; i++)
         layout->setRowMinimumHeight(i, 64);
 
@@ -307,9 +300,4 @@ void miscSettingsWidget::resultWChanged(const double &s)
 void miscSettingsWidget::precisonChanged(const double &prec)
 {
     unitSettings::instance().setPrecison(prec);
-}
-
-void miscSettingsWidget::tooltipColor(const int &row)
-{
-    colinIcons::instance().setDark(row);
 }

@@ -26,11 +26,14 @@
 #define COLINICONS_H
 
 #include <QIcon>
+#include <QLabel>
 #include <QPainter>
 #include <QLinearGradient>
 #include <QKeySequence>
 #include <QStringList>
+#include <functional>
 
+#include "appearance.h"
 #include "colin_namespace.h"
 #include "wgv_bearing.h"
 #include "viewportsettings.h"
@@ -55,34 +58,29 @@ public:
     //! The file of an SVG icon: dark artwork for light backgrounds or
     //! light artwork for dark backgrounds.
     static QString svg(const QString &name, bool darkArt = true);
-    //! An SVG icon, with onName (if given) for its On state. Below 40
-    //! device pixels it is drawn from the heavier drawing in small/.
-    static QIcon svgIcon(const QString &name, const QString &onName = QString(), bool darkArt = true);
+    //! An SVG icon, with onName (if given) for its On state. The artwork
+    //! follows the light and dark mode. Below 40 device pixels it is drawn
+    //! from the heavier drawing in small/.
+    static QIcon svgIcon(const QString &name, const QString &onName = QString());
     //! An SVG icon rendered for a size x size area of the screen.
-    static QPixmap pixmap(const QString &name, bool darkArt = true, int size = 64);
+    static QPixmap pixmap(const QString &name, bool darkArt = !appearance::isDark(), int size = 64);
+    //! Shows pixmap() in label, again whenever the artwork changes.
+    static void showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap);
 
-    const QIcon &icon(const Colin::Actions &a, bool tooltip = false) const;
-    const QIcon &icon(const catcher::CatchCases &c, bool tooltip = false) const;
-    const QIcon &icon(const Colin::otherAction &a, bool tooltip = false) const;
-    const QIcon &icon(const wgv_load::form &f, bool tooltip = false) const;
+    const QIcon &icon(const Colin::Actions &a) const;
+    const QIcon &icon(const catcher::CatchCases &c) const;
+    const QIcon &icon(const Colin::otherAction &a) const;
+    const QIcon &icon(const wgv_load::form &f) const;
     const QIcon &icon(const wgv_bearing::bearings &b) const;
     QIcon icon(const Colin::Color &c) const;
 
     inline const QIcon &icon(const Colin::Action &a) const { return icon(Colin::Actions(a)); }
     inline const QIcon &icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
 
-    QPixmap icon(QString keyS, bool dark = false) const;
-    QPixmap icon(const QKeySequence &s, bool dark = false) const;
+    QPixmap icon(QString keyS) const;
+    QPixmap icon(const QKeySequence &s) const;
 
     static inline QSize iconSize() { return QSize(24, 24); }
-
-    void setDark(bool dark_)
-    {
-        dark = dark_;
-        loadToolTipIcons();
-    }
-    const bool &darkIcons() { return dark; }
-    void saveSettings();
 
 private:
     colinIcons() { load(); }
@@ -90,7 +88,6 @@ private:
     QBrush lightBrush(QLinearGradient &grad) const;
     QBrush darkBrush(QLinearGradient &grad) const;
     void load();
-    void loadToolTipIcons();
     static colinIcons *instance_;
     QIcon node,
         beam,
@@ -144,35 +141,12 @@ private:
         spring,
         mat,
         prof,
-        ok,
-        vp_node,
-        vp_beam,
-        vp_jointN,
-        vp_jointM,
-        vp_jointQ,
-        vp_copy,
-        vp_crossing,
-        vp_cut,
-        vp_dstload,
-        vp_istload,
-        vp_ustload,
-        vp_doubleload,
-        vp_nload,
-        vp_moment,
-        vp_grid,
-        vp_magnet,
-        vp_middle,
-        vp_ortho_g,
-        vp_ortho_l,
-        vp_paste,
-        vp_temp;
+        ok;
 
     QPixmap key,
         key_dark;
 
     QIcon placeholder;
-
-    bool dark;
 };
 
 #endif // COLINICONS_H

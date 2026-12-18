@@ -36,6 +36,8 @@ endif()
 
 qt_add_executable(Colin
     src/abstractcolintooltip.h
+    src/appearance.cpp
+    src/appearance.h
     src/beammenu.cpp
     src/beammenu.h
     src/bmenu.cpp

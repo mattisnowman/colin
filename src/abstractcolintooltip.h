@@ -25,10 +25,9 @@
 #ifndef ABSTRACTCOLINTOOLTIP_H
 #define ABSTRACTCOLINTOOLTIP_H
 
+#include <QEvent>
 #include <QLabel>
-#include <QStylePainter>
-#include <QStyleOptionFrame>
-#include <QToolTip>
+#include <QPainter>
 
 class abstractColinToolTip : public QLabel
 {
@@ -39,12 +38,7 @@ public:
         // the mouse must never hit the tooltip, only what is below it
         setWindowFlags(Qt::ToolTip | Qt::WindowTransparentForInput);
 
-        setForegroundRole(QPalette::ToolTipText);
-        setBackgroundRole(QPalette::ToolTipBase);
-        setPalette(QToolTip::palette());
-        ensurePolished();
-        setFrameStyle(QFrame::NoFrame);
-        setWindowOpacity(style()->styleHint(QStyle::SH_ToolTipLabel_Opacity, 0, this) / 255.);
+        setAttribute(Qt::WA_TranslucentBackground); // round corners
 
         if(parent)
             parent->installEventFilter(this);
@@ -55,12 +49,24 @@ public:
         QLabel::setVisible(visible && allowed());
     }
 
+    // the look of all tooltips, also for those that are just painted.
+    // uses the colors of a normal window to follow the light and dark mode
+    static void drawPanel(QPainter *p, const QRect &rect, const QPalette &palette)
+    {
+        QColor border = palette.color(QPalette::WindowText);
+        border.setAlpha(60);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(border);
+        p->setBrush(palette.color(QPalette::Window));
+        p->drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
+        p->restore();
+    }
+
     void paintEvent(QPaintEvent *e)
     {
-        QStylePainter p(this);
-        QStyleOptionFrame opt;
-        opt.initFrom(this);
-        p.drawPrimitive(QStyle::PE_PanelTipLabel, opt);
+        QPainter p(this);
+        drawPanel(&p, rect(), palette());
         p.end();
 
         QLabel::paintEvent(e);

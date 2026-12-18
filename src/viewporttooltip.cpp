@@ -31,11 +31,13 @@ viewPortToolTip::viewPortToolTip(QWidget *parent) :
     icon_ = new QLabel(this);
     text_ = new QLabel(this);
     extend_ = new QLabel(this);
-    icon_->setFixedSize(32, 32);
+    icon_->setFixedSize(24, 24);
     layout->addWidget(icon_, 0, 0, 1, 1);
     layout->addWidget(text_, 0, 1, 1, 1);
     layout->addWidget(extend_, 1, 0, 1, 2);
-    layout->setContentsMargins(2, 2, 2, 2);
+    layout->setColumnStretch(1, 1);
+    layout->setContentsMargins(10, 8, 10, 8);
+    layout->setSpacing(8);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
@@ -46,7 +48,7 @@ void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
     else
     {
         icon_->show();
-        icon_->setPixmap(i.pixmap(QSize(32, 32), QIcon::Normal, QIcon::Off));
+        icon_->setPixmap(i.pixmap(icon_->size(), QIcon::Normal, QIcon::Off));
     }
     if(more.isEmpty())
         extend_->hide();

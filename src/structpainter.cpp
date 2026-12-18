@@ -47,17 +47,18 @@ structPainter::structPainter()
 
     ignoreSelection_ = false;
     ignoreHotSpots_ = false;
+    onPaper_ = false;
     struct_ = 0;
 }
 
 QColor structPainter::loadColor(const wgv_load &l) const
 {
     if(l.isSelected() && !ignoreSelection_)
-        return v->color(Colin::C_Selection);
+        return color(Colin::C_Selection);
     // struct_ is only known in drawStruct(), not for loads just being drawn
     if(struct_ && l.set() >= 0)
         return struct_->bls(l.set()).color();
-    return v->color(Colin::C_Load1);
+    return color(Colin::C_Load1);
 }
 
 void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *trans, const Colin::Elements &toDraw_)
@@ -138,14 +139,14 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
     }
     if(drawResults && toDraw.testFlag(Colin::node) && !n.isSelected())
     {
-        p->setPen(QPen(v->color(Colin::C_NodeRef), 4, Qt::SolidLine, Qt::RoundCap));
+        p->setPen(QPen(color(Colin::C_NodeRef), 4, Qt::SolidLine, Qt::RoundCap));
     }
     else
     {
         if(!n.isSelected() || ignoreSelection_)
-            p->setPen(QPen(v->color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
+            p->setPen(QPen(color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
         else
-            p->setPen(QPen(v->color(Colin::C_Selection), 5, Qt::SolidLine, Qt::RoundCap));
+            p->setPen(QPen(color(Colin::C_Selection), 5, Qt::SolidLine, Qt::RoundCap));
     }
     p->drawPoint(po);
     p->drawText(QRect(po.x() - 40, po.y() + 5, 80, 80),
@@ -157,7 +158,7 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
         foreach(const wgv_result *res, results)
         {
             const QPointF moved = po + QPointF(res->nodes.at(i).u, res->nodes.at(i).w) * trm->m11() * scaleU;
-            p->setPen(QPen(v->color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
+            p->setPen(QPen(color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
             p->drawPoint(moved);
             if(n.hasbearing())
                 drawBearing(n.bearing(), moved);
@@ -169,8 +170,8 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
     {
         const int dP = 20;
         int dp;
-        p->setPen(QPen(v->color(Colin::C_Reaction), 1, Qt::SolidLine, Qt::RoundCap));
-        p->setBrush(v->color(Colin::C_Reaction));
+        p->setPen(QPen(color(Colin::C_Reaction), 1, Qt::SolidLine, Qt::RoundCap));
+        p->setBrush(color(Colin::C_Reaction));
         QString reactions;
         if(!qFuzzyIsNull(n.bearing().a_x()))
         {
@@ -229,11 +230,11 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
 void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf)
 {
     if(refconf)
-        p->setPen(QPen(v->color(Colin::C_BearingRef), 1));
+        p->setPen(QPen(color(Colin::C_BearingRef), 1));
     else if(b.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(v->color(Colin::C_Selection), 1));
+        p->setPen(QPen(color(Colin::C_Selection), 1));
     else
-        p->setPen(QPen(v->color(Colin::C_Bearing), 1));
+        p->setPen(QPen(color(Colin::C_Bearing), 1));
 
     p->save();
     p->translate(po);
@@ -372,11 +373,11 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, QColor cp, 
 void structPainter::drawBeam(const wgv_beam &s, const int &i)
 {
     if(s.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(v->color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
     else if(drawResults && toDraw.testFlag(Colin::u))
-        p->setPen(QPen(v->color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
     else
-        p->setPen(QPen(v->color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
 
     const double len = s.l() * trm->m11();
     p->save();
@@ -397,7 +398,7 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
         const double springNh = 5;
         const double springQSize = 12;
         const double springQh = 7;
-        p->setBrush(v->color(Colin::C_Background));
+        p->setBrush(color(Colin::C_Background));
         if(s.joint(wgv_beam::Ml))
         {
             xl += gelMSize;
@@ -512,7 +513,7 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
         if(toDraw.testFlag(Colin::u))
         {
             p->setBrush(Qt::NoBrush);
-            p->setPen(v->color(Colin::C_Beam));
+            p->setPen(color(Colin::C_Beam));
             foreach(const wgv_result *res, results)
             {
                 const wgv_beam_result &b = res->beams.at(i);
@@ -528,19 +529,19 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
             }
         }
         if(toDraw.testFlag(Colin::N))
-            drawDiagram(N, 1, v->color(Colin::C_Np), v->color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
+            drawDiagram(N, 1, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
         if(toDraw.testFlag(Colin::Q))
-            drawDiagram(Q, 1, v->color(Colin::C_Qp), v->color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
+            drawDiagram(Q, 1, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
         if(toDraw.testFlag(Colin::M))
-            drawDiagram(M, 2, v->color(Colin::C_Mp), v->color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
+            drawDiagram(M, 2, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
     }
 
     if(s.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(v->color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
     else if(drawResults && toDraw.testFlag(Colin::u))
-        p->setPen(QPen(v->color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
     else
-        p->setPen(QPen(v->color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
+        p->setPen(QPen(color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
 
     p->drawLine(xl, 0, len - xr, 0);
 
@@ -602,7 +603,7 @@ void structPainter::drawStLoad(const wgv_load &l)
                     points[2] * i / ac + points[1] * (ac - i) / ac);
     }
 
-    p->setBrush(v->color(Colin::C_Load2));
+    p->setBrush(color(Colin::C_Load2));
     if(!ignoreHotSpots_)
     {
         if(l.typ() == wgv_load::uniformlyDistibutedLoad)
@@ -693,7 +694,7 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
 
     p->drawLine(po, po - QPointF(l.Px(), l.Pz()) * scaleP * trm->m11());
 
-    p->setBrush(v->color(Colin::C_Load2));
+    p->setBrush(color(Colin::C_Load2));
     if(!ignoreHotSpots_)
         p->drawEllipse(po - QPointF(l.Px(), l.Pz()) * scaleP * trm->m11(), loadBubblerad, loadBubblerad);
     double angle = atan2(l.Pz(), l.Px());
@@ -778,7 +779,7 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 
     if(line.length() > 100 && p->transform().m11() >= 1.0) // only if the beam is long enough and the painter is not scaled down
         drawThermometer(p, QRect((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100)),
-                        (l.typ() == wgv_load::tempChange) ? l.Px() : l.Pz(), l.isSelected());
+                        (l.typ() == wgv_load::tempChange) ? l.Px() : l.Pz(), color(Colin::C_Beam), l.isSelected());
 }
 
 void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
@@ -863,7 +864,7 @@ void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
     p->restore();
 }
 
-void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const bool &hasFocus, double *max, double *min)
+void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus, double *max, double *min)
 {
     const double rad = 25;
     const double dr = 3;
@@ -970,7 +971,7 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
     QFont bigger = p->font();
     bigger.setPointSizeF(bigger.pointSizeF() / scale);
     p->setFont(bigger);
-    p->setPen(QColor(0, 0, 0));
+    p->setPen(ink);
 
     if(min != 0)
     {
@@ -1104,4 +1105,9 @@ void structPainter::ignoreHotSpots(const bool &ignore)
 void structPainter::ignoreSelection(const bool &ignore)
 {
     ignoreSelection_ = ignore;
+}
+
+void structPainter::onPaper(const bool &paper)
+{
+    onPaper_ = paper;
 }

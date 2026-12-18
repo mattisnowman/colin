@@ -75,6 +75,7 @@ void cTabBar::paintEvent(QPaintEvent *)
     colinFont.setPixelSize(height() - 10);
     p.save();
     p.setFont(colinFont);
+    p.setPen(palette().color(QPalette::WindowText));
     QRect boundingRectColinText;
     p.drawText(rect().adjusted(0, 0, -10, 0),
                static_cast<int>(Qt::AlignRight | Qt::AlignVCenter),
@@ -191,6 +192,7 @@ void cTabBar::paintEvent(QPaintEvent *)
     p.drawPath(tab);
 
     p.resetTransform();
+    p.setPen(palette().color(QPalette::WindowText));
     // close icons and file names
     for(int i = 0; i < files.filecount(); i++)
     {

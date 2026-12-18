@@ -91,7 +91,7 @@ void termoValueWidget::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing, true);
     double dMin = min;
     double dMax = max;
-    structPainter::drawThermometer(&p, QRect(0, 0, 50, 120), value, hasFocus(), &dMax, &dMin);
+    structPainter::drawThermometer(&p, QRect(0, 0, 50, 120), value, viewPortSettings::instance().ink(), hasFocus(), &dMax, &dMin);
     minP = dMin;
     maxP = dMax;
 

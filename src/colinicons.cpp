@@ -42,25 +42,56 @@ namespace
     //! Draws an icon from its SVG file. Below smallBelow device pixels it
     //! uses the drawing in the small/ folder next to the file, whose thin
     //! lines are heavier, so that they still show at toolbar and menu size.
+    //! The SVG icon name, px x px device pixels.
+    QPixmap render(const QString &name, bool darkArt, int px, QIcon::Mode mode = QIcon::Normal)
+    {
+        const int smallBelow = 40;
+        if(px <= 0)
+            return QPixmap();
+        QString file = colinIcons::svg("small/" + name, darkArt);
+        if(px >= smallBelow || !QFile::exists(file))
+            file = colinIcons::svg(name, darkArt);
+        const QString key = QStringLiteral("colinsvg:%1:%2:%3").arg(file).arg(px).arg(int(mode));
+        QPixmap pm;
+        if(!QPixmapCache::find(key, &pm))
+        {
+            QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+            img.fill(Qt::transparent);
+            QSvgRenderer svg(file);
+            QPainter p(&img);
+            svg.render(&p, QRectF(0, 0, px, px));
+            p.end();
+            pm = QPixmap::fromImage(img);
+            if(mode != QIcon::Normal)
+            {
+                QStyleOption opt;
+                opt.palette = QGuiApplication::palette();
+                pm = QApplication::style()->generatedIconPixmap(mode, pm, &opt);
+            }
+            QPixmapCache::insert(key, pm);
+        }
+        return pm;
+    }
+
     class svgIconEngine : public QIconEngine
     {
     public:
         svgIconEngine(const QString &off, const QString &on) :
-            off_(off), on_(on.isEmpty() ? off : on), smallOff_(small(off_)), smallOn_(small(on_)) {}
+            off_(off), on_(on.isEmpty() ? off : on) {}
 
         void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
         {
             const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
-            painter->drawPixmap(rect, render(rect.size(), dpr, mode, state));
+            painter->drawPixmap(rect, scaled(rect.size(), dpr, mode, state));
         }
         QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override
         {
-            return render(size, 1.0, mode, state);
+            return scaled(size, 1.0, mode, state);
         }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale) override
         {
-            return render(size, scale, mode, state);
+            return scaled(size, scale, mode, state);
         }
 #endif
         QSize actualSize(const QSize &size, QIcon::Mode, QIcon::State) override
@@ -72,47 +103,16 @@ namespace
         QString key() const override { return QStringLiteral("colinsvg"); }
 
     private:
-        static const int smallBelow = 40;
-
-        //! the small drawing of file, or file if there is none
-        static QString small(const QString &file)
-        {
-            const int slash = file.lastIndexOf('/');
-            const QString s = file.left(slash + 1) + "small/" + file.mid(slash + 1);
-            return QFile::exists(s) ? s : file;
-        }
-
-        QPixmap render(const QSize &size, qreal scale, QIcon::Mode mode, QIcon::State state) const
+        // the artwork is chosen here, so every icon follows the light and dark mode
+        QPixmap scaled(const QSize &size, qreal scale, QIcon::Mode mode, QIcon::State state) const
         {
             const int px = qRound(qMin(size.width(), size.height()) * scale); // device pixels
-            if(px <= 0)
-                return QPixmap();
-            const bool on = (state == QIcon::On);
-            const QString &file = px < smallBelow ? (on ? smallOn_ : smallOff_) : (on ? on_ : off_);
-            const QString key = QStringLiteral("colinsvg:%1:%2:%3").arg(file).arg(px).arg(int(mode));
-            QPixmap pm;
-            if(!QPixmapCache::find(key, &pm))
-            {
-                QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
-                img.fill(Qt::transparent);
-                QSvgRenderer svg(file);
-                QPainter p(&img);
-                svg.render(&p, QRectF(0, 0, px, px));
-                p.end();
-                pm = QPixmap::fromImage(img);
-                if(mode != QIcon::Normal)
-                {
-                    QStyleOption opt;
-                    opt.palette = QGuiApplication::palette();
-                    pm = QApplication::style()->generatedIconPixmap(mode, pm, &opt);
-                }
-                QPixmapCache::insert(key, pm);
-            }
+            QPixmap pm = render(state == QIcon::On ? on_ : off_, !appearance::isDark(), px, mode);
             pm.setDevicePixelRatio(scale);
             return pm;
         }
 
-        QString off_, on_, smallOff_, smallOn_;
+        QString off_, on_;
     };
 
 } // namespace
@@ -122,25 +122,29 @@ QString colinIcons::svg(const QString &name, bool darkArt)
     return icondir_ + (darkArt ? "dark/" : "light/") + name + ".svg";
 }
 
-QIcon colinIcons::svgIcon(const QString &name, const QString &onName, bool darkArt)
+QIcon colinIcons::svgIcon(const QString &name, const QString &onName)
 {
-    return QIcon(new svgIconEngine(svg(name, darkArt), onName.isEmpty() ? QString() : svg(onName, darkArt)));
+    return QIcon(new svgIconEngine(name, onName));
 }
 
 QPixmap colinIcons::pixmap(const QString &name, bool darkArt, int size)
 {
-    return svgIcon(name, QString(), darkArt).pixmap(QSize(size, size));
+    const qreal scale = qApp->devicePixelRatio();
+    QPixmap pm = render(name, darkArt, qRound(size * scale));
+    pm.setDevicePixelRatio(scale);
+    return pm;
+}
+
+void colinIcons::showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap)
+{
+    label->setPixmap(pixmap());
+    QObject::connect(&appearance::instance(), &appearance::changed,
+                     label, [=]()
+                     { label->setPixmap(pixmap()); });
 }
 
 void colinIcons::load()
 {
-    QSettings CSettings("clazzes.org", "Colin");
-
-#ifdef WIN32
-    dark = CSettings.value("icons/dark", 1).toInt();
-#else
-    dark = CSettings.value("icons/dark", 0).toInt();
-#endif
     node = svgIcon("node");
     beam = svgIcon("beam");
     bearingH = svgIcon("bearingH");
@@ -195,78 +199,14 @@ void colinIcons::load()
     prof = svgIcon("prof");
     ok = svgIcon("ok");
     // the shortcut keys are painted at 32 x 32 pixels
-    key_dark = svgIcon("key", QString(), true).pixmap(QSize(32, 32), 1.0);
-    key = svgIcon("key", QString(), false).pixmap(QSize(32, 32), 1.0);
-
-    loadToolTipIcons();
-}
-
-void colinIcons::loadToolTipIcons()
-{
-    // dark artwork for light tooltips, light artwork for dark ones
-    vp_node = svgIcon("node", QString(), dark);
-    vp_beam = svgIcon("beam", QString(), dark);
-    vp_jointN = svgIcon("jointN", QString(), dark);
-    vp_jointM = svgIcon("joint", QString(), dark);
-    vp_jointQ = svgIcon("jointQ", QString(), dark);
-    vp_copy = svgIcon("copy", QString(), dark);
-    vp_crossing = svgIcon("crossing", QString(), dark);
-    vp_cut = svgIcon("cut", QString(), dark);
-    vp_dstload = svgIcon("dstload", QString(), dark);
-    vp_istload = svgIcon("istload", QString(), dark);
-    vp_ustload = svgIcon("ustload", QString(), dark);
-    vp_nload = svgIcon("load", QString(), dark);
-    vp_doubleload = svgIcon("doubleL", QString(), dark);
-    vp_moment = svgIcon("moment", QString(), dark);
-    vp_grid = svgIcon("grid", QString(), dark);
-    vp_magnet = svgIcon("magnet", QString(), dark);
-    vp_middle = svgIcon("middle", QString(), dark);
-    vp_ortho_g = svgIcon("ortho_g", QString(), dark);
-    vp_ortho_l = svgIcon("ortho_l", QString(), dark);
-    vp_paste = svgIcon("paste", QString(), dark);
-    vp_temp = svgIcon("temp", QString(), dark);
+    key_dark = render("key", true, 32);
+    key = render("key", false, 32);
     placeholder = svgIcon("placeholder");
 }
 
-void colinIcons::saveSettings()
-{
-    QSettings settings("clazzes.org", "Colin");
-    settings.setValue("icons/dark", dark ? 1 : 0);
-}
-
-const QIcon &colinIcons::icon(const Colin::Actions &a, bool tooltip) const
+const QIcon &colinIcons::icon(const Colin::Actions &a) const
 {
     using namespace Colin;
-    if(tooltip)
-    {
-        switch(a)
-        {
-        case drawNode:
-            return vp_node;
-        case drawBeam:
-            return vp_beam;
-        case drawDLoad:
-            return vp_dstload;
-        case drawILoad:
-            return vp_istload;
-        case drawULoad:
-            return vp_ustload;
-        case drawMoment:
-            return vp_moment;
-        case drawTemp:
-            return vp_temp;
-        case drawDoubleLoad:
-            return vp_doubleload;
-        case drawJointN:
-            return vp_jointN;
-        case drawJointQ:
-            return vp_jointQ;
-        case drawJointM:
-            return vp_jointM;
-        default:
-            break;
-        }
-    }
     switch(a)
     {
     case drawNode:
@@ -330,23 +270,9 @@ const QIcon &colinIcons::icon(const Colin::Actions &a, bool tooltip) const
     }
 }
 
-const QIcon &colinIcons::icon(const Colin::otherAction &a, bool tooltip) const
+const QIcon &colinIcons::icon(const Colin::otherAction &a) const
 {
     using namespace Colin;
-    if(tooltip)
-    {
-        switch(a)
-        {
-        case Copy:
-            return vp_copy;
-        case Cut:
-            return vp_cut;
-        case Paste:
-            return vp_paste;
-        default:
-            break;
-        }
-    }
     switch(a)
     {
     case Open:
@@ -394,32 +320,8 @@ const QIcon &colinIcons::icon(const Colin::otherAction &a, bool tooltip) const
     }
 }
 
-const QIcon &colinIcons::icon(const catcher::CatchCases &c, bool tooltip) const
+const QIcon &colinIcons::icon(const catcher::CatchCases &c) const
 {
-    if(tooltip)
-    {
-        switch(c)
-        {
-        case catcher::CatchedNode:
-            return vp_node;
-        case catcher::CatchedBeam:
-            return vp_beam;
-        case catcher::CatchedGrid:
-            return vp_grid;
-        case catcher::CatchedCrossing:
-            return vp_crossing;
-        case catcher::CatchedMiddle:
-            return vp_middle;
-        case catcher::CatchedOrthoGlob:
-            return vp_ortho_g;
-        case catcher::CatchedOrthoLokal:
-            return vp_ortho_l;
-        case catcher::CatchedTemp:
-            return vp_temp;
-        default:
-            break;
-        }
-    }
     switch(c)
     {
     case catcher::CatchedNode:
@@ -436,13 +338,16 @@ const QIcon &colinIcons::icon(const catcher::CatchCases &c, bool tooltip) const
         return ortho_g;
     case catcher::CatchedOrthoLokal:
         return ortho_l;
+    case catcher::CatchedTemp:
+        return temp;
     default:
         return placeholder;
     }
 }
 
-QPixmap colinIcons::icon(QString keyS, bool dark) const
+QPixmap colinIcons::icon(QString keyS) const
 {
+    const bool dark = !appearance::isDark(); // artwork
     QPixmap keypix;
 
     const QPixmap &Key = (dark ? key_dark : key);
@@ -506,33 +411,8 @@ QPixmap colinIcons::icon(QString keyS, bool dark) const
     return keypix;
 }
 
-const QIcon &colinIcons::icon(const wgv_load::form &f, bool tooltip) const
+const QIcon &colinIcons::icon(const wgv_load::form &f) const
 {
-    if(tooltip)
-    {
-        switch(f)
-        {
-        case wgv_load::decreasingLinearLoad:
-            return vp_dstload;
-        case wgv_load::increasingLinearLoad:
-            return vp_istload;
-        case wgv_load::tempChange:
-            return vp_temp;
-        case wgv_load::tempDiffrence:
-            return vp_temp;
-        case wgv_load::uniformlyDistibutedLoad:
-            return vp_ustload;
-        case wgv_load::nodeLoad:
-            return vp_nload;
-        case wgv_load::moment:
-            return vp_moment;
-        case wgv_load::doubleLoadLeft:
-        case wgv_load::doubleLoadRight:
-            return vp_doubleload;
-        default:
-            break;
-        }
-    }
     switch(f)
     {
     case wgv_load::decreasingLinearLoad:
@@ -569,8 +449,9 @@ const QIcon &colinIcons::icon(const wgv_bearing::bearings &b) const
     return icon(a);
 }
 
-QPixmap colinIcons::icon(const QKeySequence &s, bool dark) const
+QPixmap colinIcons::icon(const QKeySequence &s) const
 {
+    const bool dark = !appearance::isDark(); // artwork
     const int dx = 10;
 
     // the shortcut as text
@@ -636,7 +517,7 @@ QPixmap colinIcons::icon(const QKeySequence &s, bool dark) const
     // draw the single keys
     for(int i = 0; i < keylist.size(); i++)
     {
-        QPixmap px = icon(keylist[i], dark);
+        QPixmap px = icon(keylist[i]);
         p.drawPixmap(wc, 0, px.width(), px.height(), px);
 
         // draw the "+"

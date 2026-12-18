@@ -28,6 +28,8 @@
 #include <QWidget>
 #include <QGridLayout>
 #include <QColorDialog>
+#include <QComboBox>
+#include <QLabel>
 #include <QPushButton>
 #include <QButtonGroup>
 #include <QKeyEvent>
@@ -46,14 +48,18 @@ public:
 signals:
 
 public slots:
+    void actualize(); // light and dark mode have their own colors
 
 private slots:
     void setColor(const int &i);
     void changeCurrentColor(const QColor &c);
+    void setScheme(const int &i);
 
 private:
     QColorDialog *dialog;
     QButtonGroup *group;
+    QComboBox *scheme;
+    QLabel *colorsOf;
 };
 
 #endif // COLORSETTINGSWIDGET_H

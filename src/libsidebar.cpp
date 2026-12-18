@@ -47,7 +47,8 @@ libSidebar::libSidebar(QWidget *parent) :
 
 #ifdef LIB_ICON
     proficon = new QLabel(this);
-    proficon->setPixmap(colinIcons::instance().icon(Colin::Profile).pixmap(QSize(64, 64)));
+    colinIcons::showPixmap(proficon, []()
+                           { return colinIcons::instance().icon(Colin::Profile).pixmap(QSize(64, 64)); });
     proficon->setFixedSize(64, 64);
 #endif
     profname = new QLabel(LIB.Profile(0).name());
@@ -68,7 +69,8 @@ libSidebar::libSidebar(QWidget *parent) :
 
 #ifdef LIB_ICON
     maticon = new QLabel(this);
-    maticon->setPixmap(colinIcons::instance().icon(Colin::Material).pixmap(QSize(64, 64)));
+    colinIcons::showPixmap(maticon, []()
+                           { return colinIcons::instance().icon(Colin::Material).pixmap(QSize(64, 64)); });
     maticon->setFixedSize(64, 64);
 #endif
     matname = new QLabel(LIB.mat(0).name());

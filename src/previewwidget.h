@@ -57,6 +57,7 @@ protected:
 public slots:
     void giefPix(const QString &url, const QImage &pix);
     void actualUrl();
+    void renderAgain();
 
 private:
     bool hasPreview;

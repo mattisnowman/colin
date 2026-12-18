@@ -93,16 +93,16 @@ void grid::drawCordsys(QPainter *p)
     po[0] = QPoint(40, -3);
     po[1] = QPoint(40, 3);
     po[2] = QPoint(48, 0);
-    p->setPen(Qt::green);
-    p->setBrush(Qt::green);
+    p->setPen(QColor(47, 158, 91));
+    p->setBrush(QColor(47, 158, 91));
     p->drawLine(-10, 0, 40, 0);
     p->drawPolygon(po, 3);
 
     po[0] = QPoint(-3, 40);
     po[1] = QPoint(3, 40);
     po[2] = QPoint(0, 48);
-    p->setPen(Qt::red);
-    p->setBrush(Qt::red);
+    p->setPen(QColor(224, 72, 62));
+    p->setBrush(QColor(224, 72, 62));
     p->drawLine(0, -10, 0, 40);
     p->drawPolygon(po, 3);
 
@@ -115,8 +115,8 @@ void grid::drawCordsys(QPainter *p)
 
     for(int i = 0; i < 3; i++)
         po[i] = t.map(po[i]);
-    p->setPen(Qt::blue);
-    p->setBrush(Qt::blue);
+    p->setPen(QColor(59, 130, 246));
+    p->setBrush(QColor(59, 130, 246));
     p->drawArc(-30, -30, 60, 60, -45 * 16, 90 * 16);
     p->drawPolygon(po, 3);
 }
@@ -160,7 +160,7 @@ void grid::drawScale(QPainter *p, double scale)
     const int w = qRound(scale);
     const QPoint bracket[] = {QPoint(x, 12), QPoint(x, 18), QPoint(x + w, 18), QPoint(x + w, 12)};
     p->setRenderHint(QPainter::Antialiasing, false);
-    p->setPen(QPen(backgroundColor().lightness() < 128 ? Qt::white : Qt::black, 2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
+    p->setPen(QPen(viewPortSettings::instance().ink(), 2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
     p->setBrush(Qt::NoBrush);
     p->drawPolyline(bracket, 4);
     p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(unitPrefix));

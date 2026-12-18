@@ -30,6 +30,19 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
     QGridLayout *layout = new QGridLayout(this);
     group = new QButtonGroup(this);
 
+    scheme = new QComboBox(this);
+    scheme->addItem(tr("like the system")); // in the order of appearance::Scheme
+    scheme->addItem(tr("light"));
+    scheme->addItem(tr("dark"));
+    scheme->setEnabled(appearance::canSwitch());
+    scheme->setFixedWidth(200);
+    layout->addWidget(new QLabel(tr("appearance"), this), 0, 0, 1, 1);
+    layout->addWidget(scheme, 1, 0, 1, 1, Qt::AlignLeft);
+
+    colorsOf = new QLabel(this);
+    layout->setRowMinimumHeight(2, 20);
+    layout->addWidget(colorsOf, 3, 0, 1, 1);
+
     QPushButton *button;
     int i;
     for(i = 0;; i++)
@@ -39,11 +52,10 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
         {
             break;
         }
-        QIcon icon = colinIcons::instance().icon(static_cast<Colin::Color>(i));
-        button = new QPushButton(icon, "    " + name, this);
+        button = new QPushButton("    " + name, this);
         button->setFixedWidth(200);
         group->addButton(button, i);
-        layout->addWidget(button, i, 0, 1, 1, Qt::AlignLeft);
+        layout->addWidget(button, i + 4, 0, 1, 1, Qt::AlignLeft);
     }
 
     group->setExclusive(true);
@@ -58,13 +70,36 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
     dialog->setOption(QColorDialog::ShowAlphaChannel, true);
     dialog->setOption(QColorDialog::NoButtons, true);
     dialog->setModal(false);
-    dialog->setCurrentColor(viewPortSettings::instance().color(Colin::C_Node));
     dialog->move(300, 100);
+    actualize();
+
     connect(group, SIGNAL(idClicked(int)),
                           this, SLOT(setColor(int)));
 
     connect(dialog, SIGNAL(currentColorChanged(QColor)),
                            this, SLOT(changeCurrentColor(QColor)));
+
+    connect(scheme, SIGNAL(currentIndexChanged(int)),
+                           this, SLOT(setScheme(int)));
+
+    connect(&appearance::instance(), SIGNAL(changed()),
+                                            this, SLOT(actualize()));
+}
+
+void colorSettingsWidget::setScheme(const int &i)
+{
+    appearance::instance().setScheme(static_cast<appearance::Scheme>(i));
+}
+
+void colorSettingsWidget::actualize()
+{
+    scheme->setCurrentIndex(appearance::instance().scheme());
+    colorsOf->setText(appearance::isDark() ? tr("colors in dark mode") : tr("colors in light mode"));
+    foreach(QAbstractButton *b, group->buttons())
+        b->setIcon(colinIcons::instance().icon(static_cast<Colin::Color>(group->id(b))));
+
+    const QSignalBlocker blocker(dialog); // nobody has chosen a color
+    dialog->setCurrentColor(viewPortSettings::instance().color(static_cast<Colin::Color>(group->checkedId())));
 }
 
 void colorSettingsWidget::keyPressEvent(QKeyEvent *e)

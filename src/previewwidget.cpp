@@ -46,6 +46,13 @@ previewWidget::previewWidget(QWidget *parent) :
 
     setSizePolicy(policy);
 
+    connect(&appearance::instance(), SIGNAL(changed()),
+                                            this, SLOT(renderAgain()));
+    renderAgain();
+}
+
+void previewWidget::renderAgain()
+{
     renderer->renderFile(myUrl);
 }
 

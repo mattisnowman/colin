@@ -26,28 +26,62 @@
 
 viewPortSettings *viewPortSettings::instance_ = NULL;
 
+// in the order of Colin::Color
+static const struct
+{
+    const char *name;
+    QRgb light, dark;
+} defaultColors[] = {
+    {"node", 0xff0000, 0xff5a5a},
+    {"beam", 0x000000, 0xebebeb},
+    {"bearing", 0x000000, 0xebebeb},
+    {"load1", 0x00aaff, 0x00aaff},
+    {"load2", 0x00ffff, 0x00d2e6},
+    {"reaction", 0x9bff53, 0x9bff53},
+    {"background", 0xf5f6f8, 0x222428},
+    {"selection", 0xffaa00, 0xffaa00},
+    {"node_ref", 0xffb83d, 0xb08030},
+    {"beam_ref", 0x888888, 0x888888},
+    {"bearing_ref", 0x888888, 0x888888},
+    {"grid", 0xc4cad3, 0x4a4f57},
+    {"N_p", 0x00ff00, 0x50dc64},
+    {"Q_p", 0x0055ff, 0x5a96ff},
+    {"M_p", 0xff0000, 0xff5a5a},
+    {"N_m", 0xb8ff13, 0xbee63c},
+    {"Q_m", 0xaa55ff, 0xbe82ff},
+    {"M_m", 0xffaa00, 0xffaa00},
+};
+
+static QString colorKey(int c, bool dark)
+{
+    return QString(dark ? "colorsDark/" : "colors/") + defaultColors[c].name;
+}
+
+static QColor defaultColor(int c, bool dark)
+{
+    return QColor(dark ? defaultColors[c].dark : defaultColors[c].light);
+}
+
+// Colin used to save all the colors, also the ones nobody has changed
+static bool isOldDefault(int c, const QColor &color)
+{
+    return (c == Colin::C_Background && color == QColor(230, 230, 220)) ||
+           (c == Colin::C_Grid && color == QColor(140, 140, 140));
+}
+
 void viewPortSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
-    colors.clear();
-    colors.append(settings.value("colors/node", QColor(255, 0, 0)).value<QColor>());            // 0
-    colors.append(settings.value("colors/beam", QColor(0, 0, 0)).value<QColor>());              // 1
-    colors.append(settings.value("colors/bearing", QColor(0, 0, 0)).value<QColor>());           // 2
-    colors.append(settings.value("colors/load1", QColor(0, 170, 255)).value<QColor>());         // 3
-    colors.append(settings.value("colors/load2", QColor(0, 255, 255)).value<QColor>());         // 4
-    colors.append(settings.value("colors/reaction", QColor(155, 255, 83)).value<QColor>());     // 5
-    colors.append(settings.value("colors/background", QColor(230, 230, 220)).value<QColor>());  // 6
-    colors.append(settings.value("colors/selection", QColor(255, 170, 0)).value<QColor>());     // 7
-    colors.append(settings.value("colors/node_ref", QColor(255, 184, 61)).value<QColor>());     // 8
-    colors.append(settings.value("colors/beam_ref", QColor(136, 136, 136)).value<QColor>());    // 9
-    colors.append(settings.value("colors/bearing_ref", QColor(136, 136, 136)).value<QColor>()); // 10
-    colors.append(settings.value("colors/grid", QColor(140, 140, 140)).value<QColor>());        // 11
-    colors.append(settings.value("colors/N_p", QColor(0, 255, 0)).value<QColor>());             // 12
-    colors.append(settings.value("colors/Q_p", QColor(0, 85, 255)).value<QColor>());            // 13
-    colors.append(settings.value("colors/M_p", QColor(255, 0, 0)).value<QColor>());             // 14
-    colors.append(settings.value("colors/N_m", QColor(184, 255, 19)).value<QColor>());          // 15
-    colors.append(settings.value("colors/Q_m", QColor(170, 85, 255)).value<QColor>());          // 16
-    colors.append(settings.value("colors/M_m", QColor(255, 170, 0)).value<QColor>());           // 17
+    for(bool dark : {false, true})
+    {
+        colors[dark].clear();
+        for(int c = 0; c < int(std::size(defaultColors)); c++)
+        {
+            const QColor saved = settings.value(colorKey(c, dark)).value<QColor>();
+            const bool useSaved = saved.isValid() && (dark || !isOldDefault(c, saved));
+            colors[dark].append(useSaved ? saved : defaultColor(c, dark));
+        }
+    }
 
     drawList.clear();
     drawList.append(static_cast<Colin::Element>(
@@ -108,27 +142,18 @@ void viewPortSettings::loadSettings()
 void viewPortSettings::saveSettings()
 {
     QSettings settings("clazzes.org", "Colin");
-    int i = 0;
-    settings.setValue("colors/node", colors.at(i++));
-    settings.setValue("colors/beam", colors.at(i++));
-    settings.setValue("colors/bearing", colors.at(i++));
-    settings.setValue("colors/load1", colors.at(i++));
-    settings.setValue("colors/load2", colors.at(i++));
-    settings.setValue("colors/reaction", colors.at(i++));
-    settings.setValue("colors/background", colors.at(i++));
-    settings.setValue("colors/selection", colors.at(i++));
-    settings.setValue("colors/node_ref", colors.at(i++));
-    settings.setValue("colors/beam_ref", colors.at(i++));
-    settings.setValue("colors/bearing_ref", colors.at(i++));
-    settings.setValue("colors/grid", colors.at(i++));
-    settings.setValue("colors/N_p", colors.at(i++));
-    settings.setValue("colors/Q_p", colors.at(i++));
-    settings.setValue("colors/M_p", colors.at(i++));
-    settings.setValue("colors/N_m", colors.at(i++));
-    settings.setValue("colors/Q_m", colors.at(i++));
-    settings.setValue("colors/M_m", colors.at(i++));
+    for(bool dark : {false, true})
+    {
+        for(int c = 0; c < int(std::size(defaultColors)); c++)
+        {
+            if(colors[dark].at(c) == defaultColor(c, dark))
+                settings.remove(colorKey(c, dark));
+            else
+                settings.setValue(colorKey(c, dark), colors[dark].at(c));
+        }
+    }
 
-    for(i = 0; i < 4; i++)
+    for(int i = 0; i < 4; i++)
         settings.setValue(QString("elements/viewport%1").arg(i + 1), static_cast<int>(drawList.at(i)));
 
     settings.setValue("modifier/zoom_ctrl", static_cast<int>(CtrlMod));
@@ -155,14 +180,9 @@ void viewPortSettings::setClipBoard(Colin::clipboardAction a)
     emit clipBoardActionChanged(a);
 }
 
-const QColor &viewPortSettings::color(Colin::Color c) const
-{
-    return colors[static_cast<int>(c)];
-}
-
 void viewPortSettings::setColor(Colin::Color c, const QColor &color)
 {
-    colors[static_cast<int>(c)] = color;
+    colors[appearance::isDark()][c] = color;
 }
 
 Colin::Elements viewPortSettings::wheelMod(const Qt::KeyboardModifiers &mod)

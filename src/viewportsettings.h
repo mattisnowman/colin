@@ -29,6 +29,7 @@
 #include <QColor>
 #include <QSettings>
 
+#include "appearance.h"
 #include "colin_namespace.h"
 
 #define VIEWSETTINGS viewPortSettings::instance()
@@ -46,14 +47,18 @@ public:
 
     inline const Colin::Actions &toDraw() const { return toDraw_; }
     inline const Colin::clipboardAction &toClip() const { return toClip_; }
-    const QColor &color(Colin::Color e) const;
+    // the light and the dark mode have their own colors
+    const QColor &color(Colin::Color c) const { return color(c, appearance::isDark()); }
+    const QColor &color(Colin::Color c, bool dark) const { return colors[dark].at(c); }
+    // for lines and text right on the background
+    QColor ink() const { return color(Colin::C_Background).lightness() < 128 ? QColor(235, 235, 235) : QColor(0, 0, 0); }
     const Colin::Elements &elements(const int &i) const { return drawList.at(i); }
     void setElements(const int &id_, const Colin::Elements &e)
     {
         drawList[id_] = e;
         emit settingschanged();
     }
-    void setColor(Colin::Color, const QColor &color);
+    void setColor(Colin::Color, const QColor &color); // only for the visible mode
     int bearingSize() const { return 32; }
     inline const int &widgetCount() const { return widgetC; }
 
@@ -105,7 +110,7 @@ private:
 
     static viewPortSettings *instance_;
     QList<Colin::Elements> drawList;
-    QList<QColor> colors;
+    QList<QColor> colors[2]; // light, dark
     Colin::Actions toDraw_;
     Colin::clipboardAction toClip_;
     Colin::Elements CtrlMod;

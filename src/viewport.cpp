@@ -106,6 +106,9 @@ viewport::viewport(QWidget *parent) :
     connect(&viewPortSettings::instance(), SIGNAL(clipBoardActionChanged(Colin::clipboardAction)),
                                                   this, SLOT(setClipCursor(Colin::clipboardAction)));
 
+    connect(&appearance::instance(), SIGNAL(changed()),
+                                            this, SLOT(renewCursor()));
+
     allshower->hide();
 }
 
@@ -229,7 +232,7 @@ void viewport::paintEvent(QPaintEvent *)
 
 #ifndef QT_NO_DEBUG
     p.resetTransform();
-    p.setPen(Qt::blue);
+    p.setPen(vS->ink());
     p.drawText(QRect(width() - 100, height() - 40, 100, 40),
                QString("drawing time = %1 ms")
                    .arg(t.elapsed()));
@@ -245,8 +248,6 @@ void viewport::drawCursorAxes(QPainter *p)
 {
     if(mouseIsOverChild)
         return;
-    const static QString prefixM("m");
-
     QPointF cursorpos = mapFromGlobal(QCursor::pos());
 
     if(cursorpos.x() < 0 || cursorpos.y() < 0 ||
@@ -397,21 +398,21 @@ void viewport::drawCursorAxes(QPainter *p)
 
     if(vS->toClip() == Colin::copybasePointRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Copy, true),
+        tooltip->set(colinIcons::instance().icon(Colin::Copy),
                      QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
                          QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
                      tr("enter base point to copy selection!"));
     }
     else if(vS->toClip() == Colin::cutbasePointRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Cut, true),
+        tooltip->set(colinIcons::instance().icon(Colin::Cut),
                      QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
                          QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
                      tr("enter base point to cut selection!"));
     }
     else if(vS->toClip() == Colin::pasteRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Paste, true),
+        tooltip->set(colinIcons::instance().icon(Colin::Paste),
                      QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
                          QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
                      tr("enter base point to paste from clipboard!"));
@@ -419,7 +420,7 @@ void viewport::drawCursorAxes(QPainter *p)
     else if(vS->toClip() == Colin::pasteLoadRequestBeam ||
             vS->toClip() == Colin::pasteLoadRequestNode)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Paste, true),
+        tooltip->set(colinIcons::instance().icon(Colin::Paste),
                      QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
                          QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
                      tr("enter base object to paste a load from clipboard!"));
@@ -439,7 +440,7 @@ void viewport::drawCursorAxes(QPainter *p)
             eh = unitSettings::instance().Peh() + "/m";
         else
             eh = unitSettings::instance().Peh();
-        tooltip->set(colinIcons::instance().icon(tw->load(tw->lastObjectLoad()).typ(), true),
+        tooltip->set(colinIcons::instance().icon(tw->load(tw->lastObjectLoad()).typ()),
                      QString::number(local.x() * PPREFIX, 'f', 2) + eh + " , " +
                          QString::number(local.y() * PPREFIX, 'f', 2) + eh,
                      "");
@@ -455,7 +456,7 @@ void viewport::drawCursorAxes(QPainter *p)
             double M = sqrt(pow(local.x(), 2) + pow(local.y(), 2)) / tw->scaleM();
             if(local.x() < 0)
                 M = -M;
-            tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(M * MPREFIX, 'f', PRECISON) + eh,
                          tr("press Shift to draw moments!"));
         }
@@ -467,7 +468,7 @@ void viewport::drawCursorAxes(QPainter *p)
             if(tw->lastObjectNode() == tw->beam(tw->lastObjectBeam()).rightNodeI())
                 local -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
             local /= tw->scaleP();
-            tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
                              QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh + ", ",
                          tr("press Shift to draw moments!"));
@@ -481,7 +482,7 @@ void viewport::drawCursorAxes(QPainter *p)
         {
             eh = unitSettings::instance().Peh();
             local /= tw->scaleP();
-            tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
                              QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh + ", ",
                          "");
@@ -491,7 +492,7 @@ void viewport::drawCursorAxes(QPainter *p)
             eh = unitSettings::instance().Meh();
             local /= tw->scaleM();
 
-            tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(sqrt(pow(local.x() * PPREFIX, 2) +
                                               pow(local.y() * PPREFIX, 2)) *
                                              (local.x() > 0 ? 1 : -1),
@@ -504,7 +505,7 @@ void viewport::drawCursorAxes(QPainter *p)
     {
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
         local /= tw->scaleP();
-        tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+        tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                      QString::number(local.x() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m, " +
                          QString::number(local.y() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m, ",
                      "");
@@ -555,51 +556,51 @@ void viewport::drawCursorAxes(QPainter *p)
                              extend);
             break;
         case catcher::CatchedGrid:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
                              QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
                          extend);
             break;
         case catcher::CatchedNode:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          tr("node # ") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedBeam:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          tr("beam # ") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedLoadHotSpot:
-            tooltip->set(colinIcons::instance().icon(tw->load(first).typ(), true),
+            tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
                          tr("load # ") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedLoad:
-            tooltip->set(colinIcons::instance().icon(tw->load(first).typ(), true),
+            tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
                          tr("load # ") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedCrossing:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          tr("beam # ") + QString::number(first) +
                              "\n" + tr("beam # ") + QString::number(aditional),
                          extend);
             break;
         case catcher::CatchedMiddle:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          tr("beam # ") + QString::number(first),
                          "");
             break;
         case catcher::CatchedTemp:
-            tooltip->set(colinIcons::instance().icon(cC, true),
+            tooltip->set(colinIcons::instance().icon(cC),
                          tr("temperature # ") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedOrthoGlob:
             if(vS->toDraw() == Colin::drawBeam)
             {
-                tooltip->set(colinIcons::instance().icon(cC, true),
+                tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! lenght = ") +
                                  QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->node(tw->lastObjectNode()).x(), 2) +
                                                       pow(globalMatrix().inverted().map(cursorpos).y() - tw->node(tw->lastObjectNode()).z(), 2)),
@@ -608,7 +609,7 @@ void viewport::drawCursorAxes(QPainter *p)
             }
             else
             {
-                tooltip->set(colinIcons::instance().icon(cC, true),
+                tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
                                  QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
                                                       pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) *
@@ -621,7 +622,7 @@ void viewport::drawCursorAxes(QPainter *p)
         case catcher::CatchedOrthoLokal:
             if(vS->toDraw() == Colin::drawBeam)
             {
-                tooltip->set(colinIcons::instance().icon(cC, true),
+                tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
                                  QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
                                                       pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)),
@@ -631,7 +632,7 @@ void viewport::drawCursorAxes(QPainter *p)
             }
             else
             {
-                tooltip->set(colinIcons::instance().icon(cC, true),
+                tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
                                  QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
                                                       pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
@@ -644,7 +645,7 @@ void viewport::drawCursorAxes(QPainter *p)
         case catcher::CatchedBeamEnd:
             if(vS->toDraw().testFlag(Colin::drawJoint))
             {
-                tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+                tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                              tr("add joint @ ") +
                                  ((aditional == 0) ? tr("left") : tr("right")) +
                                  tr("side of beam #") +
@@ -653,7 +654,7 @@ void viewport::drawCursorAxes(QPainter *p)
             }
             else
             {
-                tooltip->set(colinIcons::instance().icon(vS->toDraw(), true),
+                tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                              tr("add double load @ ") +
                                  ((aditional == 0) ? tr("left") : tr("right")) +
                                  tr("side of beam #") +
@@ -715,7 +716,7 @@ void viewport::drawCursorAxes(QPainter *p)
             vS->toDraw() == Colin::drawNode)
     {
         // cursor axes
-        p->setPen(Qt::black);
+        p->setPen(vS->ink());
         p->setBrush(Qt::NoBrush);
         p->setRenderHint(QPainter::Antialiasing, false);
 
@@ -733,42 +734,22 @@ void viewport::drawCursorAxes(QPainter *p)
         p->drawLine(cursorpos.x(), 0, cursorpos.x(), height());
         p->drawRect(cursorpos.x() - 3, cursorpos.y() - 3, 6, 6);
 
-        QPoint po[5];
-
-        QRectF boundingrect = p->boundingRect(QRectF(0, 0, 500, 1),
-                                              QString("%1 %2").arg(globalpos.y()).arg(prefixM));
-
-        po[0] = QPoint(-1, cursorpos.y() - boundingrect.height() - 4);
-        po[1] = QPoint(boundingrect.width() + 2, cursorpos.y() - boundingrect.height() - 4);
-        po[2] = QPoint(boundingrect.width() + 4, cursorpos.y() - boundingrect.height() - 2);
-        po[3] = QPoint(boundingrect.width() + 4, cursorpos.y());
-        po[4] = QPoint(-1, cursorpos.y());
-
-        p->setPen(QPen(QColor(150, 150, 150), 1));
-        p->setBrush(QColor(255, 255, 200));
-
-        p->drawPolygon(po, 5);
-        p->setPen(Qt::black);
-
-        p->drawText(3, cursorpos.y() - 3,
-                    QString("%1 %2").arg(globalpos.y()).arg(prefixM));
-
-        boundingrect = p->boundingRect(QRectF(0, 0, 500, 1),
-                                       QString("%1 %2").arg(globalpos.x()).arg(prefixM));
-
-        po[0] = QPoint(cursorpos.x(), -1);
-        po[1] = QPoint(cursorpos.x() + boundingrect.width() + 4, -1);
-        po[2] = QPoint(cursorpos.x() + boundingrect.width() + 4, boundingrect.height() + 2);
-        po[3] = QPoint(cursorpos.x() + boundingrect.width() + 2, boundingrect.height() + 4);
-        po[4] = QPoint(cursorpos.x(), boundingrect.height() + 4);
-
-        p->setPen(QColor(150, 150, 150));
-        p->drawPolygon(po, 5);
-
-        p->setPen(Qt::black);
-        p->drawText(QPoint(cursorpos.x() + 2, boundingrect.height() + 2),
-                    QString("%1 %2").arg(globalpos.x()).arg(prefixM));
+        drawCoordinate(p, globalpos.y(), QPoint(4, cursorpos.y() - 4), true);
+        drawCoordinate(p, globalpos.x(), QPoint(cursorpos.x() + 4, 4), false);
     }
+}
+
+// in a box like the tooltips, above or below pos
+void viewport::drawCoordinate(QPainter *p, const double &value, QPoint pos, bool above)
+{
+    const QString text = QString("%1 m").arg(value);
+    const QSize size = p->fontMetrics().size(Qt::TextSingleLine, text) + QSize(12, 4);
+    if(above)
+        pos.ry() -= size.height();
+    const QRect box(pos, size);
+    abstractColinToolTip::drawPanel(p, box, palette());
+    p->setPen(palette().color(QPalette::WindowText));
+    p->drawText(box, Qt::AlignCenter, text);
 }
 
 void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
@@ -802,7 +783,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         if(tw->lastObjectNode() > -1)
         {
             QPointF oldpos = globalMatrix().map(tw->node(tw->lastObjectNode()).toQPointF());
-            p->setPen(QPen(Qt::black, 1, Qt::DashLine));
+            p->setPen(QPen(vS->ink(), 1, Qt::DashLine));
             p->drawLine(oldpos, cursorpos);
         }
         return;
@@ -864,7 +845,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
                 l.setPz(newpos.y());
             }
             sPainter.drawDoubleLoad(l, globalMatrix().map(beamL));
-            p->setPen(Qt::black);
+            p->setPen(vS->ink());
         }
         return;
     case Colin::drawNLoad:
@@ -880,7 +861,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
             l.setPz((oldpos.y() - newpos.y()) / tw->scaleP());
             l.setTyp(wgv_load::nodeLoad);
             sPainter.drawLoad(l, globalMatrix().map(oldpos));
-            p->setPen(Qt::black);
+            p->setPen(vS->ink());
         }
         return;
     case Colin::drawMoment:
@@ -1357,6 +1338,7 @@ void viewport::setDrawCursor(Colin::Actions a)
         QPixmap cpix(hotspot + 32, hotspot + 32);
         cpix.fill(QColor(0, 0, 0, 0));
         QPainter p(&cpix);
+        p.setPen(vS->ink());
         p.drawLine(hotspot, 0, hotspot, hotspot * 2);
         p.drawLine(0, hotspot, hotspot * 2, hotspot);
         p.drawRect(hotspot - 3, hotspot - 3, 6, 6);
@@ -1418,6 +1400,11 @@ void viewport::setClipCursor(Colin::clipboardAction a)
     allshower->setCursor(Qt::ArrowCursor);
     selec->setCursor(Qt::ArrowCursor);
     combinations->setCursor(Qt::ArrowCursor);
+}
+
+void viewport::renewCursor()
+{
+    setClipCursor(vS->toClip());
 }
 
 void viewport::findMoveObject(QPointF p)

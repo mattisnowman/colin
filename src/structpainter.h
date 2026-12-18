@@ -47,7 +47,7 @@ public:
     void drawTemp(const wgv_load &l, const QLineF &line);
     void drawDoubleLoad(const wgv_load &l, const QLineF &line);
 
-    static void drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const bool &hasFocus = false, double *max = 0, double *min = 0);
+    static void drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus = false, double *max = 0, double *min = 0);
 
     QTransform *trm;
 
@@ -92,10 +92,12 @@ public:
 
     void ignoreHotSpots(const bool &ignore);
     void ignoreSelection(const bool &ignore);
+    void onPaper(const bool &paper); // always the colors of the light mode
 
 private:
     QPainter *p;
     viewPortSettings *v;
+    const QColor &color(Colin::Color c) const { return v->color(c, appearance::isDark() && !onPaper_); }
 
     double scaleM,
         scaleP,
@@ -110,6 +112,7 @@ private:
                      const double &l, const double &scale, const double &prefix);
 
     bool ignoreSelection_;
+    bool onPaper_;
 
     const wgv_tw *struct_;
     QColor loadColor(const wgv_load &l) const;

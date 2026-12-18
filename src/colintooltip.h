@@ -43,7 +43,7 @@ public:
 signals:
 
 public slots:
-    void popup(const QString &title_, const QString &text_, const QPixmap &icon_,
+    void popup(const QString &title_, const QString &text_, const QIcon &icon_,
                const QKeySequence &shortcut_, const QPoint &pos, bool r);
 
 private:

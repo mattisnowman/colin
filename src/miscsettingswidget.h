@@ -48,7 +48,6 @@ private slots:
     void mRadChanged(const double &mR);
     void resultWChanged(const double &s);
     void precisonChanged(const double &prec);
-    void tooltipColor(const int &row);
 
 private:
     QComboBox *EEhBox,
