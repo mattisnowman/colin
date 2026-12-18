@@ -240,6 +240,7 @@ private slots:
 
     // editing
     void undoOfRemovedNode();
+    void undoSteps();
     void pasteSupportOnSupport();
     void splitBeams();
     void loadShapes();
@@ -1095,6 +1096,54 @@ void tst_wgv::undoOfRemovedNode()
     s.stack.undo();
     QCOMPARE(s.tw.load(0).at(), 0);
     QCOMPARE(s.tw.load(1).at(), 3);
+}
+
+void tst_wgv::undoSteps()
+{
+    structure s;
+    const int a = s.node(0, 0), b = s.node(1, 0);
+    s.load(wgv_load::nodeLoad, a, vec(0, P));
+    const int start = s.stack.index();
+    int steps = start;
+
+    // moving a node is one step
+    s.tw.setX(a, 1);
+    QCOMPARE(s.stack.index(), ++steps);
+    s.tw.setX(a, 2);
+    s.tw.setZ(a, 3);
+    QCOMPARE(s.stack.index(), steps);
+    s.tw.setX(b, 4);
+    QCOMPARE(s.stack.index(), ++steps);
+
+    // every change of its support is one
+    s.support(b, true, true, true);
+    QCOMPARE(s.stack.index(), ++steps);
+    s.support(b, true, false, true);
+    QCOMPARE(s.stack.index(), ++steps);
+    s.tw.setX(b, 5);
+    QCOMPARE(s.stack.index(), ++steps);
+
+    // the numbers of a load are one, moving it is another one
+    s.tw.setLoadValue(0, wgv_load::X, P);
+    QCOMPARE(s.stack.index(), ++steps);
+    s.tw.setLoadValue(0, wgv_load::Z, 2 * P);
+    QCOMPARE(s.stack.index(), steps);
+    s.tw.setPos(0, b);
+    QCOMPARE(s.stack.index(), ++steps);
+    s.tw.setLoadTyp(0, wgv_load::moment);
+    QCOMPARE(s.stack.index(), ++steps);
+
+    s.stack.setIndex(start);
+    QCOMPARE(s.tw.node(a).x(), 0.);
+    QCOMPARE(s.tw.node(a).z(), 0.);
+    QCOMPARE(s.tw.node(b).x(), 1.);
+    QVERIFY(!s.tw.node(b).hasbearing());
+    QCOMPARE(s.tw.load(0).at(), a);
+    QCOMPARE(s.tw.load(0).Pz(), P);
+    s.stack.setIndex(steps);
+    QCOMPARE(s.tw.node(a).z(), 3.);
+    QCOMPARE(s.tw.node(b).x(), 5.);
+    QCOMPARE(s.tw.load(0).at(), b);
 }
 
 void tst_wgv::pasteSupportOnSupport()
