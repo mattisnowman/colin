@@ -76,7 +76,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     for(int i = 0; i < 3; i++)
     {
         middleM = new QLabel(this);
-        middleM->setPixmap(QPixmap(colinIcons::icondir_ + "mouse/mouse_wheel_64.png"));
+        middleM->setPixmap(colinIcons::pixmap("mouse_wheel", true));
         layout->addWidget(middleM, i + 3, 0, 1, 1);
         middleM = new QLabel(this);
         QFont f = middleM->font();

@@ -1,7 +1,7 @@
 TEMPLATE = app
 TARGET = Colin
 QT += core gui
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport
+greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport svg
 DEPENDPATH += .
 INCLUDEPATH += .
 

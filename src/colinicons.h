@@ -51,6 +51,15 @@ public:
 
     static QString icondir_;
 
+    //! The file of an SVG icon: dark artwork for light backgrounds or
+    //! light artwork for dark backgrounds.
+    static QString svg(const QString &name, bool darkArt = true);
+    //! An SVG icon, with onName (if given) for its On state. Below 40
+    //! device pixels it is drawn from the heavier drawing in small/.
+    static QIcon svgIcon(const QString &name, const QString &onName = QString(), bool darkArt = true);
+    //! An SVG icon rendered for a size x size area of the screen.
+    static QPixmap pixmap(const QString &name, bool darkArt = true, int size = 64);
+
     const QIcon &icon(const Colin::Actions &a, bool tooltip = false) const;
     const QIcon &icon(const catcher::CatchCases &c, bool tooltip = false) const;
     const QIcon &icon(const Colin::otherAction &a, bool tooltip = false) const;

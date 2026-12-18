@@ -62,9 +62,9 @@ void MainWindow::init()
 {
     currentTw = NULL;
 
-    QIcon wIcon(icondir + "tooltip/vp_node.png");
-
-    wIcon.addFile(icondir + "tooltip/node_dark_64.png", QSize(128, 128));
+    QIcon wIcon;
+    wIcon.addPixmap(colinIcons::pixmap("node", false, 32));
+    wIcon.addPixmap(colinIcons::pixmap("node", true, 128));
 
     setWindowIcon(wIcon);
     setWindowTitle(tr("Colin - 42"));
@@ -825,12 +825,7 @@ void MainWindow::launchToolTip()
     // undo and redo can also be triggered from the menu,
     // in this case Colin does not show the tooltip
 
-    QString dark;
-
-    if(colinIcons::instance().darkIcons())
-        dark = "_dark_64";
-    else
-        dark = "_64";
+    const bool dark = colinIcons::instance().darkIcons();
     QAction *senderA = static_cast<QAction *>(QObject::sender());
     QString title;
     QString description;
@@ -847,7 +842,7 @@ void MainWindow::launchToolTip()
         description = filelist::instance().undoGroup()->undoText();
         if(description == "")
             description = tr("nothing to undo");
-        icon = QPixmap(icondir + "tooltip/undo" + dark + ".png");
+        icon = colinIcons::pixmap("undo", dark);
     }
     else if(senderA == redoA)
     {
@@ -855,14 +850,14 @@ void MainWindow::launchToolTip()
         description = filelist::instance().undoGroup()->redoText();
         if(description == "")
             description = tr("nothing to redo");
-        icon = QPixmap(icondir + "tooltip/redo" + dark + ".png");
+        icon = colinIcons::pixmap("redo", dark);
     }
     else if(senderA == snapA)
     {
         title = tr("snap");
         description = tr("object-, grid- and orthogonalsnap. "
                          "For more options keep pressed left mouse button.");
-        icon = QPixmap(icondir + "tooltip/magnet" + dark + ".png");
+        icon = colinIcons::pixmap("magnet", dark);
         alignright = true;
     }
     else if(senderA->data().toInt() > Colin::startsAt)
@@ -872,21 +867,21 @@ void MainWindow::launchToolTip()
         {
             title = tr("copy");
             description = tr("copy selection into clipboard.");
-            icon = QPixmap(icondir + "tooltip/copy" + dark + ".png");
+            icon = colinIcons::pixmap("copy", dark);
             shortcut = QKeySequence::Copy;
         }
         else if(cA == Colin::Cut)
         {
             title = tr("cut");
             description = tr("move selection into clipboard.");
-            icon = QPixmap(icondir + "tooltip/cut" + dark + ".png");
+            icon = colinIcons::pixmap("cut", dark);
             shortcut = QKeySequence::Cut;
         }
         else if(cA == Colin::Paste)
         {
             title = tr("paste");
             description = tr("paste from clipboard");
-            icon = QPixmap(icondir + "tooltip/paste" + dark + ".png");
+            icon = colinIcons::pixmap("paste", dark);
             shortcut = QKeySequence::Paste;
         }
         else if(cA == Colin::Calculate)
@@ -910,14 +905,14 @@ void MainWindow::launchToolTip()
                 }
             }
 
-            icon = QPixmap(icondir + "tooltip/calc" + dark + ".png");
+            icon = colinIcons::pixmap("calc", dark);
             alignright = true;
         }
         else if(cA == Colin::Windows)
         {
             title = tr("viewports");
             description = tr("adjust viewports.");
-            icon = QPixmap(icondir + "tooltip/windows" + dark + ".png");
+            icon = colinIcons::pixmap("windows", dark);
             alignright = true;
         }
         else
@@ -935,26 +930,26 @@ void MainWindow::launchToolTip()
             description = tr("Create new nodes by clicking on the designated position. "
                              "Furthermore you might use this action to split a beam "
                              "or to unite two crossing beams.");
-            icon = QPixmap(icondir + "tooltip/node" + dark + ".png");
+            icon = colinIcons::pixmap("node", dark);
         }
         else if(cA == Colin::drawBeam)
         {
             title = tr("beams");
             description = tr("Connect nodes with beams or simply create new beams.");
-            icon = QPixmap(icondir + "tooltip/beam" + dark + ".png");
+            icon = colinIcons::pixmap("beam", dark);
         }
         else if((cA & Colin::drawJoint) == Colin::drawJoint)
         {
             title = tr("hinges");
             description = tr("define hinges.");
-            icon = QPixmap(icondir + "tooltip/joint" + dark + ".png");
+            icon = colinIcons::pixmap("joint", dark);
         }
         else if((cA & Colin::drawBearing) == Colin::drawBearing)
         {
             title = tr("supports");
             description = tr("Add supports to existing nodes. "
                              "For more options keep mouse button pressed. ");
-            icon = QPixmap(icondir + "tooltip/bearing" + dark + ".png");
+            icon = colinIcons::pixmap("bearing", dark);
         }
         else if(cA == Colin::drawNLoad ||
                 cA == Colin::drawULoad ||
@@ -966,7 +961,7 @@ void MainWindow::launchToolTip()
             title = tr("loads");
             description = tr("Add loads to existing beams and nodes. "
                              "For more options keep mouse button pressed.");
-            icon = QPixmap(icondir + "tooltip/load" + dark + ".png");
+            icon = colinIcons::pixmap("load", dark);
         }
         else if(cA == Colin::drawMove)
         {
@@ -974,7 +969,7 @@ void MainWindow::launchToolTip()
 
             description = tr("move everything you want and even sometimes things you don't want! (beta, you know..!?)");
 
-            icon = QPixmap(icondir + "tooltip/move" + dark + ".png");
+            icon = colinIcons::pixmap("move", dark);
             shortcut = QKeySequence(Qt::Key_Escape);
         }
         else if(cA == Colin::drawSelec)
@@ -982,14 +977,14 @@ void MainWindow::launchToolTip()
             title = tr("selection");
             description = tr("select single objects or create a selection area. "
                              "Keep Ctrl pressed to add an object to the selection.");
-            icon = QPixmap(icondir + "tooltip/select" + dark + ".png");
+            icon = colinIcons::pixmap("select", dark);
         }
         else if(cA == Colin::drawZoomAll)
         {
             title = tr("zoom all");
             description = tr("Adjusts the scaling of all viewports so you can see the entire structure. "
                              "To adjust the viusal scaling of loads, forces and deformations keep mouse button pressed.");
-            icon = QPixmap(icondir + "tooltip/zoom_all" + dark + ".png");
+            icon = colinIcons::pixmap("zoom_all", dark);
         }
         else if(cA == Colin::drawZoomRect ||
                 cA == Colin::drawZoomIn ||
@@ -997,7 +992,7 @@ void MainWindow::launchToolTip()
         {
             title = tr("zoom");
             description = tr("Zoom in, zoom out, and specify visible area.");
-            icon = QPixmap(icondir + "tooltip/zoom" + dark + ".png");
+            icon = colinIcons::pixmap("zoom", dark);
         }
         else
         {
@@ -1148,16 +1143,11 @@ void MainWindow::calcFinished()
     QString description;
     QPixmap icon;
     QPoint p;
-    QString dark;
-
-    if(colinIcons::instance().darkIcons())
-        dark = "_dark_64";
-    else
-        dark = "_64";
+    const bool dark = colinIcons::instance().darkIcons();
 
     p = mapToGlobal(toolbar->actionGeometry(calcA).bottomLeft()) + QPoint(0, 24);
 
-    icon = QPixmap(icondir + "tooltip/calc" + dark + ".png");
+    icon = colinIcons::pixmap("calc", dark);
     if(filelist::instance().file(calculatedTw)->isCalculated())
         title.append(tr("successfully calculated!"));
     else

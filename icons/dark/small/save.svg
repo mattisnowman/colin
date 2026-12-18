@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32"><stop offset="0" stop-color="#1e1e1e"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+</defs>
+<g transform="translate(0.45 0.6)" opacity="1"><path d="M2.5 3.3A0.8 0.8 0 0 1 3.3 2.5L24.77 2.5A0.8 0.8 0 0 1 25.33 2.73L29.27 6.67A0.8 0.8 0 0 1 29.5 7.23L29.5 28.7A0.8 0.8 0 0 1 28.7 29.5L3.3 29.5A0.8 0.8 0 0 1 2.5 28.7Z" fill="none" stroke="#c8c8c8" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.99"/><path d="M7.4 2.5L7.4 9L7.43 9.26L7.53 9.5L7.69 9.71L7.9 9.87L8.14 9.97L8.4 10L23.7 10L23.96 9.97L24.2 9.87L24.41 9.71L24.57 9.5L24.67 9.26L24.7 9L24.7 2.5Z" fill="#c8c8c8" stroke="none"/><circle cx="16" cy="16" r="2.95" fill="#c8c8c8" stroke="none"/><path d="M7.5 29.5L7.5 22.7L7.52 22.46L7.59 22.26L7.7 22.1L7.86 21.99L8.06 21.92L8.3 21.9L23.8 21.9L24.04 21.92L24.24 21.99L24.4 22.1L24.51 22.26L24.58 22.46L24.6 22.7L24.6 29.5" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/><path d="M9.4 24.5L22.6 24.5" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/><path d="M9.4 27L22.6 27" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/></g>
+<path d="M2.5 3.3A0.8 0.8 0 0 1 3.3 2.5L24.77 2.5A0.8 0.8 0 0 1 25.33 2.73L29.27 6.67A0.8 0.8 0 0 1 29.5 7.23L29.5 28.7A0.8 0.8 0 0 1 28.7 29.5L3.3 29.5A0.8 0.8 0 0 1 2.5 28.7Z" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.99"/>
+<path d="M7.4 2.5L7.4 9L7.43 9.26L7.53 9.5L7.69 9.71L7.9 9.87L8.14 9.97L8.4 10L23.7 10L23.96 9.97L24.2 9.87L24.41 9.71L24.57 9.5L24.67 9.26L24.7 9L24.7 2.5Z" fill="url(#ink)" stroke="none"/>
+<circle cx="16" cy="16" r="2.95" fill="url(#ink)" stroke="none"/>
+<path d="M7.5 29.5L7.5 22.7L7.52 22.46L7.59 22.26L7.7 22.1L7.86 21.99L8.06 21.92L8.3 21.9L23.8 21.9L24.04 21.92L24.24 21.99L24.4 22.1L24.51 22.26L24.58 22.46L24.6 22.7L24.6 29.5" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+<path d="M9.4 24.5L22.6 24.5" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+<path d="M9.4 27L22.6 27" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+</svg>

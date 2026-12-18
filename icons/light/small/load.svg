@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#b2b2b2"/></linearGradient>
+</defs>
+<g transform="translate(0.45 0.6)" opacity="0.45"><path d="M10.5 1.77L21.5 1.77A0.78 0.78 0 0 1 22.27 2.54L22.27 14.7A0.78 0.78 0 0 1 22.27 14.7A0.87 0.87 0 0 0 23.15 15.58L26.4 15.58A0.78 0.78 0 0 1 26.95 16.9L16.55 27.4A0.78 0.78 0 0 1 15.45 27.4L5.05 16.9A0.78 0.78 0 0 1 5.6 15.58L8.85 15.58A0.87 0.87 0 0 0 9.72 14.7A0.78 0.78 0 0 1 9.72 14.7L9.72 2.54A0.78 0.78 0 0 1 10.5 1.77Z" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/><path d="M10.5 2.54L21.5 2.54L21.5 14.7A1.65 1.65 0 0 0 23.15 16.35L26.4 16.35L16 26.85L5.6 16.35L8.85 16.35A1.65 1.65 0 0 0 10.5 14.7Z" fill="#000000" stroke="none"/></g>
+<path d="M10.5 1.77L21.5 1.77A0.78 0.78 0 0 1 22.27 2.54L22.27 14.7A0.78 0.78 0 0 1 22.27 14.7A0.87 0.87 0 0 0 23.15 15.58L26.4 15.58A0.78 0.78 0 0 1 26.95 16.9L16.55 27.4A0.78 0.78 0 0 1 15.45 27.4L5.05 16.9A0.78 0.78 0 0 1 5.6 15.58L8.85 15.58A0.87 0.87 0 0 0 9.72 14.7A0.78 0.78 0 0 1 9.72 14.7L9.72 2.54A0.78 0.78 0 0 1 10.5 1.77Z" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+<path d="M10.5 2.54L21.5 2.54L21.5 14.7A1.65 1.65 0 0 0 23.15 16.35L26.4 16.35L16 26.85L5.6 16.35L8.85 16.35A1.65 1.65 0 0 0 10.5 14.7Z" fill="url(#ink)" stroke="none"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#b2b2b2"/></linearGradient>
+</defs>
+<g transform="translate(0.45 0.6)" opacity="0.45"><path d="M4.6 18.75L4.6 31.5" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/><path d="M16.19 17.27L16.18 17.86L16.1 18.65L15.96 19.43L15.78 20.2L15.54 20.96L15.25 21.7L14.91 22.42L14.52 23.11L14.09 23.77L13.61 24.41L13.09 25.01L12.53 25.57L11.93 26.09L11.3 26.57L10.64 27.01L9.95 27.39L9.23 27.74L8.49 28.03L7.74 28.27L6.96 28.46L6.18 28.59L5.39 28.67L4.6 28.7" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/><circle cx="10.4" cy="22.15" r="1.5" fill="#000000" stroke="none"/><path d="M8.33 15L23.67 15A2.98 2.98 0 0 0 25.71 14.19A2.48 2.48 0 1 1 25.71 17.81A2.98 2.98 0 0 0 23.67 17L8.33 17A2.98 2.98 0 0 0 6.29 17.81A2.48 2.48 0 1 1 6.29 14.19A2.98 2.98 0 0 0 8.33 15Z" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/><circle cx="4.6" cy="16" r="1.7" fill="#000000" stroke="none"/><circle cx="27.4" cy="16" r="1.7" fill="#000000" stroke="none"/></g>
+<path d="M4.6 18.75L4.6 31.5" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/>
+<path d="M16.19 17.27L16.18 17.86L16.1 18.65L15.96 19.43L15.78 20.2L15.54 20.96L15.25 21.7L14.91 22.42L14.52 23.11L14.09 23.77L13.61 24.41L13.09 25.01L12.53 25.57L11.93 26.09L11.3 26.57L10.64 27.01L9.95 27.39L9.23 27.74L8.49 28.03L7.74 28.27L6.96 28.46L6.18 28.59L5.39 28.67L4.6 28.7" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/>
+<circle cx="10.4" cy="22.15" r="1.5" fill="url(#ink)" stroke="none"/>
+<path d="M8.33 15L23.67 15A2.98 2.98 0 0 0 25.71 14.19A2.48 2.48 0 1 1 25.71 17.81A2.98 2.98 0 0 0 23.67 17L8.33 17A2.98 2.98 0 0 0 6.29 17.81A2.48 2.48 0 1 1 6.29 14.19A2.98 2.98 0 0 0 8.33 15Z" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.55"/>
+<circle cx="4.6" cy="16" r="1.7" fill="url(#ink)" stroke="none"/>
+<circle cx="27.4" cy="16" r="1.7" fill="url(#ink)" stroke="none"/>
+</svg>

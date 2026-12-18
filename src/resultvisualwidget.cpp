@@ -280,7 +280,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
                 text.append(tr("free"));
         }
 
-        p->drawPixmap(iconRect, QPixmap(colinIcons::icondir_ + "tooltip/node_64.png"));
+        p->drawPixmap(iconRect, colinIcons::pixmap("node", false));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("node") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);
@@ -297,7 +297,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
         text.append(QString("%1 = %2\n").arg(QChar(0x03B1)).arg(-b.angle() * ANGLEPREFIX));
         text.append(QString(tr("material") + " = %1\n").arg(b.Mat().name()));
         text.append(QString(tr("cross section") + " = %1\n").arg(b.Profile().name()));
-        p->drawPixmap(iconRect, QPixmap(colinIcons::icondir_ + "tooltip/beam_64.png"));
+        p->drawPixmap(iconRect, colinIcons::pixmap("beam", false));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("beam") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);
@@ -369,7 +369,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
             text.append(QString("Px = %1").arg(l.Px() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
             text.append(QString("Pz = %1").arg(l.Pz() * PPREFIX, 0, 'f', PRECISON) + eh + "\n");
         }
-        p->drawPixmap(iconRect, QPixmap(colinIcons::icondir_ + "tooltip/load_64.png"));
+        p->drawPixmap(iconRect, colinIcons::pixmap("load", false));
         p->setFont(titleFont);
         p->drawText(titleRect, tr("load") + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
         p->setFont(textFont);

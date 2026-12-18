@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32"><stop offset="0" stop-color="#1e1e1e"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+</defs>
+<g transform="translate(0.45 0.6)" opacity="1"><path d="M10.03 11.32L22.98 18.96A2.98 2.98 0 0 0 25.17 19.29A2.52 2.52 0 1 1 23.32 22.44A2.98 2.98 0 0 0 21.97 20.68L9.02 13.04A2.98 2.98 0 0 0 6.83 12.71A2.52 2.52 0 1 1 8.68 9.56A2.98 2.98 0 0 0 10.03 11.32Z" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/><circle cx="6.25" cy="10.25" r="1.75" fill="#c8c8c8" stroke="none"/><circle cx="25.75" cy="21.75" r="1.75" fill="#c8c8c8" stroke="none"/></g>
+<path d="M10.03 11.32L22.98 18.96A2.98 2.98 0 0 0 25.17 19.29A2.52 2.52 0 1 1 23.32 22.44A2.98 2.98 0 0 0 21.97 20.68L9.02 13.04A2.98 2.98 0 0 0 6.83 12.71A2.52 2.52 0 1 1 8.68 9.56A2.98 2.98 0 0 0 10.03 11.32Z" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+<circle cx="6.25" cy="10.25" r="1.75" fill="url(#ink)" stroke="none"/>
+<circle cx="25.75" cy="21.75" r="1.75" fill="url(#ink)" stroke="none"/>
+</svg>

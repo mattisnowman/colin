@@ -76,7 +76,7 @@ nWidget::nWidget(QWidget *parent) :
 
     layout->setRowMinimumHeight(4, 140);
 
-    colinicon = QPixmap(colinIcons::icondir_ + "/tooltip/node_dark_64.png");
+    colinicon = colinIcons::pixmap("node", true);
 #ifdef CLAZZES_DOT_ORG_ICON
     clazzesicon = QPixmap(colinIcons::icondir_ + "clazzes-logo-alpha_64x64.png");
 #endif

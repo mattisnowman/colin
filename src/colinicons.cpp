@@ -25,9 +25,112 @@
 #include "colinicons.h"
 
 #include <QSettings>
+#include <QApplication>
+#include <QFile>
+#include <QIconEngine>
+#include <QPixmapCache>
+#include <QStyle>
+#include <QStyleOption>
+#include <QSvgRenderer>
 
 colinIcons *colinIcons::instance_ = NULL;
 QString colinIcons::icondir_ = QString();
+
+namespace
+{
+
+    //! Draws an icon from its SVG file. Below smallBelow device pixels it
+    //! uses the drawing in the small/ folder next to the file, whose thin
+    //! lines are heavier, so that they still show at toolbar and menu size.
+    class svgIconEngine : public QIconEngine
+    {
+    public:
+        svgIconEngine(const QString &off, const QString &on) :
+            off_(off), on_(on.isEmpty() ? off : on), smallOff_(small(off_)), smallOn_(small(on_)) {}
+
+        void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
+        {
+            const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
+            painter->drawPixmap(rect, render(rect.size(), dpr, mode, state));
+        }
+        QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override
+        {
+            return render(size, 1.0, mode, state);
+        }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale) override
+        {
+            return render(size, scale, mode, state);
+        }
+#endif
+        QSize actualSize(const QSize &size, QIcon::Mode, QIcon::State) override
+        {
+            const int s = qMin(size.width(), size.height()); // the icons are square
+            return QSize(s, s);
+        }
+        QIconEngine *clone() const override { return new svgIconEngine(*this); }
+        QString key() const override { return QStringLiteral("colinsvg"); }
+
+    private:
+        static const int smallBelow = 40;
+
+        //! the small drawing of file, or file if there is none
+        static QString small(const QString &file)
+        {
+            const int slash = file.lastIndexOf('/');
+            const QString s = file.left(slash + 1) + "small/" + file.mid(slash + 1);
+            return QFile::exists(s) ? s : file;
+        }
+
+        QPixmap render(const QSize &size, qreal scale, QIcon::Mode mode, QIcon::State state) const
+        {
+            const int px = qRound(qMin(size.width(), size.height()) * scale); // device pixels
+            if(px <= 0)
+                return QPixmap();
+            const bool on = (state == QIcon::On);
+            const QString &file = px < smallBelow ? (on ? smallOn_ : smallOff_) : (on ? on_ : off_);
+            const QString key = QStringLiteral("colinsvg:%1:%2:%3").arg(file).arg(px).arg(int(mode));
+            QPixmap pm;
+            if(!QPixmapCache::find(key, &pm))
+            {
+                QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+                img.fill(Qt::transparent);
+                QSvgRenderer svg(file);
+                QPainter p(&img);
+                svg.render(&p, QRectF(0, 0, px, px));
+                p.end();
+                pm = QPixmap::fromImage(img);
+                if(mode != QIcon::Normal)
+                {
+                    QStyleOption opt;
+                    opt.palette = QGuiApplication::palette();
+                    pm = QApplication::style()->generatedIconPixmap(mode, pm, &opt);
+                }
+                QPixmapCache::insert(key, pm);
+            }
+            pm.setDevicePixelRatio(scale);
+            return pm;
+        }
+
+        QString off_, on_, smallOff_, smallOn_;
+    };
+
+} // namespace
+
+QString colinIcons::svg(const QString &name, bool darkArt)
+{
+    return icondir_ + (darkArt ? "dark/" : "light/") + name + ".svg";
+}
+
+QIcon colinIcons::svgIcon(const QString &name, const QString &onName, bool darkArt)
+{
+    return QIcon(new svgIconEngine(svg(name, darkArt), onName.isEmpty() ? QString() : svg(onName, darkArt)));
+}
+
+QPixmap colinIcons::pixmap(const QString &name, bool darkArt, int size)
+{
+    return svgIcon(name, QString(), darkArt).pixmap(QSize(size, size));
+}
 
 void colinIcons::load()
 {
@@ -38,119 +141,91 @@ void colinIcons::load()
 #else
     dark = CSettings.value("icons/dark", 0).toInt();
 #endif
-    node.addFile(icondir + "node.png");
-    beam.addFile(icondir + "beam.png");
-    bearingH.addFile(icondir + "bearingH.png");
-    bearingV.addFile(icondir + "bearingV.png");
-    bearingM.addFile(icondir + "bearingM.png");
-    bearingHV.addFile(icondir + "bearingHV.png");
-    bearingHM.addFile(icondir + "bearingHM.png");
-    bearingVM.addFile(icondir + "bearingVM.png");
-    bearingHVM.addFile(icondir + "bearingHVM.png");
-    jointM.addFile(icondir + "joint.png");
-    jointN.addFile(icondir + "jointN.png");
-    jointQ.addFile(icondir + "jointQ.png");
-    jointR.addFile(icondir + "joint_r.png");
-    loadN.addFile(icondir + "load.png");
-    moment.addFile(icondir + "moment.png");
-    loadU.addFile(icondir + "ustload.png");
-    loadD.addFile(icondir + "dstload.png");
-    loadI.addFile(icondir + "istload.png");
-    temp.addFile(icondir + "temp.png");
-    tempDiff.addFile(icondir + "tempDiff.png");
-    tempChange.addFile(icondir + "tempChange.png");
-    doubleL.addFile(icondir + "doubleL.png");
-    cross.addFile(icondir + "close.png");
-    cross.addFile(icondir + "close_on.png", QSize(32, 32), QIcon::Normal, QIcon::On);
-    plus.addFile(icondir + "plus.png");
-    plus.addFile(icondir + "plus_on.png", QSize(32, 32), QIcon::Normal, QIcon::On);
-    gridI.addFile(icondir + "grid.png");
-    catcher.addFile(icondir + "magnet.png");
-    undo.addFile(icondir + "undo.png");
-    redo.addFile(icondir + "redo.png");
-    copy.addFile(icondir + "copy.png");
-    paste.addFile(icondir + "paste.png");
-    cut.addFile(icondir + "cut.png");
-    select.addFile(icondir + "select.png");
-    move.addFile(icondir + "move.png");
-    calc.addFile(icondir + "calc.png");
-    window.addFile(icondir + "window.png");
-    windows.addFile(icondir + "windows.png");
-    zoom.addFile(icondir + "zoom.png");
-    zoomall.addFile(icondir + "zoom_all.png");
-    zoomin.addFile(icondir + "zoom_in.png");
-    zoomout.addFile(icondir + "zoom_out.png");
-    zoomrect.addFile(icondir + "zoom_rect.png");
-    zoomsel.addFile(icondir + "zoom_sel.png");
-    open.addFile(icondir + "open.png");
-    save.addFile(icondir + "save.png");
-    settings.addFile(icondir + "settings.png");
-    crossing.addFile(icondir + "crossing.png");
-    middle.addFile(icondir + "middle.png");
-    ortho_g.addFile(icondir + "ortho_g.png");
-    ortho_l.addFile(icondir + "ortho_l.png");
-    spring.addFile(icondir + "spring.png");
-    mat.addFile(icondir + "mat.png");
-    prof.addFile(icondir + "prof.png");
-    ok.addFile(icondir + "ok.png");
-    key_dark = QPixmap(icondir + "key_dark.png");
-    key = QPixmap(icondir + "key_light.png");
+    node = svgIcon("node");
+    beam = svgIcon("beam");
+    bearingH = svgIcon("bearingH");
+    bearingV = svgIcon("bearingV");
+    bearingM = svgIcon("bearingM");
+    bearingHV = svgIcon("bearingHV");
+    bearingHM = svgIcon("bearingHM");
+    bearingVM = svgIcon("bearingVM");
+    bearingHVM = svgIcon("bearingHVM");
+    jointM = svgIcon("joint");
+    jointN = svgIcon("jointN");
+    jointQ = svgIcon("jointQ");
+    jointR = svgIcon("joint_r");
+    loadN = svgIcon("load");
+    moment = svgIcon("moment");
+    loadU = svgIcon("ustload");
+    loadD = svgIcon("dstload");
+    loadI = svgIcon("istload");
+    temp = svgIcon("temp");
+    tempDiff = svgIcon("tempDiff");
+    tempChange = svgIcon("tempChange");
+    doubleL = svgIcon("doubleL");
+    cross = svgIcon("close", "close_on");
+    plus = svgIcon("plus", "plus_on");
+    gridI = svgIcon("grid");
+    catcher = svgIcon("magnet");
+    undo = svgIcon("undo");
+    redo = svgIcon("redo");
+    copy = svgIcon("copy");
+    paste = svgIcon("paste");
+    cut = svgIcon("cut");
+    select = svgIcon("select");
+    move = svgIcon("move");
+    calc = svgIcon("calc");
+    window = svgIcon("window");
+    windows = svgIcon("windows");
+    zoom = svgIcon("zoom");
+    zoomall = svgIcon("zoom_all");
+    zoomin = svgIcon("zoom_in");
+    zoomout = svgIcon("zoom_out");
+    zoomrect = svgIcon("zoom_rect");
+    zoomsel = svgIcon("zoom_sel");
+    open = svgIcon("open");
+    save = svgIcon("save");
+    settings = svgIcon("settings");
+    crossing = svgIcon("crossing");
+    middle = svgIcon("middle");
+    ortho_g = svgIcon("ortho_g");
+    ortho_l = svgIcon("ortho_l");
+    spring = svgIcon("spring");
+    mat = svgIcon("mat");
+    prof = svgIcon("prof");
+    ok = svgIcon("ok");
+    // the shortcut keys are painted at 32 x 32 pixels
+    key_dark = svgIcon("key", QString(), true).pixmap(QSize(32, 32), 1.0);
+    key = svgIcon("key", QString(), false).pixmap(QSize(32, 32), 1.0);
 
     loadToolTipIcons();
 }
 
 void colinIcons::loadToolTipIcons()
 {
-    if(!dark)
-    {
-        vp_node.addFile(icondir + "tooltip/vp_node.png");
-        vp_beam.addFile(icondir + "tooltip/vp_beam.png");
-        vp_jointN.addFile(icondir + "tooltip/vp_jointN.png");
-        vp_jointM.addFile(icondir + "tooltip/vp_jointM.png");
-        vp_jointQ.addFile(icondir + "tooltip/vp_jointQ.png");
-        vp_copy.addFile(icondir + "tooltip/vp_copy.png");
-        vp_crossing.addFile(icondir + "tooltip/vp_crossing.png");
-        vp_cut.addFile(icondir + "tooltip/vp_cut.png");
-        vp_dstload.addFile(icondir + "tooltip/vp_dstload.png");
-        vp_istload.addFile(icondir + "tooltip/vp_istload.png");
-        vp_ustload.addFile(icondir + "tooltip/vp_ustload.png");
-        vp_nload.addFile(icondir + "tooltip/vp_load.png");
-        vp_doubleload.addFile(icondir + "tooltip/vp_doublel.png");
-        vp_moment.addFile(icondir + "tooltip/vp_moment.png");
-        vp_grid.addFile(icondir + "tooltip/vp_grid.png");
-        vp_magnet.addFile(icondir + "tooltip/vp_magnet.png");
-        vp_middle.addFile(icondir + "tooltip/vp_middle.png");
-        vp_ortho_g.addFile(icondir + "tooltip/vp_orthog.png");
-        vp_ortho_l.addFile(icondir + "tooltip/vp_orthol.png");
-        vp_paste.addFile(icondir + "tooltip/vp_paste.png");
-        vp_temp.addFile(icondir + "tooltip/vp_temp.png");
-        placeholder.addFile(icondir + "placeholder.png");
-    }
-    else
-    {
-        vp_node.addFile(icondir + "node.png");
-        vp_beam.addFile(icondir + "beam.png");
-        vp_jointN.addFile(icondir + "jointN.png");
-        vp_jointM.addFile(icondir + "jointM.png");
-        vp_jointQ.addFile(icondir + "jointQ.png");
-        vp_copy.addFile(icondir + "copy.png");
-        vp_crossing.addFile(icondir + "crossing.png");
-        vp_cut.addFile(icondir + "cut.png");
-        vp_dstload.addFile(icondir + "dstload.png");
-        vp_istload.addFile(icondir + "istload.png");
-        vp_ustload.addFile(icondir + "ustload.png");
-        vp_nload.addFile(icondir + "load.png");
-        vp_doubleload.addFile(icondir + "doublel.png");
-        vp_moment.addFile(icondir + "moment.png");
-        vp_grid.addFile(icondir + "grid.png");
-        vp_magnet.addFile(icondir + "magnet.png");
-        vp_middle.addFile(icondir + "middle.png");
-        vp_ortho_g.addFile(icondir + "ortho_g.png");
-        vp_ortho_l.addFile(icondir + "ortho_l.png");
-        vp_paste.addFile(icondir + "paste.png");
-        vp_temp.addFile(icondir + "temp.png");
-        placeholder.addFile(icondir + "placeholder.png");
-    }
+    // dark artwork for light tooltips, light artwork for dark ones
+    vp_node = svgIcon("node", QString(), dark);
+    vp_beam = svgIcon("beam", QString(), dark);
+    vp_jointN = svgIcon("jointN", QString(), dark);
+    vp_jointM = svgIcon("joint", QString(), dark);
+    vp_jointQ = svgIcon("jointQ", QString(), dark);
+    vp_copy = svgIcon("copy", QString(), dark);
+    vp_crossing = svgIcon("crossing", QString(), dark);
+    vp_cut = svgIcon("cut", QString(), dark);
+    vp_dstload = svgIcon("dstload", QString(), dark);
+    vp_istload = svgIcon("istload", QString(), dark);
+    vp_ustload = svgIcon("ustload", QString(), dark);
+    vp_nload = svgIcon("load", QString(), dark);
+    vp_doubleload = svgIcon("doubleL", QString(), dark);
+    vp_moment = svgIcon("moment", QString(), dark);
+    vp_grid = svgIcon("grid", QString(), dark);
+    vp_magnet = svgIcon("magnet", QString(), dark);
+    vp_middle = svgIcon("middle", QString(), dark);
+    vp_ortho_g = svgIcon("ortho_g", QString(), dark);
+    vp_ortho_l = svgIcon("ortho_l", QString(), dark);
+    vp_paste = svgIcon("paste", QString(), dark);
+    vp_temp = svgIcon("temp", QString(), dark);
+    placeholder = svgIcon("placeholder");
 }
 
 void colinIcons::saveSettings()
