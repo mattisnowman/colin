@@ -348,27 +348,13 @@ void wgv_tw::setAngle(const int &o, const double &alphan)
     emit edited(o, n);
 }
 
-void wgv_tw::setXZ(const int &o, const double &xn, const double &zn)
+void wgv_tw::moveNode(const int &o, const QPointF &p)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
     wgv_node after = nodes[o];
-    after.setX(xn);
-    after.setZ(zn);
+    after.setX(p.x());
+    after.setZ(p.y());
     emit edited(o, after);
-}
-
-int wgv_tw::knoten_von_auflager(const int &o) const
-{
-    int j = -1;
-    int m;
-    for(m = 0; m < node_n(); m++)
-    {
-        if(nodes.at(m).hasbearing())
-            j++;
-        if(j == o)
-            break;
-    }
-    return m;
 }
 
 int wgv_tw::addBeam(const wgv_beam &n)
@@ -409,14 +395,6 @@ void wgv_tw::setRight(const int &o, const int &Rn)
     wgv_beam b(beam(o));
     b.setRightNode(Rn);
     emit edited(o, b);
-}
-
-void wgv_tw::setJointsandSprings(const int &beamnr, const bool *joi_array_6, const double *spr_array_6)
-{
-    Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
-    wgv_beam after = beams[beamnr];
-    after.setJointsandSprings(joi_array_6, spr_array_6);
-    emit edited(beamnr, after);
 }
 
 void wgv_tw::setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint)
@@ -808,17 +786,6 @@ QTransform &wgv_tw::view(int i)
     return views[i];
 }
 
-void wgv_tw::setView(int i, const QTransform &t)
-{
-    for(int id = views.size() - 1; id < i + 1; id++)
-    {
-        views.append(QTransform(100, 0, 0,
-                                0, 100, 0,
-                                70, 70, 1));
-    }
-    views[i] = t;
-}
-
 int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
 {
     for(int i = 0; i < node_n(); i++)
@@ -1007,11 +974,6 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
     }
 
     return -1;
-}
-
-void wgv_tw::removeViewPort(int i)
-{
-    views.removeAt(i);
 }
 
 int wgv_tw::bestimmt()

@@ -63,31 +63,17 @@ public:
         ID_node,
         ID_beam,
         ID_load,
-        ID_temp,
-        ID_bearing,
         Bearing_h,    // node(i).bearing().x()
         Bearing_v,    // node(i).bearing().z()
         Bearing_m,    // node(i).bearing().phi()
-        Joint,        // beam(i).joint(j)
         x,            // node(i).x()
         z,            // node(i).z()
-        Spring_h,     // node(i).bearing().c_x()
-        Spring_v,     // node(i).bearing().c_z()
-        Spring_m,     // node(i).bearing().c_phi()
         alpha_k,      // node(i).angle()
-        E,            // beam(i).E()
-        I,            // beam(i).I()
-        A,            // beam(i).A()
         Spring,       // beam(i).spring(j)
         Px,           // load(i).Px(), these three are in the order of wgv_load::component
         Pz,           // load(i).Pz()
         M,            // load(i).M()
-        LoadTyp,      // load(i).typ()
         theLoadsBeam, // load(i).at()
-        theTempsBeam, // unused, temperatures are loads
-        TempTyp,      // unused
-        Temp,         // unused
-        alpha_T,      // unused
         leftNode,     // beam(i).leftNodeI()
         rightNode,    // beam(i).rightNodeI()
         Mat,          // beam(i).Mat()
@@ -116,10 +102,8 @@ public:
     void setX(const int &o, const double &xn);
     void setZ(const int &o, const double &zn);
     void setAngle(const int &o, const double &alphan);
-    void setXZ(const int &o, const double &xn, const double &zn);
-    int knoten_von_auflager(const int &o) const;
 
-    inline void moveNode(const int &o, const QPointF &p) { setXZ(o, p.x(), p.y()); }
+    void moveNode(const int &o, const QPointF &p);
 
     // beams
 
@@ -131,7 +115,6 @@ public:
     void removeBeam(const int &o);
     void setLeft(const int &o, const int &Ln);
     void setRight(const int &o, const int &Rn);
-    void setJointsandSprings(const int &beamnr, const bool *joi_array_6, const double *spr_array_6);
     void setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &beamnr, const int &pos, const double &c_f);
     void setMat(const int &o, const int &matIndex);
@@ -197,18 +180,6 @@ public:
     QList<const wgv_result *> activeResults() const;
     bool actsInActiveCLS(const wgv_load &l) const;
 
-    int addMat(const wgv_mat &n);
-    int editMat(const int &nr, const wgv_mat &n);
-    int removeMat(const int &nr, const wgv_mat &n);
-    int editMatByName(const QString &name, const wgv_mat &n)
-    {
-        return editMat(LIB.IndexFromMatByName(name), n);
-    }
-    int removeQuerschnittByName(const QString &name, const wgv_mat &n)
-    {
-        return removeMat(LIB.IndexFromProfileByName(name), n);
-    }
-
     int bestimmt();
     int bestimmt(int *aa, int *ss, int *kk, int *gg, int *ff);
 
@@ -249,7 +220,6 @@ public:
 
     // view of the structure in the GUI
     QTransform &view(int i);
-    void setView(int i, const QTransform &t);
 
     const double &scaleM() const { return scale_m; }
     void setScaleM(const double &s);
@@ -287,7 +257,6 @@ public:
     void mergeWith(wgv_tw *tw, QPointF dp = QPointF());
 
 public slots:
-    void removeViewPort(int i);
     void resetCals()
     {
         isCalc = false;

@@ -139,28 +139,6 @@ const double &wgv_beam::l() const
     return len;
 }
 
-void wgv_beam::setJoints(const bool *array)
-{
-    for(int o = 0; o < 6; o++)
-    {
-        gel[o] = array[o];
-    }
-}
-
-void wgv_beam::setSprings(const double *array)
-{
-    for(int o = 0; o < 6; o++)
-    {
-        spr[o] = array[o];
-    }
-}
-
-void wgv_beam::setJointsandSprings(const bool *barray, const double *darray)
-{
-    setJoints(barray);
-    setSprings(darray);
-}
-
 void wgv_beam::setJoint(const int &pos, const bool &thereIsAJoint)
 {
     gel[pos] = thereIsAJoint;

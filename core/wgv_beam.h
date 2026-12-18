@@ -106,9 +106,6 @@ public:
 
     inline bool hasJoints() const { return true; }
 
-    void setJoints(const bool *array);
-    void setSprings(const double *array);
-    void setJointsandSprings(const bool *barray, const double *darray);
     void setJoint(const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &pos, const double &c_f);
 
