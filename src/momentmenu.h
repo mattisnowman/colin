@@ -25,6 +25,7 @@
 #ifndef MOMENTMENU_H
 #define MOMENTMENU_H
 
+#include "loadsetmenu.h"
 #include <QLineEdit>
 #include "colinmenu.h"
 
@@ -55,6 +56,8 @@ private:
     static momentMenu *instance_;
     QLineEdit *m,
         *pos;
+
+    loadSetMenu *setMenu;
 };
 
 #endif // MOMENTMENU_H

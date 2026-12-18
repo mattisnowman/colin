@@ -93,6 +93,22 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
         return combo;
     }
 
+    if(index.data(32).toInt() == wgv_tw::LoadSet ||
+       index.data(32).toInt() == wgv_tw::CLSBLS)
+    {
+        const wgv_tw *tw = filelist::instance().currentFile();
+        QComboBox *combo = new QComboBox(parent);
+        if(index.data(32).toInt() == wgv_tw::LoadSet)
+            combo->addItem("-"); // no load set
+        for(int i = 0; i < tw->bls_n(); i++)
+            combo->addItem(tw->bls(i).name());
+
+        connect(combo, SIGNAL(activated(int)),
+                              this, SLOT(emitCommitData()));
+        combo->setFocus();
+        return combo;
+    }
+
     QWidget *temp = QItemDelegate::createEditor(parent, option, index);
     temp->setFocus();
     return temp;

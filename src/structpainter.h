@@ -104,6 +104,9 @@ private:
     bool drawResults;
 
     bool ignoreSelection_;
+
+    const wgv_tw *struct_;
+    QColor loadColor(const wgv_load &l) const;
     bool ignoreHotSpots_;
     Colin::Elements toDraw;
 };

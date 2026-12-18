@@ -11,6 +11,7 @@ HEADERS += src/abstractcolintooltip.h \
     src/bmenu.h \
     src/catcher.h \
     src/closedialog.h \
+    src/clsselector.h \
     src/cmenu.h \
     src/colin_namespace.h \
     src/colinhmultibutton.h \
@@ -33,6 +34,7 @@ HEADERS += src/abstractcolintooltip.h \
     src/libsidebar.h \
     src/lmenu.h \
     src/loadmenu.h \
+    src/loadsetmenu.h \
     src/mainwindow.h \
     src/matrix.h \
     src/miscsettingswidget.h \
@@ -87,6 +89,7 @@ SOURCES += src/beammenu.cpp \
     src/bmenu.cpp \
     src/catcher.cpp \
     src/closedialog.cpp \
+    src/clsselector.cpp \
     src/cmenu.cpp \
     src/colin.cpp \
     src/colinhmultibutton.cpp \
@@ -108,6 +111,7 @@ SOURCES += src/beammenu.cpp \
     src/libsidebar.cpp \
     src/lmenu.cpp \
     src/loadmenu.cpp \
+    src/loadsetmenu.cpp \
     src/mainwindow.cpp \
     src/miscsettingswidget.cpp \
     src/momentmenu.cpp \

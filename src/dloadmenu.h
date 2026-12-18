@@ -25,6 +25,7 @@
 #ifndef DLOADMENU_H
 #define DLOADMENU_H
 
+#include "loadsetmenu.h"
 #include <QLineEdit>
 #include <QButtonGroup>
 
@@ -70,6 +71,8 @@ private:
     ColinMenu *jointMenu;
 
     QButtonGroup *g;
+
+    loadSetMenu *setMenu;
 };
 
 #endif // DLOADMENU_H

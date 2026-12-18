@@ -349,6 +349,7 @@ void structPrinter::writeLoads(QPainter *p)
     p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("Px") + " [" + unitSettings::instance().Peh() + "]");
     p->drawText(QRect(730, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("Pz") + " [" + unitSettings::instance().Peh() + "]");
     p->drawText(QRect(930, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("M") + " [" + unitSettings::instance().Meh() + "]");
+    writeLoadSetHeader(p);
     p->drawLine(130, br.bottom() + 4, 1130, br.bottom() + 4);
     usedSpace(br.height() + 5, p);
     int j = 0;
@@ -360,6 +361,7 @@ void structPrinter::writeLoads(QPainter *p)
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1130, br.height()), QColor(70, 70, 110, 50));
             p->drawText(QRect(30, dx, 100, 100), Qt::AlignTop | Qt::AlignRight, "<" + QString::number(i) + ">", &br);
+            writeLoadSet(p, i);
             p->drawText(QRect(330, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).at()));
             if(tw->load(i).typ() == wgv_load::moment)
             {
@@ -385,6 +387,7 @@ void structPrinter::writeLoads(QPainter *p)
     p->drawText(QRect(430, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("on beam"));
     p->drawText(QRect(630, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "Px [" + unitSettings::instance().Peh() + "/m]");
     p->drawText(QRect(830, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "Pz [" + unitSettings::instance().Peh() + "/m]");
+    writeLoadSetHeader(p);
     p->drawLine(130, br.bottom() + 4, 1030, br.bottom() + 4);
     usedSpace(br.height() + 5, p);
     j = 0;
@@ -397,6 +400,7 @@ void structPrinter::writeLoads(QPainter *p)
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1030, br.height()), QColor(70, 70, 110, 50));
             p->drawText(QRect(30, dx, 100, 100), Qt::AlignTop | Qt::AlignRight, "<" + QString::number(i) + ">", &br);
+            writeLoadSet(p, i);
             if(tw->load(i).typ() == wgv_load::uniformlyDistibutedLoad)
                 p->drawText(QRect(130, dx, 300, 100), Qt::AlignTop | Qt::AlignRight, tr("uniformly"));
             else if(tw->load(i).typ() == wgv_load::increasingLinearLoad)
@@ -419,6 +423,7 @@ void structPrinter::writeLoads(QPainter *p)
     p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("typ"), &br);
     p->drawText(QRect(330, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, tr("on beam"));
     p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "T[K]");
+    writeLoadSetHeader(p);
     p->drawLine(130, br.bottom() + 4, 730, br.bottom() + 4);
     usedSpace(br.height() + 5, p);
     j = 0;
@@ -430,6 +435,7 @@ void structPrinter::writeLoads(QPainter *p)
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 730, br.height()), QColor(70, 70, 110, 50));
             p->drawText(QRect(30, dx, 100, 100), Qt::AlignTop | Qt::AlignRight, "<" + QString::number(i) + ">", &br);
+            writeLoadSet(p, i);
             p->drawText(QRect(330, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, QString::number(tw->load(i).at()));
             if(tw->load(i).typ() == wgv_load::tempDiffrence)
             {
@@ -455,6 +461,7 @@ void structPrinter::writeLoads(QPainter *p)
     p->drawText(QRect(530, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "N[" + unitSettings::instance().Peh() + "]");
     p->drawText(QRect(730, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "Q[" + unitSettings::instance().Peh() + "]");
     p->drawText(QRect(930, dx, 200, 100), Qt::AlignTop | Qt::AlignHCenter, "M[" + unitSettings::instance().Meh() + "]");
+    writeLoadSetHeader(p);
     p->drawLine(130, br.bottom() + 4, 1130, br.bottom() + 4);
     usedSpace(br.height() + 5, p);
     j = 0;
@@ -466,6 +473,7 @@ void structPrinter::writeLoads(QPainter *p)
             if(!(j % 2))
                 p->fillRect(QRect(30, dx, 1130, br.height()), QColor(70, 70, 110, 50));
             p->drawText(QRect(30, dx, 100, 100), Qt::AlignTop | Qt::AlignRight, "<" + QString::number(i) + ">", &br);
+            writeLoadSet(p, i);
             if(tw->load(i).typ() == wgv_load::doubleLoadLeft)
                 p->drawText(QRect(130, dx, 200, 100), Qt::AlignTop | Qt::AlignRight, tr("right side of"));
             else
@@ -480,6 +488,41 @@ void structPrinter::writeLoads(QPainter *p)
         }
     }
     usedSpace(15, p);
+
+    if(tw->cls_n() == 0)
+        return;
+    p->drawText(QRect(130, dx, 400, 100), Qt::AlignTop | Qt::AlignLeft, tr("load combinations"), &br);
+    usedSpace(br.height() + 5, p);
+    for(int i = 0; i < tw->cls_n(); i++)
+    {
+        QStringList parts;
+        for(int k = 0; k < tw->cls(i).count(); k++)
+            parts << QString::number(tw->cls(i).fac(k)) + QString::fromUtf8(" \u00d7 ") + tw->bls(tw->cls(i).bls(k)).name();
+        p->drawText(QRect(130, dx, 1200, 1000), Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap,
+                    tw->cls(i).name() + " = " + (parts.isEmpty() ? QString("0") : parts.join(" + ")), &br);
+        usedSpace(br.height(), p);
+    }
+    usedSpace(15, p);
+}
+
+void structPrinter::writeLoadSetHeader(QPainter *p)
+{
+    if(tw->bls_n() > 0)
+        p->drawText(QRect(1180, dx, 250, 100), Qt::AlignTop | Qt::AlignLeft, tr("load set"));
+}
+
+void structPrinter::writeLoadSet(QPainter *p, const int &load)
+{
+    if(tw->load(load).set() >= 0)
+        p->drawText(QRect(1180, dx, 250, 100), Qt::AlignTop | Qt::AlignLeft,
+                    p->fontMetrics().elidedText(tw->bls(tw->load(load).set()).name(), Qt::ElideRight, 250));
+}
+
+QString structPrinter::activeCombination() const
+{
+    if(tw->cls_n() == 0)
+        return QString();
+    return " - " + tw->cls(tw->activeCLS()).name();
 }
 
 void structPrinter::writeResultsNodes(QPainter *p)
@@ -490,7 +533,7 @@ void structPrinter::writeResultsNodes(QPainter *p)
     f.setPointSize(fontBig);
     p->setFont(f);
     p->setPen(QColor(0, 0, 0));
-    p->drawText(QRect(20, dx, 1200, 100), Qt::AlignTop | Qt::AlignLeft, "[" + tr("results") + "(" + tr("nodes") + ")]", &br);
+    p->drawText(QRect(20, dx, 1200, 100), Qt::AlignTop | Qt::AlignLeft, "[" + tr("results") + "(" + tr("nodes") + ")" + activeCombination() + "]", &br);
     usedSpace(br.height() + 5, p);
     f.setPointSize(fontNorm);
     p->setFont(f);
@@ -533,7 +576,7 @@ void structPrinter::writeResultsBeams(QPainter *p)
     f.setPointSize(fontBig);
     p->setFont(f);
     p->setPen(QColor(0, 0, 0));
-    p->drawText(QRect(20, dx, 1200, 100), Qt::AlignTop | Qt::AlignLeft, "[" + tr("results") + "(" + tr("beams") + ")]", &br);
+    p->drawText(QRect(20, dx, 1200, 100), Qt::AlignTop | Qt::AlignLeft, "[" + tr("results") + "(" + tr("beams") + ")" + activeCombination() + "]", &br);
     usedSpace(br.height() + 5, p);
     f.setPointSize(fontNorm);
     p->setFont(f);

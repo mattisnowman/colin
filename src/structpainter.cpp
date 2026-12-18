@@ -47,6 +47,17 @@ structPainter::structPainter()
 
     ignoreSelection_ = false;
     ignoreHotSpots_ = false;
+    struct_ = 0;
+}
+
+QColor structPainter::loadColor(const wgv_load &l) const
+{
+    if(l.isSelected() && !ignoreSelection_)
+        return v->color(Colin::C_Selection);
+    // struct_ is only known in drawStruct(), not for loads just being drawn
+    if(struct_ && l.set() >= 0)
+        return struct_->bls(l.set()).color();
+    return v->color(Colin::C_Load1);
 }
 
 void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *trans, const Colin::Elements &toDraw_)
@@ -57,6 +68,7 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     scaleP = t.scaleP();
     scaleU = t.scaleU();
     toDraw = toDraw_;
+    struct_ = &t;
 
     drawResults = t.isCalculated();
 
@@ -66,8 +78,12 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     t.calculateShapes();
     if(toDraw.testFlag(Colin::nload))
     {
+        const double opacity = p->opacity();
         for(int i = 0; i < t.load_n(); i++)
         {
+            // loads that don't act in the shown combination are faded
+            p->setOpacity(t.actsInActiveCLS(t.load(i)) ? opacity : opacity * 0.3);
+
             if(t.load(i).typ() != wgv_load::nodeLoad &&
                t.load(i).typ() != wgv_load::doubleLoadLeft &&
                t.load(i).typ() != wgv_load::doubleLoadRight &&
@@ -96,6 +112,7 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
                 this->drawDoubleLoad(t.load(i), trm->map(t.beam(t.load(i).at()).toQLineF()));
             }
         }
+        p->setOpacity(opacity);
     }
 
     // beams
@@ -105,6 +122,8 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     // nodes
     for(int i = 0; i < t.node_n(); i++)
         drawNode(t.node(i), i);
+
+    struct_ = 0;
 }
 
 void structPainter::drawNode(const wgv_node &n, const int &i)
@@ -606,10 +625,7 @@ void structPainter::drawStLoad(const wgv_load &l)
 {
     p->setPen(Qt::black);
     QColor lc;
-    if(l.isSelected() && !ignoreSelection_)
-        lc = QColor(v->color(Colin::C_Selection));
-    else
-        lc = QColor(v->color(Colin::C_Load1));
+    lc = loadColor(l);
     p->setPen(QPen(lc, 1));
     lc.setAlpha(70);
     p->setBrush(QBrush(lc));
@@ -664,10 +680,7 @@ void structPainter::drawStLoad(const wgv_load &l)
 void structPainter::drawStLoad(const wgv_load &l, QLineF *line)
 {
     QColor lc;
-    if(l.isSelected() && !ignoreSelection_)
-        lc = QColor(v->color(Colin::C_Selection));
-    else
-        lc = QColor(v->color(Colin::C_Load1));
+    lc = loadColor(l);
     p->setPen(QPen(lc, 1));
     lc.setAlpha(70);
     p->setBrush(QBrush(lc));
@@ -736,10 +749,7 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
     p->save();
     QColor lc;
 
-    if(l.isSelected() && !ignoreSelection_)
-        lc = QColor(v->color(Colin::C_Selection));
-    else
-        lc = QColor(v->color(Colin::C_Load1));
+    lc = loadColor(l);
     p->setPen(QPen(lc, 1));
 
     p->setBrush(QBrush(lc));
@@ -768,10 +778,7 @@ void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
     p->save();
     QColor lc;
 
-    if(l.isSelected() && !ignoreSelection_)
-        lc = QColor(v->color(Colin::C_Selection));
-    else
-        lc = QColor(v->color(Colin::C_Load1));
+    lc = loadColor(l);
     p->setPen(QPen(lc, 1));
 
     p->setBrush(QBrush(lc));
@@ -844,10 +851,7 @@ void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
 
     QColor lc;
 
-    if(l.isSelected() && !ignoreSelection_)
-        lc = QColor(v->color(Colin::C_Selection));
-    else
-        lc = QColor(v->color(Colin::C_Load1));
+    lc = loadColor(l);
     p->setPen(QPen(lc, 1));
 
     p->setBrush(QBrush(lc));

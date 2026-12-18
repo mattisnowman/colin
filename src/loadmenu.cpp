@@ -85,6 +85,10 @@ loadMenu::loadMenu() :
 
     addSeparator();
 
+    setMenu = new loadSetMenu(this);
+    addMenu(setMenu);
+    addSeparator();
+
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -130,6 +134,7 @@ void loadMenu::set(const int &i)
     }
 
     cLoad = i;
+    setMenu->set(i);
 }
 
 void loadMenu::xChanged()

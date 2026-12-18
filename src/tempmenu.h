@@ -25,6 +25,7 @@
 #ifndef TEMPMENU_H
 #define TEMPMENU_H
 
+#include "loadsetmenu.h"
 #include <QLineEdit>
 #include <QButtonGroup>
 
@@ -63,6 +64,8 @@ private:
     ColinPushButtonPart *h,
         *v;
     QButtonGroup *g;
+
+    loadSetMenu *setMenu;
 };
 
 #endif // TEMPMENU_H

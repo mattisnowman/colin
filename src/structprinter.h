@@ -50,6 +50,9 @@ private:
     void writeNodes(QPainter *p);
     void writeBeams(QPainter *p);
     void writeLoads(QPainter *p);
+    void writeLoadSetHeader(QPainter *p);
+    void writeLoadSet(QPainter *p, const int &load);
+    QString activeCombination() const;
     void writeResultsNodes(QPainter *p);
     void writeResultsBeams(QPainter *p);
     void usedSpace(int h, QPainter *p);

@@ -25,6 +25,7 @@
 #ifndef NLOADMENU_H
 #define NLOADMENU_H
 
+#include "loadsetmenu.h"
 #include <QLineEdit>
 
 #include "colinmenu.h"
@@ -58,6 +59,8 @@ private:
     QLineEdit *x,
         *z,
         *pos;
+
+    loadSetMenu *setMenu;
 };
 
 #endif // NLOADMENU_H

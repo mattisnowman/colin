@@ -81,6 +81,16 @@ public slots:
     void setBeam(const int &i) { setBeam(i, tw->beam(i)); }
     void setLoad(const int &i) { setLoad(i, tw->load(i)); }
 
+    // load sets and load combinations
+    void addBLS(const int &i);
+    void addCLS(const int &i);
+    void removeBLS(const int &i);
+    void removeCLS(const int &i);
+    void setBLS(const int &i);
+    void setCLS(const int &i);
+    void actualizeBLS();
+    void actualizeCLS();
+
     void writeData(QTreeWidgetItem *item, int column);
 
     void disableSelection() { selectionisUpToDate = true; }
@@ -100,6 +110,14 @@ private:
     QTreeWidgetItem *nodeParent;
     QTreeWidgetItem *beamParent;
     QTreeWidgetItem *loadParent;
+    QTreeWidgetItem *blsParent;
+    QTreeWidgetItem *clsParent;
+
+    void closeOpenEditor();
+    QString setName(const wgv_load &l) const;
+    void chooseColor(const int &bls);
+    void popupBLSMenu(const QPoint &p, const int &bls);
+    void popupCLSMenu(const QPoint &p, const int &cls, const int &part);
 
     int opencolumn;
     QTreeWidgetItem *openitem;

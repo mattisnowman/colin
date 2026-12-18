@@ -58,6 +58,10 @@ nloadMenu::nloadMenu() :
 
     addSeparator();
 
+    setMenu = new loadSetMenu(this);
+    addMenu(setMenu);
+    addSeparator();
+
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -91,6 +95,7 @@ void nloadMenu::set(const int &i)
     pos->setText(QString::number(l.at()));
 
     cLoad = i;
+    setMenu->set(i);
 }
 
 void nloadMenu::xChanged()

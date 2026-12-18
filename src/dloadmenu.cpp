@@ -81,6 +81,10 @@ dloadMenu::dloadMenu() :
     multi->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     addWidgetForAction(act, multi);
 
+    setMenu = new loadSetMenu(this);
+    addMenu(setMenu);
+    addSeparator();
+
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -121,6 +125,7 @@ void dloadMenu::set(const int &i)
     pos->setText(QString::number(l.at()));
     g->button(l.typ())->setChecked(true);
     cLoad = i;
+    setMenu->set(i);
 }
 
 void dloadMenu::sideChanged(const int &i)

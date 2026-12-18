@@ -25,6 +25,7 @@
 #ifndef LOADMENU_H
 #define LOADMENU_H
 
+#include "loadsetmenu.h"
 #include <QLineEdit>
 #include <QButtonGroup>
 #include <QComboBox>
@@ -70,6 +71,8 @@ private:
         *decreasing,
         *uniformly;
     QButtonGroup *g;
+
+    loadSetMenu *setMenu;
 };
 
 #endif // LOADMENU_H

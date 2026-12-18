@@ -55,6 +55,10 @@ momentMenu::momentMenu() :
 
     addSeparator();
 
+    setMenu = new loadSetMenu(this);
+    addMenu(setMenu);
+    addSeparator();
+
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -75,6 +79,7 @@ void momentMenu::set(const int &i)
     m->setText(QString::number(filelist::instance().currentFile()->load(i).M()));
     pos->setText(QString::number(filelist::instance().currentFile()->load(i).at()));
     cLoad = i;
+    setMenu->set(i);
 }
 
 void momentMenu::mChanged()
