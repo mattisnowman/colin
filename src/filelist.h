@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -25,7 +23,7 @@
  ***********************************************************/
 
 /***************************************
- * singletone for a list of open files *
+ * singleton for a list of open files  *
  ***************************************/
 
 #ifndef FILELIST_H
@@ -38,9 +36,8 @@
 
 #include "wgv_tw.h"
 #include "undocommandmaker.h"
-#include "xmlwriter.h"  //save and
-#include "xmlreader.h"  //open
-
+#include "xmlwriter.h" // save
+#include "xmlreader.h" // open
 
 struct cfile
 {
@@ -53,9 +50,8 @@ class filelist : public QObject
 {
     Q_OBJECT
 
-
 public:
-    static filelist& instance()
+    static filelist &instance()
     {
         if(!instance_)
             instance_ = new filelist();
@@ -63,7 +59,7 @@ public:
     }
 
     wgv_tw *currentFile();
-    wgv_tw *file(const int &i) const {return files.at(i).tw;}
+    wgv_tw *file(const int &i) const { return files.at(i).tw; }
     const int &currentIndex() const;
     QString filename(const int &i) const;
     QString filepath(const int &i) const;
@@ -74,33 +70,30 @@ public:
 
     int filecount() const;
     int tabcount() const;
-    const inline bool &newVisible() const { return newVisible_;}
-    const inline bool &settingsVisible() const {return settingsVisible_;}
+    const inline bool &newVisible() const { return newVisible_; }
+    const inline bool &settingsVisible() const { return settingsVisible_; }
 
-    QUndoGroup *undoGroup(){return g;}
+    QUndoGroup *undoGroup() { return g; }
 
     QString recUsedFileName(const int &i) const;
     void removeRecUsedFile(const int &i);
 
 signals:
-    void currentChanged(wgv_tw*);
+    void currentChanged(wgv_tw *);
     void currentChanged(int i);
     void deleteSWid();
     void recUsedCanged();
     void fileClosed();
 
-
 public slots:
-    void changeCurrentTo(wgv_tw* f);
+    void changeCurrentTo(wgv_tw *f);
     void changeCurrentTo(int i);
 
     void showNew();
     void showSettings();
-    //void showLib();
 
     void hideNew();
     void closeSettings();
-    //void closeLib();
 
     void nextTab();
     void previousTab();
@@ -114,37 +107,34 @@ public slots:
     void saveSettings();
 
 private slots:
-    void beginSkript(const QString &text) const { g->activeStack()->beginMacro(text);}
-    void endSkript() const { g->activeStack()->endMacro();}
-
-
+    void beginSkript(const QString &text) const { g->activeStack()->beginMacro(text); }
+    void endSkript() const { g->activeStack()->endMacro(); }
 
 private:
     Q_DISABLE_COPY(filelist)
-    filelist():QObject(){
+    filelist() :
+        QObject()
+    {
         current_ = -1;
         newVisible_ = true;
         settingsVisible_ = false;
-        //libVisible_ = false;
         newfilecount = 0;
         g = new QUndoGroup(this);
-        loadRecUsed();}
+        loadRecUsed();
+    }
     void loadRecUsed();
     void appendtoRecUsed(const QString &url);
 
     QList<cfile> files;
-    QList <QUndoStack*> stacks;
+    QList<QUndoStack *> stacks;
     QStringList recUsed;
     QUndoGroup *g;
     int current_;
     bool newVisible_;
     bool settingsVisible_;
-    //bool libVisible_;
     int newfilecount;
 
-
-    static filelist* instance_;
-
+    static filelist *instance_;
 };
 
 #endif // FILELIST_H

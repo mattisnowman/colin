@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -30,9 +28,7 @@
 #include <QtGui/QApplication>
 #include <QtGui/QClipboard>
 
-
 dloadMenu *dloadMenu::instance_ = NULL;
-
 
 dloadMenu::dloadMenu() :
     ColinMenu()
@@ -45,7 +41,7 @@ dloadMenu::dloadMenu() :
     act = addAction("Px");
     x = new QLineEdit(this);
     x->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    addWidgetForAction(act,x);
+    addWidgetForAction(act, x);
 
     act = addAction("Pz");
     z = new QLineEdit(this);
@@ -68,9 +64,9 @@ dloadMenu::dloadMenu() :
 
     act = addAction(colinIcons::instance().icon(Colin::drawJoint), tr("end of beam"));
 
-    left = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawJoint),"");
+    left = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawJoint), "");
     left->setCheckable(true);
-    right = new ColinPushButtonPart(colinIcons::instance().icon(Colin::RightJoint),"");
+    right = new ColinPushButtonPart(colinIcons::instance().icon(Colin::RightJoint), "");
     right->setCheckable(true);
 
     ColinHMultiButton *multi = new ColinHMultiButton(this);
@@ -92,28 +88,27 @@ dloadMenu::dloadMenu() :
     act = addAction(tr("delete"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Delete));
 
-    connect(g,              SIGNAL(buttonClicked(int)),
-            this,           SLOT(sideChanged(int)));
+    connect(g, SIGNAL(buttonClicked(int)),
+                      this, SLOT(sideChanged(int)));
 
-    connect(x,              SIGNAL(editingFinished()),
-            this,           SLOT(xChanged()));
+    connect(x, SIGNAL(editingFinished()),
+                      this, SLOT(xChanged()));
 
-    connect(z,              SIGNAL(editingFinished()),
-            this,           SLOT(zChanged()));
+    connect(z, SIGNAL(editingFinished()),
+                      this, SLOT(zChanged()));
 
-    connect(m,              SIGNAL(editingFinished()),
-            this,           SLOT(mChanged()));
+    connect(m, SIGNAL(editingFinished()),
+                      this, SLOT(mChanged()));
 
-    connect(pos,            SIGNAL(editingFinished()),
-            this,           SLOT(posChanged()));
-
+    connect(pos, SIGNAL(editingFinished()),
+                        this, SLOT(posChanged()));
 }
 
 void dloadMenu::set(const int &i)
 {
     Q_ASSERT(filelist::instance().currentFile()->load_n() >= i);
 
-    cLoad = -1; //changes will not be send to currentFile...
+    cLoad = -1; // no changes to the current file while the widgets are filled
 
     actions()[0]->setText(QString(tr("load") + "#%1").arg(i));
 
@@ -174,9 +169,7 @@ void dloadMenu::posChanged()
     wgv_tw *tw = filelist::instance().currentFile();
     val = pos->text().toInt(&ok);
     if(ok && val > -1 &&
-       ((tw->load(cLoad).typ() == wgv_load::moment ||tw->load(cLoad).typ() == wgv_load::nodeLoad)?
-        val < tw->node_n() :
-        val < tw->beam_n()))
+       ((tw->load(cLoad).typ() == wgv_load::moment || tw->load(cLoad).typ() == wgv_load::nodeLoad) ? val < tw->node_n() : val < tw->beam_n()))
         filelist::instance().currentFile()->setPos(cLoad, val);
     else
         pos->setText(QString::number(filelist::instance().currentFile()->load(cLoad).at()));
@@ -184,7 +177,7 @@ void dloadMenu::posChanged()
 
 void dloadMenu::actionTriggered()
 {
-    QAction *trigger = static_cast<QAction*>(sender());
+    QAction *trigger = static_cast<QAction *>(sender());
     wgv_tw *tw = filelist::instance().currentFile();
 
     if(trigger->data().toInt() == Colin::Delete)
@@ -194,7 +187,7 @@ void dloadMenu::actionTriggered()
         return;
     }
     else if(trigger->data().toInt() == Colin::Copy ||
-            trigger->data().toInt() == Colin::Cut  )
+            trigger->data().toInt() == Colin::Cut)
     {
         QClipboard *clipboard = QApplication::clipboard();
         QByteArray data;

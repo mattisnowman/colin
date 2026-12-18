@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,12 +24,10 @@
 
 #include "nodemenu.h"
 
-
 #include <QtGui/QApplication>
 #include <QtGui/QClipboard>
 
 nodeMenu *nodeMenu::instance_ = NULL;
-
 
 nodeMenu::nodeMenu() :
     ColinMenu()
@@ -57,16 +53,15 @@ nodeMenu::nodeMenu() :
     act = addAction(tr(""));
     addSeparator();
 
-    h = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingH),"");
-    v = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingV),"");
-    m = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingM),"");
+    h = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingH), "");
+    v = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingV), "");
+    m = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawBearingM), "");
 
     g = new QButtonGroup(this);
     g->setExclusive(false);
     g->addButton(h, wgv_bearing::X);
     g->addButton(v, wgv_bearing::Z);
     g->addButton(m, wgv_bearing::Phi);
-
 
     ColinHMultiButton *multi = new ColinHMultiButton(this);
     foreach(QAbstractButton *b, g->buttons())
@@ -81,12 +76,6 @@ nodeMenu::nodeMenu() :
 
     addWidgetForAction(act, multi);
 
-
-    //addAction(colinIcons::instance().icon(Colin::drawNLoad), tr("add Load here"), this, SLOT(addLoad()));
-    //addAction(colinIcons::instance().icon(Colin::drawMoment), tr("add Moment here"), this, SLOT(addMoment()));
-    //addAction(colinIcons::instance().icon(Colin::drawBeam), tr("draw beam, starting here"), this, SLOT(addBeam()));
-    //addSeparator();
-
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -95,25 +84,19 @@ nodeMenu::nodeMenu() :
     act = addAction(tr("delete"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Delete));
 
-
     setTabOrder(x, z);
     setTabOrder(z, h);
     setTabOrder(h, v);
     setTabOrder(v, m);
 
+    connect(x, SIGNAL(editingFinished()),
+                      this, SLOT(xChanged()));
 
+    connect(z, SIGNAL(editingFinished()),
+                      this, SLOT(zChanged()));
 
-
-    connect(x,                  SIGNAL(editingFinished()),
-            this,               SLOT(xChanged()));
-
-    connect(z,                  SIGNAL(editingFinished()),
-            this,               SLOT(zChanged()));
-
-    connect(g,                  SIGNAL(buttonClicked(int)),
-            this,               SLOT(bearChanged()));
-
-
+    connect(g, SIGNAL(buttonClicked(int)),
+                      this, SLOT(bearChanged()));
 }
 
 void nodeMenu::set(const int &i)
@@ -124,9 +107,9 @@ void nodeMenu::set(const int &i)
     z->setText(QString("%1").arg(filelist::instance().currentFile()->node(i).z()));
     if(filelist::instance().currentFile()->node(i).hasbearing())
     {
-	h->setChecked((filelist::instance().currentFile()->node(i).bearing().x()));
-	v->setChecked((filelist::instance().currentFile()->node(i).bearing().z()));
-	m->setChecked((filelist::instance().currentFile()->node(i).bearing().phi()));
+        h->setChecked((filelist::instance().currentFile()->node(i).bearing().x()));
+        v->setChecked((filelist::instance().currentFile()->node(i).bearing().z()));
+        m->setChecked((filelist::instance().currentFile()->node(i).bearing().phi()));
     }
     else
     {
@@ -147,14 +130,13 @@ void nodeMenu::bearChanged()
             form |= static_cast<wgv_bearing::bearing>(g->id(b));
     }
 
-
     if(form == wgv_bearing::NoBear)
         actions()[6]->setIcon(QIcon());
     else
         actions()[6]->setIcon(colinIcons::instance().icon(wgv_bearing::formToDrawEnum(form)));
 
-    if (cNode == -1)
-	return;
+    if(cNode == -1)
+        return;
     wgv_bearing b;
     if(filelist::instance().currentFile()->node(cNode).hasbearing())
     {
@@ -169,8 +151,8 @@ void nodeMenu::bearChanged()
 
 void nodeMenu::xChanged()
 {
-    if (cNode == -1)
-	return;
+    if(cNode == -1)
+        return;
     bool ok;
     double newVal = x->text().toDouble(&ok);
     if(ok)
@@ -180,8 +162,8 @@ void nodeMenu::xChanged()
 
 void nodeMenu::zChanged()
 {
-    if (cNode == -1)
-	return;
+    if(cNode == -1)
+        return;
     bool ok;
     double newVal = z->text().toDouble(&ok);
     if(ok)
@@ -191,9 +173,9 @@ void nodeMenu::zChanged()
 
 void nodeMenu::actionTriggered()
 {
-    if (cNode == -1)
-	return;
-    QAction *trigger = static_cast<QAction*>(sender());
+    if(cNode == -1)
+        return;
+    QAction *trigger = static_cast<QAction *>(sender());
     wgv_tw *tw = filelist::instance().currentFile();
 
     if(trigger->data().toInt() == Colin::Delete)
@@ -203,7 +185,7 @@ void nodeMenu::actionTriggered()
         return;
     }
     else if(trigger->data().toInt() == Colin::Copy ||
-            trigger->data().toInt() == Colin::Cut  )
+            trigger->data().toInt() == Colin::Cut)
     {
         QClipboard *clipboard = QApplication::clipboard();
         QByteArray data;
@@ -218,15 +200,4 @@ void nodeMenu::actionTriggered()
         hide();
         return;
     }
-    /*
-    else if(trigger->data().toInt() == Colin::drawULoad ||
-            trigger->data().toInt() == Colin::drawDLoad ||
-            trigger->data().toInt() == Colin::drawILoad ||
-            trigger->data().toInt() == Colin::drawTemp  )
-    {
-        tw->setlastObjectBeam(cBeam);
-        tw->setlastObjectClick(tw->beam(cBeam).middleP());
-        viewPortSettings::instance().setCurrentAction(static_cast<Colin::Actions>(trigger->data().toInt()));
-    }
-    */
 }

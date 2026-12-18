@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,12 +24,11 @@
 
 #include "undo_commands.h"
 
-
-editNodeUndoCommand::editNodeUndoCommand(wgv_tw* tw, int ind, wgv_node before, wgv_node after, QUndoCommand *parent) :
-        with_index(tw, ind, parent)
+editNodeUndoCommand::editNodeUndoCommand(wgv_tw *tw, int ind, wgv_node before, wgv_node after, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
 {
-    b=before;
-    a=after;
+    b = before;
+    a = after;
     setText(tr("edit node %1").arg(ind));
 }
 
@@ -47,45 +44,47 @@ void editNodeUndoCommand::redo()
 
 bool editNodeUndoCommand::mergeWith(const QUndoCommand *other)
 {
-    Q_ASSERT(id()==other->id());
+    Q_ASSERT(id() == other->id());
 
-
-    const editNodeUndoCommand *oth = static_cast<const editNodeUndoCommand*>(other);
+    const editNodeUndoCommand *oth = static_cast<const editNodeUndoCommand *>(other);
     if(oth->index != index)
         return false;
 
-    //merge only move-commands
-    //testing other
-    if(oth->a.hasbearing() && oth->b.hasbearing()){
+    // only merge commands that just move the node: the bearing has to be the same
+    // before and after the other command
+    if(oth->a.hasbearing() && oth->b.hasbearing())
+    {
         if(oth->a.bearing() != oth->b.bearing())
-            return false;}
+            return false;
+    }
     else if(!(!oth->a.hasbearing() && !oth->b.hasbearing()))
-       return false;
+        return false;
 
-    //testing this
-    if(a.hasbearing() && b.hasbearing()){
+    // and before and after this one
+    if(a.hasbearing() && b.hasbearing())
+    {
         if(a.bearing() != b.bearing())
-            return false;}
+            return false;
+    }
     else if(!(!a.hasbearing() && !b.hasbearing()))
-       return false;
+        return false;
 
-    //merge!
     a = oth->a;
     return true;
 }
 
 //-------------------------------------------------------------------------------------------------------------------------
 
-newNodeUndoCommand::newNodeUndoCommand(wgv_tw *tw, wgv_node n, QUndoCommand *parent):
-        with_tw(tw, parent)
+newNodeUndoCommand::newNodeUndoCommand(wgv_tw *tw, wgv_node n, QUndoCommand *parent) :
+    with_tw(tw, parent)
 {
-    e=n;
+    e = n;
     setText(tr("add node"));
 }
 
 void newNodeUndoCommand::undo()
 {
-    t->CommandRemoveNode(t->node_n()-1);
+    t->CommandRemoveNode(t->node_n() - 1);
 }
 
 void newNodeUndoCommand::redo()
@@ -95,10 +94,10 @@ void newNodeUndoCommand::redo()
 
 //-------------------------------------------------------------------------------------------------------------------------
 
-removeNodeUndoCommand::removeNodeUndoCommand(wgv_tw* tw, int ind, wgv_node n, QUndoCommand *parent):
-        with_index(tw, ind, parent)
+removeNodeUndoCommand::removeNodeUndoCommand(wgv_tw *tw, int ind, wgv_node n, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
 {
-    e=n;
+    e = n;
     setText(tr("remove node %1").arg(ind));
 }
 
@@ -117,10 +116,10 @@ void removeNodeUndoCommand::redo()
 //-------------------------------------------------------------------------------------------------------------------------
 
 editBeamUndoCommand::editBeamUndoCommand(wgv_tw *tw, int ind, wgv_beam before, wgv_beam after, QUndoCommand *parent) :
-        with_index(tw, ind, parent)
+    with_index(tw, ind, parent)
 {
-    b=before;
-    a=after;
+    b = before;
+    a = after;
     setText(tr("edit beam %1").arg(ind));
 }
 
@@ -137,15 +136,15 @@ void editBeamUndoCommand::redo()
 //-------------------------------------------------------------------------------------------------------------------------
 
 newBeamUndoCommand::newBeamUndoCommand(wgv_tw *tw, wgv_beam n, QUndoCommand *parent) :
-        with_tw(tw, parent)
+    with_tw(tw, parent)
 {
-    e=n;
+    e = n;
     setText(tr("add beam"));
 }
 
 void newBeamUndoCommand::undo()
 {
-    t->CommandRemoveBeam(t->beam_n()-1);
+    t->CommandRemoveBeam(t->beam_n() - 1);
 }
 
 void newBeamUndoCommand::redo()
@@ -155,10 +154,10 @@ void newBeamUndoCommand::redo()
 
 //-------------------------------------------------------------------------------------------------------------------------
 
-removeBeamUndoCommand::removeBeamUndoCommand(wgv_tw* tw, int ind, wgv_beam n, QUndoCommand *parent):
-        with_index(tw, ind, parent)
+removeBeamUndoCommand::removeBeamUndoCommand(wgv_tw *tw, int ind, wgv_beam n, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
 {
-    e=n;
+    e = n;
     setText(tr("remove beam %1").arg(ind));
 }
 
@@ -177,10 +176,10 @@ void removeBeamUndoCommand::redo()
 //-------------------------------------------------------------------------------------------------------------------------
 
 editLoadUndoCommand::editLoadUndoCommand(wgv_tw *tw, int ind, wgv_load before, wgv_load after, QUndoCommand *parent) :
-        with_index(tw, ind, parent)
+    with_index(tw, ind, parent)
 {
-    b=before;
-    a=after;
+    b = before;
+    a = after;
     setText(QString(tr("edit load %1")).arg(ind));
 }
 
@@ -196,32 +195,31 @@ void editLoadUndoCommand::redo()
 
 bool editLoadUndoCommand::mergeWith(const QUndoCommand *other)
 {
-    Q_ASSERT(id()==other->id());
+    Q_ASSERT(id() == other->id());
 
-
-    const editLoadUndoCommand *oth = static_cast<const editLoadUndoCommand*>(other);
+    const editLoadUndoCommand *oth = static_cast<const editLoadUndoCommand *>(other);
     if(oth->index != index)
         return false;
     if(oth->a.typ() != oth->b.typ())
-	return false;
+        return false;
     if(a.typ() != b.typ())
-	return false;
+        return false;
     if(oth->a.at() != oth->b.at())
     {
-	//MOVE ACTION!!!!
-	if(a.at() != b.at())
-	{
-	    //SECOND MOVE EVENT!!! MERGE!!!!
-	    a = oth->a;
-	    return true;
-	}
-	else
-	    return false;
+        // the load was moved
+        if(a.at() != b.at())
+        {
+            // twice in a row, merge the commands
+            a = oth->a;
+            return true;
+        }
+        else
+            return false;
     }
     if(a.at() != b.at())
-	return false;
+        return false;
 
-    //PX or PZ or M or deltaT changed MERGE!!!!
+    // only Px, Pz, M or deltaT changed, merge the commands
 
     a = oth->a;
     return true;
@@ -229,16 +227,16 @@ bool editLoadUndoCommand::mergeWith(const QUndoCommand *other)
 
 //-------------------------------------------------------------------------------------------------------------------------
 
-newLoadUndoCommand::newLoadUndoCommand(wgv_tw *tw,  wgv_load n, QUndoCommand *parent) :
-        with_tw(tw, parent)
+newLoadUndoCommand::newLoadUndoCommand(wgv_tw *tw, wgv_load n, QUndoCommand *parent) :
+    with_tw(tw, parent)
 {
-    e=n;
+    e = n;
     setText(tr("add load"));
 }
 
 void newLoadUndoCommand::undo()
 {
-    t->CommandRemoveLoad(t->load_n()-1);
+    t->CommandRemoveLoad(t->load_n() - 1);
 }
 
 void newLoadUndoCommand::redo()
@@ -248,10 +246,10 @@ void newLoadUndoCommand::redo()
 
 //-------------------------------------------------------------------------------------------------------------------------
 
-removeLoadUndoCommand::removeLoadUndoCommand(wgv_tw* tw, int ind, wgv_load n, QUndoCommand *parent):
-        with_index(tw, ind, parent)
+removeLoadUndoCommand::removeLoadUndoCommand(wgv_tw *tw, int ind, wgv_load n, QUndoCommand *parent) :
+    with_index(tw, ind, parent)
 {
-    e=n;
+    e = n;
     setText(tr("remove load %1").arg(ind));
 }
 

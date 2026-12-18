@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,13 +27,12 @@
 cMenu::cMenu(QAction *a, QWidget *parent) :
     QMenu(parent)
 {
-    const int bs = colinIcons::iconSize().width()+18;  //buttonsize
-    const int as = 3;                          //space between 2 buttons
-    const int is = colinIcons::iconSize().width()+8;   //iconsize
+    const int bs = colinIcons::iconSize().width() + 18; // buttonsize
+    const int as = 3;                                   // space between 2 buttons
+    const int is = colinIcons::iconSize().width() + 8;  // iconsize
 
     this->setAttribute(Qt::WA_TranslucentBackground, true);
-	this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
-
+    this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
 
     range = new QSlider(Qt::Vertical, this);
     range->setMinimum(10);
@@ -44,28 +41,21 @@ cMenu::cMenu(QAction *a, QWidget *parent) :
 
     group = new QButtonGroup(this);
 
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedGrid)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedGrid), "", this),
                      catcher::CatchedGrid);
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedNode)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedNode), "", this),
                      catcher::CatchedNode);
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedCrossing)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedCrossing), "", this),
                      catcher::CatchedCrossing);
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedMiddle)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedMiddle), "", this),
                      catcher::CatchedMiddle);
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedBeam)
-                                     , "", this),
-                     catcher::CatchedBeam);;
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedOrthoGlob)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedBeam), "", this),
+                     catcher::CatchedBeam);
+    ;
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedOrthoGlob), "", this),
                      catcher::CatchedOrthoGlob);
-    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedOrthoLokal)
-                                     , "", this),
+    group->addButton(new QPushButton(colinIcons::instance().icon(catcher::CatchedOrthoLokal), "", this),
                      catcher::CatchedOrthoLokal);
-
 
     group->setExclusive(false);
 
@@ -75,16 +65,15 @@ cMenu::cMenu(QAction *a, QWidget *parent) :
     {
         p->setCheckable(true);
         p->setIconSize(QSize(is, is));
-        p->setGeometry(0, (bs+as)*i++, bs, bs);
+        p->setGeometry(0, (bs + as) * i++, bs, bs);
         if((static_cast<catcher::CatchCases>(group->id(p)) & isOn) ==
            static_cast<catcher::CatchCases>(group->id(p)))
             p->setChecked(true);
     }
 
+    range->setGeometry(bs + as, 0, 15, bs * 7 + as * 6);
 
-    range->setGeometry(bs+as, 0, 15, bs*7+as*6);
-
-    this->setFixedSize(bs+2*as+15, bs*7+as*8);
+    this->setFixedSize(bs + 2 * as + 15, bs * 7 + as * 8);
 
     theAction = a;
     a->setMenu(this);
@@ -92,16 +81,14 @@ cMenu::cMenu(QAction *a, QWidget *parent) :
     a->setCheckable(true);
     a->setChecked(true);
 
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(click()));
 
+    connect(range, SIGNAL(valueChanged(int)),
+                          this, SLOT(setRange(int)));
 
-    connect(group,                      SIGNAL(buttonClicked(int)),
-            this,                       SLOT(click()));
-
-    connect(range,                      SIGNAL(valueChanged(int)),
-            this,                       SLOT(setRange(int)));
-
-    connect(a,                          SIGNAL(triggered(bool)),
-            this,                       SLOT(allOn(bool)));
+    connect(a, SIGNAL(triggered(bool)),
+                      this, SLOT(allOn(bool)));
 }
 
 void cMenu::click()
@@ -134,14 +121,14 @@ void cMenu::paintEvent(QPaintEvent *)
     QRect textRect;
     p.setPen(palette().color(QPalette::Text));
     QFont f = p.font();
-    f.setPixelSize(rangeRect.height()-3);
+    f.setPixelSize(rangeRect.height() - 3);
     p.setFont(f);
     p.drawText(QRect(10, rangeRect.y(), rangeRect.width(), rangeRect.height()),
                Qt::AlignVCenter | Qt::AlignLeft,
-               QString("["+tr("range")+"]"),
+               QString("[" + tr("range") + "]"),
                &textRect);
 
     rangeRect = range->geometry();
-    rangeRect.setHeight(height()-textRect.width()-10);
+    rangeRect.setHeight(height() - textRect.width() - 10);
     range->setGeometry(rangeRect);
 }

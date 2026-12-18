@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -38,12 +36,12 @@
 
 #include "colinhmultibutton.h"
 
-
 class beamMenu : public ColinMenu
 {
     Q_OBJECT
 public:
-    static beamMenu &instance(){
+    static beamMenu &instance()
+    {
         if(!instance_)
             instance_ = new beamMenu();
         return *instance_;
@@ -63,22 +61,23 @@ private slots:
     void rJChanged();
     void someJointChanged();
     void actionTriggered();
+
 private:
     int cBeam;
     beamMenu();
     static beamMenu *instance_;
     QLineEdit *left,
-              *right;
+        *right;
     ColinPushButtonPart *lJ,
-                        *rJ;
+        *rJ;
     QMenu *jointM;
     QComboBox *mat,
-              *prof;
+        *prof;
 
     ColinMenu *jointMenu;
 
     QButtonGroup *g;
-    QComboBox* springs[6];
+    QComboBox *springs[6];
 };
 
 #endif // BEAMMENU_H

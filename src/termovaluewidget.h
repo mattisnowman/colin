@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -23,8 +21,6 @@
  * Author: Matthias Rauter
  *
  ***********************************************************/
-
-
 
 #ifndef TERMOVALUEWIDGET_H
 #define TERMOVALUEWIDGET_H
@@ -46,9 +42,18 @@ public:
     explicit termoValueWidget(QWidget *parent = 0);
     ~termoValueWidget();
 
-	const static termoValueWidget &instance(){if(!instance_) instance_ = new termoValueWidget(); return *instance_;}
-	static void deleteInstance(){if (instance_) delete instance_;}
-	static bool hasInstance(){return(instance_?true:false);}
+    const static termoValueWidget &instance()
+    {
+        if(!instance_)
+            instance_ = new termoValueWidget();
+        return *instance_;
+    }
+    static void deleteInstance()
+    {
+        if(instance_)
+            delete instance_;
+    }
+    static bool hasInstance() { return (instance_ ? true : false); }
 
     void paintEvent(QPaintEvent *);
     void mousePressEvent(QMouseEvent *e);
@@ -79,7 +84,8 @@ private:
     int form;
 
 protected:
-    bool eventFilter(QObject *obj, QEvent *event){
+    bool eventFilter(QObject *obj, QEvent *event)
+    {
         if(event->type() == QEvent::FocusIn)
         {
             this->setFocus();

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -35,7 +33,6 @@
 newProfileDialog::newProfileDialog(QWidget *parent) :
     QDialog(parent)
 {
-
     QGridLayout *layout = new QGridLayout(this);
     QHBoxLayout *buttonbox = new QHBoxLayout();
     QPushButton *okButton = new QPushButton(colinIcons::instance().icon(Colin::New), tr("ok"), this);
@@ -50,9 +47,9 @@ newProfileDialog::newProfileDialog(QWidget *parent) :
     QLabel *hLab = new QLabel("h", this);
 
     NLine = new QLineEdit(tr("name"), this);
-    ALine = new QLineEdit(QString::number(0.01*unitSettings::instance().Aprefix()), this);
-    ILine = new QLineEdit(QString::number(0.001*unitSettings::instance().Iprefix()), this);
-    hLine = new QLineEdit(QString::number(0.1*unitSettings::instance().hprefix()), this);
+    ALine = new QLineEdit(QString::number(0.01 * unitSettings::instance().Aprefix()), this);
+    ILine = new QLineEdit(QString::number(0.001 * unitSettings::instance().Iprefix()), this);
+    hLine = new QLineEdit(QString::number(0.1 * unitSettings::instance().hprefix()), this);
 
     ALine->setAlignment(Qt::AlignRight);
     ILine->setAlignment(Qt::AlignRight);
@@ -81,12 +78,11 @@ newProfileDialog::newProfileDialog(QWidget *parent) :
     setWindowIcon(colinIcons::instance().icon(Colin::Profile));
     setAttribute(Qt::WA_QuitOnClose, true);
 
-    connect(okButton,               SIGNAL(clicked()),
-            this,                   SLOT(ok()));
+    connect(okButton, SIGNAL(clicked()),
+                             this, SLOT(ok()));
 
-    connect(cancelButton,           SIGNAL(clicked()),
-            this,                   SLOT(cancel()));
-
+    connect(cancelButton, SIGNAL(clicked()),
+                                 this, SLOT(cancel()));
 }
 
 newProfileDialog::~newProfileDialog()
@@ -95,16 +91,19 @@ newProfileDialog::~newProfileDialog()
 
 void newProfileDialog::ok()
 {
-    if(LIB.IndexFromProfileByName(NLine->text())>-1)
+    if(LIB.IndexFromProfileByName(NLine->text()) > -1)
         return;
     double A, I, h;
     bool ok = true;
-    A = ALine->text().toDouble(&ok)/APREFIX;
-    if(!ok) return;
-    I = ILine->text().toDouble(&ok)/IPREFIX;
-    if(!ok) return;
-    h = hLine->text().toDouble(&ok)/HPREFIX;
-    if(!ok) return;
+    A = ALine->text().toDouble(&ok) / APREFIX;
+    if(!ok)
+        return;
+    I = ILine->text().toDouble(&ok) / IPREFIX;
+    if(!ok)
+        return;
+    h = hLine->text().toDouble(&ok) / HPREFIX;
+    if(!ok)
+        return;
 
     wgv_profile p(A, I, h, NLine->text());
     LIB.addProfile(p);

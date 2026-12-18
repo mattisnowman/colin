@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -31,7 +29,6 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 {
     shortcutSettings &scS = shortcutSettings::instance();
     layout = new QGridLayout(this);
-
 
     old = -1;
 
@@ -64,7 +61,6 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 
         shortcuts.append(shortcut);
 
-
         setter->addButton(setB, i);
         restorer->addButton(restoreB, i);
 
@@ -85,15 +81,14 @@ shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
 
     layout->setColumnMinimumWidth(5, 50);
 
+    connect(setter, SIGNAL(buttonClicked(int)),
+                           this, SLOT(buttonClicked(int)));
 
-    connect(setter,             SIGNAL(buttonClicked(int)),
-            this,               SLOT(buttonClicked(int)));
+    connect(editor, SIGNAL(returnPressed()),
+                           this, SLOT(setShortCut()));
 
-    connect(editor,             SIGNAL(returnPressed()),
-            this,               SLOT(setShortCut()));
-
-    connect(restorer,           SIGNAL(buttonClicked(int)),
-            this,               SLOT(restoreShortCut(int)));
+    connect(restorer, SIGNAL(buttonClicked(int)),
+                             this, SLOT(restoreShortCut(int)));
 }
 
 void shortcutSettingsWidget::buttonClicked(const int &i)
@@ -106,54 +101,45 @@ void shortcutSettingsWidget::buttonClicked(const int &i)
     editor->show();
     editor->setFocus();
     old = i;
-
 }
 
 void shortcutSettingsWidget::setShortCut()
 {
-
     QKeySequence newOne(editor->text());
 
-    int i=0;
+    int i = 0;
     foreach(act a, shortcutSettings::instance().actions())
     {
         if(a.a->shortcut() == newOne && old != i && newOne.toString() != "")
         {
             if(!QMessageBox::question(this,
                                       tr("shortcut in use!"),
-                                      QString(tr("The shortcut you choose is ocupied by the action")+" \"%1\".\n"+tr("Replace?")).arg(a.a->text()),
+                                      QString(tr("The shortcut you choose is ocupied by the action") + " \"%1\".\n" + tr("Replace?")).arg(a.a->text()),
                                       tr("yes"),
                                       tr("no")))
             {
                 return;
             }
-
         }
         i++;
     }
     shortcutSettings::instance().setShortut(old, newOne);
     setter->button(old)->show();
 
-    if(old==shortcutSettings::instance().Count()-1)
+    if(old == shortcutSettings::instance().Count() - 1)
         setter->button(0)->setFocus();
     else
-        setter->button(old+1)->setFocus();
-
+        setter->button(old + 1)->setFocus();
 
     shortcuts[old]->setPixmap(colinIcons::instance().icon(newOne, true));
 
-
     old = -1;
     editor->hide();
-
-
 }
-
 
 void shortcutSettingsWidget::restoreShortCut(const int &i)
 {
     shortcutSettings::instance().restore(i);
     shortcuts[i]->setPixmap(colinIcons::instance().icon(
-            shortcutSettings::instance().action(i).a->shortcut(), true));
-
+        shortcutSettings::instance().action(i).a->shortcut(), true));
 }

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,55 +32,55 @@
 
 #include "filelist.h"
 
-
 class treeDelegate : public QItemDelegate
 {
     Q_OBJECT
 public:
-    explicit treeDelegate(QObject *parent = 0 );
-    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index ) const;
-    void setEditorData(QWidget *editor, const QModelIndex &index ) const;
-    void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index ) const;
+    explicit treeDelegate(QObject *parent = 0);
+    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const;
+    void setEditorData(QWidget *editor, const QModelIndex &index) const;
+    void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const;
 
 protected:
-    bool eventFilter(QObject *obj, QEvent *event){
+    bool eventFilter(QObject *obj, QEvent *event)
+    {
         if(event->type() == QEvent::KeyPress)
         {
-            if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Tab )
+            if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab)
             {
-                commitData(static_cast<QWidget*>(obj));
+                commitData(static_cast<QWidget *>(obj));
                 obj->deleteLater();
                 emit openNext();
                 return true;
             }
-            else if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Backtab)
+            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Backtab)
             {
-                commitData(static_cast<QWidget*>(obj));
+                commitData(static_cast<QWidget *>(obj));
                 obj->deleteLater();
                 emit openPrevious();
                 return true;
             }
-            else if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Down)
+            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Down)
             {
-                commitData(static_cast<QWidget*>(obj));
+                commitData(static_cast<QWidget *>(obj));
                 obj->deleteLater();
                 emit openNextItem();
                 return true;
             }
-            else if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Up)
+            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Up)
             {
-                commitData(static_cast<QWidget*>(obj));
+                commitData(static_cast<QWidget *>(obj));
                 obj->deleteLater();
                 emit openPreviousItem();
                 return true;
             }
-            else if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Return)
+            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Return)
             {
-                commitData(static_cast<QWidget*>(obj));
+                commitData(static_cast<QWidget *>(obj));
                 obj->deleteLater();
                 return true;
             }
-	    else if(static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape)
+            else if(static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape)
             {
                 obj->deleteLater();
                 return true;

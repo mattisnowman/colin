@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -32,7 +30,6 @@
 
 #include <QtGui/QLabel>
 #include <QtGui/QPushButton>
-
 
 editProfileDialog::editProfileDialog(const int &i, QWidget *parent) :
     QDialog(parent)
@@ -53,9 +50,9 @@ editProfileDialog::editProfileDialog(const int &i, QWidget *parent) :
 
     NLine = new QLineEdit(LIB.Profile(i).name(), this);
     NLine->setReadOnly(true);
-    ALine = new QLineEdit(QString::number(LIB.Profile(i).A()*APREFIX), this);
-    ILine = new QLineEdit(QString::number(LIB.Profile(i).I()*IPREFIX), this);
-    hLine = new QLineEdit(QString::number(LIB.Profile(i).h()*HPREFIX), this);
+    ALine = new QLineEdit(QString::number(LIB.Profile(i).A() * APREFIX), this);
+    ILine = new QLineEdit(QString::number(LIB.Profile(i).I() * IPREFIX), this);
+    hLine = new QLineEdit(QString::number(LIB.Profile(i).h() * HPREFIX), this);
 
     ALine->setAlignment(Qt::AlignRight);
     ILine->setAlignment(Qt::AlignRight);
@@ -84,24 +81,26 @@ editProfileDialog::editProfileDialog(const int &i, QWidget *parent) :
     setWindowIcon(colinIcons::instance().icon(Colin::Profile));
     setAttribute(Qt::WA_QuitOnClose, true);
 
-    connect(okButton,               SIGNAL(clicked()),
-            this,                   SLOT(ok()));
+    connect(okButton, SIGNAL(clicked()),
+                             this, SLOT(ok()));
 
-    connect(cancelButton,           SIGNAL(clicked()),
-            this,                   SLOT(cancel()));
-
+    connect(cancelButton, SIGNAL(clicked()),
+                                 this, SLOT(cancel()));
 }
 
 void editProfileDialog::ok()
 {
     double A, I, h;
     bool ok = true;
-    A = ALine->text().toDouble(&ok)/APREFIX;
-    if(!ok) return;
-    I = ILine->text().toDouble(&ok)/IPREFIX;
-    if(!ok) return;
-    h = hLine->text().toDouble(&ok)/HPREFIX;
-    if(!ok) return;
+    A = ALine->text().toDouble(&ok) / APREFIX;
+    if(!ok)
+        return;
+    I = ILine->text().toDouble(&ok) / IPREFIX;
+    if(!ok)
+        return;
+    h = hLine->text().toDouble(&ok) / HPREFIX;
+    if(!ok)
+        return;
 
     wgv_profile p(A, I, h, NLine->text());
     LIB.editProfile(nr, p);

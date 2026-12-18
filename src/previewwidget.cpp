@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -28,23 +26,18 @@
 
 #include <QtCore/QFileInfo>
 
-
 int previewWidget::count = 0;
 previewRenderer *previewWidget::renderer = 0;
 
 previewWidget::previewWidget(QWidget *parent) :
     QWidget(parent)
 {
-
     Q_ASSERT(renderer);
-
 
     setMouseTracking(true);
 
-
     id = count++;
     hasPreview = false;
-
 
     myUrl = filelist::instance().recUsedFileName(id);
 
@@ -54,7 +47,6 @@ previewWidget::previewWidget(QWidget *parent) :
     setSizePolicy(policy);
 
     renderer->renderFile(myUrl);
-
 }
 
 void previewWidget::resizeEvent(QResizeEvent *)
@@ -82,25 +74,25 @@ void previewWidget::paintEvent(QPaintEvent *)
 
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.drawImage(QRect(QPoint(2,18), QSize(size().width()-4, size().height()-20)), image, image.rect());
+    p.drawImage(QRect(QPoint(2, 18), QSize(size().width() - 4, size().height() - 20)), image, image.rect());
     QLinearGradient grad(0, 0, 0, height());
     if(rect().contains(mapFromGlobal(QCursor::pos())))
     {
-        grad.setColorAt(0,palette().color(QPalette::Light));
-        grad.setColorAt(1,palette().color(QPalette::Midlight));
+        grad.setColorAt(0, palette().color(QPalette::Light));
+        grad.setColorAt(1, palette().color(QPalette::Midlight));
     }
     else
     {
-        grad.setColorAt(0,palette().color(QPalette::Mid));
-        grad.setColorAt(1,palette().color(QPalette::Dark));
+        grad.setColorAt(0, palette().color(QPalette::Mid));
+        grad.setColorAt(1, palette().color(QPalette::Dark));
     }
-    QRect r = QRect(1, 1, width()-2, height()-2);
+    QRect r = QRect(1, 1, width() - 2, height() - 2);
     QPainterPath p1, p2;
     p1.addRoundedRect(r, 5, 5);
-    r.setTop(r.top()+20);
-    r.setLeft(r.x()+3);
-    r.setRight(r.right()-3);
-    r.setBottom(r.bottom()-3);
+    r.setTop(r.top() + 20);
+    r.setLeft(r.x() + 3);
+    r.setRight(r.right() - 3);
+    r.setBottom(r.bottom() - 3);
     p2.addRoundedRect(r, 5, 5);
     p1 = p1 - p2;
     p.fillPath(p1, grad);
@@ -108,31 +100,28 @@ void previewWidget::paintEvent(QPaintEvent *)
     {
         p.setPen(QPen(palette().color(QPalette::Highlight), 1));
         p.setBrush(Qt::NoBrush);
-        p.drawRoundedRect(QRect(1, 1, width()-2, height()-2), 5, 5);
+        p.drawRoundedRect(QRect(1, 1, width() - 2, height() - 2), 5, 5);
     }
 
     if(xRect().contains(mapFromGlobal(QCursor::pos())))
-        colinIcons::instance().icon(Colin::Close).paint(&p, xRect(),
-                                                        Qt::AlignCenter, QIcon::Active);
+        colinIcons::instance().icon(Colin::Close).paint(&p, xRect(), Qt::AlignCenter, QIcon::Active);
     else
         colinIcons::instance().icon(Colin::Close).paint(&p, xRect());
 
     p.setPen(palette().color(QPalette::Dark));
-    p.drawText(QRect(4, 2, xRect().x()-8, 20-4),
+    p.drawText(QRect(4, 2, xRect().x() - 8, 20 - 4),
                Qt::AlignCenter,
                QFileInfo(myUrl).fileName());
     p.setPen(palette().color(QPalette::Text));
-    p.drawText(QRect(2, 0, xRect().x()-8, 20-4),
+    p.drawText(QRect(2, 0, xRect().x() - 8, 20 - 4),
                Qt::AlignCenter,
                QFileInfo(myUrl).fileName());
-
 }
 
 QRect previewWidget::xRect()
 {
-    return QRect(width()-16, 4, 12, 12);
+    return QRect(width() - 16, 4, 12, 12);
 }
-
 
 void previewWidget::mousePressEvent(QMouseEvent *e)
 {
@@ -151,10 +140,8 @@ void previewWidget::giefPix(const QString &url, const QImage &pix)
     repaint();
 }
 
-
 int previewWidget::heightForWidth(int w) const
 {
-    int h = (w-4)/196.0*135.0+20;
+    int h = (w - 4) / 196.0 * 135.0 + 20;
     return h;
 }
-

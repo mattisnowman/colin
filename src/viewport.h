@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,8 +32,6 @@
 #include <QtGui/QBitmap>
 #include <QtGui/QApplication>
 
-
-
 #include "grid.h"
 #include "filelist.h"
 #include "structpainter.h"
@@ -45,8 +41,6 @@
 #include "drawselectionwidget.h"
 #include "viewporttooltip.h"
 #include "resultvisualwidget.h"
-
-
 
 class viewport : public QWidget
 {
@@ -62,24 +56,30 @@ public:
     void mouseMoveEvent(QMouseEvent *e);
 
     void zoomRect(const QRectF &r, bool keepSpace = false);
-    static void setToPaste(wgv_tw *tw){toPaste_ = tw;}
-    static void removeToPaste(){delete toPaste_; toPaste_ = 0; viewPortSettings::instance().setClipBoard(Colin::noRequest);}
+    static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
+    static void removeToPaste()
+    {
+        delete toPaste_;
+        toPaste_ = 0;
+        viewPortSettings::instance().setClipBoard(Colin::noRequest);
+    }
 
 signals:
-    void idrequest(int*);
+    void idrequest(int *);
     void maximizeMe();
     void hideMe();
     void showAll();
     void basePoint(QPointF);
 public slots:
-    void setTw(wgv_tw* t);
+    void setTw(wgv_tw *t);
     void setFullyArea(bool doI);
-    void emit_maximizeMe(){emit maximizeMe();}
-    void emit_hideMe(){emit hideMe();}
-    void emit_showAll(){emit showAll();}
+    void emit_maximizeMe() { emit maximizeMe(); }
+    void emit_hideMe() { emit hideMe(); }
+    void emit_showAll() { emit showAll(); }
     void setDrawCursor(Colin::Actions a);
     void setClipCursor(Colin::clipboardAction a);
     void newTemp(double val, int type);
+
 private:
     const int &id() const;
     int id_;
@@ -114,8 +114,8 @@ private:
     Qt::MouseButtons lastMouseButtons;
 
     QPushButton *maximizer,
-                *hider,
-                *allshower;
+        *hider,
+        *allshower;
 
     drawSelectionWidget *selec;
 
@@ -123,18 +123,20 @@ private:
 
     bool mouseIsOverChild;
 
-    static wgv_tw* tw;
+    static wgv_tw *tw;
     static viewPortSettings *vS;
-    //static QPoint lastClick;
-    //static int drawingSteps;
     static catcher::CatchCases movingObject;
     static int viewCounter;
-    static wgv_tw* toPaste_;
+    static wgv_tw *toPaste_;
     static structPainter sPainter;
 
-    void inline fuzzyNull(QPointF *p) const {
-        if(qFuzzyIsNull(p->x())) p->setX(0);
-        if(qFuzzyIsNull(p->y())) p->setY(0);}
+    void inline fuzzyNull(QPointF *p) const
+    {
+        if(qFuzzyIsNull(p->x()))
+            p->setX(0);
+        if(qFuzzyIsNull(p->y()))
+            p->setY(0);
+    }
 };
 
 #endif // VIEWPORT_H

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -27,13 +25,13 @@
 #ifndef WGV_ELEMENT_H
 #define WGV_ELEMENT_H
 
-
 class wgv_element
 {
 public:
-    wgv_element() {selec = false;}
-    inline const bool &isSelected() const {return selec;}
-    virtual void select(bool s = true){selec = s;}
+    wgv_element() { selec = false; }
+    inline const bool &isSelected() const { return selec; }
+    virtual void select(bool s = true) { selec = s; }
+
 protected:
     bool selec;
 };

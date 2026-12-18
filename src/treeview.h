@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -39,22 +37,16 @@
 #include <QtCore/QTextStream>
 #endif
 
-
 class treeView : public QTreeWidget
 {
     Q_OBJECT
 public:
     explicit treeView(QWidget *parent = 0);
 
-
-
-
     void recount(QTreeWidgetItem *parent, const int &i);
     void fill();
 
-
     void keyPressEvent(QKeyEvent *e);
-
 
 signals:
 
@@ -69,14 +61,13 @@ public slots:
     void popupEditor(const QModelIndex &index);
     void popupMenu(const QPoint &p);
 
-
     void addNode(const wgv_node &n, int i = -1);
     void addBeam(const wgv_beam &b, int i = -1);
     void addLoad(const wgv_load &l, int i = -1);
 
-    void addNode(const int &i){addNode(tw->node(i), i);}
-    void addBeam(const int &i){addBeam(tw->beam(i), i);}
-    void addLoad(const int &i){addLoad(tw->load(i), i);}
+    void addNode(const int &i) { addNode(tw->node(i), i); }
+    void addBeam(const int &i) { addBeam(tw->beam(i), i); }
+    void addLoad(const int &i) { addLoad(tw->load(i), i); }
 
     void removeNode(const int &i);
     void removeBeam(const int &i);
@@ -86,17 +77,18 @@ public slots:
     void setBeam(const int &i, const wgv_beam &b);
     void setLoad(const int &i, const wgv_load &l);
 
-    void setNode(const int &i){setNode(i, tw->node(i));}
-    void setBeam(const int &i){setBeam(i, tw->beam(i));}
-    void setLoad(const int &i){setLoad(i, tw->load(i));}
-
+    void setNode(const int &i) { setNode(i, tw->node(i)); }
+    void setBeam(const int &i) { setBeam(i, tw->beam(i)); }
+    void setLoad(const int &i) { setLoad(i, tw->load(i)); }
 
     void writeData(QTreeWidgetItem *item, int column);
 
-    void disableSelection(){selectionisUpToDate = true;}
-    void enableSelection(){selectionisUpToDate = false; actualSelection();}
-
-    //void editorClosed(QWidget *w, QAbstractItemDelegate::EndEditHint eh);
+    void disableSelection() { selectionisUpToDate = true; }
+    void enableSelection()
+    {
+        selectionisUpToDate = false;
+        actualSelection();
+    }
 
     void nextColumn();
     void previousColumn();
@@ -104,7 +96,6 @@ public slots:
     void previousItem();
 
 private:
-
     void setHeader();
     QTreeWidgetItem *nodeParent;
     QTreeWidgetItem *beamParent;
@@ -117,8 +108,6 @@ private:
     wgv_tw *tw;
     treeDelegate *delegate;
     bool isChanging;
-
-
 };
 
 #endif // TREEVIEW_H

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,12 +32,11 @@
 
 #include "viewportsettings.h"
 
-
 class grid : public QObject
 {
     Q_OBJECT
 public:
-    static grid& instance()
+    static grid &instance()
     {
         if(!instance_)
             instance_ = new grid();
@@ -52,8 +49,8 @@ public:
     bool gridCatch(double *length, double z, const int &gridRange_);
     double mod(double dend, double visor);
 
-    const QColor &backgroundColor()  const { return viewPortSettings::instance().color(Colin::C_Background);}
-    const QColor &gridColor()  const{ return viewPortSettings::instance().color(Colin::C_Grid);}
+    const QColor &backgroundColor() const { return viewPortSettings::instance().color(Colin::C_Background); }
+    const QColor &gridColor() const { return viewPortSettings::instance().color(Colin::C_Grid); }
     const int &mAbs() const;
 
     void loadSettings();
@@ -62,17 +59,16 @@ public:
 
 signals:
     void settingschanged();
+
 private:
     Q_DISABLE_COPY(grid)
-    grid():QObject(){loadSettings();}
-    ~grid(){saveSettings();}
+    grid() :
+        QObject() { loadSettings(); }
+    ~grid() { saveSettings(); }
     static grid *instance_;
     int maxabs;
     int minabs;
     double pFac;
-
-
-
 };
 
 #endif // COLINGRID_H

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -35,7 +33,6 @@ previewRenderer::previewRenderer(const QSize &s, QObject *parent) :
     killYourSelf = false;
 }
 
-
 previewRenderer::~previewRenderer()
 {
     mutex.lock();
@@ -45,12 +42,10 @@ previewRenderer::~previewRenderer()
     wait();
 }
 
-
 void previewRenderer::run()
 {
     QString current;
     QSize size;
-
 
     forever
     {
@@ -63,24 +58,21 @@ void previewRenderer::run()
         toDo_.removeFirst();
         size = size_;
 
-
 #ifndef QT_NO_DEBUG
         QTextStream debugS(stdout);
-        debugS  << "rendering \""
-                << current << "\""
-                << endl;
+        debugS << "rendering \""
+               << current << "\""
+               << endl;
 #endif
-
 
         lock.unlock();
 
-/*************************
- **     RENDERING       **
- *************************/
+        /*************************
+         **     RENDERING       **
+         *************************/
 
         QImage device(size, QImage::Format_RGB32);
         device.fill(qRgb(255, 255, 255));
-
 
         wgv_tw tw;
         QFile f(current);
@@ -94,65 +86,58 @@ void previewRenderer::run()
                 {
                     structPainter sP;
 
-                    QTransform t(1.0,  0.0,  0.0,
-                                 0.0,  1.0,  0.0,
-                                 0.0,  0.0,  1.0);
+                    QTransform t(1.0, 0.0, 0.0,
+                                 0.0, 1.0, 0.0,
+                                 0.0, 0.0, 1.0);
 
-
-                    //get a first idea about the global scale
+                    // first estimate of the global scale, without the loads
                     QRectF boundingRect = tw.boundingNodeRect();
-                    double scale = qMin((size.width()-30)*2/boundingRect.width(), (size.height()-30)*2/boundingRect.height());
+                    double scale = qMin((size.width() - 30) * 2 / boundingRect.width(), (size.height() - 30) * 2 / boundingRect.height());
 
-
-                    //scale M and P so they look good
+                    // scale M and P so that they look good
                     double mScale = tw.mMax();
                     if(mScale != 0)
                     {
-                        tw.setScaleM(120/mScale);
+                        tw.setScaleM(120 / mScale);
                     }
                     double pScale = tw.pMax();
                     if(pScale != 0)
                     {
-                        tw.setScaleP(size.height()/3/scale/pScale);
+                        tw.setScaleP(size.height() / 3 / scale / pScale);
                     }
 
-                    //calculate the
+                    // final scale, with the loads
                     boundingRect = tw.boundingRect();
-                    scale = qMin((size.width()-30)*2/boundingRect.width(), (size.height()-30)*2/boundingRect.height());
+                    scale = qMin((size.width() - 30) * 2 / boundingRect.width(), (size.height() - 30) * 2 / boundingRect.height());
 
-
-                    t.translate(-boundingRect.x()*scale+size.width()-boundingRect.width()*scale/2,
-                                -boundingRect.y()*scale+size.height()-boundingRect.height()*scale/2);
+                    t.translate(-boundingRect.x() * scale + size.width() - boundingRect.width() * scale / 2,
+                                -boundingRect.y() * scale + size.height() - boundingRect.height() * scale / 2);
                     t.scale(scale, scale);
-
 
                     QPainter p(&device);
                     p.scale(0.5, 0.5);
                     sP.drawStruct(tw, &p, &t,
-                                  Colin::beam    |
-                                  Colin::node    |
-                                  Colin::nload   |
-                                  Colin::bearing |
-                                  Colin::joint   );
+                                  Colin::beam |
+                                      Colin::node |
+                                      Colin::nload |
+                                      Colin::bearing |
+                                      Colin::joint);
                     emit finished(current, device);
                 }
             }
         }
         lock.relock();
 
-
 #ifndef QT_NO_DEBUG
-        debugS  << "image emited"
-                << endl;
-        debugS  << "removed from list"
-                << endl;
+        debugS << "image emited"
+               << endl;
+        debugS << "removed from list"
+               << endl;
 #endif
-
 
         lock.unlock();
     }
 }
-
 
 void previewRenderer::renderFile(const QString &url)
 {
@@ -162,7 +147,6 @@ void previewRenderer::renderFile(const QString &url)
     lock.unlock();
     waitCondition.wakeOne();
 }
-
 
 void previewRenderer::setSize(const QSize &s)
 {

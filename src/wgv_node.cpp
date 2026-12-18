@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,25 +24,21 @@
 
 #include "wgv_node.h"
 
-
-
-
 wgv_node::wgv_node()
 {
-    X=0;
-    Z=0;
+    X = 0;
+    Z = 0;
 
     bear = NULL;
 }
 
 wgv_node::wgv_node(double _x, double _z)
 {
-    X=_x;
-    Z=_z;
+    X = _x;
+    Z = _z;
 
     bear = NULL;
 }
-
 
 wgv_node::wgv_node(const wgv_node &n)
 {
@@ -77,7 +71,6 @@ wgv_node &wgv_node::operator=(const wgv_node &other)
         bear = NULL;
     }
     return *this;
-
 }
 
 wgv_node::~wgv_node()
@@ -100,5 +93,3 @@ void wgv_node::setBearing(wgv_bearing bn)
         bear = new wgv_bearing();
     *bear = bn;
 }
-
-

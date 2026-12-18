@@ -1,15 +1,11 @@
 //
-// $Id$
-//
-
-//
 // resources for colin.exe
-// 
-// These infos go in the meta data area of colin.exe
-// 
-// For production, a sed patched copy of this file
-// is created and used in the according build directory
-// 
+//
+// This information goes into the meta data area of colin.exe.
+//
+// The placeholders __VERSION__ and __COMMA_VERSION__ have to be replaced
+// before this file is compiled.
+//
 
 #include <winver.h>
 

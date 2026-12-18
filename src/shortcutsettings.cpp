@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,18 +24,15 @@
 
 #include "shortcutsettings.h"
 
-
 shortcutSettings *shortcutSettings::instance_ = NULL;
-
-
 
 void shortcutSettings::addAction(QAction *a, const bool &needsFile)
 {
-
     QSettings settings("clazzes.org", "Colin");
     QKeySequence key = a->shortcut();
     a->setShortcut(QKeySequence(settings.value(QString("shortcuts/%1").arg(a->text()),
-					       QVariant(key.toString())).toString()));
+                                               QVariant(key.toString()))
+                                    .toString()));
 
     actions_.append(act(a, key, needsFile));
 }
@@ -54,15 +49,15 @@ void shortcutSettings::restore(const int &i)
 
 void shortcutSettings::loadSettings()
 {
-    for(int i=0; i<actions_.size(); i++)
+    for(int i = 0; i < actions_.size(); i++)
         restore(i);
 }
 
-QAction *shortcutSettings::actionWithData(const Colin::otherAction &a)const
+QAction *shortcutSettings::actionWithData(const Colin::otherAction &a) const
 {
     foreach(act ac, actions_)
     {
-        Colin::otherAction  data = static_cast<Colin::otherAction>(ac.a->data().toInt());
+        Colin::otherAction data = static_cast<Colin::otherAction>(ac.a->data().toInt());
         if(data == a)
         {
             return ac.a;
@@ -73,11 +68,10 @@ QAction *shortcutSettings::actionWithData(const Colin::otherAction &a)const
 
 void shortcutSettings::saveSettings() const
 {
-
     QSettings settings("clazzes.org", "Colin");
-    for(int i=0; i<actions_.size(); i++)
+    for(int i = 0; i < actions_.size(); i++)
     {
-        settings.setValue(QString("shortcuts/%1").arg(actions_.at(i).a->text()),QVariant(actions_.at(i).a->shortcut().toString(QKeySequence::PortableText)));
+        settings.setValue(QString("shortcuts/%1").arg(actions_.at(i).a->text()), QVariant(actions_.at(i).a->shortcut().toString(QKeySequence::PortableText)));
     }
 }
 

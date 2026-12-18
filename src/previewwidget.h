@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -38,28 +36,28 @@
 #include "filelist.h"
 #include "previewrenderer.h"
 
-
 class previewWidget : public QWidget
 {
     Q_OBJECT
 public:
     explicit previewWidget(QWidget *parent = 0);
 
-
     void paintEvent(QPaintEvent *e);
-    void enterEvent(QEvent *){repaint();}
-    void leaveEvent(QEvent *){repaint();}
-    void mouseMoveEvent(QMouseEvent *){repaint(QRegion(xRect()));}
+    void enterEvent(QEvent *) { repaint(); }
+    void leaveEvent(QEvent *) { repaint(); }
+    void mouseMoveEvent(QMouseEvent *) { repaint(QRegion(xRect())); }
     void mousePressEvent(QMouseEvent *e);
     void resizeEvent(QResizeEvent *e);
 
-    QSize sizeHint() const{return QSize(200, 155);}
+    QSize sizeHint() const { return QSize(200, 155); }
     static previewRenderer *renderer;
+
 protected:
     int heightForWidth(int w) const;
 public slots:
     void giefPix(const QString &url, const QImage &pix);
     void actualUrl();
+
 private:
     bool hasPreview;
     int id;
@@ -67,7 +65,6 @@ private:
     QImage image;
     QString myUrl;
     QRect xRect();
-
 };
 
 #endif // PREVIEWWIDGET_H

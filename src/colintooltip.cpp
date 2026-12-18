@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,41 +27,23 @@
 colinToolTip::colinToolTip(QWidget *parent) :
     abstractColinToolTip(parent)
 {
-
     QGridLayout *layout = new QGridLayout(this);
 
     title = new QLabel("", this);
     icon = new QLabel("", this);
     description = new QLabel("", this);
-    shortcut = new QLabel(tr("shortcut")+":", this);
+    shortcut = new QLabel(tr("shortcut") + ":", this);
     sequence = new QLabel("", this);
-/*
-    QLinearGradient grad(0, 0, 0, 64);
-    grad.setColorAt(0, QColor(230, 230, 230));
-    grad.setColorAt(1, QColor(178, 178, 178));
-
-    QPalette pal = title->palette();
-    pal.setBrush(QPalette::Foreground, QBrush(grad));
-    title->setPalette(pal);
-*/
     QFont f = title->font();
     f.setPixelSize(30);
     title->setFont(f);
     title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-/*
-    description->setPalette(pal);
-    shortcut->setPalette(pal);
-*/
 
     description->setWordWrap(true);
-
 
     icon->setFixedSize(QSize(64, 64));
     title->setFixedHeight(64);
     sequence->setFixedHeight(32);
-
-
-
 
     layout->addWidget(icon, 0, 0, 1, 1);
     layout->addWidget(title, 0, 1, 1, 1);
@@ -76,15 +56,11 @@ colinToolTip::colinToolTip(QWidget *parent) :
 
     layout->addWidget(shortcut, 4, 0, 1, 2);
     layout->addWidget(sequence, 5, 0, 1, 2);
-
-
 }
 
-
 void colinToolTip::popup(const QString &title, const QString &text_, const QPixmap &icon,
-           const QKeySequence &shortcut_, const QPoint &pos, bool r)
+                         const QKeySequence &shortcut_, const QPoint &pos, bool r)
 {
-
     move(pos);
     this->title->setText(title);
     this->description->setText(text_);
@@ -103,5 +79,5 @@ void colinToolTip::popup(const QString &title, const QString &text_, const QPixm
     this->show();
     this->adjustSize();
     if(r)
-        this->move(this->geometry().left()-this->width()+40, this->geometry().top());
+        this->move(this->geometry().left() - this->width() + 40, this->geometry().top());
 }

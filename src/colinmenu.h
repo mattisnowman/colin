@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -40,11 +38,16 @@ class ColinMenu : public QMenu
 {
     Q_OBJECT
 public:
-    explicit ColinMenu(QWidget *parent = 0) : QMenu(parent) {}
-    ColinMenu(const QString &title, QWidget *parent = 0) : QMenu(title, parent) {}
+    explicit ColinMenu(QWidget *parent = 0) :
+        QMenu(parent) {}
+    ColinMenu(const QString &title, QWidget *parent = 0) :
+        QMenu(title, parent) {}
 
-    inline bool addActionWidgetPair(ActionWidgetPair pair){
-        addAction(pair.first); return addWidgetForAction(pair.first, pair.second);}
+    inline bool addActionWidgetPair(ActionWidgetPair pair)
+    {
+        addAction(pair.first);
+        return addWidgetForAction(pair.first, pair.second);
+    }
     bool addWidgetForAction(QAction *action, QWidget *widget);
     void removeWidgetFromAction(QAction *action);
 
@@ -56,12 +59,13 @@ private:
     int mWidth;
 
 public slots:
-    inline void removeWidgetFromAction(QObject *action){
-        removeWidgetFromAction(dynamic_cast<QAction*>(action)); }
+    inline void removeWidgetFromAction(QObject *action)
+    {
+        removeWidgetFromAction(dynamic_cast<QAction *>(action));
+    }
 
 private:
-    QList<QPair<QAction *, QWidget *> > actionWidgets;
-
+    QList<QPair<QAction *, QWidget *>> actionWidgets;
 };
 
 #endif // COLINMENU_H

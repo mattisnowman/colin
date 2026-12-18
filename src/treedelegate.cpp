@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -31,41 +29,38 @@ treeDelegate::treeDelegate(QObject *parent) :
 {
 }
 
-QWidget *treeDelegate::createEditor( QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index ) const
+QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
-
-
-    if(index.data(32).toInt() == wgv_tw::Mat) //column for material
+    if(index.data(32).toInt() == wgv_tw::Mat) // material
     {
         QComboBox *combo = new QComboBox(parent);
-        for(int i=0; i<LIB.mats_n(); i++)
+        for(int i = 0; i < LIB.mats_n(); i++)
         {
             combo->addItem(LIB.mat(i).name());
         }
-        connect(combo,              SIGNAL(activated(int)),
-                this,               SLOT(emitCommitData()));
+        connect(combo, SIGNAL(activated(int)),
+                              this, SLOT(emitCommitData()));
 
         combo->setFocus();
         return combo;
     }
 
-    if(index.data(32).toInt() == wgv_tw::Profile) //column for Qs
+    if(index.data(32).toInt() == wgv_tw::Profile) // profile
     {
         QComboBox *combo = new QComboBox(parent);
-        for(int i=0; i<LIB.profiles_n(); i++)
+        for(int i = 0; i < LIB.profiles_n(); i++)
         {
             combo->addItem(LIB.Profile(i).name());
         }
-        connect(combo,              SIGNAL(activated(int)),
-                this,               SLOT(emitCommitData()));
+        connect(combo, SIGNAL(activated(int)),
+                              this, SLOT(emitCommitData()));
         combo->setFocus();
         return combo;
     }
 
-
     if(index.data(32).toInt() == wgv_tw::Bearing_h ||
        index.data(32).toInt() == wgv_tw::Bearing_v ||
-       index.data(32).toInt() == wgv_tw::Bearing_m )
+       index.data(32).toInt() == wgv_tw::Bearing_m)
     {
         QComboBox *combo = new QComboBox(parent);
         combo->addItem(tr("free"));
@@ -75,12 +70,12 @@ QWidget *treeDelegate::createEditor( QWidget *parent, const QStyleOptionViewItem
         {
             s.remove("c =");
             combo->addItem(s);
-            combo->setCurrentIndex(combo->count()-1);
+            combo->setCurrentIndex(combo->count() - 1);
         }
         combo->setEditable(true);
 
-	connect(combo,              SIGNAL(activated(int)),
-                this,               SLOT(emitCommitData()));
+        connect(combo, SIGNAL(activated(int)),
+                              this, SLOT(emitCommitData()));
         combo->setFocus();
         return combo;
     }
@@ -92,41 +87,41 @@ QWidget *treeDelegate::createEditor( QWidget *parent, const QStyleOptionViewItem
         combo->addItem(tr("locked"));
         combo->setEditable(true);
 
-        connect(combo,              SIGNAL(activated(int)),
-                this,               SLOT(emitCommitData()));
+        connect(combo, SIGNAL(activated(int)),
+                              this, SLOT(emitCommitData()));
         combo->setFocus();
         return combo;
     }
 
-    QWidget *temp = QItemDelegate::createEditor( parent, option, index );
+    QWidget *temp = QItemDelegate::createEditor(parent, option, index);
     temp->setFocus();
-    return  temp;
+    return temp;
 }
 
-void treeDelegate::setEditorData( QWidget *editor, const QModelIndex &index ) const
+void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
 {
-    QComboBox *combo = qobject_cast<QComboBox *>( editor );
-    if ( !combo )
+    QComboBox *combo = qobject_cast<QComboBox *>(editor);
+    if(!combo)
     {
-        QItemDelegate::setEditorData( editor, index );
+        QItemDelegate::setEditorData(editor, index);
         return;
     }
-    int pos = combo -> findText( index.model() -> data( index ).toString(), Qt::MatchExactly );
-    combo -> setCurrentIndex( pos );
+    int pos = combo->findText(index.model()->data(index).toString(), Qt::MatchExactly);
+    combo->setCurrentIndex(pos);
 }
 
-void treeDelegate::setModelData( QWidget *editor, QAbstractItemModel *model, const QModelIndex &index ) const
+void treeDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const
 {
-    QComboBox *combo = qobject_cast<QComboBox *>( editor );
-    if ( !combo )
+    QComboBox *combo = qobject_cast<QComboBox *>(editor);
+    if(!combo)
     {
-        QItemDelegate::setModelData( editor, model, index );
+        QItemDelegate::setModelData(editor, model, index);
         return;
     }
-    model -> setData( index, combo -> currentText() );
+    model->setData(index, combo->currentText());
 }
 
 void treeDelegate::emitCommitData()
 {
-    emit commitData( qobject_cast<QWidget *>( sender() ) );
+    emit commitData(qobject_cast<QWidget *>(sender()));
 }

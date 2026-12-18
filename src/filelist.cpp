@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,11 +27,11 @@
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 
-filelist* filelist::instance_ = NULL;
+filelist *filelist::instance_ = NULL;
 
 wgv_tw *filelist::currentFile()
 {
-    if(current_<0)
+    if(current_ < 0)
         return NULL;
     return files.at(current_).tw;
 }
@@ -53,13 +51,10 @@ QString filelist::filepath(const int &i) const
     return files.at(i).filepath;
 }
 
-
 void filelist::append(wgv_tw *f, QString name, QString path)
 {
-    if (name == "")
-        name = QString(tr("untitled")+"_%1.cxs").arg(newfilecount++);
-
-
+    if(name == "")
+        name = QString(tr("untitled") + "_%1.cxs").arg(newfilecount++);
 
     cfile c = {f, name, path};
     files.append(c);
@@ -67,11 +62,11 @@ void filelist::append(wgv_tw *f, QString name, QString path)
     stacks.append(us);
     new UndoCommander(f, us, f);
 
-    connect(f,              SIGNAL(beginS(QString)),
-            this,           SLOT(beginSkript(QString)));
+    connect(f, SIGNAL(beginS(QString)),
+                      this, SLOT(beginSkript(QString)));
 
-    connect(f,              SIGNAL(endS()),
-            this,           SLOT(endSkript()));
+    connect(f, SIGNAL(endS()),
+                      this, SLOT(endSkript()));
 
     g->addStack(us);
     hideNew();
@@ -79,9 +74,9 @@ void filelist::append(wgv_tw *f, QString name, QString path)
 
 void filelist::removeAt(int i)
 {
-    if(i==-2)
+    if(i == -2)
         closeSettings();
-    else if(i==-1)
+    else if(i == -1)
     {
         hideNew();
     }
@@ -93,7 +88,7 @@ void filelist::removeAt(int i)
     }
     else
     {
-        changeCurrentTo(i-1);
+        changeCurrentTo(i - 1);
         delete files.takeAt(i).tw;
         g->removeStack(stacks.takeAt(i));
     }
@@ -106,10 +101,9 @@ int filelist::filecount() const
     return files.size();
 }
 
-void filelist::changeCurrentTo(wgv_tw* f)
+void filelist::changeCurrentTo(wgv_tw *f)
 {
-
-    for(int i=0; i<files.size(); i++)
+    for(int i = 0; i < files.size(); i++)
     {
         if(files.at(i).tw == f)
         {
@@ -121,22 +115,21 @@ void filelist::changeCurrentTo(wgv_tw* f)
 
 void filelist::changeCurrentTo(int i)
 {
-    current_= i;
+    current_ = i;
 
-
-    if(i!=-1)
+    if(i != -1)
     {
         newVisible_ = false;
     }
     else
     {
-	newVisible_ = true;
+        newVisible_ = true;
     }
 
-    emit currentChanged(i>-1 ? files.at(i).tw: static_cast<wgv_tw*>(0));
+    emit currentChanged(i > -1 ? files.at(i).tw : static_cast<wgv_tw *>(0));
     emit currentChanged(i);
 
-    if(i>-1)
+    if(i > -1)
     {
         g->setActiveStack(stacks.at(i));
     }
@@ -144,10 +137,7 @@ void filelist::changeCurrentTo(int i)
     {
         g->setActiveStack(NULL);
     }
-
-
 }
-
 
 void filelist::showNew()
 {
@@ -162,21 +152,12 @@ void filelist::showSettings()
     changeCurrentTo(-2);
 }
 
-/*
-void filelist::showLib()
-{
-    libVisible_ = true;
-    newVisible_ = false;
-    changeCurrentTo(-3);
-}
-*/
-
 void filelist::hideNew()
 {
     if(!files.isEmpty())
     {
         newVisible_ = false;
-        changeCurrentTo(files.size()-1);
+        changeCurrentTo(files.size() - 1);
     }
 }
 
@@ -186,35 +167,20 @@ void filelist::closeSettings()
     if(files.isEmpty())
         showNew();
     else
-        changeCurrentTo(files.size()-1);
+        changeCurrentTo(files.size() - 1);
     emit deleteSWid();
 }
 
-/*
-void filelist::closeLib()
-{
-    libVisible_ = false;
-    if(files.isEmpty())
-        showNew();
-    else
-        changeCurrentTo(files.size()-1);
-    emit deleteLWid();
-}
-*/
-
 int filelist::tabcount() const
 {
-    return filecount()
-            +(newVisible_ ? 1 : 0)
-            +(settingsVisible_ ? 1 : 0);
-            //+(libVisible_ ? 1 : 0);
+    return filecount() + (newVisible_ ? 1 : 0) + (settingsVisible_ ? 1 : 0);
 }
 
 bool filelist::openT(const QString &url)
 {
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << "open file \"" << url << "\""<< endl;
+    debugS << "open file \"" << url << "\"" << endl;
 #endif
     QFile f(url);
     if(!f.exists())
@@ -255,26 +221,24 @@ bool filelist::openT(const QString &url)
     {
         delete tw;
 
-
 #ifndef QT_NO_DEBUG
-    debugS << endl << "erros while parsing/finished at:" << Xr.errors() << endl;
-    if(Xr.errorString().isEmpty())
-        debugS << "no errors" << endl;
-#endif //QT_NO_DEBUG
+        debugS << endl
+               << "erros while parsing/finished at:" << Xr.errors() << endl;
+        if(Xr.errorString().isEmpty())
+            debugS << "no errors" << endl;
+#endif // QT_NO_DEBUG
 
         return false;
     }
 
     appendtoRecUsed(url);
 
-
-
 #ifndef QT_NO_DEBUG
-    debugS << endl << "erros while parsing/finished at:" << Xr.errors() << endl;
+    debugS << endl
+           << "erros while parsing/finished at:" << Xr.errors() << endl;
     if(Xr.errorString().isEmpty())
         debugS << "no errors" << endl;
-#endif //QT_NO_DEBUG
-
+#endif // QT_NO_DEBUG
 
     return true;
 }
@@ -321,28 +285,25 @@ void filelist::loadRecUsed()
     recUsed.clear();
     recUsed = settings.value("recentFileList").toStringList();
 
-
     foreach(QString s, recUsed)
     {
         if(!QFileInfo(s).exists())
             recUsed.removeAll(s);
     }
-
 }
 
 void filelist::appendtoRecUsed(const QString &url)
 {
     recUsed.removeAll(url);
     recUsed.prepend(url);
-    while(recUsed.size()>20)
+    while(recUsed.size() > 20)
         recUsed.removeLast();
     emit recUsedCanged();
 }
 
-
 QString filelist::recUsedFileName(const int &i) const
 {
-    if(i<recUsed.size())
+    if(i < recUsed.size())
         return recUsed.at(i);
     else
         return QString("");
@@ -350,7 +311,7 @@ QString filelist::recUsedFileName(const int &i) const
 
 void filelist::removeRecUsedFile(const int &i)
 {
-    if(i<recUsed.size())
+    if(i < recUsed.size())
         recUsed.removeAt(i);
     emit recUsedCanged();
 }
@@ -362,100 +323,67 @@ void filelist::saveSettings()
     settings.setValue("recentFileList", QVariant(recUsed));
 }
 
-
 void filelist::nextTab()
 {
-    if(tabcount()<2)
+    if(tabcount() < 2)
         return;
-    if(tabcount()<3 && newVisible())
+    if(tabcount() < 3 && newVisible())
         return;
     if(newVisible())
     {
-        if(files.count()!=0)
+        if(files.count() != 0)
             changeCurrentTo(0);
         else if(settingsVisible())
             changeCurrentTo(-2);
-        //else if(libVisible())
-        //    changeCurrentTo(-3);
         else
             return;
     }
-    else if(files.size()==current_+1)
+    else if(files.size() == current_ + 1)
     {
         if(settingsVisible())
             changeCurrentTo(-2);
-        //else if(libVisible())
-        //    changeCurrentTo(-3);
         else
             changeCurrentTo(0);
     }
-    else if(current_==-2)
+    else if(current_ == -2)
     {
-        //if(libVisible())
-        //    changeCurrentTo(-3);
-        //else
-            changeCurrentTo(0);
+        changeCurrentTo(0);
     }
-    //else if(current_==-3)
-    //{
-    //    if(files.count()!=0)
-    //        changeCurrentTo(0);
-    //    else if(settingsVisible())
-    //        changeCurrentTo(-2);
-    //    else
-    //        return;
-    //}
     else
     {
-        changeCurrentTo(current_+1);
+        changeCurrentTo(current_ + 1);
     }
 }
 
 void filelist::previousTab()
 {
-    if(tabcount()<2)
+    if(tabcount() < 2)
         return;
-    if(tabcount()<3 && newVisible())
+    if(tabcount() < 3 && newVisible())
         return;
     if(newVisible())
     {
-        //if(libVisible())
-        //    changeCurrentTo(-3);
-        /*else*/
         if(settingsVisible())
             changeCurrentTo(-2);
         else
-            changeCurrentTo(files.size()-1);
+            changeCurrentTo(files.size() - 1);
     }
-    //else if(current_ == -3)
-    //{
-    //    if(settingsVisible())
-    //        changeCurrentTo(-2);
-    //    else
-    //        changeCurrentTo(files.size()-1);
-    //}
-    else if (current_ == -2)
+    else if(current_ == -2)
     {
-        if(files.count()!=0)
-            changeCurrentTo(files.size()-1);
-        //else if(libVisible())
-        //    changeCurrentTo(-3);
+        if(files.count() != 0)
+            changeCurrentTo(files.size() - 1);
         else
             return;
     }
     else if(current_ == 0)
     {
-        //if(libVisible())
-        //   changeCurrentTo(-3);
-        /*else*/
         if(settingsVisible())
             changeCurrentTo(-2);
         else
-            changeCurrentTo(files.size()-1);
+            changeCurrentTo(files.size() - 1);
     }
     else
     {
-        changeCurrentTo(current_-1);
+        changeCurrentTo(current_ - 1);
     }
-
 }

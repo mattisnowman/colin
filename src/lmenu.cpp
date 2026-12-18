@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,18 +27,14 @@
 lMenu::lMenu(QAction *a, QWidget *parent) :
     QMenu(parent)
 {
-    const int bs = colinIcons::iconSize().width()+18;  //buttonsize
-    const int as = 3;                          //space between 2 buttons
-    const int is = colinIcons::iconSize().width()+8;   //iconsize
+    const int bs = colinIcons::iconSize().width() + 18; // buttonsize
+    const int as = 3;                                   // space between 2 buttons
+    const int is = colinIcons::iconSize().width() + 8;  // iconsize
 
+    this->setAttribute(Qt::WA_TranslucentBackground, true);
+    this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
 
-
-	this->setAttribute(Qt::WA_TranslucentBackground, true);
-	this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
-
-
-
-    //init Button
+    // create the buttons
     QPushButton *nLoad = new QPushButton(this);
     QPushButton *mom = new QPushButton(this);
     QPushButton *uLoad = new QPushButton(this);
@@ -49,16 +43,16 @@ lMenu::lMenu(QAction *a, QWidget *parent) :
     QPushButton *temp = new QPushButton(this);
     QPushButton *doublel = new QPushButton(this);
 
-    //adjust buttongeometry
+    // position of the buttons
     nLoad->setGeometry(0, 0, bs, bs);
-    mom->setGeometry(0, bs+as, bs, bs);
-    uLoad->setGeometry(0, (bs+as)*2, bs, bs);
-    iLoad->setGeometry(0, (bs+as)*3, bs, bs);
-    dLoad->setGeometry(0, (bs+as)*4, bs, bs);
-    temp->setGeometry(0, (bs+as)*5, bs, bs);
-    doublel->setGeometry(0, (bs+as)*6, bs, bs);
+    mom->setGeometry(0, bs + as, bs, bs);
+    uLoad->setGeometry(0, (bs + as) * 2, bs, bs);
+    iLoad->setGeometry(0, (bs + as) * 3, bs, bs);
+    dLoad->setGeometry(0, (bs + as) * 4, bs, bs);
+    temp->setGeometry(0, (bs + as) * 5, bs, bs);
+    doublel->setGeometry(0, (bs + as) * 6, bs, bs);
 
-    //...and add to a group...
+    // only one of the buttons can be checked
     group = new QButtonGroup(this);
     group->addButton(nLoad, Colin::drawNLoad);
     group->addButton(mom, Colin::drawMoment);
@@ -68,7 +62,6 @@ lMenu::lMenu(QAction *a, QWidget *parent) :
     group->addButton(temp, Colin::drawTemp);
     group->addButton(doublel, Colin::drawDoubleLoad);
 
-    //...of checkable buttons...
     foreach(QAbstractButton *p, group->buttons())
     {
         p->setCheckable(true);
@@ -76,37 +69,32 @@ lMenu::lMenu(QAction *a, QWidget *parent) :
         p->setIcon(colinIcons::instance().icon(static_cast<Colin::Action>(group->id(p))));
     }
 
-    //...where only one could  checked
     group->setExclusive(true);
 
-    //startvalue
+    // start value
     nLoad->setChecked(true);
 
-    //set my geometry :)
-    this->setFixedSize(bs, bs*7+as*6);
+    this->setFixedSize(bs, bs * 7 + as * 6);
 
-    //a long click on the Action a will trigger this menu....
+    // a long click on the action opens this menu
     theAction = a;
     a->setMenu(this);
     a->setIcon(group->buttons().at(0)->icon());
     a->setData(QVariant(Colin::drawNLoad));
 
-    //pressing a button will close the menu and change the
-    //actions Data and Icon
-    //(witch will change it in the singleton and everywhere!!11)
-    connect(group,          SIGNAL(buttonClicked(int)),
-            this,           SLOT(hide()));
-    connect(group,          SIGNAL(buttonClicked(int)),
-            this,           SLOT(click(int)));
+    // pressing a button closes the menu and changes data and icon of the action
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(hide()));
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(click(int)));
 }
 
 void lMenu::click(int nr)
 {
-    //change Data and Icon
     theAction->setIcon(group->button(nr)->icon());
     theAction->setData(QVariant(nr));
 
-    //let everything know that the current action changed!
-    //(the mainwindow will evaluate the Data as an enum (Colin::toDraw)
+    // tell the main window that the current action changed,
+    // it reads the data as a Colin::Action
     theAction->trigger();
 }

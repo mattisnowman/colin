@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,20 +27,20 @@
 bMenu::bMenu(QAction *a, QWidget *parent) :
     QMenu(parent)
 {
-    const int bs = colinIcons::iconSize().width()+18;  //buttonsize
-    const int as = 3;                          //space between 2 buttons
-    const int is = colinIcons::iconSize().width()+8;   //iconsize
+    const int bs = colinIcons::iconSize().width() + 18; // buttonsize
+    const int as = 3;                                   // space between 2 buttons
+    const int is = colinIcons::iconSize().width() + 8;  // iconsize
 
     this->setAttribute(Qt::WA_TranslucentBackground, true);
-	this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
+    this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
 
     QPushButton *h = new QPushButton(colinIcons::instance().icon(Colin::drawBearingH), "", this);
     QPushButton *v = new QPushButton(colinIcons::instance().icon(Colin::drawBearingV), "", this);
     QPushButton *m = new QPushButton(colinIcons::instance().icon(Colin::drawBearingM), "", this);
 
     h->setGeometry(0, 0, bs, bs);
-    v->setGeometry(0, bs+as, bs, bs);
-    m->setGeometry(0, (bs+as)*2, bs, bs);
+    v->setGeometry(0, bs + as, bs, bs);
+    m->setGeometry(0, (bs + as) * 2, bs, bs);
 
     group = new QButtonGroup(this);
     group->addButton(h, Colin::drawBearingH);
@@ -59,16 +57,14 @@ bMenu::bMenu(QAction *a, QWidget *parent) :
     h->setChecked(true);
     v->setChecked(true);
 
-    this->setFixedSize(bs, bs*3+as*3);
+    this->setFixedSize(bs, bs * 3 + as * 3);
     theAction = a;
     a->setMenu(this);
     a->setIcon(colinIcons::instance().icon(Colin::drawBearingHV));
     a->setData(QVariant(Colin::drawBearingHV));
 
-
-    connect(group,              SIGNAL(buttonClicked(int)),
-            this,               SLOT(click()));
-
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(click()));
 }
 
 void bMenu::click()
@@ -83,5 +79,4 @@ void bMenu::click()
     theAction->setIcon(colinIcons::instance().icon(static_cast<Colin::Actions>(nr)));
     theAction->setData(QVariant(nr));
     theAction->trigger();
-
 }

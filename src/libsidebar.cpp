@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -35,8 +33,8 @@
 libSidebar::libSidebar(QWidget *parent) :
     QSplitter(parent)
 {
-    Q_ASSERT(LIB.mats_n()>-1);
-    Q_ASSERT(LIB.profiles_n()>-1);
+    Q_ASSERT(LIB.mats_n() > -1);
+    Q_ASSERT(LIB.profiles_n() > -1);
 
     oldCurrentM = 0;
     oldCurrentP = 0;
@@ -56,9 +54,9 @@ libSidebar::libSidebar(QWidget *parent) :
     QFont f = profname->font();
     f.setPixelSize(18);
     profname->setFont(f);
-    profvals = new QLabel("A = "+QString::number(LIB.Profile(0).A()*APREFIX)+" "+ unitSettings::instance().Aeh() +
-                          "\nI = "+QString::number(LIB.Profile(0).I()*IPREFIX)+" "+ unitSettings::instance().Ieh() +
-                          "\nh = "+QString::number(LIB.Profile(0).h()*HPREFIX)+" "+ unitSettings::instance().heh());
+    profvals = new QLabel("A = " + QString::number(LIB.Profile(0).A() * APREFIX) + " " + unitSettings::instance().Aeh() +
+                          "\nI = " + QString::number(LIB.Profile(0).I() * IPREFIX) + " " + unitSettings::instance().Ieh() +
+                          "\nh = " + QString::number(LIB.Profile(0).h() * HPREFIX) + " " + unitSettings::instance().heh());
 
     QVBoxLayout *profButtonBox = new QVBoxLayout();
 
@@ -75,8 +73,8 @@ libSidebar::libSidebar(QWidget *parent) :
 #endif
     matname = new QLabel(LIB.mat(0).name());
     matname->setFont(f);
-    matvals = new QLabel("E = "+QString::number(LIB.mat(0).E()*EPREFIX) +" "+ unitSettings::instance().Eeh() +
-                         "\n" +QChar(0x03B1)+" = "+QString::number(LIB.mat(0).alphaT())+" K");
+    matvals = new QLabel("E = " + QString::number(LIB.mat(0).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
+                         "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(0).alphaT()) + " K");
 
     QVBoxLayout *matButtonBox = new QVBoxLayout();
 
@@ -93,7 +91,6 @@ libSidebar::libSidebar(QWidget *parent) :
     layout->addWidget(profvals, 1, 1, 1, 1);
     layout->addLayout(profButtonBox, 0, 2, 2, 1);
 
-
 #ifdef LIB_ICON
     layout->addWidget(maticon, 0, 3, 2, 1);
 #endif
@@ -109,16 +106,14 @@ libSidebar::libSidebar(QWidget *parent) :
     profiles = new QTreeWidget(this);
     mats = new QTreeWidget(this);
 
-
-
     mats->setIconSize(QSize(16, 16));
     profiles->setIconSize(QSize(16, 16));
-    for(int i=0; i< LIB.mats_n(); i++)
+    for(int i = 0; i < LIB.mats_n(); i++)
     {
         appendMat();
     }
 
-    for(int i=0; i< LIB.profiles_n(); i++)
+    for(int i = 0; i < LIB.profiles_n(); i++)
     {
         appendProfile();
     }
@@ -128,61 +123,59 @@ libSidebar::libSidebar(QWidget *parent) :
     layout->setSpacing(2);
     layout->setContentsMargins(QMargins(2, 0, 0, 2));
 
-
     actualUnits();
 
-    connect(&LIB,		        SIGNAL(matAdded()),
-	    this,		        SLOT(appendMat()));
+    connect(&LIB, SIGNAL(matAdded()),
+                         this, SLOT(appendMat()));
 
-    connect(&LIB,		        SIGNAL(profileAdded()),
-	    this,		        SLOT(appendProfile()));
+    connect(&LIB, SIGNAL(profileAdded()),
+                         this, SLOT(appendProfile()));
 
-    connect(&LIB,		        SIGNAL(matRemoved(int)),
-	    this,		        SLOT(removeMat(int)));
+    connect(&LIB, SIGNAL(matRemoved(int)),
+                         this, SLOT(removeMat(int)));
 
-    connect(&LIB,		        SIGNAL(profileRemoved(int)),
-	    this,		        SLOT(removeProfile(int)));
+    connect(&LIB, SIGNAL(profileRemoved(int)),
+                         this, SLOT(removeProfile(int)));
 
-    connect(&LIB,		        SIGNAL(matEdited(int)),
-	    this,		        SLOT(setMat(int)));
+    connect(&LIB, SIGNAL(matEdited(int)),
+                         this, SLOT(setMat(int)));
 
-    connect(&LIB,		        SIGNAL(profileEdited(int)),
-	    this,		        SLOT(setProfile(int)));
+    connect(&LIB, SIGNAL(profileEdited(int)),
+                         this, SLOT(setProfile(int)));
 
-    connect(&LIB,		        SIGNAL(currentPChanged(int)),
-	    this,		        SLOT(setActiveP(int)));
+    connect(&LIB, SIGNAL(currentPChanged(int)),
+                         this, SLOT(setActiveP(int)));
 
-    connect(&LIB,		        SIGNAL(currentMChanged(int)),
-	    this,		        SLOT(setActiveM(int)));
+    connect(&LIB, SIGNAL(currentMChanged(int)),
+                         this, SLOT(setActiveM(int)));
 
-    connect(newP,		        SIGNAL(clicked()),
-	    this,		        SLOT(launchDialogNewP()));
+    connect(newP, SIGNAL(clicked()),
+                         this, SLOT(launchDialogNewP()));
 
-    connect(newM,		        SIGNAL(clicked()),
-	    this,		        SLOT(launchDialogNewM()));
+    connect(newM, SIGNAL(clicked()),
+                         this, SLOT(launchDialogNewM()));
 
-    connect(editP,		        SIGNAL(clicked()),
-	    this,		        SLOT(launchDialogEditP()));
+    connect(editP, SIGNAL(clicked()),
+                          this, SLOT(launchDialogEditP()));
 
-    connect(editM,		        SIGNAL(clicked()),
-	    this,		        SLOT(launchDialogEditM()));
+    connect(editM, SIGNAL(clicked()),
+                          this, SLOT(launchDialogEditM()));
 
-    connect(mats,		        SIGNAL(clicked(QModelIndex)),
-	    this,		        SLOT(activatedM(QModelIndex)));
+    connect(mats, SIGNAL(clicked(QModelIndex)),
+                         this, SLOT(activatedM(QModelIndex)));
 
-    connect(profiles,		        SIGNAL(clicked(QModelIndex)),
-	    this,		        SLOT(activatedP(QModelIndex)));
+    connect(profiles, SIGNAL(clicked(QModelIndex)),
+                             this, SLOT(activatedP(QModelIndex)));
 
-    connect(mats,		        SIGNAL(doubleClicked(QModelIndex)),
-	    this,		        SLOT(launchDialogEditM(QModelIndex)));
+    connect(mats, SIGNAL(doubleClicked(QModelIndex)),
+                         this, SLOT(launchDialogEditM(QModelIndex)));
 
-    connect(profiles,		        SIGNAL(doubleClicked(QModelIndex)),
-	    this,			SLOT(launchDialogEditP(QModelIndex)));
+    connect(profiles, SIGNAL(doubleClicked(QModelIndex)),
+                             this, SLOT(launchDialogEditP(QModelIndex)));
 
-    connect(&unitSettings::instance(),  SIGNAL(settingschanged()),
-	    this,			SLOT(actualUnits()));
+    connect(&unitSettings::instance(), SIGNAL(settingschanged()),
+                                              this, SLOT(actualUnits()));
 }
-
 
 void libSidebar::appendMat()
 {
@@ -190,7 +183,6 @@ void libSidebar::appendMat()
     QTreeWidgetItem *item = new QTreeWidgetItem(mats);
     item->setIcon(0, colinIcons::instance().icon(Colin::Material));
     setMat(i);
-
 }
 
 void libSidebar::appendProfile()
@@ -206,11 +198,10 @@ void libSidebar::setActiveP(const int &i)
     profiles->topLevelItem(oldCurrentP)->setIcon(0, colinIcons::instance().icon(Colin::Profile));
     profiles->topLevelItem(i)->setIcon(0, colinIcons::instance().icon(Colin::Ok));
     profname->setText(LIB.Profile(i).name());
-    profvals->setText("A = "+QString::number(LIB.Profile(i).A()*APREFIX)+" "+ unitSettings::instance().Aeh() +
-                      "\nI = "+QString::number(LIB.Profile(i).I()*IPREFIX)+" "+ unitSettings::instance().Ieh() +
-                      "\nh = "+QString::number(LIB.Profile(i).h()*HPREFIX)+" "+ unitSettings::instance().heh());
+    profvals->setText("A = " + QString::number(LIB.Profile(i).A() * APREFIX) + " " + unitSettings::instance().Aeh() +
+                      "\nI = " + QString::number(LIB.Profile(i).I() * IPREFIX) + " " + unitSettings::instance().Ieh() +
+                      "\nh = " + QString::number(LIB.Profile(i).h() * HPREFIX) + " " + unitSettings::instance().heh());
     oldCurrentP = i;
-
 }
 
 void libSidebar::setActiveM(const int &i)
@@ -218,10 +209,9 @@ void libSidebar::setActiveM(const int &i)
     mats->topLevelItem(oldCurrentM)->setIcon(0, colinIcons::instance().icon(Colin::Material));
     mats->topLevelItem(i)->setIcon(0, colinIcons::instance().icon(Colin::Ok));
     matname->setText(LIB.mat(i).name());
-    matvals->setText("E = "+QString::number(LIB.mat(i).E()*EPREFIX) +" "+ unitSettings::instance().Eeh() +
-                     "\n"+ QChar(0x03B1)+" = "+QString::number(LIB.mat(i).alphaT())+" K");
+    matvals->setText("E = " + QString::number(LIB.mat(i).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
+                     "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(i).alphaT()) + " K");
     oldCurrentM = i;
-
 }
 
 void libSidebar::removeMat(const int &o)
@@ -288,26 +278,26 @@ void libSidebar::setProfile(const int &o)
 {
     QTreeWidgetItem *item = profiles->topLevelItem(o);
     item->setText(0, LIB.Profile(o).name());
-    item->setText(1, QString::number(LIB.Profile(o).A()*APREFIX));
-    item->setText(2, QString::number(LIB.Profile(o).I()*IPREFIX));
-    item->setText(3, QString::number(LIB.Profile(o).h()*HPREFIX));
+    item->setText(1, QString::number(LIB.Profile(o).A() * APREFIX));
+    item->setText(2, QString::number(LIB.Profile(o).I() * IPREFIX));
+    item->setText(3, QString::number(LIB.Profile(o).h() * HPREFIX));
 }
 
 void libSidebar::setMat(const int &o)
 {
     QTreeWidgetItem *item = mats->topLevelItem(o);
     item->setText(0, LIB.mat(o).name());
-    item->setText(1, QString::number(LIB.mat(o).E()*EPREFIX));
+    item->setText(1, QString::number(LIB.mat(o).E() * EPREFIX));
     item->setText(2, QString::number(LIB.mat(o).alphaT()));
 }
 
 void libSidebar::actualUnits()
 {
-    for(int i=0; i<profiles->topLevelItemCount(); i++)
+    for(int i = 0; i < profiles->topLevelItemCount(); i++)
     {
         setProfile(i);
     }
-    for(int i=0; i<mats->topLevelItemCount(); i++)
+    for(int i = 0; i < mats->topLevelItemCount(); i++)
     {
         setMat(i);
     }
@@ -315,7 +305,7 @@ void libSidebar::actualUnits()
     setActiveM(LIB.currentMaterial());
     QStringList header;
     header.append(tr("material"));
-    header.append(QString("E[")+unitSettings::instance().Eeh()+"]");
+    header.append(QString("E[") + unitSettings::instance().Eeh() + "]");
     header.append(QString("%1%2").arg(QChar(0x03B1)).arg("[1/K]"));
     mats->setColumnCount(3);
     mats->setHeaderLabels(header);
@@ -323,9 +313,9 @@ void libSidebar::actualUnits()
     header.clear();
 
     header.append(tr("cross section"));
-    header.append(QString("A[")+unitSettings::instance().Aeh()+"]");
-    header.append(QString("I[")+unitSettings::instance().Ieh()+"]");
-    header.append(QString("h[")+unitSettings::instance().heh()+"]");
+    header.append(QString("A[") + unitSettings::instance().Aeh() + "]");
+    header.append(QString("I[") + unitSettings::instance().Ieh() + "]");
+    header.append(QString("h[") + unitSettings::instance().heh() + "]");
     profiles->setColumnCount(4);
     profiles->setHeaderLabels(header);
 }

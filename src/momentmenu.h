@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,7 +32,8 @@ class momentMenu : public ColinMenu
 {
     Q_OBJECT
 public:
-    static momentMenu &instance(){
+    static momentMenu &instance()
+    {
         if(!instance_)
             instance_ = new momentMenu();
         return *instance_;
@@ -49,12 +48,13 @@ private slots:
     void mChanged();
     void posChanged();
     void actionTriggered();
+
 private:
     int cLoad;
     momentMenu();
     static momentMenu *instance_;
     QLineEdit *m,
-              *pos;
+        *pos;
 };
 
 #endif // MOMENTMENU_H

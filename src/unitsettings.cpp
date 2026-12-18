@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,10 +24,9 @@
 
 #include "unitsettings.h"
 
-
 #include <QtCore/QSettings>
 
-unitSettings* unitSettings::instance_ = 0;
+unitSettings *unitSettings::instance_ = 0;
 
 QString unitSettings::Eeh() const
 {
@@ -227,13 +224,12 @@ double unitSettings::Profprefix() const
     }
 }
 
-
 void unitSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
     EUnit = static_cast<EEH>(settings.value("EH/EUnit", 1).toInt());
     ProfUnit = static_cast<ProfEH>(settings.value("EH/ProfUnit", 1).toInt());
-    PMUnit = static_cast<PMEH >(settings.value("EH/PMUnit", 1).toInt());
+    PMUnit = static_cast<PMEH>(settings.value("EH/PMUnit", 1).toInt());
     prec = settings.value("EH/precison", 3).toInt();
 }
 
@@ -263,7 +259,6 @@ void unitSettings::setIEh(unitSettings::ProfEH eh)
     ProfUnit = eh;
     emit settingschanged();
 }
-
 
 void unitSettings::setPrecison(const int &p)
 {

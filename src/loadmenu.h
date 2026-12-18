@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -38,12 +36,12 @@
 
 #include "colinhmultibutton.h"
 
-
 class loadMenu : public ColinMenu
 {
     Q_OBJECT
 public:
-    static loadMenu &instance(){
+    static loadMenu &instance()
+    {
         if(!instance_)
             instance_ = new loadMenu();
         return *instance_;
@@ -60,16 +58,17 @@ private slots:
     void posChanged();
     void formChanged(const int &i);
     void actionTriggered();
+
 private:
     int cLoad;
     loadMenu();
     static loadMenu *instance_;
     QLineEdit *x,
-              *z,
-              *pos;
+        *z,
+        *pos;
     ColinPushButtonPart *increasing,
-                        *decreasing,
-                        *uniformly;
+        *decreasing,
+        *uniformly;
     QButtonGroup *g;
 };
 

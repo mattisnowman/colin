@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -32,7 +30,7 @@
 sWidget::sWidget(QWidget *parent) :
     QWidget(parent)
 {
-    group = new QButtonGroup(this);     //these two together kick asses!!!1!11
+    group = new QButtonGroup(this);
     central = new QStackedWidget(this);
 
     colors = new colorSettingsWidget(this);
@@ -54,9 +52,7 @@ sWidget::sWidget(QWidget *parent) :
     scrollArea->setWidget(misc);
     group->addButton(miscB, central->addWidget(scrollArea));
 
-
     QPushButton *restoreB = new QPushButton(tr("restore Settings"), this);
-
 
     foreach(QAbstractButton *b, group->buttons())
     {
@@ -66,14 +62,13 @@ sWidget::sWidget(QWidget *parent) :
     colorB->setChecked(true);
     central->setCurrentIndex(0);
 
-    connect(group,                  SIGNAL(buttonClicked(int)),
-            central,                SLOT(setCurrentIndex(int)));
+    connect(group, SIGNAL(buttonClicked(int)),
+                          central, SLOT(setCurrentIndex(int)));
 
-    connect(restoreB,		    SIGNAL(clicked()),
-	    this,		    SLOT(restore()));
+    connect(restoreB, SIGNAL(clicked()),
+                             this, SLOT(restore()));
 
     QGridLayout *layout = new QGridLayout(this);
-
 
     layout->addWidget(colorB, 0, 0, 1, 1);
     layout->addWidget(shortcutB, 0, 1, 1, 1);
@@ -81,33 +76,7 @@ sWidget::sWidget(QWidget *parent) :
     layout->addWidget(restoreB, 0, 3, 1, 1);
 
     layout->addWidget(central, 1, 0, 1, 4);
-
-
-
 }
-
-/*
-void sWidget::paintEvent(QPaintEvent *)
-{
-    //set painter & pen
-    QPainter p(this);
-    QFont f = p.font();
-    f.setPixelSize(60);
-    p.setFont(f);
-    QLinearGradient grad;
-    grad.setStart(0, height()-15-128);
-    grad.setFinalStop(0, height()-15);
-    grad.setColorAt(0, QColor(30, 30, 30));
-    grad.setColorAt(1, QColor(90, 90, 90));
-    p.setPen(QPen(QBrush(grad), 2));
-
-    //draw Icon and text
-    QIcon i("./icons/settings_128.png");
-    i.paint(&p, QRect(15, height()-15-128, 128, 128));
-    p.drawText(QRect(15+128, height()-15-128,  width(), 128),
-               "["+tr("settings")+"]", Qt::AlignVCenter | Qt::AlignLeft );
-
-}*/
 
 void sWidget::restore()
 {

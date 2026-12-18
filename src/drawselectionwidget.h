@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -32,7 +30,6 @@
 #include "colinicons.h"
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
-
 
 class drawSelectionWidget : public QWidget
 {
@@ -58,10 +55,8 @@ private:
     int id;
     bool mouseOver;
     bool mousePressed;
-    QRect uR, nR, qR, mR,       //u, N, Q, M
-          bR, jR, kR, lR;       //bearings, joints, nodes, loads
-
-
+    QRect uR, nR, qR, mR, // u, N, Q, M
+        bR, jR, kR, lR;   // bearings, joints, nodes, loads
 };
 
 #endif // DRAWSELECTIONWIDGET_H

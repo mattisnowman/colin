@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -41,7 +39,7 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
     formBut = new QPushButton(colinIcons::instance().icon(wgv_load::tempChange), "", this);
     formBut->setIconSize(QSize(32, 32));
     formBut->setFixedSize(QSize(50, 50));
-    formBut->move(100-50, 120-50);
+    formBut->move(100 - 50, 120 - 50);
     formBut->installEventFilter(this);
     value = 20;
     min = -40;
@@ -52,19 +50,17 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
 
     setCursor(Qt::ArrowCursor);
 
-    connect(formBut,            SIGNAL(clicked()),
-            this,               SLOT(typChanged()));
-
+    connect(formBut, SIGNAL(clicked()),
+                            this, SLOT(typChanged()));
 }
 termoValueWidget::~termoValueWidget()
 {
     instance_ = NULL;
 }
 
-
 void termoValueWidget::typChanged()
 {
-    if (form == 1)
+    if(form == 1)
     {
         form = 2;
         formBut->setIcon(colinIcons::instance().icon(wgv_load::tempDiffrence));
@@ -101,12 +97,16 @@ void termoValueWidget::paintEvent(QPaintEvent *)
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl << endl << "entering termoWidget PaintEvent" << endl;
+    debugS << endl
+           << endl
+           << "entering termoWidget PaintEvent" << endl;
     debugS << "value = " << value << endl;
     debugS << "min = " << min << endl;
     debugS << "max = " << min << endl;
     debugS << "minP = " << minP << endl;
-    debugS << "maxP = " << maxP << endl << endl << endl;
+    debugS << "maxP = " << maxP << endl
+           << endl
+           << endl;
 #endif
 }
 
@@ -131,18 +131,20 @@ void termoValueWidget::mouseMoveEvent(QMouseEvent *e)
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);
-    debugS << endl << endl << "entering termoWidget mouseMoveEvent" << endl;
+    debugS << endl
+           << endl
+           << "entering termoWidget mouseMoveEvent" << endl;
     debugS << "value old = " << value << endl;
-    debugS << "value new before snap = " << max -(yVal-maxP)*(max-min)/(minP-maxP) << endl;
+    debugS << "value new before snap = " << max - (yVal - maxP) * (max - min) / (minP - maxP) << endl;
 #endif
 
-    double val = max -(yVal-maxP)*(max-min)/(minP-maxP);
-    double rounded = static_cast<int>(val)/10;
+    double val = max - (yVal - maxP) * (max - min) / (minP - maxP);
+    double rounded = static_cast<int>(val) / 10;
     rounded *= 10;
-    if(fabs(val-rounded) < 2)
+    if(fabs(val - rounded) < 2)
         val = rounded;
-    else if(fabs(val-(rounded+10)) < 2)
-        val = rounded +10;
+    else if(fabs(val - (rounded + 10)) < 2)
+        val = rounded + 10;
     else
         val = static_cast<int>(val);
 
@@ -159,7 +161,6 @@ void termoValueWidget::mouseReleaseEvent(QMouseEvent *)
     repaint();
 }
 
-
 void termoValueWidget::wheelEvent(QWheelEvent *e)
 {
     double val;
@@ -168,12 +169,12 @@ void termoValueWidget::wheelEvent(QWheelEvent *e)
     else
         val = value - 10;
 
-    double rounded = static_cast<int>(val)/10;
+    double rounded = static_cast<int>(val) / 10;
     rounded *= 10;
-    if(fabs(val-rounded) < 2)
+    if(fabs(val - rounded) < 2)
         val = rounded;
-    else if(fabs(val-(rounded+10)) < 2)
-        val = rounded +10;
+    else if(fabs(val - (rounded + 10)) < 2)
+        val = rounded + 10;
     else
         val = static_cast<int>(val);
 
@@ -183,26 +184,22 @@ void termoValueWidget::wheelEvent(QWheelEvent *e)
     repaint();
 }
 
-
 void termoValueWidget::adjustLimites()
 {
-    if(value>0)
-        max = value*2;
+    if(value > 0)
+        max = value * 2;
     else
-        max = -value/2;
+        max = -value / 2;
 
     max = qMax(max, 10.);
 
     if(value > 0)
-        min = -value/2;
+        min = -value / 2;
     else
-        min = value*2;
+        min = value * 2;
 
     min = qMin(min, -10.);
-
-
 }
-
 
 void termoValueWidget::hideEvent(QHideEvent *)
 {
@@ -228,12 +225,12 @@ void termoValueWidget::keyPressEvent(QKeyEvent *e)
     if(e->key() == Qt::Key_Up ||
        e->key() == Qt::Key_Down)
     {
-        double rounded = static_cast<int>(val)/10;
+        double rounded = static_cast<int>(val) / 10;
         rounded *= 10;
-        if(fabs(val-rounded) < 2)
+        if(fabs(val - rounded) < 2)
             val = rounded;
-        else if(fabs(val-(rounded+10)) < 2)
-            val = rounded +10;
+        else if(fabs(val - (rounded + 10)) < 2)
+            val = rounded + 10;
         else
             val = static_cast<int>(val);
 

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,7 +32,6 @@
 #include "viewportsettings.h"
 #include "colinicons.h"
 
-
 class structPainter
 {
 public:
@@ -54,16 +51,36 @@ public:
 
     QTransform *trm;
 
-
     static void drawHSpring(QPainter *p, const QPointF &po, const double &d = 0);
-    inline static void drawVSpring(QPainter *p, const QPointF &po, const double &d = 0){p->save(); p->translate(po); p->rotate(-90); drawHSpring(p, QPointF(0, 0), d); p->restore();}
+    inline static void drawVSpring(QPainter *p, const QPointF &po, const double &d = 0)
+    {
+        p->save();
+        p->translate(po);
+        p->rotate(-90);
+        drawHSpring(p, QPointF(0, 0), d);
+        p->restore();
+    }
     static void drawMSpring(QPainter *p, const QPointF &po);
 
-    inline static void drawHBear(QPainter *p, const QPointF &po){p->save(); p->translate(po); p->rotate(90); drawVBear(p, QPointF(0, 0)); p->restore();}
-    inline static void drawVBear(QPainter *p, const QPointF &po){drawHVBear(p, po, true);}
+    inline static void drawHBear(QPainter *p, const QPointF &po)
+    {
+        p->save();
+        p->translate(po);
+        p->rotate(90);
+        drawVBear(p, QPointF(0, 0));
+        p->restore();
+    }
+    inline static void drawVBear(QPainter *p, const QPointF &po) { drawHVBear(p, po, true); }
 
-    inline static void drawVMBear(QPainter *p, const QPointF &po){drawHVMBear(p, po, true);}
-    inline static void drawHMBear(QPainter *p, const QPointF &po){p->save(); p->translate(po); p->rotate(90); drawVMBear(p, QPointF(0, 0)); p->restore();}
+    inline static void drawVMBear(QPainter *p, const QPointF &po) { drawHVMBear(p, po, true); }
+    inline static void drawHMBear(QPainter *p, const QPointF &po)
+    {
+        p->save();
+        p->translate(po);
+        p->rotate(90);
+        drawVMBear(p, QPointF(0, 0));
+        p->restore();
+    }
 
     static void drawMBear(QPainter *p, const QPointF &po);
 
@@ -81,17 +98,14 @@ private:
     viewPortSettings *v;
 
     double scaleM,
-           scaleP,
-           scaleU;
+        scaleP,
+        scaleU;
 
     bool drawResults;
 
     bool ignoreSelection_;
     bool ignoreHotSpots_;
     Colin::Elements toDraw;
-
-
-
 };
 
 #endif // STRUCTPAINTER_H

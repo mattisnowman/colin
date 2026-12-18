@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -42,107 +40,108 @@
 class catcher
 {
 public:
+    enum CatchCase
+    {
+        CatchedNothing = 0x0,
 
-    enum CatchCase{
-        CatchedNothing          = 0x0,
+        CatchedNode = 0x2, // prio 0, tested first in doYourWork()
 
-        CatchedNode             = 0x2,          //prio 0
+        CatchedGrid = 0x4, // prio 6
 
-        CatchedGrid             = 0x4,          //prio 1
+        CatchedCrossing = 0x8, // prio 1
+        CatchedMiddle = 0x10,  // prio 4
+        CatchedBeam = 0x20,    // prio 5
+        CatchedBeamEnd = 0x40, // prio 3, only for joints
 
-        CatchedCrossing         = 0x8,          //prio 2
-        CatchedMiddle           = 0x10,         //prio 3
-        CatchedBeam             = 0x20,         //prio 4
-        CatchedBeamEnd          = 0x40,         //only for joints
+        CatchedOrthoGlob = 0x80, // prio 9
 
-        CatchedOrthoGlob       = 0x80,          //prio 5
+        CatchedOrthoLokal = 0x100, // prio 10
 
-        CatchedOrthoLokal      = 0x100,          //prio 6
+        CatchedLoad = 0x200, // prio 8
 
-        CatchedLoad		= 0x200,	//hovereffects
+        CatchedLoadHotSpot = 0x400, // prio 2, handle to edit a load with the mouse
 
-        CatchedLoadHotSpot      = 0x400,        //easy editing
+        CatchedTemp = 0x800, // prio 7
 
-        CatchedTemp             = 0x800,        //click to edit
+        CatchStdMove = CatchedNode +
+                       CatchedBeam +
+                       CatchedLoad +
+                       CatchedLoadHotSpot +
+                       CatchedTemp,
 
-        CatchStdMove		= CatchedNode +
-                                  CatchedBeam +
-                                  CatchedLoad +
-                                  CatchedLoadHotSpot +
-                                  CatchedTemp,
+        CatchStdNode = CatchedGrid +
+                       CatchedCrossing +
+                       CatchedMiddle +
+                       CatchedBeam,
 
-        CatchStdNode            = CatchedGrid +
-                                  CatchedCrossing +
-                                  CatchedMiddle +
-                                  CatchedBeam,
+        CatchStdBearing = CatchedNode,
 
-        CatchStdBearing         = CatchedNode,
+        CatchStdBeam = CatchedNode +
+                       CatchedGrid +
+                       CatchedCrossing +
+                       CatchedMiddle +
+                       CatchedBeam +
+                       CatchedOrthoGlob +
+                       CatchedOrthoLokal,
 
-        CatchStdBeam           =  CatchedNode +
-                                  CatchedGrid +
-                                  CatchedCrossing +
-                                  CatchedMiddle +
-                                  CatchedBeam +
-                                  CatchedOrthoGlob+
-                                  CatchedOrthoLokal,
+        CatchStdJoint = CatchedBeamEnd +
+                        CatchedMiddle +
+                        CatchedBeam,
 
-        CatchStdJoint           = CatchedBeamEnd+
-                                  CatchedMiddle +
-                                  CatchedBeam,
+        CatchStdDLoad = CatchedBeamEnd,
 
-        CatchStdDLoad           = CatchedBeamEnd,
+        CatchStdSLoad = CatchedBeam +
+                        CatchedOrthoGlob +
+                        CatchedOrthoLokal +
+                        CatchedGrid,
 
-        CatchStdSLoad           = CatchedBeam +
-                                  CatchedOrthoGlob +
-                                  CatchedOrthoLokal+
-                                  CatchedGrid,
+        CatchStdSelect = CatchedBeam +
+                         CatchedNode +
+                         CatchedLoad +
+                         CatchedTemp,
 
-        CatchStdSelect          = CatchedBeam +
-                                  CatchedNode +
-                                  CatchedLoad +
-                                  CatchedTemp,
+        CatchStdLoad = CatchedNode +
+                       CatchedBeam +
+                       CatchedMiddle +
+                       CatchedOrthoGlob +
+                       CatchedOrthoLokal +
+                       CatchedGrid,
 
-        CatchStdLoad            = CatchedNode +
-                                  CatchedBeam +
-                                  CatchedMiddle +
-                                  CatchedOrthoGlob +
-                                  CatchedOrthoLokal +
-                                  CatchedGrid,
-
-        CatchStdMoveLoad        = CatchedNode +
-                                  CatchedBeam,
+        CatchStdMoveLoad = CatchedNode +
+                           CatchedBeam,
 
         CatchStdMoveLoadHotSpot = CatchedOrthoGlob +
                                   CatchedOrthoLokal +
                                   CatchedGrid,
 
-        CatchStdMoveNode        = CatchedGrid,
+        CatchStdMoveNode = CatchedGrid,
 
-        CatchPreSettings        = CatchedNode +         //node
-                                  CatchedGrid +         //grid
-                                  CatchedBeam +         //beam
-                                  CatchedCrossing       //crossing
+        CatchPreSettings = CatchedNode +
+                           CatchedGrid +
+                           CatchedBeam +
+                           CatchedCrossing
     };
-    Q_DECLARE_FLAGS (CatchCases, CatchCase);
+    Q_DECLARE_FLAGS(CatchCases, CatchCase);
 
-    static catcher &instance(){
+    static catcher &instance()
+    {
         if(!instance_)
             instance_ = new catcher();
         return *instance_;
     }
 
     void setCatchOn(const catcher::CatchCases &c, const bool &on);
-    void setCatchOn(const catcher::CatchCases &c){isOn = c;}
-    void inline setCatchOn(const bool on){allOff = !on;}
+    void setCatchOn(const catcher::CatchCases &c) { isOn = c; }
+    void inline setCatchOn(const bool on) { allOff = !on; }
     void setCatchRange(const int &r);
 
     const int &catchRange() const;
     bool isCatchOn(const catcher::CatchCases &c) const;
-    const inline bool &isAllOf(){return allOff;}
+    const inline bool &isAllOf() { return allOff; }
 
-    const inline catcher::CatchCases &whatsOn() const {return isOn;}
+    const inline catcher::CatchCases &whatsOn() const { return isOn; }
 
-    catcher::CatchCases CasesForAction(const Colin::Actions &a)const;
+    catcher::CatchCases CasesForAction(const Colin::Actions &a) const;
 
     int doYourWork(QPointF *mouse, CatchCases *c,
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
@@ -161,7 +160,6 @@ private:
     int lastCatch;
     CatchCases lastCase;
     static catcher *instance_;
-
 };
 Q_DECLARE_OPERATORS_FOR_FLAGS(catcher::CatchCases);
 

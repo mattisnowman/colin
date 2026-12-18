@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -27,13 +25,10 @@
 #include "loadmenu.h"
 #include "unitsettings.h"
 
-
 #include <QtGui/QApplication>
 #include <QtGui/QClipboard>
 
-
 loadMenu *loadMenu::instance_ = NULL;
-
 
 loadMenu::loadMenu() :
     ColinMenu()
@@ -46,7 +41,7 @@ loadMenu::loadMenu() :
     act = addAction("Px");
     x = new QLineEdit(this);
     x->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    addWidgetForAction(act,x);
+    addWidgetForAction(act, x);
 
     act = addAction("Pz");
     z = new QLineEdit(this);
@@ -64,16 +59,15 @@ loadMenu::loadMenu() :
 
     act = addAction("p(x) = ");
 
-    increasing = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawILoad),"");
-    uniformly = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawULoad),"");
-    decreasing = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawDLoad),"");
+    increasing = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawILoad), "");
+    uniformly = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawULoad), "");
+    decreasing = new ColinPushButtonPart(colinIcons::instance().icon(Colin::drawDLoad), "");
 
     g = new QButtonGroup(this);
     g->setExclusive(true);
     g->addButton(increasing, wgv_load::increasingLinearLoad);
     g->addButton(uniformly, wgv_load::uniformlyDistibutedLoad);
     g->addButton(decreasing, wgv_load::decreasingLinearLoad);
-
 
     ColinHMultiButton *multi = new ColinHMultiButton(this);
     foreach(QAbstractButton *b, g->buttons())
@@ -98,34 +92,31 @@ loadMenu::loadMenu() :
     act = addAction(tr("delete"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Delete));
 
+    connect(x, SIGNAL(editingFinished()),
+                      this, SLOT(xChanged()));
 
-    connect(x,              SIGNAL(editingFinished()),
-            this,           SLOT(xChanged()));
+    connect(z, SIGNAL(editingFinished()),
+                      this, SLOT(zChanged()));
 
-    connect(z,              SIGNAL(editingFinished()),
-            this,           SLOT(zChanged()));
+    connect(pos, SIGNAL(editingFinished()),
+                        this, SLOT(posChanged()));
 
-    connect(pos,            SIGNAL(editingFinished()),
-            this,           SLOT(posChanged()));
-
-    connect(g,              SIGNAL(buttonClicked(int)),
-            this,           SLOT(formChanged(int)));
-
-
+    connect(g, SIGNAL(buttonClicked(int)),
+                      this, SLOT(formChanged(int)));
 }
 
 void loadMenu::set(const int &i)
 {
     Q_ASSERT(filelist::instance().currentFile()->load_n() >= i);
 
-    cLoad = -1; //changes will not be send to currentFile...
+    cLoad = -1; // no changes to the current file while the widgets are filled
 
     actions()[0]->setText(QString(tr("load #%1")).arg(i));
 
     const wgv_load &l = filelist::instance().currentFile()->load(i);
 
-    x->setText(QString::number(l.Px()*PPREFIX));
-    z->setText(QString::number(l.Pz()*PPREFIX));
+    x->setText(QString::number(l.Px() * PPREFIX));
+    z->setText(QString::number(l.Pz() * PPREFIX));
     pos->setText(QString::number(l.at()));
 
     foreach(QAbstractButton *b, g->buttons())
@@ -146,9 +137,9 @@ void loadMenu::xChanged()
     double val;
     val = x->text().toDouble(&ok);
     if(ok)
-        filelist::instance().currentFile()->setPx(cLoad, val/PPREFIX);
+        filelist::instance().currentFile()->setPx(cLoad, val / PPREFIX);
     else
-        x->setText(QString::number(filelist::instance().currentFile()->load(cLoad).Px()*PPREFIX));
+        x->setText(QString::number(filelist::instance().currentFile()->load(cLoad).Px() * PPREFIX));
 }
 
 void loadMenu::zChanged()
@@ -157,9 +148,9 @@ void loadMenu::zChanged()
     double val;
     val = z->text().toDouble(&ok);
     if(ok)
-        filelist::instance().currentFile()->setPz(cLoad, val/PPREFIX);
+        filelist::instance().currentFile()->setPz(cLoad, val / PPREFIX);
     else
-        z->setText(QString::number(filelist::instance().currentFile()->load(cLoad).Pz()*PPREFIX));
+        z->setText(QString::number(filelist::instance().currentFile()->load(cLoad).Pz() * PPREFIX));
 }
 
 void loadMenu::posChanged()
@@ -169,9 +160,7 @@ void loadMenu::posChanged()
     wgv_tw *tw = filelist::instance().currentFile();
     val = pos->text().toInt(&ok);
     if(ok && val > -1 &&
-       ((tw->load(cLoad).typ() == wgv_load::moment ||tw->load(cLoad).typ() == wgv_load::nodeLoad)?
-        val < tw->node_n() :
-        val < tw->beam_n()))
+       ((tw->load(cLoad).typ() == wgv_load::moment || tw->load(cLoad).typ() == wgv_load::nodeLoad) ? val < tw->node_n() : val < tw->beam_n()))
         filelist::instance().currentFile()->setPos(cLoad, val);
     else
         pos->setText(QString::number(filelist::instance().currentFile()->load(cLoad).at()));
@@ -184,7 +173,7 @@ void loadMenu::formChanged(const int &i)
 
 void loadMenu::actionTriggered()
 {
-    QAction *trigger = static_cast<QAction*>(sender());
+    QAction *trigger = static_cast<QAction *>(sender());
     wgv_tw *tw = filelist::instance().currentFile();
 
     if(trigger->data().toInt() == Colin::Delete)
@@ -194,7 +183,7 @@ void loadMenu::actionTriggered()
         return;
     }
     else if(trigger->data().toInt() == Colin::Copy ||
-            trigger->data().toInt() == Colin::Cut  )
+            trigger->data().toInt() == Colin::Cut)
     {
         QClipboard *clipboard = QApplication::clipboard();
         QByteArray data;
@@ -209,4 +198,3 @@ void loadMenu::actionTriggered()
         return;
     }
 }
-

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -36,8 +34,19 @@ class UndoCommander : public QObject
 {
     Q_OBJECT
 public:
-    UndoCommander(QObject *parent=0) : QObject(parent){t=0; stack=0;}
-    UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent =0) : QObject(parent){t=0; stack=us; setTw(tw);}
+    UndoCommander(QObject *parent = 0) :
+        QObject(parent)
+    {
+        t = 0;
+        stack = 0;
+    }
+    UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent = 0) :
+        QObject(parent)
+    {
+        t = 0;
+        stack = us;
+        setTw(tw);
+    }
     void setTw(wgv_tw *tw);
     void setStack(QUndoStack *us);
 
@@ -54,12 +63,9 @@ public slots:
     void save_appended(const wgv_load &n);
     void save_removed(const int &id, const wgv_load &r);
 
-
-
 private:
     wgv_tw *t;
     QUndoStack *stack;
-
 };
 
 #endif // UNDOCOMMANDER_H

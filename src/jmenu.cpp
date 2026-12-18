@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -29,21 +27,20 @@
 jMenu::jMenu(QAction *a, QWidget *parent) :
     QMenu(parent)
 {
-    const int bs = colinIcons::iconSize().width()+18;  //buttonsize
-    const int as = 3;                          //space between 2 buttons
-    const int is = colinIcons::iconSize().width()+8;   //iconsize
+    const int bs = colinIcons::iconSize().width() + 18; // buttonsize
+    const int as = 3;                                   // space between 2 buttons
+    const int is = colinIcons::iconSize().width() + 8;  // iconsize
 
     this->setAttribute(Qt::WA_TranslucentBackground, true);
-	this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
-
+    this->setWindowFlags(this->windowFlags() | Qt::FramelessWindowHint);
 
     QPushButton *n = new QPushButton(colinIcons::instance().icon(Colin::drawJointN), "", this);
     QPushButton *q = new QPushButton(colinIcons::instance().icon(Colin::drawJointQ), "", this);
     QPushButton *m = new QPushButton(colinIcons::instance().icon(Colin::drawJointM), "", this);
 
     n->setGeometry(0, 0, bs, bs);
-    q->setGeometry(0, bs+as, bs, bs);
-    m->setGeometry(0, (bs+as)*2, bs, bs);
+    q->setGeometry(0, bs + as, bs, bs);
+    m->setGeometry(0, (bs + as) * 2, bs, bs);
 
     group = new QButtonGroup(this);
     group->addButton(n, Colin::drawJointN);
@@ -60,19 +57,18 @@ jMenu::jMenu(QAction *a, QWidget *parent) :
 
     m->setChecked(true);
 
-    this->setFixedSize(bs, bs*3+as*2);
+    this->setFixedSize(bs, bs * 3 + as * 2);
 
     theAction = a;
     a->setMenu(this);
     a->setIcon(group->buttons().at(2)->icon());
     a->setData(QVariant(Colin::drawJointM));
 
-    connect(group,              SIGNAL(buttonClicked(int)),
-            this,               SLOT(hide()));
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(hide()));
 
-    connect(group,              SIGNAL(buttonClicked(int)),
-            this,               SLOT(click(int)));
-
+    connect(group, SIGNAL(buttonClicked(int)),
+                          this, SLOT(click(int)));
 }
 
 void jMenu::click(int nr)

@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -52,7 +50,7 @@ editMaterialDialog::editMaterialDialog(const int &i, QWidget *parent) :
 
     NLine = new QLineEdit(LIB.mat(i).name(), this);
     NLine->setReadOnly(true);
-	ELine = new QLineEdit(QString::number(LIB.mat(i).E()*unitSettings::instance().Eprefix()), this);
+    ELine = new QLineEdit(QString::number(LIB.mat(i).E() * unitSettings::instance().Eprefix()), this);
     aLine = new QLineEdit(QString::number(LIB.mat(i).alphaT()), this);
 
     ELine->setAlignment(Qt::AlignRight);
@@ -73,25 +71,26 @@ editMaterialDialog::editMaterialDialog(const int &i, QWidget *parent) :
 
     layout->addLayout(buttonbox, 3, 0, 1, 3);
 
-    connect(okButton,               SIGNAL(clicked()),
-            this,                   SLOT(ok()));
+    connect(okButton, SIGNAL(clicked()),
+                             this, SLOT(ok()));
 
-    connect(cancelButton,           SIGNAL(clicked()),
-            this,                   SLOT(cancel()));
+    connect(cancelButton, SIGNAL(clicked()),
+                                 this, SLOT(cancel()));
 
     setWindowIcon(colinIcons::instance().icon(Colin::Material));
     setAttribute(Qt::WA_QuitOnClose, true);
 }
 
-
 void editMaterialDialog::ok()
 {
     double E, a;
     bool ok = true;
-    E = ELine->text().toDouble(&ok)/unitSettings::instance().Eprefix();
-    if(!ok) return;
+    E = ELine->text().toDouble(&ok) / unitSettings::instance().Eprefix();
+    if(!ok)
+        return;
     a = aLine->text().toDouble(&ok);
-    if(!ok) return;
+    if(!ok)
+        return;
 
     wgv_mat m(E, a, NLine->text());
     LIB.editMat(nr, m);

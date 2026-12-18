@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,8 +24,8 @@
 
 #include "viewporttooltip.h"
 
-viewPortToolTip::viewPortToolTip(QWidget *parent):
-	abstractColinToolTip(parent)
+viewPortToolTip::viewPortToolTip(QWidget *parent) :
+    abstractColinToolTip(parent)
 {
     QGridLayout *layout = new QGridLayout(this);
     icon_ = new QLabel(this);
@@ -44,25 +42,24 @@ viewPortToolTip::viewPortToolTip(QWidget *parent):
 void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
 {
     if(i.isNull())
-	icon_->hide();
+        icon_->hide();
     else
     {
-	icon_->show();
-	icon_->setPixmap(i.pixmap(QSize(32, 32), QIcon::Normal, QIcon::Off));
+        icon_->show();
+        icon_->setPixmap(i.pixmap(QSize(32, 32), QIcon::Normal, QIcon::Off));
     }
     if(more.isEmpty())
-	extend_->hide();
+        extend_->hide();
     else
     {
-	extend_->show();
-	extend_->setText(more);
+        extend_->show();
+        extend_->setText(more);
     }
     text_->setText(s);
     setGeometry(QRect(pos(), sizeHint()));
-	if(this->isHidden())
-		this->show();
+    if(this->isHidden())
+        this->show();
 }
-
 
 bool viewPortToolTip::eventFilter(QObject *obj, QEvent *event)
 {
@@ -79,12 +76,12 @@ bool viewPortToolTip::eventFilter(QObject *obj, QEvent *event)
 
     if(event->type() == QEvent::Leave)
     {
-	this->hide();
+        this->hide();
     }
 
     if(event->type() == QEvent::Enter)
     {
-	this->show();
+        this->show();
     }
     if(event->type() == QEvent::MouseMove)
     {

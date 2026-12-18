@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -30,22 +28,25 @@
 #include <QtGui/QUndoCommand>
 #include <QtCore/QObject>
 
-
 #include "wgv_tw.h"
 
 class with_tw : public QUndoCommand, public QObject
 {
     Q_DECLARE_TR_FUNCTIONS(with_tw)
 public:
-    with_tw(wgv_tw *tw, QUndoCommand *parent=0): QUndoCommand(parent){t=tw;}
+    with_tw(wgv_tw *tw, QUndoCommand *parent = 0) :
+        QUndoCommand(parent) { t = tw; }
+
 protected:
-    wgv_tw* t;
+    wgv_tw *t;
 };
 
-class with_index  : public with_tw
+class with_index : public with_tw
 {
 public:
-    with_index(wgv_tw *tw, int ind,  QUndoCommand *parent=0):with_tw(tw, parent){ index=ind;}
+    with_index(wgv_tw *tw, int ind, QUndoCommand *parent = 0) :
+        with_tw(tw, parent) { index = ind; }
+
 protected:
     int index;
 };
@@ -55,29 +56,32 @@ protected:
 class editNodeUndoCommand : public with_index
 {
 public:
-    editNodeUndoCommand(wgv_tw* tw, int ind, wgv_node before, wgv_node after, QUndoCommand *parent=0);
+    editNodeUndoCommand(wgv_tw *tw, int ind, wgv_node before, wgv_node after, QUndoCommand *parent = 0);
     void undo();
     void redo();
-    virtual int id() const {return 1;}
+    virtual int id() const { return 1; }
     bool mergeWith(const QUndoCommand *other);
+
 private:
     wgv_node b, a;
 };
 class newNodeUndoCommand : public with_tw
 {
 public:
-    newNodeUndoCommand(wgv_tw *tw, wgv_node n, QUndoCommand *parent=0);
+    newNodeUndoCommand(wgv_tw *tw, wgv_node n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_node e;
 };
 class removeNodeUndoCommand : public with_index
 {
 public:
-    removeNodeUndoCommand(wgv_tw* tw, int ind,  wgv_node n, QUndoCommand *parent=0);
+    removeNodeUndoCommand(wgv_tw *tw, int ind, wgv_node n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_node e;
 };
@@ -87,27 +91,30 @@ private:
 class editBeamUndoCommand : public with_index
 {
 public:
-    editBeamUndoCommand(wgv_tw* tw, int ind, wgv_beam before, wgv_beam after, QUndoCommand *parent=0) ;
+    editBeamUndoCommand(wgv_tw *tw, int ind, wgv_beam before, wgv_beam after, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_beam b, a;
 };
 class newBeamUndoCommand : public with_tw
 {
 public:
-    newBeamUndoCommand(wgv_tw *tw, wgv_beam n, QUndoCommand *parent=0);
+    newBeamUndoCommand(wgv_tw *tw, wgv_beam n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_beam e;
 };
 class removeBeamUndoCommand : public with_index
 {
 public:
-    removeBeamUndoCommand(wgv_tw* tw, int ind, wgv_beam n, QUndoCommand *parent=0);
+    removeBeamUndoCommand(wgv_tw *tw, int ind, wgv_beam n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_beam e;
 };
@@ -117,32 +124,34 @@ private:
 class editLoadUndoCommand : public with_index
 {
 public:
-    editLoadUndoCommand(wgv_tw* tw, int ind,  wgv_load before, wgv_load after, QUndoCommand *parent=0);
+    editLoadUndoCommand(wgv_tw *tw, int ind, wgv_load before, wgv_load after, QUndoCommand *parent = 0);
     void undo();
     void redo();
-    virtual int id() const {return 3;}
+    virtual int id() const { return 3; }
     bool mergeWith(const QUndoCommand *other);
+
 private:
     wgv_load b, a;
 };
 class newLoadUndoCommand : public with_tw
 {
 public:
-    newLoadUndoCommand(wgv_tw *tw, wgv_load n, QUndoCommand *parent=0);
+    newLoadUndoCommand(wgv_tw *tw, wgv_load n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_load e;
 };
 class removeLoadUndoCommand : public with_index
 {
 public:
-    removeLoadUndoCommand(wgv_tw* tw, int ind, wgv_load n, QUndoCommand *parent=0);
+    removeLoadUndoCommand(wgv_tw *tw, int ind, wgv_load n, QUndoCommand *parent = 0);
     void undo();
     void redo();
+
 private:
     wgv_load e;
 };
-
 
 #endif // UNDO_COMMANDS_H

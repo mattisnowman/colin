@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -34,7 +32,6 @@
 
 momentMenu *momentMenu::instance_ = NULL;
 
-
 momentMenu::momentMenu() :
     ColinMenu()
 {
@@ -46,7 +43,7 @@ momentMenu::momentMenu() :
     act = addAction("M");
     m = new QLineEdit(this);
     m->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    addWidgetForAction(act,m);
+    addWidgetForAction(act, m);
 
     addSeparator();
 
@@ -57,7 +54,6 @@ momentMenu::momentMenu() :
 
     addSeparator();
 
-
     act = addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Copy));
     act = addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), this, SLOT(actionTriggered()));
@@ -66,13 +62,11 @@ momentMenu::momentMenu() :
     act = addAction(tr("delete"), this, SLOT(actionTriggered()));
     act->setData(QVariant(Colin::Delete));
 
+    connect(m, SIGNAL(editingFinished()),
+                      this, SLOT(mChanged()));
 
-    connect(m,              SIGNAL(editingFinished()),
-            this,           SLOT(mChanged()));
-
-    connect(pos,            SIGNAL(editingFinished()),
-            this,           SLOT(posChanged()));
-
+    connect(pos, SIGNAL(editingFinished()),
+                        this, SLOT(posChanged()));
 }
 
 void momentMenu::set(const int &i)
@@ -105,10 +99,9 @@ void momentMenu::posChanged()
         pos->setText(QString::number(filelist::instance().currentFile()->load(cLoad).at()));
 }
 
-
 void momentMenu::actionTriggered()
 {
-    QAction *trigger = static_cast<QAction*>(sender());
+    QAction *trigger = static_cast<QAction *>(sender());
     wgv_tw *tw = filelist::instance().currentFile();
 
     if(trigger->data().toInt() == Colin::Delete)
@@ -118,7 +111,7 @@ void momentMenu::actionTriggered()
         return;
     }
     else if(trigger->data().toInt() == Colin::Copy ||
-            trigger->data().toInt() == Colin::Cut  )
+            trigger->data().toInt() == Colin::Cut)
     {
         QClipboard *clipboard = QApplication::clipboard();
         QByteArray data;

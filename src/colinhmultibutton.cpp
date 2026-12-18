@@ -1,9 +1,7 @@
 /***********************************************************
- * $Id$
- *
  * Colin
  *
- * Copyright (C) 2011 Matthias Rauter (matthias.rauter@student.uibk.ac.at)
+ * Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -13,7 +11,7 @@
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details."
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, see
@@ -26,20 +24,14 @@
 
 #include "colinhmultibutton.h"
 
-
-ColinHMultiButton::ColinHMultiButton(QWidget *parent)
-    : QWidget(parent)
+ColinHMultiButton::ColinHMultiButton(QWidget *parent) :
+    QWidget(parent)
 {
-
 }
-
 
 ColinHMultiButton::~ColinHMultiButton()
 {
-
 }
-
-
 
 void ColinHMultiButton::paintEvent(QPaintEvent *)
 {
@@ -52,12 +44,10 @@ void ColinHMultiButton::paintEvent(QPaintEvent *)
     style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
 }
 
-
 void ColinHMultiButton::resizeEvent(QResizeEvent *event)
 {
-    adjustButtons(event->size() );
+    adjustButtons(event->size());
 }
-
 
 void ColinHMultiButton::adjustButtons()
 {
@@ -66,16 +56,15 @@ void ColinHMultiButton::adjustButtons()
 
 void ColinHMultiButton::adjustButtons(const QSize &size)
 {
-    int HMultiButtonth_ = (size.width()-buttonlist.size()+1)/(int)buttonlist.size();
-    int rest = (size.width()-buttonlist.size()+1)%(int)buttonlist.size();
+    int HMultiButtonth_ = (size.width() - buttonlist.size() + 1) / (int)buttonlist.size();
+    int rest = (size.width() - buttonlist.size() + 1) % (int)buttonlist.size();
 
-    for(int i = 0, xpos = 0; i<buttonlist.size(); i++)
+    for(int i = 0, xpos = 0; i < buttonlist.size(); i++)
     {
-        buttonlist[i]->setGeometry(QRect(xpos, 0, HMultiButtonth_+((i<rest)? 1 : 0), height()));
-        xpos+=HMultiButtonth_+((i<rest)? 2 : 1);
+        buttonlist[i]->setGeometry(QRect(xpos, 0, HMultiButtonth_ + ((i < rest) ? 1 : 0), height()));
+        xpos += HMultiButtonth_ + ((i < rest) ? 2 : 1);
     }
 }
-
 
 void ColinHMultiButton::addButton(ColinPushButtonPart *but)
 {
@@ -84,7 +73,6 @@ void ColinHMultiButton::addButton(ColinPushButtonPart *but)
         buttonlist.last()->setCutted(ColinPushButtonPart::Right, true);
         but->setCutted(ColinPushButtonPart::Left, true);
     }
-
 
     buttonlist.append(but);
     but->setParent(this);
