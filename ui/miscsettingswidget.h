@@ -25,35 +25,30 @@
 #ifndef MISCSETTINGSWIDGET_H
 #define MISCSETTINGSWIDGET_H
 
+#include <functional>
+
+#include <QGridLayout>
+#include <QList>
+#include <QPair>
+#include <QPixmap>
 #include <QWidget>
-#include <QComboBox>
-#include <QDoubleSpinBox>
-#include "viewportsettings.h"
-#include "grid.h"
 
 class miscSettingsWidget : public QWidget
 {
     Q_OBJECT
 public:
     miscSettingsWidget(QWidget *parent = 0);
-private slots:
-    void Echanged(const int &i);
-    void Pchanged(const int &i);
-    void Ichanged(const int &i);
-    void ctrlWheelChanged(const int &i);
-    void shiftWheelChanged(const int &i);
-    void altWheelChanged(const int &i);
-    void AAChanged(const int &i);
-    void mRadChanged(const double &mR);
-    void resultWChanged(const double &s);
-    void precisonChanged(const double &prec);
 
 private:
-    QComboBox *EEhBox,
-        *IEhBox,
-        *PEhBox;
+    void addTitle(const int &row, const QString &text);
+    void addSign(const int &row, const int &column, const QString &text);
+    void addPixmap(const int &row, const int &column, const std::function<QPixmap()> &pixmap);
+    void addRow(const int &row, const QString &name, QWidget *field);
 
-    QComboBox *zBox[3];
+    QWidget *list(const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set);
+    QWidget *number(const double &min, const double &max, const int &decimals, const double &current, const std::function<void(double)> &set);
+
+    QGridLayout *layout;
 };
 
 #endif // MISCSETTINGSWIDGET_H

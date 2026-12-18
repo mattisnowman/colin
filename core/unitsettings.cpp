@@ -28,200 +28,71 @@
 
 unitSettings *unitSettings::instance_ = 0;
 
+struct unit
+{
+    const char *name;
+    double factor; // from the SI unit
+};
+
+// in the order of EEH
+static const unit stresses[] = {{"N/m\u00b2", 1}, {"kN/m\u00b2", 1e-3}, {"kN/cm\u00b2", 1e-7}, {"N/cm\u00b2", 1e-4}};
+static const unit springs[] = {{"N/m", 1}, {"kN/m", 1e-3}, {"kN/cm", 1e-5}, {"N/cm", 1e-2}};
+static const unit momentSprings[] = {{"Nm/rad", 1}, {"kNm/rad", 1e-3}, {"kNm/rad", 1e-3}, {"Nm/rad", 1}};
+// in the order of PMEH
+static const unit forces[] = {{"N", 1}, {"N", 1}, {"kN", 1e-3}, {"kN", 1e-3}};
+static const unit moments[] = {{"Nm", 1}, {"Ncm", 100}, {"kNm", 1e-3}, {"kNcm", 0.1}};
+// in the order of ProfEH
+static const unit lengths[] = {{"m", 1}, {"cm", 100}, {"mm", 1000}};
+
+// the enums start with 1
 QString unitSettings::Eeh() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return QString("N/m%1").arg(QChar(0x00B2));
-    case kN_m2:
-        return QString("kN/m%1").arg(QChar(0x00B2));
-    case kN_cm2:
-        return QString("kN/cm%1").arg(QChar(0x00B2));
-    case N_cm2:
-        return QString("N/cm%1").arg(QChar(0x00B2));
-    default:
-        return QString();
-    }
+    return stresses[EUnit - 1].name;
 }
-
 QString unitSettings::Feh() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return QString("N/m");
-    case kN_m2:
-        return QString("kN/m");
-    case kN_cm2:
-        return QString("kN/cm");
-    case N_cm2:
-        return QString("N/cm");
-    default:
-        return QString();
-    }
+    return springs[EUnit - 1].name;
 }
-
 QString unitSettings::FMeh() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return QString("Nm/rad");
-    case kN_m2:
-        return QString("kNm/rad");
-    case kN_cm2:
-        return QString("kNm/rad");
-    case N_cm2:
-        return QString("Nm/rad");
-    default:
-        return QString();
-    }
+    return momentSprings[EUnit - 1].name;
 }
-
 QString unitSettings::Peh() const
 {
-    switch(PMUnit)
-    {
-    case Nm:
-    case Ncm:
-        return QString("N");
-    case kNm:
-    case kNcm:
-        return QString("kN");
-    default:
-        return QString("");
-    }
+    return forces[PMUnit - 1].name;
 }
-
 QString unitSettings::Meh() const
 {
-    switch(PMUnit)
-    {
-    case Nm:
-        return QString("Nm");
-    case Ncm:
-        return QString("Ncm");
-    case kNm:
-        return QString("kNm");
-    case kNcm:
-        return QString("kNcm");
-    default:
-        return QString("");
-    }
+    return moments[PMUnit - 1].name;
 }
-
 QString unitSettings::Profeh() const
 {
-    switch(ProfUnit)
-    {
-    case m:
-        return QString("m");
-    case cm:
-        return QString("cm");
-    case mm:
-        return QString("mm");
-    default:
-        return QString();
-    }
+    return lengths[ProfUnit - 1].name;
 }
 
 double unitSettings::Eprefix() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return 1;
-    case kN_m2:
-        return 0.001;
-    case kN_cm2:
-        return 1e-7;
-    case N_cm2:
-        return 1e-4;
-    default:
-        return 1;
-    }
+    return stresses[EUnit - 1].factor;
 }
-
 double unitSettings::Fprefix() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return 1;
-    case kN_m2:
-        return 0.001;
-    case kN_cm2:
-        return 1e-5;
-    case N_cm2:
-        return 0.01;
-    default:
-        return 1;
-    }
+    return springs[EUnit - 1].factor;
 }
-
 double unitSettings::FMprefix() const
 {
-    switch(EUnit)
-    {
-    case N_m2:
-        return 1;
-    case kN_m2:
-        return 0.001;
-    case kN_cm2:
-        return 0.001;
-    case N_cm2:
-        return 1;
-    default:
-        return 1;
-    }
+    return momentSprings[EUnit - 1].factor;
 }
-
 double unitSettings::Pprefix() const
 {
-    switch(PMUnit)
-    {
-    case Nm:
-    case Ncm:
-        return 1;
-    case kNm:
-    case kNcm:
-        return 0.001;
-    default:
-        return 1;
-    }
+    return forces[PMUnit - 1].factor;
 }
-
 double unitSettings::Mprefix() const
 {
-    switch(PMUnit)
-    {
-    case Nm:
-        return 1;
-    case Ncm:
-        return 100;
-    case kNm:
-        return 0.001;
-    case kNcm:
-        return 0.1;
-    default:
-        return 1;
-    }
+    return moments[PMUnit - 1].factor;
 }
-
 double unitSettings::Profprefix() const
 {
-    switch(ProfUnit)
-    {
-    case m:
-        return 1;
-    case cm:
-        return 100;
-    case mm:
-        return 1000;
-    default:
-        return 1;
-    }
+    return lengths[ProfUnit - 1].factor;
 }
 
 void unitSettings::loadSettings()

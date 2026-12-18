@@ -23,192 +23,60 @@
  ***********************************************************/
 
 #include "miscsettingswidget.h"
+
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QLabel>
+
 #include "colinicons.h"
 #include "unitsettings.h"
-#include <QGridLayout>
-#include <QComboBox>
-#include <QHBoxLayout>
+#include "viewportsettings.h"
 
 miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     QWidget(parent)
 {
-    QGridLayout *layout = new QGridLayout(this);
+    layout = new QGridLayout(this);
+    viewPortSettings &vS = viewPortSettings::instance();
+    unitSettings &uS = unitSettings::instance();
 
-    QLabel *title = new QLabel(this);
-
-    QFont titleFont = title->font();
-    titleFont.setPointSize(40);
-
-    title->setFont(titleFont);
-    title->setText("[" + tr("mouse wheel") + "]");
-
-    layout->addWidget(title, 0, 0, 1, 4);
-
-    QLabel *middleM;
-
-    for(int i = 0; i < 3; i++)
+    addTitle(0, tr("mouse wheel"));
+    const auto addModifier = [=](const int &row, const QString &key, const int &current, const std::function<void(int)> &set)
     {
-        middleM = new QLabel(this);
-        colinIcons::showPixmap(middleM, []()
-                               { return colinIcons::pixmap("mouse_wheel"); });
-        layout->addWidget(middleM, i + 1, 0, 1, 1);
-        middleM = new QLabel(this);
-        QFont f = middleM->font();
-        f.setPointSize(16);
-        middleM->setFont(f);
-        middleM->setText("+");
-        middleM->setAlignment(Qt::AlignCenter);
-        layout->addWidget(middleM, i + 1, 1, 1, 1);
-        middleM = new QLabel(this);
-        middleM->setFont(f);
-        middleM->setText("=");
-        middleM->setAlignment(Qt::AlignCenter);
-        layout->addWidget(middleM, i + 1, 3, 1, 1);
-    }
-    QLabel *ctrl = new QLabel(this);
-    colinIcons::showPixmap(ctrl, []()
-                           { return colinIcons::instance().icon(tr("Ctrl", "mousewheel modificator | Control")); });
+        addPixmap(row, 0, []()
+                  { return colinIcons::pixmap("mouse_wheel"); });
+        addSign(row, 1, "+");
+        addPixmap(row, 2, [=]()
+                  { return colinIcons::instance().icon(key); });
+        addSign(row, 3, "=");
+        layout->addWidget(list({{tr("zoom deformation"), Colin::u}, {tr("zoom force"), Colin::N}, {tr("zoom moment"), Colin::M}}, current, set), row, 4);
+    };
+    addModifier(1, tr("Ctrl", "mousewheel modificator | Control"), vS.wheelMod(Qt::ControlModifier), [&vS](int e)
+                { vS.setCtrlMod(static_cast<Colin::Elements>(e)); });
+    addModifier(2, tr("Shift", "mousewheel modificator | Shift"), vS.wheelMod(Qt::ShiftModifier), [&vS](int e)
+                { vS.setShiftMod(static_cast<Colin::Elements>(e)); });
+    addModifier(3, tr("Alt", "mousewheel modificator | Alt"), vS.wheelMod(Qt::AltModifier), [&vS](int e)
+                { vS.setAltMod(static_cast<Colin::Elements>(e)); });
 
-    QLabel *shift = new QLabel(this);
-    colinIcons::showPixmap(shift, []()
-                           { return colinIcons::instance().icon(tr("Shift", "mousewheel modificator | Shift")); });
+    addTitle(4, tr("units"));
+    addRow(5, tr("material constants in"),
+           list({{"N/m\u00b2", unitSettings::N_m2}, {"kN/m\u00b2", unitSettings::kN_m2}, {"kN/cm\u00b2", unitSettings::kN_cm2}, {"N/cm\u00b2", unitSettings::N_cm2}}, uS.EU(), [&uS](int u)
+                { uS.setEEh(static_cast<unitSettings::EEH>(u)); }));
+    addRow(6, tr("cross section in"),
+           list({{"m", unitSettings::m}, {"cm", unitSettings::cm}, {"mm", unitSettings::mm}}, uS.IU(), [&uS](int u)
+                { uS.setIEh(static_cast<unitSettings::ProfEH>(u)); }));
+    addRow(7, tr("force/moment in"),
+           list({{"N, N/m & Nm", unitSettings::Nm}, {"N, N/m & Ncm", unitSettings::Ncm}, {"kN, kN/m & kNm", unitSettings::kNm}, {"kN, kN/m & kNcm", unitSettings::kNcm}}, uS.PU(), [&uS](int u)
+                { uS.setPEh(static_cast<unitSettings::PMEH>(u)); }));
+    addRow(8, tr("precison"), number(2, 8, 0, uS.precison(), [&uS](double p)
+                                     { uS.setPrecison(p); }));
 
-    QLabel *alt = new QLabel(this);
-    colinIcons::showPixmap(alt, []()
-                           { return colinIcons::instance().icon(tr("Alt", "mousewheel modificator | Alt")); });
-
-    layout->addWidget(ctrl, 1, 2, 1, 1);
-    layout->addWidget(shift, 2, 2, 1, 1);
-    layout->addWidget(alt, 3, 2, 1, 1);
-    for(int i = 0; i < 3; i++)
-    {
-        zBox[i] = new QComboBox(this);
-        zBox[i]->addItem(tr("zoom deformation"), Colin::u);
-        zBox[i]->addItem(tr("zoom force"), Colin::N);
-        zBox[i]->addItem(tr("zoom moment"), Colin::M);
-        layout->addWidget(zBox[i], 1 + i, 4, 1, 1);
-    }
-
-    for(int i = 0; i < 3; i++)
-    {
-        if(viewPortSettings::instance().wheelMod(Qt::ControlModifier) == static_cast<Colin::Elements>(zBox[0]->itemData(i, 32).toInt()))
-            zBox[0]->setCurrentIndex(i);
-        if(viewPortSettings::instance().wheelMod(Qt::ShiftModifier) == static_cast<Colin::Elements>(zBox[1]->itemData(i, 32).toInt()))
-            zBox[1]->setCurrentIndex(i);
-        if(viewPortSettings::instance().wheelMod(Qt::AltModifier) == static_cast<Colin::Elements>(zBox[2]->itemData(i, 32).toInt()))
-            zBox[2]->setCurrentIndex(i);
-    }
-    connect(zBox[0], SIGNAL(currentIndexChanged(int)),
-                            this, SLOT(ctrlWheelChanged(int)));
-
-    connect(zBox[1], SIGNAL(currentIndexChanged(int)),
-                            this, SLOT(shiftWheelChanged(int)));
-
-    connect(zBox[2], SIGNAL(currentIndexChanged(int)),
-                            this, SLOT(altWheelChanged(int)));
-
-    title = new QLabel(this);
-    title->setFont(titleFont);
-    title->setText("[" + tr("units") + "]");
-    layout->addWidget(title, 4, 0, 1, 4);
-
-    title = new QLabel(this);
-    title->setFont(titleFont);
-    title->setText("[" + tr("drawing") + "]");
-    layout->addWidget(title, 9, 0, 1, 4);
-
-    QLabel *EEhLab = new QLabel(tr("material constants in"), this);
-    EEhLab->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    EEhBox = new QComboBox(this);
-    EEhBox->addItem(QString("N/m%1").arg(QChar(0x00B2)), unitSettings::N_m2);
-    EEhBox->addItem(QString("kN/m%1").arg(QChar(0x00B2)), unitSettings::kN_m2);
-    EEhBox->addItem(QString("kN/cm%1").arg(QChar(0x00B2)), unitSettings::kN_cm2);
-    EEhBox->addItem(QString("N/cm%1").arg(QChar(0x00B2)), unitSettings::N_cm2);
-    layout->addWidget(EEhLab, 5, 2, 1, 1);
-    layout->addWidget(EEhBox, 5, 3, 1, 1);
-    for(int i = 0; i < 4; i++)
-    {
-        if(EEhBox->itemData(i, 32).toInt() == unitSettings::instance().EU())
-            EEhBox->setCurrentIndex(i);
-    }
-    connect(EEhBox, SIGNAL(currentIndexChanged(int)),
-                           this, SLOT(Echanged(int)));
-
-    QLabel *IEhLab = new QLabel(tr("cross section in"), this);
-    IEhLab->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    IEhBox = new QComboBox(this);
-    IEhBox->addItem("m", unitSettings::m);
-    IEhBox->addItem("cm", unitSettings::cm);
-    IEhBox->addItem("mm", unitSettings::mm);
-    layout->addWidget(IEhLab, 6, 2, 1, 1);
-    layout->addWidget(IEhBox, 6, 3, 1, 1);
-    for(int i = 0; i < 3; i++)
-    {
-        if(IEhBox->itemData(i, 32).toInt() == unitSettings::instance().IU())
-            IEhBox->setCurrentIndex(i);
-    }
-    connect(IEhBox, SIGNAL(currentIndexChanged(int)),
-                           this, SLOT(Ichanged(int)));
-
-    QLabel *PEhLab = new QLabel(tr("force/moment in"), this);
-    PEhLab->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    PEhBox = new QComboBox(this);
-    PEhBox->addItem("N, N/m & Nm", unitSettings::Nm);
-    PEhBox->addItem("N, N/m & Ncm", unitSettings::Ncm);
-    PEhBox->addItem("kN, kN/m & kNm", unitSettings::kNm);
-    PEhBox->addItem("kN, kN/m & kNcm", unitSettings::kNcm);
-    layout->addWidget(PEhLab, 7, 2, 1, 1);
-    layout->addWidget(PEhBox, 7, 3, 1, 1);
-    for(int i = 0; i < 4; i++)
-    {
-        if(PEhBox->itemData(i, 32).toInt() == unitSettings::instance().PU())
-            PEhBox->setCurrentIndex(i);
-    }
-    connect(PEhBox, SIGNAL(currentIndexChanged(int)),
-                           this, SLOT(Pchanged(int)));
-
-    QLabel *PrecLab = new QLabel(tr("precison"), this);
-    PrecLab->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    QDoubleSpinBox *Prec = new QDoubleSpinBox(this);
-    Prec->setMaximum(8);
-    Prec->setMinimum(2);
-    Prec->setSingleStep(1);
-    Prec->setDecimals(0);
-    Prec->setValue(unitSettings::instance().precison());
-    layout->addWidget(PrecLab, 8, 2, 1, 1);
-    layout->addWidget(Prec, 8, 3, 1, 1);
-    connect(Prec, SIGNAL(valueChanged(double)),
-                         this, SLOT(precisonChanged(double)));
-
-    QLabel *aaLab = new QLabel(tr("Antialiasing"), this);
-    QComboBox *aaBox = new QComboBox(this);
-    aaBox->addItem(tr("on (slow)"));
-    aaBox->addItem(tr("off (fast)"));
-    aaBox->setCurrentIndex(viewPortSettings::instance().antialiasing() ? 0 : 1);
-    layout->addWidget(aaLab, 10, 2, 1, 1);
-    layout->addWidget(aaBox, 10, 3, 1, 1);
-    connect(aaBox, SIGNAL(currentIndexChanged(int)),
-                          this, SLOT(AAChanged(int)));
-
-    QLabel *resultWSLab = new QLabel(tr("result widget scale") + QString(" [m%1pxl]").arg(QChar(0x2259)));
-    QDoubleSpinBox *resultWScale = new QDoubleSpinBox(this);
-    resultWScale->setMaximum(1000);
-    resultWScale->setValue(viewPortSettings::instance().resultsWidgetScale());
-    layout->addWidget(resultWSLab, 11, 2, 1, 1);
-    layout->addWidget(resultWScale, 11, 3, 1, 1);
-    connect(resultWScale, SIGNAL(valueChanged(double)),
-                                 this, SLOT(resultWChanged(double)));
-
-    QLabel *momentRad = new QLabel(tr("scale moments") + QString(" [m%1rad]").arg(QChar(0x2259)));
-    QDoubleSpinBox *mRLE = new QDoubleSpinBox(this);
-    mRLE->setMaximum(1000);
-    mRLE->setValue(viewPortSettings::instance().MtoRad());
-    layout->addWidget(momentRad, 12, 2, 1, 1);
-    layout->addWidget(mRLE, 12, 3, 1, 1);
-    connect(mRLE, SIGNAL(valueChanged(double)),
-                         this, SLOT(mRadChanged(double)));
+    addTitle(9, tr("drawing"));
+    addRow(10, tr("Antialiasing"), list({{tr("on (slow)"), true}, {tr("off (fast)"), false}}, vS.antialiasing(), [&vS](int on)
+                                        { vS.setAntiAliasing(on); }));
+    addRow(11, tr("result widget scale") + " [m\u2259pxl]", number(0, 1000, 2, vS.resultsWidgetScale(), [&vS](double s)
+                                                                   { vS.setResultsWidgetScale(s); }));
+    addRow(12, tr("scale moments") + " [m\u2259rad]", number(0, 1000, 2, vS.MtoRad(), [&vS](double r)
+                                                             { vS.setMtoRad(r); }));
 
     for(int i = 0; i < 5; i++)
         layout->setRowMinimumHeight(i, 64);
@@ -216,52 +84,58 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     layout->setContentsMargins(100, 50, 10, 10);
 }
 
-void miscSettingsWidget::Echanged(const int &i)
+void miscSettingsWidget::addTitle(const int &row, const QString &text)
 {
-    unitSettings::instance().setEEh(static_cast<unitSettings::EEH>(EEhBox->itemData(i, 32).toInt()));
+    QLabel *title = new QLabel("[" + text + "]", this);
+    QFont f = title->font();
+    f.setPointSize(40);
+    title->setFont(f);
+    layout->addWidget(title, row, 0, 1, 4);
 }
 
-void miscSettingsWidget::Pchanged(const int &i)
+void miscSettingsWidget::addSign(const int &row, const int &column, const QString &text)
 {
-    unitSettings::instance().setPEh(static_cast<unitSettings::PMEH>(PEhBox->itemData(i, 32).toInt()));
+    QLabel *sign = new QLabel(text, this);
+    QFont f = sign->font();
+    f.setPointSize(16);
+    sign->setFont(f);
+    sign->setAlignment(Qt::AlignCenter);
+    layout->addWidget(sign, row, column);
 }
 
-void miscSettingsWidget::Ichanged(const int &i)
+void miscSettingsWidget::addPixmap(const int &row, const int &column, const std::function<QPixmap()> &pixmap)
 {
-    unitSettings::instance().setIEh(static_cast<unitSettings::ProfEH>(IEhBox->itemData(i, 32).toInt()));
+    QLabel *image = new QLabel(this);
+    colinIcons::showPixmap(image, pixmap);
+    layout->addWidget(image, row, column);
 }
 
-void miscSettingsWidget::ctrlWheelChanged(const int &i)
+void miscSettingsWidget::addRow(const int &row, const QString &name, QWidget *field)
 {
-    viewPortSettings::instance().setCtrlMod(static_cast<Colin::Elements>(zBox[0]->itemData(i, 32).toInt()));
+    QLabel *label = new QLabel(name, this);
+    label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    layout->addWidget(label, row, 2);
+    layout->addWidget(field, row, 3);
 }
 
-void miscSettingsWidget::shiftWheelChanged(const int &i)
+// set gets the number of the chosen entry
+QWidget *miscSettingsWidget::list(const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set)
 {
-    viewPortSettings::instance().setShiftMod(static_cast<Colin::Elements>(zBox[1]->itemData(i, 32).toInt()));
+    QComboBox *box = new QComboBox(this);
+    for(const QPair<QString, int> &e : entries)
+        box->addItem(e.first, e.second);
+    box->setCurrentIndex(box->findData(current));
+    connect(box, &QComboBox::currentIndexChanged, this, [=](int i)
+            { set(box->itemData(i).toInt()); });
+    return box;
 }
 
-void miscSettingsWidget::altWheelChanged(const int &i)
+QWidget *miscSettingsWidget::number(const double &min, const double &max, const int &decimals, const double &current, const std::function<void(double)> &set)
 {
-    viewPortSettings::instance().setAltMod(static_cast<Colin::Elements>(zBox[2]->itemData(i, 32).toInt()));
-}
-
-void miscSettingsWidget::AAChanged(const int &i)
-{
-    viewPortSettings::instance().setAntiAliasing(i == 0);
-}
-
-void miscSettingsWidget::mRadChanged(const double &mR)
-{
-    viewPortSettings::instance().setMtoRad(mR);
-}
-
-void miscSettingsWidget::resultWChanged(const double &s)
-{
-    viewPortSettings::instance().setResultsWidgetScale(s);
-}
-
-void miscSettingsWidget::precisonChanged(const double &prec)
-{
-    unitSettings::instance().setPrecison(prec);
+    QDoubleSpinBox *box = new QDoubleSpinBox(this);
+    box->setRange(min, max);
+    box->setDecimals(decimals);
+    box->setValue(current);
+    connect(box, &QDoubleSpinBox::valueChanged, this, set);
+    return box;
 }
