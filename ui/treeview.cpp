@@ -260,6 +260,13 @@ void treeView::removeLoad(const int &i)
     recount(loadParent, i);
 }
 
+QString treeView::springText(const bool &locked, const double &c)
+{
+    if(locked)
+        return tr("locked");
+    return c == 0 ? tr("free") : QString("c = %1").arg(c);
+}
+
 void treeView::setNode(const int &i, const wgv_node &n)
 {
     blockSignals(true);
@@ -286,44 +293,8 @@ void treeView::setNode(const int &i, const wgv_node &n)
             bear = node->child(0);
         bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
 
-        if(n.bearing().x())
-        {
-            bear->setText(1, tr("locked"));
-        }
-        else if(n.bearing().xf())
-        {
-            bear->setText(1, QString("c = %1").arg(n.bearing().c_x() * FPREFIX));
-        }
-        else
-        {
-            bear->setText(1, tr("free"));
-        }
-
-        if(n.bearing().z())
-        {
-            bear->setText(2, tr("locked"));
-        }
-        else if(n.bearing().zf())
-        {
-            bear->setText(2, QString("c = %1").arg(n.bearing().c_z() * FPREFIX));
-        }
-        else
-        {
-            bear->setText(2, tr("free"));
-        }
-
-        if(n.bearing().phi())
-        {
-            bear->setText(3, tr("locked"));
-        }
-        else if(n.bearing().phif())
-        {
-            bear->setText(3, QString("c = %1").arg(n.bearing().c_phi() * FMPREFIX));
-        }
-        else
-        {
-            bear->setText(3, tr("free"));
-        }
+        for(int j = 0; j < 3; j++)
+            bear->setText(j + 1, springText(n.bearing().fixed(j), n.bearing().c(j) * unitSettings::instance().springFactor(j)));
     }
     else
     {
@@ -347,27 +318,11 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
     for(int j = 0; j < 6; j++)
     {
         beam->child(j)->setText(0, QString(tr("hinch") + " %1").arg(j));
+        beam->child(j)->setText(1, springText(!b.joint(j), b.spring(j) * unitSettings::instance().springFactor(j)));
         if(b.joint(j))
-        {
-            if(b.spring(j) == 0)
-            {
-                beam->child(j)->setText(1, tr("free"));
-                beam->child(j)->setIcon(0, colinIcons::instance().icon(Colin::drawJoint));
-            }
-            else
-            {
-                if(j == 2 || j == 5) // moment
-                    beam->child(j)->setText(1, QString("c = %1").arg(b.spring(j) * FMPREFIX));
-                else
-                    beam->child(j)->setText(1, QString("c = %1").arg(b.spring(j) * FPREFIX));
-                beam->child(j)->setIcon(0, colinIcons::instance().icon(Colin::Spring));
-            }
-        }
+            beam->child(j)->setIcon(0, colinIcons::instance().icon(b.hasSpring(j) ? Colin::Spring : Colin::drawJoint));
         else
-        {
-            beam->child(j)->setText(1, QString(tr("locked")));
             beam->child(j)->setIcon(0, QIcon());
-        }
     }
     blockSignals(false);
 }
@@ -1136,121 +1091,41 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
          *  JOINT/SPRING   *
          *******************/
     case wgv_tw::Spring:
-        item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free"))
-        {
-            tw->setJoint(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), true);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( free )" << Qt::endl;
-#endif
-        }
-        else if(item->text(column) == tr("locked"))
-        {
-            tw->setJoint(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), false);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << Qt::endl;
-#endif
-        }
+    {
+        const int i = beamParent->indexOfChild(item->parent());
+        const int j = item->parent()->indexOfChild(item);
+        const double c = item->text(column).toDouble(&ok);
+        if(item->text(column) == tr("free") || item->text(column) == tr("locked"))
+            tw->setJoint(i, j, item->text(column) == tr("free"));
         else if(ok)
-        {
-            if(item->parent()->indexOfChild(item) == 2 || item->parent()->indexOfChild(item) == 5) // moment
-                tw->setSpring(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), item->text(column).toDouble() / FMPREFIX);
-            else
-                tw->setSpring(indexFromItem(item->parent()).row(), item->parent()->indexOfChild(item), item->text(column).toDouble() / FPREFIX);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        }
+            tw->setSpring(i, j, c / unitSettings::instance().springFactor(j));
         else
-            setBeam(indexFromItem(item->parent()).row());
+            setBeam(i);
         break;
+    }
         /****************
-         *  BEARING X   *
+         *   SUPPORT    *
          ****************/
     case wgv_tw::Bearing_h:
-        item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free"))
-        {
-            tw->setBx(indexFromItem(item->parent()).row(), false);
-        }
-        else if(item->text(column) == tr("locked"))
-        {
-            tw->setBx(indexFromItem(item->parent()).row(), true);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << Qt::endl;
-#endif
-        }
-        else if(ok)
-        {
-            tw->setCx(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FPREFIX);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        }
-        else
-            setNode(indexFromItem(item->parent()).row());
-        break;
-        /****************
-         *  BEARING Z   *
-         ****************/
     case wgv_tw::Bearing_v:
-        item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free"))
-        {
-            tw->setBz(indexFromItem(item->parent()).row(), false);
-        }
-        else if(item->text(column) == tr("locked"))
-        {
-            tw->setBz(indexFromItem(item->parent()).row(), true);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << Qt::endl;
-#endif
-        }
-        else if(ok)
-        {
-            tw->setCz(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FPREFIX);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        }
-        else
-            setNode(indexFromItem(item->parent()).row());
-        break;
-        /****************
-         *  BEARING M   *
-         ****************/
     case wgv_tw::Bearing_m:
-        item->text(column).toDouble(&ok);
-        if(item->text(column) == tr("free"))
-        {
-            tw->setBm(indexFromItem(item->parent()).row(), false);
-        }
-        else if(item->text(column) == tr("locked"))
-        {
-            tw->setBm(indexFromItem(item->parent()).row(), true);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << " value accepted ( locked )" << Qt::endl;
-#endif
-        }
+    {
+        const int i = nodeParent->indexOfChild(item->parent());
+        const int direction = column - 1;
+        wgv_bearing b = tw->node(i).bearing();
+        const double c = item->text(column).toDouble(&ok);
+        if(item->text(column) == tr("free") || item->text(column) == tr("locked"))
+            b.setFixed(direction, item->text(column) == tr("locked"));
         else if(ok)
-        {
-            tw->setCm(indexFromItem(item->parent()).row(), item->text(column).toDouble() / FMPREFIX);
-#ifndef QT_NO_DEBUG
-            debugS << "treeView: handled: " << item->data(column, 32).toInt()
-                   << (ok ? " value accepted" : " value not accepted") << Qt::endl;
-#endif
-        }
+            b.setC(direction, c / unitSettings::instance().springFactor(direction));
         else
-            setNode(indexFromItem(item->parent()).row());
+        {
+            setNode(i);
+            break;
+        }
+        tw->setBearing(i, b);
         break;
+    }
         /****************
          *   LOAD POS   *
          ****************/

@@ -226,27 +226,20 @@ void resultVisualWidget::paintDetails(QPainter *p)
         {
             text.append(QChar(0x03B1));
             text.append(QString(" = %1\n").arg(-n.angle() * ANGLEPREFIX));
-            text.append(QString("H = "));
-            if(n.bearing().form().testFlag(wgv_bearing::fx))
-                text.append(QString(tr("spring") + ", c = %1 ").arg(n.bearing().c_x() * FPREFIX) + unitSettings::instance().Feh() + "\n");
-            else if(n.bearing().form().testFlag(wgv_bearing::X))
-                text.append(tr("locked\n"));
-            else
-                text.append(tr("free") + "\n");
-            text.append(QString("V = "));
-            if(n.bearing().form().testFlag(wgv_bearing::fz))
-                text.append(QString(tr("spring") + ", c = %1 ").arg(n.bearing().c_z() * FPREFIX) + unitSettings::instance().Feh() + "\n");
-            else if(n.bearing().form().testFlag(wgv_bearing::Z))
-                text.append(tr("locked\n"));
-            else
-                text.append(tr("free") + "\n");
-            text.append(QString("Phi = "));
-            if(n.bearing().form().testFlag(wgv_bearing::fphi))
-                text.append(QString(tr("spring") + ", c = %1 ").arg(n.bearing().c_phi() * FMPREFIX) + unitSettings::instance().FMeh() + "\n");
-            else if(n.bearing().form().testFlag(wgv_bearing::Phi))
-                text.append(tr("locked\n"));
-            else
-                text.append(tr("free") + "\n");
+            const wgv_bearing &b = n.bearing();
+            const QString names[3] = {"H", "V", "Phi"};
+            for(int j = 0; j < 3; j++)
+            {
+                text.append(names[j] + " = ");
+                if(b.fixed(j))
+                    text.append(tr("locked"));
+                else if(b.c(j) == 0)
+                    text.append(tr("free"));
+                else
+                    text.append(tr("spring") + QString(", c = %1 ").arg(b.c(j) * unitSettings::instance().springFactor(j)) +
+                                unitSettings::instance().springUnit(j));
+                text.append("\n");
+            }
         }
 
         p->drawPixmap(iconRect, colinIcons::pixmap("node"));

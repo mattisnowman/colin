@@ -80,28 +80,19 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
 
     const auto support = [=]()
     {
-        int value = 0;
-        if(tw->node(i).hasbearing())
-        {
-            const wgv_bearing &b = tw->node(i).bearing();
-            value |= b.x() ? wgv_bearing::X : 0;
-            value |= b.z() ? wgv_bearing::Z : 0;
-            value |= b.phi() ? wgv_bearing::Phi : 0;
-        }
-        return value;
+        return tw->node(i).hasbearing() ? int(tw->node(i).bearing().simpleform()) : 0;
     };
     const auto setSupport = [=](int value)
     {
         wgv_bearing b;
         if(tw->node(i).hasbearing()) // keep the springs and the angle
             b = tw->node(i).bearing();
-        const int changed = value ^ support();
-        if(changed & wgv_bearing::X)
-            b.setX(value & wgv_bearing::X);
-        if(changed & wgv_bearing::Z)
-            b.setZ(value & wgv_bearing::Z);
-        if(changed & wgv_bearing::Phi)
-            b.setPhi(value & wgv_bearing::Phi);
+        for(int j = 0; j < 3; j++)
+        {
+            const bool on = value & (wgv_bearing::X << j);
+            if(on != b.fixed(j))
+                b.setFixed(j, on);
+        }
         tw->setBearing(i, b);
     };
 
@@ -198,9 +189,8 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     formMenu *springs = new formMenu(tr("springs"), menu);
     for(int j = 0; j < 6; j++)
     {
-        const bool moment = j % 3 == 2;
-        const QString unit = moment ? unitSettings::instance().FMeh() : unitSettings::instance().Feh();
-        const double factor = moment ? FMPREFIX : FPREFIX;
+        const QString unit = unitSettings::instance().springUnit(j);
+        const double factor = unitSettings::instance().springFactor(j);
         const auto spring = [=]()
         { return tw->beam(i).hasSpring(j) ? tw->beam(i).spring(j) * factor : qQNaN(); };
         const auto setSpring = [=](double c)

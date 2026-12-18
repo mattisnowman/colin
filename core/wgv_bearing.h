@@ -45,15 +45,7 @@ public:
 
         fx = 0x8,
         fz = 0x10,
-        fphi = 0x20,
-
-        nX = 0xFFFFFFFF & ~X,
-        nZ = 0xFFFFFFFF & ~Z,
-        nPhi = 0xFFFFFFFF & ~Phi,
-        nFX = (0xFFFFFFFF & ~X) & ~fx,
-        nFZ = (0xFFFFFFFF & ~Z) & ~fz,
-        nFPhi = (0xFFFFFFFF & ~Phi) & ~fphi,
-        nF = ((0xFFFFFFFF & ~fx) & ~fz) & ~fphi
+        fphi = 0x20
     };
     Q_DECLARE_FLAGS(bearings, bearing);
 
@@ -84,18 +76,34 @@ public:
     wgv_bearing();
     wgv_bearing(Colin::Actions a);
 
-    inline bool x() const { return (b & X) == X; }
-    inline bool z() const { return (b & Z) == Z; }
-    inline bool phi() const { return (b & Phi) == Phi; }
+    // the directions are 0 for x, 1 for z and 2 for phi
+    bool fixed(const int &direction) const { return b.testFlag(bearing(X << direction)); }
+    const double &c(const int &direction) const { return f[direction]; }
+    void setFixed(const int &direction, const bool &on)
+    {
+        b.setFlag(bearing(X << direction), on);
+        setC(direction, 0);
+    }
+    void setC(const int &direction, const double &c) // 0 for no spring
+    {
+        f[direction] = c;
+        b.setFlag(bearing(fx << direction), c != 0);
+        if(c != 0)
+            b.setFlag(bearing(X << direction), false);
+    }
+
+    inline bool x() const { return fixed(0); }
+    inline bool z() const { return fixed(1); }
+    inline bool phi() const { return fixed(2); }
     inline bool xf() const { return (b & fx) == fx; }
     inline bool zf() const { return (b & fz) == fz; }
     inline bool phif() const { return (b & fphi) == fphi; }
     inline const wgv_bearing::bearings &form() const { return b; }
-    inline wgv_bearing::bearings simpleform() const { return b & nF; }
+    inline wgv_bearing::bearings simpleform() const { return b & XZPhi; }
 
-    const inline double &c_x() const { return f_x; }
-    const inline double &c_z() const { return f_z; }
-    const inline double &c_phi() const { return f_phi; }
+    const inline double &c_x() const { return f[0]; }
+    const inline double &c_z() const { return f[1]; }
+    const inline double &c_phi() const { return f[2]; }
 
     const inline double &a_x() const { return ax; }
     const inline double &a_z() const { return az; }
@@ -104,46 +112,12 @@ public:
     const inline double &angle() const { return alp; }
 
     inline void setForm(const wgv_bearing::bearings b_) { b = b_; }
-    inline void setX(const bool &Xn)
-    {
-        (Xn) ? b |= X : b &= nFX;
-        setCx(0);
-    }
-    inline void setZ(const bool &Zn)
-    {
-        (Zn) ? b |= Z : b &= nFZ;
-        setCz(0);
-    }
-    inline void setPhi(const bool &Phin)
-    {
-        (Phin) ? b |= Phi : b &= nFPhi;
-        setCphi(0);
-    }
-
-    inline void setCx(const double &c)
-    {
-        f_x = c;
-        if(c == 0)
-            b = b & ~fx;
-        else
-            b = (b & nX) | fx;
-    }
-    inline void setCz(const double &c)
-    {
-        f_z = c;
-        if(c == 0)
-            b = b & ~fz;
-        else
-            b = (b & nZ) | fz;
-    }
-    inline void setCphi(const double &c)
-    {
-        f_phi = c;
-        if(c == 0)
-            b = b & ~fphi;
-        else
-            b = (b & nPhi) | fphi;
-    }
+    inline void setX(const bool &on) { setFixed(0, on); }
+    inline void setZ(const bool &on) { setFixed(1, on); }
+    inline void setPhi(const bool &on) { setFixed(2, on); }
+    inline void setCx(const double &c) { setC(0, c); }
+    inline void setCz(const double &c) { setC(1, c); }
+    inline void setCphi(const double &c) { setC(2, c); }
 
     inline void setAngle(const double &alpha) { alp = alpha; }
 
@@ -156,27 +130,17 @@ public:
 
     friend bool operator!=(wgv_bearing const &one, wgv_bearing const &sec)
     {
-        if(one.form() != sec.form())
-            return true;
-        if(one.c_x() != sec.c_x())
-            return true;
-        if(one.c_z() != sec.c_z())
-            return true;
-        if(one.c_phi() != sec.c_phi())
-            return true;
-        if(one.angle() != sec.angle())
-            return true;
-        return false;
+        return one.form() != sec.form() ||
+               one.c_x() != sec.c_x() ||
+               one.c_z() != sec.c_z() ||
+               one.c_phi() != sec.c_phi() ||
+               one.angle() != sec.angle();
     }
 
 private:
     bearings b;
-
-    double f_x;
-    double f_z;
-    double f_phi;
-
-    double alp;
+    double f[3] = {0, 0, 0};
+    double alp = 0;
 
     double ax;
     double az;

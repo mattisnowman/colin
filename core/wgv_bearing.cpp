@@ -26,23 +26,10 @@
 
 wgv_bearing::wgv_bearing()
 {
-    b = bearings();
-
-    f_x = 0;
-    f_z = 0;
-    f_phi = 0;
-
-    alp = 0;
 }
 
 wgv_bearing::wgv_bearing(Colin::Actions a)
 {
-    f_x = 0;
-    f_z = 0;
-    f_phi = 0;
-
-    alp = 0;
-
     if((a & Colin::drawBearingH) == Colin::drawBearingH)
         b |= wgv_bearing::X;
     if((a & Colin::drawBearingV) == Colin::drawBearingV)

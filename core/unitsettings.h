@@ -89,6 +89,9 @@ public:
     double Eprefix() const;
     double Fprefix() const;
     double FMprefix() const;
+    // springs in the directions x, z, phi or N, Q, M
+    double springFactor(const int &direction) const { return direction % 3 == 2 ? FMprefix() : Fprefix(); }
+    QString springUnit(const int &direction) const { return direction % 3 == 2 ? FMeh() : Feh(); }
     double Pprefix() const;
     double Mprefix() const;
     inline double Aprefix() const { return pow(Profprefix(), 2); }

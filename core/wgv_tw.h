@@ -129,12 +129,6 @@ public:
     void removeNode(const int &o);
     void setX(const int &o, const double &xn);
     void setZ(const int &o, const double &zn);
-    void setBx(const int &o, const bool &hn);
-    void setBz(const int &o, const bool &vn);
-    void setBm(const int &o, const bool &mn);
-    void setCx(const int &o, const double &fn);
-    void setCz(const int &o, const double &fn);
-    void setCm(const int &o, const double &fn);
     void setAngle(const int &o, const double &alphan);
     void setXZ(const int &o, const double &xn, const double &zn);
     int knoten_von_auflager(const int &o) const;

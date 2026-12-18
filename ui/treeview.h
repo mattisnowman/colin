@@ -118,6 +118,7 @@ private:
     static int rowCount(const QTreeWidgetItem *parent) { return qMax(parent->childCount() - 1, 0); }
 
     void closeOpenEditor();
+    static QString springText(const bool &locked, const double &c);
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
     void chooseColor(const int &bls);
     void popupBLSMenu(const QPoint &p, const int &bls);
