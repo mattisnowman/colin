@@ -1568,34 +1568,7 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
                    qFuzzyCompare(tw->node(i).z(), node(j).z()))
                 {
                     if(tw->node(i).hasbearing())
-                    {
-                        if(node(j).hasbearing())
-                        {
-                            wgv_bearing bear;
-                            if(tw->node(i).bearing().x() || node(j).bearing().x())
-                                bear.setX(true);
-                            else if(tw->node(i).bearing().xf() || node(j).bearing().xf())
-                                bear.setCx(tw->node(i).bearing().xf() + node(j).bearing().xf());
-                            else
-                                bear.setX(false);
-
-                            if(tw->node(i).bearing().z() || node(j).bearing().z())
-                                bear.setZ(true);
-                            else if(tw->node(i).bearing().zf() || node(j).bearing().zf())
-                                bear.setCz(tw->node(i).bearing().zf() + node(j).bearing().zf());
-                            else
-                                bear.setZ(false);
-
-                            if(tw->node(i).bearing().phi() || node(j).bearing().phi())
-                                bear.setPhi(true);
-                            else if(tw->node(i).bearing().phif() || node(j).bearing().phif())
-                                bear.setCphi(tw->node(i).bearing().phif() + node(j).bearing().phif());
-                            else
-                                bear.setPhi(false);
-                        }
-                        else
-                            setBearing(j, tw->node(i).bearing());
-                    }
+                        setBearing(j, tw->node(i).bearing());
                     n.insert(i, j);
                     break;
                 }

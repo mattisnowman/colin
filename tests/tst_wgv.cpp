@@ -235,6 +235,7 @@ private slots:
 
     // editing
     void undoOfRemovedNode();
+    void pasteSupportOnSupport();
 
     // running
     void mechanism();
@@ -1053,6 +1054,20 @@ void tst_wgv::undoOfRemovedNode()
     s.stack.undo();
     QCOMPARE(s.tw.load(0).at(), 0);
     QCOMPARE(s.tw.load(1).at(), 3);
+}
+
+void tst_wgv::pasteSupportOnSupport()
+{
+    // the pasted support replaces the old one
+    structure s, pasted;
+    s.support(s.node(1, 1), false, true, true);
+    pasted.support(pasted.node(1, 1), true, false, false, 0.5);
+
+    s.tw.mergeWith(&pasted.tw);
+    QCOMPARE(s.tw.node_n(), 1);
+    const wgv_bearing &b = s.tw.node(0).bearing();
+    QVERIFY(b.x() && !b.z() && !b.phi());
+    QCOMPARE(b.angle(), 0.5);
 }
 
 /***************
