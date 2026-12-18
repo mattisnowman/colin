@@ -117,6 +117,7 @@ qt_add_executable(Colin
     src/resultvisualwidget.h
     src/scalewidget.cpp
     src/scalewidget.h
+    src/selectorbox.h
     src/shortcutsettings.cpp
     src/shortcutsettings.h
     src/shortcutsettingswidget.cpp

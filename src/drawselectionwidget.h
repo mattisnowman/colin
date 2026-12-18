@@ -26,37 +26,42 @@
 #define DRAWSELECTIONWIDGET_H
 
 #include <QWidget>
-#include "viewportsettings.h"
-#include "colinicons.h"
-#include <QMouseEvent>
-#include <QPainter>
+#include "colin_namespace.h"
 
+/* the box with the visible results (u, N, Q, M) in the top left corner of the
+ * viewport, looks like clsSelector. under the mouse it lists all of them and
+ * the visible parts of the structure: a click shows or hides them */
 class drawSelectionWidget : public QWidget
 {
     Q_OBJECT
 public:
     explicit drawSelectionWidget(int _id, QWidget *parent = 0);
 
+    QSize sizeHint() const;
+
+protected:
+    void paintEvent(QPaintEvent *);
     void mouseMoveEvent(QMouseEvent *);
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
-
-    void paintEvent(QPaintEvent *);
-
-    void leaveEvent(QEvent *);
     void enterEvent(QEnterEvent *);
-
-    QSize sizeHint() const;
-signals:
-
-public slots:
+    void leaveEvent(QEvent *);
 
 private:
+    class cell
+    {
+    public:
+        cell(const Colin::Element &e, const QRect &r) :
+            element(e), rect(r) {}
+        Colin::Element element; // voidView: no result is visible
+        QRect rect;
+    };
+    QList<cell> cells() const;
+    void drawLetter(QPainter *p, const QRect &rect, const QString &letter, const Colin::Color &c, bool active);
+
     int id;
     bool mouseOver;
     bool mousePressed;
-    QRect uR, nR, qR, mR, // u, N, Q, M
-        bR, jR, kR, lR;   // bearings, joints, nodes, loads
 };
 
 #endif // DRAWSELECTIONWIDGET_H

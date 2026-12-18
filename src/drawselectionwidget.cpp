@@ -24,388 +24,148 @@
 
 #include "drawselectionwidget.h"
 
-const double fontscale = 1.75;
+#include <QMouseEvent>
+#include <QPainter>
+
+#include "colinicons.h"
+#include "selectorbox.h"
+#include "viewportsettings.h"
+
+using selectorBox::offset;
 
 drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
     QWidget(parent)
 {
     id = _id;
-
-    setMouseTracking(true);
     mouseOver = false;
+    mousePressed = false;
+    setMouseTracking(true);
+}
+
+QList<drawSelectionWidget::cell> drawSelectionWidget::cells() const
+{
+    const Colin::Element results[] = {Colin::u, Colin::N, Colin::Q, Colin::M};
+    const Colin::Element parts[] = {Colin::node, Colin::nload, Colin::bearing, Colin::joint};
+    const int h = selectorBox::height(fontMetrics());
+
+    QList<cell> c;
+    QRect r(offset, offset, h, h);
+    for(const Colin::Element &e : results)
+    {
+        if(mouseOver || viewPortSettings::instance().elements(id).testFlag(e))
+        {
+            c.append(cell(e, r));
+            r.translate(h + offset, 0);
+        }
+    }
+    if(c.isEmpty()) // something has to be there for the mouse
+        c.append(cell(Colin::voidView, r));
+    if(mouseOver)
+    {
+        r.moveTo(offset, h + 2 * offset);
+        for(const Colin::Element &e : parts)
+        {
+            c.append(cell(e, r));
+            r.translate(h + offset, 0);
+        }
+    }
+    return c;
+}
+
+QSize drawSelectionWidget::sizeHint() const
+{
+    QRect all;
+    for(const cell &c : cells())
+        all |= c.rect;
+    return QSize(all.right() + 1 + offset, all.bottom() + 1 + offset);
+}
+
+void drawSelectionWidget::drawLetter(QPainter *p, const QRect &rect, const QString &letter, const Colin::Color &c, bool active)
+{
+    p->setPen(palette().color(active ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
+    p->drawText(rect, Qt::AlignCenter, letter);
+    if(active) // the color of the diagram
+        p->fillRect(QRect(rect.left() + offset, rect.bottom() - offset + 1, rect.width() - 2 * offset + 1, 2),
+                    viewPortSettings::instance().color(c));
+}
+
+void drawSelectionWidget::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    const QPoint mouse = mapFromGlobal(QCursor::pos());
+
+    if(mouseOver)
+        selectorBox::drawFrame(&p, rect(), palette());
+
+    for(const cell &c : cells())
+    {
+        const bool active = c.element != Colin::voidView && viewPortSettings::instance().elements(id).testFlag(c.element);
+        const bool hover = mouseOver && c.rect.contains(mouse);
+        selectorBox::drawBox(&p, c.rect, palette(), active, hover, mousePressed);
+
+        QIcon icon;
+        switch(c.element)
+        {
+        case Colin::u:
+            drawLetter(&p, c.rect, tr("u"), Colin::C_Beam, active);
+            continue;
+        case Colin::N:
+            drawLetter(&p, c.rect, tr("N"), Colin::C_Np, active);
+            continue;
+        case Colin::Q:
+            drawLetter(&p, c.rect, tr("Q"), Colin::C_Qp, active);
+            continue;
+        case Colin::M:
+            drawLetter(&p, c.rect, tr("M"), Colin::C_Mp, active);
+            continue;
+        case Colin::node:
+            icon = colinIcons::instance().icon(Colin::drawNode);
+            break;
+        case Colin::nload:
+            icon = colinIcons::instance().icon(Colin::drawNLoad);
+            break;
+        case Colin::bearing:
+            icon = colinIcons::instance().icon(Colin::drawBearing);
+            break;
+        case Colin::joint:
+            icon = colinIcons::instance().icon(Colin::drawJoint);
+            break;
+        default:
+            icon = colinIcons::instance().icon(Colin::Close);
+            break;
+        }
+        icon.paint(&p, c.rect.adjusted(offset, offset, -offset, -offset), Qt::AlignCenter, active ? QIcon::Normal : QIcon::Disabled);
+    }
 }
 
 void drawSelectionWidget::mouseMoveEvent(QMouseEvent *)
 {
-    repaint();
+    update();
 }
 
 void drawSelectionWidget::mousePressEvent(QMouseEvent *e)
 {
     if(e->button() == Qt::LeftButton)
         mousePressed = true;
-    repaint();
+    update();
 }
 
 void drawSelectionWidget::mouseReleaseEvent(QMouseEvent *e)
 {
-    if(mousePressed)
-    {
-        if(uR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::u))
-                e &= ~Colin::u;
-            else
-                e |= Colin::u;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(nR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::N))
-                e &= ~Colin::N;
-            else
-                e |= Colin::N;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(qR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::Q))
-                e &= ~Colin::Q;
-            else
-                e |= Colin::Q;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(mR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::M))
-                e &= ~Colin::M;
-            else
-                e |= Colin::M;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(bR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::bearing))
-                e &= ~Colin::bearing;
-            else
-                e |= Colin::bearing;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(jR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::joint))
-                e &= ~Colin::joint;
-            else
-                e |= Colin::joint;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(kR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::node))
-                e &= ~Colin::node;
-            else
-                e |= Colin::node;
-            viewPortSettings::instance().setElements(id, e);
-        }
-        else if(lR.contains(e->pos()))
-        {
-            Colin::Elements e = viewPortSettings::instance().elements(id);
-            if(e.testFlag(Colin::nload))
-                e &= ~Colin::nload;
-            else
-                e |= Colin::nload;
-            viewPortSettings::instance().setElements(id, e);
-        }
-    }
-    mousePressed = false;
-    repaint();
-}
-
-void drawSelectionWidget::paintEvent(QPaintEvent *)
-{
-    QPainter p(this);
-
-    QFont f = font();
-    f.setPointSize(f.pointSize() * fontscale);
-    p.setFont(f);
-    QPoint p0(4, 4);
-    QSize boundingSize(p.font().pointSize() * 1.5, p.font().pointSize() * 2);
-
-    QLinearGradient backG(0, 0, 0, height());
-    backG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background));
-    backG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-
-    QLinearGradient frontG(0, 4, 0, boundingSize.height());
-
-    if(mouseOver)
-    {
-        p.setPen(viewPortSettings::instance().color(Colin::C_Grid).darker(140));
-        p.setBrush(QBrush(backG));
-        p.drawRect(rect().adjusted(0, 0, -1, -1));
-        p.setBrush(Qt::NoBrush);
-        backG.setColorAt(0, QColor(0, 0, 0, 0));
-        backG.setColorAt(1, QColor(0, 0, 0, 0));
-    }
-    else
-    {
-        backG.setStart(0, 4);
-        backG.setFinalStop(0, boundingSize.height() + 4);
-    }
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::u) || mouseOver)
-    {
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::u))
-        {
-            frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Beam).lighter(150));
-            frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Beam));
-            p.setPen(QPen(frontG, 1));
-        }
-        else
-            p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-        uR = QRect(p0, boundingSize);
-        p.setBrush(QBrush(backG));
-        p.drawRect(uR);
-        if(uR.contains(mapFromGlobal(QCursor::pos())))
-        {
-            if(mousePressed)
-            {
-                frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-                frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background));
-                p.setBrush(frontG);
-            }
-            else
-            {
-                p.setBrush(Qt::NoBrush);
-            }
-            p.drawRect(uR.adjusted(-1, -1, 1, 1));
-            p.setBrush(Qt::NoBrush);
-        }
-        p.drawText(uR, tr("u"), QTextOption(Qt::AlignHCenter | Qt::AlignVCenter));
-
-        p0 += QPoint(boundingSize.width() + 4, 0);
-    }
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::N) || mouseOver)
-    {
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::N))
-        {
-            frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Np));
-            frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Np).darker(115));
-            p.setPen(QPen(frontG, 1));
-        }
-        else
-            p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-        nR = QRect(p0, boundingSize);
-        p.setBrush(QBrush(backG));
-        p.drawRect(nR);
-        if(nR.contains(mapFromGlobal(QCursor::pos())))
-        {
-            if(mousePressed)
-            {
-                frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-                frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background));
-                p.setBrush(frontG);
-            }
-            else
-            {
-                p.setBrush(Qt::NoBrush);
-            }
-            p.drawRect(nR.adjusted(-1, -1, 1, 1));
-        }
-        p.setBrush(Qt::NoBrush);
-        p.drawText(nR, tr("N"), QTextOption(Qt::AlignHCenter | Qt::AlignVCenter));
-        p0 += QPoint(boundingSize.width() + 4, 0);
-    }
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::Q) || mouseOver)
-    {
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::Q))
-        {
-            frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Qp));
-            frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Qp).darker(115));
-            p.setPen(QPen(frontG, 1));
-        }
-        else
-            p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-        qR = QRect(p0, boundingSize);
-        p.setBrush(QBrush(backG));
-        p.drawRect(qR);
-        if(qR.contains(mapFromGlobal(QCursor::pos())))
-        {
-            if(mousePressed)
-            {
-                frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-                frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background));
-                p.setBrush(frontG);
-            }
-            else
-            {
-                p.setBrush(Qt::NoBrush);
-            }
-            p.drawRect(qR.adjusted(-1, -1, 1, 1));
-        }
-        p.setBrush(Qt::NoBrush);
-        p.drawText(qR, tr("Q"), QTextOption(Qt::AlignHCenter | Qt::AlignVCenter));
-        p0 += QPoint(boundingSize.width() + 4, 0);
-    }
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::M) || mouseOver)
-    {
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::M))
-        {
-            frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Mp));
-            frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Mp).darker(115));
-            p.setPen(QPen(frontG, 1));
-        }
-        else
-            p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-        mR = QRect(p0, boundingSize);
-        p.setBrush(QBrush(backG));
-        p.drawRect(mR);
-        if(mR.contains(mapFromGlobal(QCursor::pos())))
-        {
-            if(mousePressed)
-            {
-                frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-                frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background));
-                p.setBrush(frontG);
-            }
-            else
-            {
-                p.setBrush(Qt::NoBrush);
-            }
-            p.drawRect(mR.adjusted(-1, -1, 1, 1));
-        }
-        p.setBrush(Qt::NoBrush);
-        p.drawText(mR, tr("M"), QTextOption(Qt::AlignHCenter | Qt::AlignVCenter));
-        p0 += QPoint(boundingSize.width() + 4, 0);
-    }
-
-    if(p0.x() < 5) // nothing selected, draw something so that it can still pop up
-    {
-        p.setPen(Qt::black);
-        p.setBrush(QBrush(backG));
-        p.drawRect(QRect(p0, boundingSize));
-        p.setBrush(Qt::NoBrush);
-        colinIcons::instance().icon(Colin::Close).paint(&p, mR, Qt::AlignCenter);
-    }
-
-    p0 = QPoint(4, 8 + boundingSize.height());
-
-    if(!mouseOver)
+    if(e->button() != Qt::LeftButton || !mousePressed)
         return;
-
-    frontG.setStart(0, 8 + boundingSize.height());
-    frontG.setFinalStop(0, 8 + 2 * boundingSize.height());
-
-    frontG.setColorAt(0, viewPortSettings::instance().color(Colin::C_Background).darker(115));
-    frontG.setColorAt(1, viewPortSettings::instance().color(Colin::C_Background));
-
-    // node visible
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::node))
-        p.setPen(viewPortSettings::instance().color(Colin::C_Selection));
-    else
-        p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-    kR = QRect(p0, boundingSize);
-    p.drawRect(kR);
-    if(kR.contains(mapFromGlobal(QCursor::pos())))
+    mousePressed = false;
+    update();
+    for(const cell &c : cells())
     {
-        if(mousePressed)
+        if(c.rect.contains(e->pos()))
         {
-            p.setBrush(frontG);
+            Colin::Elements shown = viewPortSettings::instance().elements(id);
+            shown ^= c.element;
+            viewPortSettings::instance().setElements(id, shown);
+            return;
         }
-        else
-        {
-            p.setBrush(Qt::NoBrush);
-        }
-        p.drawRect(kR.adjusted(-1, -1, 1, 1));
-        p.setBrush(Qt::NoBrush);
     }
-    colinIcons::instance().icon(Colin::drawNode).paint(&p, kR, Qt::AlignCenter);
-    p0 += QPoint(boundingSize.width() + 4, 0);
-
-    // loads visible
-
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::nload))
-        p.setPen(viewPortSettings::instance().color(Colin::C_Selection));
-    else
-        p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-    lR = QRect(p0, boundingSize);
-    p.drawRect(lR);
-    if(lR.contains(mapFromGlobal(QCursor::pos())))
-    {
-        if(mousePressed)
-        {
-            p.setBrush(frontG);
-        }
-        else
-        {
-            p.setBrush(Qt::NoBrush);
-        }
-        p.drawRect(lR.adjusted(-1, -1, 1, 1));
-        p.setBrush(Qt::NoBrush);
-    }
-    colinIcons::instance().icon(Colin::drawNLoad).paint(&p, lR, Qt::AlignCenter);
-    p0 += QPoint(boundingSize.width() + 4, 0);
-
-    // bearings visible
-
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::bearing))
-        p.setPen(viewPortSettings::instance().color(Colin::C_Selection));
-    else
-        p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-    bR = QRect(p0, boundingSize);
-    p.drawRect(bR);
-    if(bR.contains(mapFromGlobal(QCursor::pos())))
-    {
-        if(mousePressed)
-        {
-            p.setBrush(frontG);
-        }
-        else
-        {
-            p.setBrush(Qt::NoBrush);
-        }
-        p.drawRect(bR.adjusted(-1, -1, 1, 1));
-        p.setBrush(Qt::NoBrush);
-    }
-    colinIcons::instance().icon(Colin::drawBearing).paint(&p, bR, Qt::AlignCenter);
-    p0 += QPoint(boundingSize.width() + 4, 0);
-
-    // joints visible
-
-    if(viewPortSettings::instance().elements(id).testFlag(Colin::joint))
-        p.setPen(viewPortSettings::instance().color(Colin::C_Selection));
-    else
-        p.setPen(viewPortSettings::instance().color(Colin::C_BeamRef));
-
-    jR = QRect(p0, boundingSize);
-    p.drawRect(jR);
-    if(jR.contains(mapFromGlobal(QCursor::pos())))
-    {
-        if(mousePressed)
-        {
-            p.setBrush(frontG);
-        }
-        else
-        {
-            p.setBrush(Qt::NoBrush);
-        }
-        p.drawRect(jR.adjusted(-1, -1, 1, 1));
-        p.setBrush(Qt::NoBrush);
-    }
-    colinIcons::instance().icon(Colin::drawJoint).paint(&p, jR, Qt::AlignCenter);
-    p0 += QPoint(boundingSize.width() + 4, 0);
 }
 
 void drawSelectionWidget::enterEvent(QEnterEvent *)
@@ -416,7 +176,7 @@ void drawSelectionWidget::enterEvent(QEnterEvent *)
         return;
     mouseOver = true;
     setFixedSize(sizeHint());
-    repaint();
+    update();
 }
 
 void drawSelectionWidget::leaveEvent(QEvent *)
@@ -424,33 +184,7 @@ void drawSelectionWidget::leaveEvent(QEvent *)
     if(!mouseOver)
         return;
     mouseOver = false;
+    mousePressed = false;
     setFixedSize(sizeHint());
-    repaint();
-}
-
-QSize drawSelectionWidget::sizeHint() const
-{
-    QSize boundingSize(this->font().pointSize() * 1.5 * fontscale, this->font().pointSize() * 2 * fontscale);
-
-    if(mouseOver)
-    {
-        return QSize(boundingSize.width() * 4 + 4 * 5 + 1,
-                     boundingSize.height() * 2 + 3 * 5 + 1);
-    }
-    else
-    {
-        int rectcount = 0;
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::u))
-            rectcount++;
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::N))
-            rectcount++;
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::Q))
-            rectcount++;
-        if(viewPortSettings::instance().elements(id).testFlag(Colin::M))
-            rectcount++;
-        if(!rectcount)
-            rectcount++;
-        return QSize(boundingSize.width() * rectcount + 4 * (rectcount + 1),
-                     boundingSize.height() + 8);
-    }
+    update();
 }

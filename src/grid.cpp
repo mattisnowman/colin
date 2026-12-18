@@ -121,6 +121,20 @@ void grid::drawCordsys(QPainter *p)
     p->drawPolygon(po, 3);
 }
 
+// 10^exponent meters
+static QString lengthText(const int &exponent)
+{
+    if(exponent >= 3 && exponent < 6)
+        return QString("%1 km").arg(qRound(std::pow(10., exponent - 3)));
+    if(exponent >= 0 && exponent < 3)
+        return QString("%1 m").arg(qRound(std::pow(10., exponent)));
+    if(exponent == -1 || exponent == -2)
+        return QString("%1 cm").arg(qRound(std::pow(10., exponent + 2)));
+    if(exponent == -3)
+        return QString("1 mm");
+    return QString("1e%1 m").arg(exponent);
+}
+
 void grid::drawScale(QPainter *p, double scale)
 {
     if(!(scale > 0) || !qIsFinite(scale)) // 0, inf and nan never reach [minabs, maxabs] below
@@ -141,17 +155,15 @@ void grid::drawScale(QPainter *p, double scale)
         else
             break;
     }
-    p->setPen(QPen(Qt::black, 1));
+    // a bracket as long as one cell of the grid, its length is to the right
+    const int x = 10;
+    const int w = qRound(scale);
+    const QPoint bracket[] = {QPoint(x, 12), QPoint(x, 18), QPoint(x + w, 18), QPoint(x + w, 12)};
     p->setRenderHint(QPainter::Antialiasing, false);
+    p->setPen(QPen(backgroundColor().lightness() < 128 ? Qt::white : Qt::black, 2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
     p->setBrush(Qt::NoBrush);
-    p->drawRect(10, 10, scale, 10);
-    for(int i = 0; i < 5; i++)
-    {
-        if(i % 2 == 0)
-            p->fillRect(QRect(10 + scale / 5.0 * i, 10, scale / 5.0 + 1, 10), Qt::black);
-    }
-    p->drawText(QRect(10, 20, 100, scale / 5.0 + 1),
-                QString("10 ^ %1 m").arg(unitPrefix));
+    p->drawPolyline(bracket, 4);
+    p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(unitPrefix));
 }
 
 bool grid::gridCatch(double *length, double z, const int &catchRange_)

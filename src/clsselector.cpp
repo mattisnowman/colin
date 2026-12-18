@@ -29,8 +29,9 @@
 
 #include "filelist.h"
 #include "loadsetmenu.h"
+#include "selectorbox.h"
 
-static const int offset = 4;
+using selectorBox::offset;
 static const int maxCases = 3; // without the mouse
 
 clsSelector::clsSelector(QWidget *parent) :
@@ -111,7 +112,7 @@ QList<clsSelector::row> clsSelector::rows() const
 
 QRect clsSelector::rowRect(const int &i) const
 {
-    const int h = fontMetrics().height() + 2 * offset;
+    const int h = selectorBox::height(fontMetrics());
     return QRect(offset, offset + i * (h + offset), width() - 2 * offset, h);
 }
 
@@ -121,7 +122,7 @@ QSize clsSelector::sizeHint() const
     int w = 0;
     for(int i = 0; i < r.size(); i++)
         w = qMax(w, fontMetrics().horizontalAdvance(r.at(i).text));
-    const int h = fontMetrics().height() + 2 * offset;
+    const int h = selectorBox::height(fontMetrics());
     return QSize(w + h + 5 * offset, r.size() * (h + offset) + offset);
 }
 
@@ -131,11 +132,7 @@ void clsSelector::paintEvent(QPaintEvent *)
     const QPoint mouse = mapFromGlobal(QCursor::pos());
 
     if(mouseOver)
-    {
-        p.setPen(palette().color(QPalette::Dark));
-        p.setBrush(palette().color(QPalette::Window));
-        p.drawRect(rect().adjusted(0, 0, -1, -1));
-    }
+        selectorBox::drawFrame(&p, rect(), palette());
 
     const QList<row> r = rows();
     for(int i = 0; i < r.size(); i++)
@@ -144,12 +141,7 @@ void clsSelector::paintEvent(QPaintEvent *)
         const bool active = r.at(i).cls < 0 || tw->isActiveCLS(r.at(i).cls);
         const bool hover = mouseOver && r.at(i).cls >= 0 && rect.contains(mouse);
 
-        QLinearGradient backG(0, rect.top(), 0, rect.bottom());
-        backG.setColorAt(hover && mousePressed ? 1 : 0, palette().color(QPalette::Light));
-        backG.setColorAt(hover && mousePressed ? 0 : 1, palette().color(QPalette::Window));
-        p.setPen(QPen(palette().color(active ? QPalette::Highlight : QPalette::Dark), hover ? 2 : 1));
-        p.setBrush(backG);
-        p.drawRect(rect);
+        selectorBox::drawBox(&p, rect, palette(), active, hover, mousePressed);
 
         const QRect iconRect = QRect(rect.topLeft(), QSize(rect.height(), rect.height())).adjusted(offset, offset, -offset, -offset);
         loadSetMenu::setsIcon(true).paint(&p, iconRect, Qt::AlignCenter, active ? QIcon::Normal : QIcon::Disabled);
