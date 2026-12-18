@@ -1216,7 +1216,7 @@ void tst_wgv::loadShapes()
     QCOMPARE(s.tw.load(0).shape(), QPolygonF({{0, 0}, {0, -1}, {4, -1}, {4, 0}}));
     QCOMPARE(s.tw.load(1).shape(), QPolygonF({{0, -1}, {0, -1}, {4, -3}, {4, -1}}));
     QCOMPARE(s.tw.load(2).shape(), QPolygonF({{0, -1}, {-1, -1}, {4, -3}, {4, -3}}));
-    QCOMPARE(s.tw.load(3).shape(), QPolygonF({{4, 0}, {4, -1}}));
+    QCOMPARE(s.tw.load(3).shape(), QPolygonF({QPointF(4, 0), QPointF(4, -1)}));
 
     QCOMPARE(s.tw.load(0).hotSpot(), QPointF(2, -1));
     QCOMPARE(s.tw.load(1).hotSpot(), QPointF(4, -3));
