@@ -278,28 +278,9 @@ void viewport::drawCursorAxes(QPainter *p)
     }
     else if(vS->toDraw() == Colin::drawMove)
     {
-        // snap for moving objects
-        switch(movingObject)
+        cC = moveSnap();
+        if(cC == catcher::CatchedNothing)
         {
-        case catcher::CatchedNode:
-            cC = catcher::CatchedGrid;
-            break;
-        case catcher::CatchedLoadHotSpot:
-            if(tw->load(tw->lastObjectLoad()).isDistributed())
-                cC = catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
-            else
-                cC = catcher::CatchedOrthoGlob | catcher::CatchedGrid;
-            break;
-        case catcher::CatchedLoad:
-            if(tw->load(tw->lastObjectLoad()).isDistributed())
-                cC = catcher::CatchedBeam;
-            else
-                cC = catcher::CatchedNode;
-            break;
-        case catcher::CatchedTemp:
-            cC = catcher::CatchedBeam;
-            break;
-        default:
             cC = catcher::CatchStdMove;
             unignoreableSnap = true;
         }
@@ -340,24 +321,6 @@ void viewport::drawCursorAxes(QPainter *p)
     {
         unignoreableSnap = true;
         cC = catcher::CatchedBeamEnd;
-    }
-    else if((vS->toDraw() == Colin::drawMove))
-    {
-        switch(movingObject)
-        {
-        case catcher::CatchedNode:
-            cC = catcher::CatchStdMoveNode;
-            break;
-        case catcher::CatchedTemp:
-        case catcher::CatchedLoad:
-            cC = catcher::CatchStdMoveLoad;
-            break;
-        case catcher::CatchedLoadHotSpot:
-            cC = catcher::CatchStdMoveLoadHotSpot;
-            break;
-        default:
-            break;
-        }
     }
     else
     {
@@ -690,19 +653,8 @@ void viewport::drawCursorAxes(QPainter *p)
     // the object that is being drawn at the moment
     drawCurrentObject(p, cursorpos);
 
-    if(vS->toDraw() == Colin::drawNLoad)
-    {
-    }
-    else if(vS->toDraw() == Colin::drawULoad ||
-            vS->toDraw() == Colin::drawILoad ||
-            vS->toDraw() == Colin::drawDLoad)
-    {
-    }
-    else if(vS->toDraw() == Colin::drawTemp)
-    {
-    }
-    else if(vS->toDraw() == Colin::drawBeam ||
-            vS->toDraw() == Colin::drawNode)
+    if(vS->toDraw() == Colin::drawBeam ||
+       vS->toDraw() == Colin::drawNode)
     {
         // cursor axes
         p->setPen(vS->ink());
@@ -777,16 +729,6 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         }
         return;
     case Colin::drawSelec:
-        if(this->lastMouseButtons == Qt::LeftButton)
-        {
-            QLinearGradient gradm(lastMousePosition, mapFromGlobal(QCursor::pos()));
-            gradm.setColorAt(0, QColor(255, 138, 0, 100));
-            gradm.setColorAt(1, QColor(120, 52, 75, 100));
-            p->setPen(QColor(255, 138, 0));
-            p->setBrush(QBrush(gradm));
-            p->drawRect(QRectF(gradm.start(), gradm.finalStop()));
-        }
-        return;
     case Colin::drawZoomRect:
         if(this->lastMouseButtons == Qt::LeftButton)
         {
@@ -801,99 +743,93 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawDoubleLoad:
         if(tw->lastObjectBeam() > -1)
         {
-            QPointF oldpos = tw->node(tw->lastObjectNode()).toQPointF();
-            QPointF newpos = mapFromGlobal(QCursor::pos());
-            newpos = globalMatrix().inverted().map(newpos);
-            QLineF beamL = tw->beam(tw->lastObjectBeam()).toQLineF();
-
-            wgv_load l;
-
-            if(tw->beam(tw->lastObjectBeam()).leftNodeI() == tw->lastObjectNode())
-                l.setTyp(wgv_load::doubleLoadLeft);
-            else
-                l.setTyp(wgv_load::doubleLoadRight);
-            l.setBeam(tw->lastObjectBeam());
-
-            if(qApp->keyboardModifiers().testFlag(Qt::ShiftModifier) ||
-               qApp->keyboardModifiers().testFlag(Qt::ControlModifier))
-            {
-                double M = sqrt(pow(oldpos.x() - newpos.x(), 2) + pow(oldpos.y() - newpos.y(), 2)) / tw->scaleM();
-                if(oldpos.x() - newpos.x() > 0)
-                    l.setM(M);
-                else
-                    l.setM(-M);
-            }
-            else
-            {
-                QTransform t = tw->beam(tw->lastObjectBeam()).transform();
-                newpos = t.inverted().map(newpos);
-                if(l.typ() == wgv_load::doubleLoadRight)
-                    newpos -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
-                newpos /= tw->scaleP();
-                l.setPx(newpos.x());
-                l.setPz(newpos.y());
-            }
-            sPainter.drawDoubleLoad(l, globalMatrix().map(beamL));
+            const QPointF pos = globalMatrix().inverted().map(QPointF(mapFromGlobal(QCursor::pos())));
+            sPainter.drawDoubleLoad(drawnLoad(pos), globalMatrix().map(tw->beam(tw->lastObjectBeam()).toQLineF()));
             p->setPen(vS->ink());
         }
         return;
     case Colin::drawNLoad:
-        if(tw->lastObjectNode() > -1)
-        {
-            QPointF oldpos = tw->node(tw->lastObjectNode()).toQPointF();
-            QPointF newpos = cursorpos;
-            newpos = globalMatrix().inverted().map(newpos);
-
-            wgv_load l;
-            l.setBeam(tw->lastObjectNode());
-            l.setPx((oldpos.x() - newpos.x()) / tw->scaleP());
-            l.setPz((oldpos.y() - newpos.y()) / tw->scaleP());
-            l.setTyp(wgv_load::nodeLoad);
-            sPainter.drawLoad(l, globalMatrix().map(oldpos));
-            p->setPen(vS->ink());
-        }
-        return;
     case Colin::drawMoment:
         if(tw->lastObjectNode() > -1)
         {
-            wgv_load l;
-            QPointF oldpos = tw->node(tw->lastObjectNode()).toQPointF();
-            QPointF newpos = cursorpos;
-            newpos = globalMatrix().inverted().map(newpos);
-            double M = sqrt(pow(oldpos.x() - newpos.x(), 2) + pow(oldpos.y() - newpos.y(), 2)) / tw->scaleM();
-            if(oldpos.x() - newpos.x() > 0)
-                l.setM(M);
+            const wgv_load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
+            const QPointF pos = globalMatrix().map(tw->lastObjectClick());
+            if(l.typ() == wgv_load::nodeLoad)
+                sPainter.drawLoad(l, pos);
             else
-                l.setM(-M);
-            l.setTyp(wgv_load::moment);
-            sPainter.drawMoment(l, globalMatrix().map(oldpos));
+                sPainter.drawMoment(l, pos);
+            p->setPen(vS->ink());
+        }
+        return;
+    case Colin::drawILoad:
+    case Colin::drawDLoad:
+    case Colin::drawULoad:
+        if(tw->lastObjectBeam() > -1)
+        {
+            wgv_load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
+            l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleP()));
+            sPainter.drawStLoad(l);
         }
         return;
     default:
+        return;
+    }
+}
+
+// The load that is drawn with the mouse, from the last click to pos
+wgv_load viewport::drawnLoad(const QPointF &pos) const
+{
+    QPointF d = tw->lastObjectClick() - pos;
+    fuzzyNull(&d);
+    const double M = (d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() / tw->scaleM();
+
+    wgv_load l;
+    l.setSet(tw->currentBLS());
+    l.setBeam(tw->lastObjectBeam());
+    l.setP(d / tw->scaleP());
+    switch(vS->toDraw())
+    {
+    case Colin::drawNLoad:
+        l.setTyp(wgv_load::nodeLoad);
+        l.setBeam(tw->lastObjectNode());
+        break;
+    case Colin::drawMoment:
+        l.setTyp(wgv_load::moment);
+        l.setBeam(tw->lastObjectNode());
+        l.setP(QPointF());
+        l.setM(M);
+        break;
+    case Colin::drawILoad:
+        l.setTyp(wgv_load::increasingLinearLoad);
+        break;
+    case Colin::drawDLoad:
+        l.setTyp(wgv_load::decreasingLinearLoad);
+        break;
+    case Colin::drawDoubleLoad:
+    {
+        const wgv_beam &b = tw->beam(tw->lastObjectBeam());
+        const bool left = b.leftNodeI() == tw->lastObjectNode();
+        l.setTyp(left ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight);
+        if(qApp->keyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier))
+        {
+            l.setP(QPointF());
+            l.setM(M);
+        }
+        else // along and across the beam
+            l.setP((b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0)) / tw->scaleP());
         break;
     }
-    if(vS->toDraw() == Colin::drawILoad ||
-       vS->toDraw() == Colin::drawDLoad ||
-       vS->toDraw() == Colin::drawULoad)
-    {
-        if(tw->lastObjectBeam() > -1)
-        {
-            QPointF load = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
-
-            wgv_load l;
-            l.setPx(load.x() / tw->scaleP());
-            l.setPz(load.y() / tw->scaleP());
-            l.setBeam(tw->lastObjectBeam());
-            if(vS->toDraw() == Colin::drawILoad)
-                l.setTyp(wgv_load::increasingLinearLoad);
-            else if(vS->toDraw() == Colin::drawULoad)
-                l.setTyp(wgv_load::uniformlyDistibutedLoad);
-            else
-                l.setTyp(wgv_load::decreasingLinearLoad);
-            QLineF bl = globalMatrix().map(tw->beam(tw->lastObjectBeam()).toQLineF());
-            sPainter.drawStLoad(l, &bl);
-        }
+    default:
+        l.setTyp(wgv_load::uniformlyDistibutedLoad);
     }
+    return l;
+}
+
+void viewport::addDrawnLoad(const QPointF &p)
+{
+    tw->addLoad(drawnLoad(globalMatrix().inverted().map(p)));
+    tw->setlastObjectBeam(-1);
+    tw->setlastObjectNode(-1);
 }
 
 void viewport::zoomClick(const QPointF &p)
@@ -1200,87 +1136,37 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
     {
         if(vS->toDraw() == Colin::drawMove)
         {
-            catcher::CatchCases cC;
             QPointF p = e->position();
-            int catched;
+            catcher::CatchCases cC = moveSnap();
+            int catched = -1;
+            if(cC != catcher::CatchedNothing)
+                catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, movingObject == catcher::CatchedLoad || movingObject == catcher::CatchedTemp);
+            p = globalMatrix().inverted().map(p);
             switch(movingObject)
             {
             case catcher::CatchedNothing:
                 translate(e->pos() - lastMousePosition);
                 break;
+            case catcher::CatchedNode:
+                fuzzyNull(&p);
+                tw->moveNode(tw->lastObjectNode(), p);
+                break;
             case catcher::CatchedLoad:
-                if(tw->load(tw->lastObjectLoad()).isDistributed())
-                {
-                    cC = catcher::CatchedBeam;
-                    catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-                    if(cC == catcher::CatchedBeam)
-                    {
-                        if(tw->load(tw->lastObjectLoad()).at() != catched)
-                            tw->setPos(tw->lastObjectLoad(), catched);
-                    }
-                }
-                else if(!tw->load(tw->lastObjectLoad()).isOnBeam())
-                {
-                    cC = catcher::CatchedNode;
-                    catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-                    if(cC == catcher::CatchedNode)
-                    {
-                        if(tw->load(tw->lastObjectLoad()).at() != catched)
-                            tw->setPos(tw->lastObjectLoad(), catched);
-                    }
-                }
+            case catcher::CatchedTemp:
+                if(cC != catcher::CatchedNothing && tw->load(tw->lastObjectLoad()).at() != catched)
+                    tw->setPos(tw->lastObjectLoad(), catched);
                 break;
             case catcher::CatchedLoadHotSpot:
-                switch(tw->load(tw->lastObjectLoad()).typ())
-                {
-                case wgv_load::nodeLoad:
-                    cC = catcher::CatchedOrthoGlob | catcher::CatchedGrid;
-                    catcher::instance().doYourWork(&p, &cC, globalMatrix());
-                    p = globalMatrix().inverted().map(p) - tw->node(tw->load(tw->lastObjectLoad()).at()).toQPointF();
-                    break;
-                case wgv_load::uniformlyDistibutedLoad:
-                    cC = catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
-                    catcher::instance().doYourWork(&p, &cC, globalMatrix());
-                    p = globalMatrix().inverted().map(p) - tw->lastObjectClick();
-                    break;
-                case wgv_load::increasingLinearLoad:
-                    cC = catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
-                    catcher::instance().doYourWork(&p, &cC, globalMatrix());
-                    p = globalMatrix().inverted().map(p) - tw->lastObjectClick();
-                    break;
-                case wgv_load::decreasingLinearLoad:
-                    cC = catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
-                    catcher::instance().doYourWork(&p, &cC, globalMatrix());
-                    p = globalMatrix().inverted().map(p) - tw->lastObjectClick();
-                    break;
-                default:
-                    break;
-                }
-                p /= -tw->scaleP();
-                tw->setPx(tw->lastObjectLoad(), p.x());
-                tw->setPz(tw->lastObjectLoad(), p.y());
+            {
+                wgv_load l = tw->load(tw->lastObjectLoad());
+                l.setP((tw->lastObjectClick() - p) / tw->scaleP());
+                tw->editLoad(tw->lastObjectLoad(), l);
                 break;
-            case catcher::CatchedNode:
-                cC = catcher::CatchedGrid;
-                catcher::instance().doYourWork(&p, &cC, globalMatrix());
-                fuzzyNull(&p);
-                tw->moveNode(tw->lastObjectNode(), globalMatrix().inverted().map(p));
-                break;
-            case catcher::CatchedTemp:
-                cC = catcher::CatchedBeam;
-                catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-                if(cC == catcher::CatchedBeam)
-                {
-                    if(tw->load(tw->lastObjectLoad()).at() != catched)
-                        tw->setPos(tw->lastObjectLoad(), catched);
-                }
+            }
             default:
                 break;
             }
         }
-    }
-    else
-    {
     }
 
     if(!vS->toDraw() == Colin::drawSelec && this->lastMouseButtons == Qt::LeftButton)
@@ -1393,6 +1279,25 @@ void viewport::renewCursor()
     setClipCursor(vS->toClip());
 }
 
+// What the moved object snaps to, nothing if the view is moved
+catcher::CatchCases viewport::moveSnap() const
+{
+    switch(movingObject)
+    {
+    case catcher::CatchedNode:
+        return catcher::CatchedGrid;
+    case catcher::CatchedLoad:
+    case catcher::CatchedTemp:
+        return tw->load(tw->lastObjectLoad()).isOnBeam() ? catcher::CatchedBeam : catcher::CatchedNode;
+    case catcher::CatchedLoadHotSpot:
+        if(tw->load(tw->lastObjectLoad()).isDistributed())
+            return catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
+        return catcher::CatchedOrthoGlob | catcher::CatchedGrid;
+    default:
+        return catcher::CatchedNothing;
+    }
+}
+
 void viewport::findMoveObject(QPointF p)
 {
     catcher::CatchCases cC(catcher::CatchStdMove);
@@ -1422,27 +1327,12 @@ void viewport::findMoveObject(QPointF p)
         break;
     case catcher::CatchedLoadHotSpot:
         tw->setlastObjectLoad(catched);
-        if(tw->load(catched).typ() == wgv_load::nodeLoad)
-        {
-            tw->setlastObjectClick(tw->node(tw->load(catched).at()).toQPointF());
+        if(tw->load(catched).isOnBeam())
+            tw->setlastObjectBeam(tw->load(catched).at());
+        else
             tw->setlastObjectNode(tw->load(catched).at());
-        }
-        else if(tw->load(catched).typ() == wgv_load::uniformlyDistibutedLoad)
-        {
-            tw->setlastObjectClick(tw->load(tw->lastObjectLoad()).shape().at(0) / 2 +
-                                   tw->load(tw->lastObjectLoad()).shape().at(3) / 2);
-            tw->setlastObjectBeam(tw->load(catched).at());
-        }
-        else if(tw->load(catched).typ() == wgv_load::increasingLinearLoad)
-        {
-            tw->setlastObjectClick(tw->load(tw->lastObjectLoad()).shape().at(3));
-            tw->setlastObjectBeam(tw->load(catched).at());
-        }
-        else if(tw->load(catched).typ() == wgv_load::decreasingLinearLoad)
-        {
-            tw->setlastObjectClick(tw->load(tw->lastObjectLoad()).shape().at(0));
-            tw->setlastObjectBeam(tw->load(catched).at());
-        }
+        // where the load touches the beam or node
+        tw->setlastObjectClick(tw->load(catched).hotSpot() + QPointF(tw->load(catched).Px(), tw->load(catched).Pz()) * tw->scaleP());
         colinIcons::instance().icon(tw->load(catched).typ()).paint(&painter, 64, 0, 32, 32);
         break;
     case catcher::CatchedTemp:
@@ -1539,28 +1429,7 @@ void viewport::addNLoad(QPointF p)
     {
         catcher::CatchCases cC = catcher::CatchedOrthoGlob | catcher::CatchedGrid;
         catcher::instance().doYourWork(&p, &cC, globalMatrix());
-        QPointF oldpos = tw->node(tw->lastObjectNode()).toQPointF();
-        p = globalMatrix().inverted().map(p);
-        wgv_load l;
-        l.setBeam(tw->lastObjectNode());
-        if(vS->toDraw() == Colin::drawNLoad)
-        {
-            l.setPx((oldpos.x() - p.x()) / tw->scaleP());
-            l.setPz((oldpos.y() - p.y()) / tw->scaleP());
-            l.setTyp(wgv_load::nodeLoad);
-        }
-        else
-        {
-            double M = sqrt(pow(oldpos.x() - p.x(), 2) + pow(oldpos.y() - p.y(), 2)) / tw->scaleM();
-            if(oldpos.x() - p.x() > 0)
-                l.setM(M);
-            else
-                l.setM(-M);
-            l.setTyp(wgv_load::moment);
-        }
-        tw->setlastObjectNode(-1);
-        l.setSet(tw->currentBLS());
-        tw->addLoad(l);
+        addDrawnLoad(p);
     }
 }
 
@@ -1577,22 +1446,7 @@ void viewport::addSLoad(QPointF p)
     }
     else
     {
-        QPointF load = tw->lastObjectClick() - globalMatrix().inverted().map(p);
-        fuzzyNull(&load);
-
-        wgv_load l;
-        l.setPx(load.x() / tw->scaleP());
-        l.setPz(load.y() / tw->scaleP());
-        l.setBeam(tw->lastObjectBeam());
-        if(vS->toDraw() == Colin::drawILoad)
-            l.setTyp(wgv_load::increasingLinearLoad);
-        else if(vS->toDraw() == Colin::drawULoad)
-            l.setTyp(wgv_load::uniformlyDistibutedLoad);
-        else
-            l.setTyp(wgv_load::decreasingLinearLoad);
-        l.setSet(tw->currentBLS());
-        tw->addLoad(l);
-        tw->setlastObjectBeam(-1);
+        addDrawnLoad(p);
     }
 }
 
@@ -1655,40 +1509,7 @@ void viewport::addDoubleLoad(QPointF p)
     }
     else
     {
-        QPointF oldpos = tw->node(tw->lastObjectNode()).toQPointF();
-        p = globalMatrix().inverted().map(p);
-
-        wgv_load l;
-
-        if(tw->beam(tw->lastObjectBeam()).leftNodeI() == tw->lastObjectNode())
-            l.setTyp(wgv_load::doubleLoadLeft);
-        else
-            l.setTyp(wgv_load::doubleLoadRight);
-        l.setBeam(tw->lastObjectBeam());
-
-        if(qApp->keyboardModifiers().testFlag(Qt::ShiftModifier) ||
-           qApp->keyboardModifiers().testFlag(Qt::ControlModifier))
-        {
-            double M = sqrt(pow(oldpos.x() - p.x(), 2) + pow(oldpos.y() - p.y(), 2)) / tw->scaleM();
-            if(oldpos.x() - p.x() > 0)
-                l.setM(M);
-            else
-                l.setM(-M);
-        }
-        else
-        {
-            QTransform t = tw->beam(tw->lastObjectBeam()).transform();
-            p = t.inverted().map(p);
-            if(l.typ() == wgv_load::doubleLoadRight)
-                p -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
-            p /= tw->scaleP();
-            l.setPx(p.x());
-            l.setPz(p.y());
-        }
-        l.setSet(tw->currentBLS());
-        tw->addLoad(l);
-        tw->setlastObjectBeam(-1);
-        tw->setlastObjectNode(-1);
+        addDrawnLoad(p);
     }
 }
 

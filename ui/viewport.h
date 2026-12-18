@@ -98,6 +98,10 @@ private:
     void addJoint(QPointF p);
     void addDoubleLoad(QPointF p);
 
+    wgv_load drawnLoad(const QPointF &pos) const;
+    void addDrawnLoad(const QPointF &p);
+
+    catcher::CatchCases moveSnap() const;
     void findMoveObject(QPointF p);
 
     void drawStruct(QPainter *p);

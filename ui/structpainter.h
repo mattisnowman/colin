@@ -41,7 +41,6 @@ public:
     void drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf = false);
     void drawBeam(const wgv_beam &s, const int &i);
     void drawStLoad(const wgv_load &l);
-    void drawStLoad(const wgv_load &l, QLineF *line);
     void drawLoad(const wgv_load &l, const QPointF &po);
     void drawMoment(const wgv_load &l, const QPointF &po);
     void drawTemp(const wgv_load &l, const QLineF &line);

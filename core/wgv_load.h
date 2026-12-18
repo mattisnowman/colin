@@ -26,6 +26,7 @@
 #define WGV_LOAD_H
 
 #include <cmath>
+#include <QLineF>
 #include <QPointF>
 #include <QPolygonF>
 #include "wgv_element.h"
@@ -105,6 +106,20 @@ public:
         }
     }
     double angle() const { return atan2(_Px, _Pz); }
+
+    // outline of a distributed load, line is its beam or the load below it
+    QPolygonF outline(const QLineF &line, const double &scale) const
+    {
+        const QPointF P = QPointF(_Px, _Pz) * scale;
+        return QPolygonF({line.p1(), line.p1() - P * p(0), line.p2() - P * p(1), line.p2()});
+    }
+    // the handle to edit a load with the mouse, null without a shape
+    QPointF hotSpot() const
+    {
+        if(_typ == uniformlyDistibutedLoad)
+            return _shape.value(1) / 2 + _shape.value(2) / 2;
+        return _shape.value(_typ == increasingLinearLoad ? 2 : 1);
+    }
 
 private:
     form _typ;

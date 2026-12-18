@@ -87,26 +87,17 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
             // loads that don't act in the shown combination are faded
             p->setOpacity(t.actsInActiveCLS(t.load(i)) ? opacity : opacity * 0.3);
 
-            if(!t.load(i).isTemperature() && !t.load(i).isDouble() && t.load(i).typ() != wgv_load::moment && t.load(i).typ() != wgv_load::nodeLoad)
-            {
-                this->drawStLoad(t.load(i));
-            }
-            else if(t.load(i).typ() == wgv_load::nodeLoad)
-            {
-                this->drawLoad(t.load(i), trm->map(t.node(t.load(i).at()).toQPointF()));
-            }
-            else if(t.load(i).typ() == wgv_load::moment)
-            {
-                this->drawMoment(t.load(i), trm->map(t.node(t.load(i).at()).toQPointF()));
-            }
-            else if(t.load(i).isTemperature())
-            {
-                this->drawTemp(t.load(i), trm->map(t.beam(t.load(i).at()).toQLineF()));
-            }
-            else if(t.load(i).isDouble())
-            {
-                this->drawDoubleLoad(t.load(i), trm->map(t.beam(t.load(i).at()).toQLineF()));
-            }
+            const wgv_load &l = t.load(i);
+            if(l.isDistributed())
+                drawStLoad(l);
+            else if(l.typ() == wgv_load::nodeLoad)
+                drawLoad(l, trm->map(t.node(l.at()).toQPointF()));
+            else if(l.typ() == wgv_load::moment)
+                drawMoment(l, trm->map(t.node(l.at()).toQPointF()));
+            else if(l.isTemperature())
+                drawTemp(l, trm->map(t.beam(l.at()).toQLineF()));
+            else if(l.isDouble())
+                drawDoubleLoad(l, trm->map(t.beam(l.at()).toQLineF()));
         }
         p->setOpacity(opacity);
     }
@@ -598,81 +589,7 @@ void structPainter::drawStLoad(const wgv_load &l)
 
     p->setBrush(color(Colin::C_Load2));
     if(!ignoreHotSpots_)
-    {
-        if(l.typ() == wgv_load::uniformlyDistibutedLoad)
-            p->drawEllipse(QPointF(line.p1() / 2 + line.p2() / 2) - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP, loadBubblerad, loadBubblerad);
-        else if(l.typ() == wgv_load::increasingLinearLoad)
-            p->drawEllipse(QPointF(line.p2()) - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP, loadBubblerad, loadBubblerad);
-        else if(l.typ() == wgv_load::decreasingLinearLoad)
-            p->drawEllipse(QPointF(line.p1()) - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP, loadBubblerad, loadBubblerad);
-    }
-}
-
-void structPainter::drawStLoad(const wgv_load &l, QLineF *line)
-{
-    QColor lc;
-    lc = loadColor(l);
-    p->setPen(QPen(lc, 1));
-    lc.setAlpha(70);
-    p->setBrush(QBrush(lc));
-
-    QTransform loadT;
-    loadT.rotate(atan2(l.Pz(), l.Px()) * 180.0 / M_PI - 90);
-
-    QPolygonF points(4);
-
-    points[0] = line->p1();
-    points[3] = line->p2();
-
-    if(l.typ() == wgv_load::uniformlyDistibutedLoad)
-    {
-        points[1] = points[0] - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP;
-        points[2] = points[3] - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP;
-    }
-    else if(l.typ() == wgv_load::increasingLinearLoad)
-    {
-        points[1] = points[0];
-        points[2] = points[3] - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP;
-    }
-    else if(l.typ() == wgv_load::decreasingLinearLoad)
-    {
-        points[1] = points[0] - QPointF(l.Px(), l.Pz()) * trm->m11() * scaleP;
-        points[2] = points[3];
-    }
-
-    p->drawPolygon(points);
-
-    QPolygonF arrow(3);
-
-    arrow[0] = QPointF(0, 0);
-    arrow[1] = QPointF(-5, -10);
-    arrow[2] = QPointF(5, -10);
-
-    arrow = loadT.map(arrow);
-
-    p->save();
-    p->setBrush(p->pen().color());
-    p->translate(points[0]);
-    p->setClipRegion(QRegion(p->transform().inverted().map(points).toPolygon()));
-
-    const int ac = 5;
-    for(int i = 0; i <= ac; i++)
-    {
-        p->drawPolygon(arrow);
-        p->translate(line->dx() / ac, line->dy() / ac);
-    }
-    p->restore();
-    p->save();
-    p->setPen(QPen(p->pen().color(), 2));
-    for(int i = 0; i <= ac; i++)
-    {
-        p->drawLine(points[3] * i / ac + points[0] * (ac - i) / ac,
-                    points[2] * i / ac + points[1] * (ac - i) / ac);
-    }
-    p->restore();
-
-    line->setP1(points[1]);
-    line->setP2(points[2]);
+        p->drawEllipse(trm->map(l.hotSpot()), loadBubblerad, loadBubblerad);
 }
 
 void structPainter::drawLoad(const wgv_load &l, const QPointF &po)

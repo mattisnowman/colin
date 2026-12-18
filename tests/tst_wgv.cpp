@@ -242,6 +242,7 @@ private slots:
     void undoOfRemovedNode();
     void pasteSupportOnSupport();
     void splitBeams();
+    void loadShapes();
 
     // library and files
     void editLibrary();
@@ -1148,6 +1149,30 @@ static bool open(wgv_tw *tw, QByteArray data)
     QBuffer file(&data);
     file.open(QIODevice::ReadOnly);
     return XmlReader(tw).read(&file);
+}
+
+void tst_wgv::loadShapes()
+{
+    // loads on the same beam are stacked
+    structure s;
+    const int left = s.node(0, 0), right = s.node(4, 0);
+    s.beam(left, right);
+    s.tw.setScaleP(1e-3);
+    s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, 1000));
+    s.load(wgv_load::increasingLinearLoad, 0, vec(0, 2000));
+    s.load(wgv_load::decreasingLinearLoad, 0, vec(1000, 0));
+    s.load(wgv_load::nodeLoad, right, vec(0, 1000));
+    s.tw.calculateShapes();
+
+    QCOMPARE(s.tw.load(0).shape(), QPolygonF({{0, 0}, {0, -1}, {4, -1}, {4, 0}}));
+    QCOMPARE(s.tw.load(1).shape(), QPolygonF({{0, -1}, {0, -1}, {4, -3}, {4, -1}}));
+    QCOMPARE(s.tw.load(2).shape(), QPolygonF({{0, -1}, {-1, -1}, {4, -3}, {4, -3}}));
+    QCOMPARE(s.tw.load(3).shape(), QPolygonF({{4, 0}, {4, -1}}));
+
+    QCOMPARE(s.tw.load(0).hotSpot(), QPointF(2, -1));
+    QCOMPARE(s.tw.load(1).hotSpot(), QPointF(4, -3));
+    QCOMPARE(s.tw.load(2).hotSpot(), QPointF(-1, -1));
+    QCOMPARE(s.tw.load(3).hotSpot(), QPointF(4, -1));
 }
 
 void tst_wgv::editLibrary()

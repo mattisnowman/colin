@@ -1534,58 +1534,20 @@ void wgv_tw::setScaleU(const double &s)
 void wgv_tw::calculateShapes() const
 {
     wgv_tw *t = const_cast<wgv_tw *>(this);
-    QMap<int, QLineF> line;
+    QMap<int, QLineF> line; // the next load on a beam is drawn on the last one
     for(int i = 0; i < load_n(); i++)
     {
-        if(load(i).isDistributed())
+        const wgv_load &l = load(i);
+        if(l.isDistributed())
         {
-            if(!line.contains(load(i).at()))
-            {
-                line.insert(load(i).at(),
-                            (beam(load(i).at()).toQLineF()));
-            }
-            QPolygonF points(4);
-
-            points[0] = line[load(i).at()].p1();
-            points[3] = line[load(i).at()].p2();
-
-            if(load(i).typ() == wgv_load::uniformlyDistibutedLoad)
-            {
-                points[1] = points[0] - QPointF(load(i).Px(), load(i).Pz()) * scaleP();
-                points[2] = points[3] - QPointF(load(i).Px(), load(i).Pz()) * scaleP();
-            }
-            else if(load(i).typ() == wgv_load::increasingLinearLoad)
-            {
-                points[1] = points[0];
-                points[2] = points[3] - QPointF(load(i).Px(), load(i).Pz()) * scaleP();
-            }
-            else if(load(i).typ() == wgv_load::decreasingLinearLoad)
-            {
-                points[1] = points[0] - QPointF(load(i).Px(), load(i).Pz()) * scaleP();
-                points[2] = points[3];
-            }
-
-            t->loads[i].setShape(points);
-
-            line[load(i).at()].setP1(points[1]);
-            line[load(i).at()].setP2(points[2]);
+            const QPolygonF shape = l.outline(line.value(l.at(), beam(l.at()).toQLineF()), scaleP());
+            line.insert(l.at(), QLineF(shape[1], shape[2]));
+            t->loads[i].setShape(shape);
         }
-        else if(load(i).isTemperature())
+        else if(l.typ() == wgv_load::nodeLoad)
         {
-            QRectF rect = QRectF(beam(load(i).at()).middleP() - QPointF(10. * 70, 100. * 70), QSizeF(20. * 70, 100. * 70));
-
-            QPolygonF points(4);
-            points[0] = rect.topLeft();
-            points[1] = rect.topRight();
-            points[2] = rect.bottomRight();
-            points[3] = rect.bottomLeft();
-        }
-        else if(load(i).typ() == wgv_load::nodeLoad)
-        {
-            QPolygonF points(2);
-            points[0] = node(load(i).at()).toQPointF();
-            points[1] = node(load(i).at()).toQPointF() - QPointF(load(i).Px(), load(i).Pz()) * scaleP();
-            t->loads[i].setShape(points);
+            const QPointF p = node(l.at()).toQPointF();
+            t->loads[i].setShape(QPolygonF({p, p - QPointF(l.Px(), l.Pz()) * scaleP()}));
         }
     }
 }
@@ -1655,21 +1617,10 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
 
     for(int i = 0; i < tw->load_n(); i++)
     {
-        if(tw->load(i).isOnBeam())
-        {
-            wgv_load l = tw->load(i);
-            l.setBeam(tw->load(i).at() + beamCount);
-            l.setSet(blsMap.value(l.set(), -1));
-            Q_ASSERT(l.at() < beam_n() && l.at() > -1);
-            addLoad(l);
-        }
-        else
-        {
-            wgv_load l = tw->load(i);
-            l.setBeam(n.value(tw->load(i).at()));
-            l.setSet(blsMap.value(l.set(), -1));
-            addLoad(l);
-        }
+        wgv_load l = tw->load(i);
+        l.setBeam(l.isOnBeam() ? l.at() + beamCount : n.value(l.at()));
+        l.setSet(blsMap.value(l.set(), -1));
+        addLoad(l);
     }
 
     emit endS();
