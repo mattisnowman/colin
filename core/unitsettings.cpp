@@ -135,9 +135,9 @@ double unitSettings::Eprefix() const
     case kN_m2:
         return 0.001;
     case kN_cm2:
-        return 10;
+        return 1e-7;
     case N_cm2:
-        return 10000;
+        return 1e-4;
     default:
         return 1;
     }
@@ -152,9 +152,9 @@ double unitSettings::Fprefix() const
     case kN_m2:
         return 0.001;
     case kN_cm2:
-        return 0.1;
+        return 1e-5;
     case N_cm2:
-        return 100;
+        return 0.01;
     default:
         return 1;
     }
@@ -199,11 +199,11 @@ double unitSettings::Mprefix() const
     case Nm:
         return 1;
     case Ncm:
-        return 0.01;
+        return 100;
     case kNm:
         return 0.001;
     case kNcm:
-        return 0.00001;
+        return 0.1;
     default:
         return 1;
     }

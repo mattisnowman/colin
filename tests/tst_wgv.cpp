@@ -44,6 +44,7 @@
 
 #include "matrix.h"
 #include "undocommandmaker.h"
+#include "unitsettings.h"
 #include "wgv.h"
 #include "wgv_tw.h"
 #include "xmlreader.h"
@@ -246,6 +247,7 @@ private slots:
     void openWithOtherLibrary();
     void openGivesTheSameNumbers();
     void copySelection();
+    void units();
 
     // running
     void mechanism();
@@ -1236,6 +1238,31 @@ void tst_wgv::copySelection()
     QCOMPARE(load.load(0).Pz(), 2e3);
     QCOMPARE(load.load(0).set(), 0);
     QCOMPARE(load.bls(0).name(), QString("set"));
+}
+
+void tst_wgv::units()
+{
+    // the factors turn SI units into the shown ones
+    unitSettings &u = unitSettings::instance();
+    const double m2 = 1e4, m4 = 1e8; // in cm2 and cm4
+    u.setEEh(unitSettings::kN_cm2);
+    QCOMPARE(u.Eprefix(), 1e-3 / m2);
+    QCOMPARE(u.Fprefix(), 1e-3 / 100);
+    QCOMPARE(u.FMprefix(), 1e-3);
+    u.setEEh(unitSettings::N_cm2);
+    QCOMPARE(u.Eprefix(), 1 / m2);
+    QCOMPARE(u.Fprefix(), 1. / 100);
+    QCOMPARE(u.Eeh(), QString("N/cm\u00b2"));
+    u.setPEh(unitSettings::Ncm);
+    QCOMPARE(u.Mprefix(), 100.);
+    QCOMPARE(u.Pprefix(), 1.);
+    u.setPEh(unitSettings::kNcm);
+    QCOMPARE(u.Mprefix(), 0.1);
+    QCOMPARE(u.Pprefix(), 1e-3);
+    QCOMPARE(u.Meh(), QString("kNcm"));
+    u.setIEh(unitSettings::cm);
+    QCOMPARE(u.Aprefix(), m2);
+    QCOMPARE(u.Iprefix(), m4);
 }
 
 /***************
