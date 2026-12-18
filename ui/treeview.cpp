@@ -854,73 +854,49 @@ void treeView::popupEditor(const QModelIndex &index)
         return;
     if(index.column() == 0)
         return;
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
-    openPersistentEditor(itemFromIndex(index), index.column());
-    opencolumn = index.column();
-    openitem = itemFromIndex(index);
+    openEditor(itemFromIndex(index), index.column());
+}
+
+void treeView::openEditor(QTreeWidgetItem *item, const int &column)
+{
+    const int kind = item->data(column, 32).toInt();
+    if(kind == wgv_tw::uneditable || kind == wgv_tw::CLSactive)
+        return;
+    closeOpenEditor();
+    openPersistentEditor(item, column);
+    opencolumn = column;
+    openitem = item;
 }
 
 void treeView::nextColumn()
 {
-    if(opencolumn == columnCount() - 1)
-        return;
-    if(currentItem()->data(opencolumn + 1, 32) == wgv_tw::uneditable ||
-       currentItem()->data(opencolumn + 1, 32) == wgv_tw::CLSactive)
-        return;
-
-    if(openitem)
-        closePersistentEditor(openitem, opencolumn);
-    opencolumn++;
-    openPersistentEditor(currentItem(), opencolumn);
-    openitem = currentItem();
+    if(opencolumn < columnCount() - 1)
+        openEditor(currentItem(), opencolumn + 1);
 }
 
 void treeView::previousColumn()
 {
-    if(opencolumn < 2)
-        return;
-    if(openitem)
-        closePersistentEditor(openitem, opencolumn);
-    opencolumn--;
-    openPersistentEditor(currentItem(), opencolumn);
-    openitem = currentItem();
+    if(opencolumn > 1)
+        openEditor(currentItem(), opencolumn - 1);
 }
 
 void treeView::nextItem()
 {
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
+    closeOpenEditor();
     if(indexBelow(currentIndex()).isValid())
     {
         setCurrentIndex(indexBelow(indexFromItem(currentItem(), currentIndex().column())));
-        if(currentItem()->data(opencolumn, 32) == wgv_tw::uneditable)
-            return;
-        openPersistentEditor(currentItem(), opencolumn);
-        openitem = currentItem();
+        openEditor(currentItem(), opencolumn);
     }
 }
 
 void treeView::previousItem()
 {
-    if(openitem)
-    {
-        closePersistentEditor(openitem, opencolumn);
-        openitem = 0;
-    }
+    closeOpenEditor();
     if(indexAbove(currentIndex()).isValid())
     {
         setCurrentIndex(indexAbove(indexFromItem(currentItem(), currentIndex().column())));
-        if(currentItem()->data(opencolumn, 32) == wgv_tw::uneditable)
-            return;
-        openPersistentEditor(currentItem(), opencolumn);
-        openitem = currentItem();
+        openEditor(currentItem(), opencolumn);
     }
 }
 
