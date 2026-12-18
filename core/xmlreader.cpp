@@ -271,7 +271,7 @@ void XmlReader::readMat()
         }
     }
     LIB.addMat(m);
-    materialMap.insert(m.name(), LIB.mats_n() - 1);
+    materialMap.insert(name, LIB.mats_n() - 1);
     skipCurrentElement();
 }
 
@@ -307,7 +307,7 @@ void XmlReader::readProfile()
         }
     }
     LIB.addProfile(p);
-    profileMap.insert(p.name(), LIB.profiles_n() - 1);
+    profileMap.insert(name, LIB.profiles_n() - 1);
     skipCurrentElement();
 }
 

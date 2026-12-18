@@ -46,6 +46,8 @@
 #include "undocommandmaker.h"
 #include "wgv.h"
 #include "wgv_tw.h"
+#include "xmlreader.h"
+#include "xmlwriter.h"
 
 static const double E = 2.1e11, A = 5e-3, I = 8e-5, aT = 1.2e-5;
 static const double EA = E * A, EI = E * I;
@@ -241,6 +243,7 @@ private slots:
 
     // library and files
     void editLibrary();
+    void openWithOtherLibrary();
 
     // running
     void mechanism();
@@ -1127,6 +1130,20 @@ void tst_wgv::splitBeams()
  *   library and files   *
  *************************/
 
+static QByteArray save(const wgv_tw &tw)
+{
+    QByteArray data;
+    XmlWriter(&data).writeTw(tw);
+    return data;
+}
+
+static bool open(wgv_tw *tw, QByteArray data)
+{
+    QBuffer file(&data);
+    file.open(QIODevice::ReadOnly);
+    return XmlReader(tw).read(&file);
+}
+
 void tst_wgv::editLibrary()
 {
     // more materials than profiles
@@ -1137,6 +1154,27 @@ void tst_wgv::editLibrary()
     QCOMPARE(LIB.mat(LIB.mats_n() - 1).name(), QString("edited"));
     while(LIB.mats_n() > old)
         LIB.removeMat(LIB.mats_n() - 1);
+}
+
+void tst_wgv::openWithOtherLibrary()
+{
+    // the names are used for something else when the file is opened
+    structure s;
+    s.beam(s.node(0, 0), s.node(1, 0));
+    const QByteArray file = save(s.tw);
+    const int m = LIB.IndexFromMatByName("steel"), p = LIB.IndexFromProfileByName("profile");
+    LIB.editMat(m, wgv_mat(1, 2, "steel"));
+    LIB.editProfile(p, wgv_profile(1, 2, 3, "profile"));
+
+    wgv_tw opened;
+    QVERIFY(open(&opened, file));
+    QCOMPARE(opened.beam(0).E(), E);
+    QCOMPARE(opened.beam(0).A(), A);
+    QCOMPARE(opened.beam(0).Mat().name(), QString("steel(1)"));
+    QCOMPARE(opened.beam(0).Profile().name(), QString("profile(1)"));
+
+    LIB.editMat(m, wgv_mat(E, aT, "steel"));
+    LIB.editProfile(p, wgv_profile(A, I, 0.2, "profile"));
 }
 
 /***************
