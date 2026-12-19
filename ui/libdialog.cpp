@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "libdialog.h"
+#include "unitsettings.h"
 #include "colinicons.h"
 
 #include <QHBoxLayout>
@@ -62,7 +63,7 @@ libDialog::libDialog(const QIcon &icon, const QString &name, const bool &isNew, 
 
 void libDialog::addNumber(const QString &name, const double &value, const double &factor, const QString &unit)
 {
-    QLineEdit *edit = new QLineEdit(QString::number(value * factor), this);
+    QLineEdit *edit = new QLineEdit(unitSettings::instance().shortText(value * factor), this);
     edit->setAlignment(Qt::AlignRight);
     edits.append(edit);
     values.append(value);

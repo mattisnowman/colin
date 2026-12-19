@@ -100,6 +100,7 @@ public:
     double Profprefix() const;
     int precison() const { return prec; }
     QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left
+    QString shortText(const double &value) const;                      // without trailing zeros, small values keep their digits
     void setPrecison(const int &p);
     void saveSettings();
     void loadSettings();

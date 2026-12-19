@@ -1475,10 +1475,22 @@ void tst_wgv::units()
     QCOMPARE(u.Aprefix(), m2);
     QCOMPARE(u.Iprefix(), m4);
 
-    QCOMPARE(u.text(-12.5), QString("-12.500"));
+    QCOMPARE(u.text(0.12345), QString("0.123"));
+    QCOMPARE(u.text(-12.5), QString("-12.50"));
+    QCOMPARE(u.text(12345.678), QString("12346"));
+    QCOMPARE(u.text(2e7), QString("20000000"));
     QCOMPARE(u.text(-1e-9), QString("0"));
     QCOMPARE(u.text(2e-5, 'e'), QString("2.000e-05"));
     QCOMPARE(u.text(1e-19, 'e'), QString("0"));
+
+    QCOMPARE(u.shortText(-12.5), QString("-12.5"));
+    QCOMPARE(u.shortText(4. / 3), QString("1.333"));
+    QCOMPARE(u.shortText(12345.6789), QString("12345.679"));
+    QCOMPARE(u.shortText(1e6), QString("1000000"));
+    QCOMPARE(u.shortText(2.1e11), QString("2.1e+11"));
+    QCOMPARE(u.shortText(1.9432e-5), QString("1.943e-05"));
+    QCOMPARE(u.shortText(-0.), QString("0"));
+    QCOMPARE(u.shortText(1e-15), QString("0"));
 }
 
 /***************

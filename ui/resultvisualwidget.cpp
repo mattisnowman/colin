@@ -307,17 +307,18 @@ void resultVisualWidget::paintDetails(QPainter *p)
     QString icon, title;
     QList<QPair<QString, QString>> rows;
     const wgv_tw *tw = filelist::instance().currentFile();
+    const unitSettings &units = unitSettings::instance();
     if(objectType == catcher::CatchedNode)
     {
         const wgv_node &n = tw->node(object);
         icon = "node";
         title = tr("node");
-        rows = {{"x", QString("%1 m").arg(n.x())},
-                {"z", QString("%1 m").arg(n.z())}};
+        rows = {{"x", units.shortText(n.x()) + " m"},
+                {"z", units.shortText(n.z()) + " m"}};
         if(n.hasbearing())
         {
             const wgv_bearing &b = n.bearing();
-            rows.append({alpha, QString::number(-n.angle() * ANGLEPREFIX) + degree});
+            rows.append({alpha, units.shortText(-n.angle() * ANGLEPREFIX) + degree});
             const QString names[3] = {"H", "V", phi};
             for(int j = 0; j < 3; j++)
             {
@@ -326,22 +327,21 @@ void resultVisualWidget::paintDetails(QPainter *p)
                 else if(b.c(j) == 0)
                     rows.append({names[j], tr("free")});
                 else
-                    rows.append({names[j], tr("spring") + QString(", c = %1 ").arg(b.c(j) * unitSettings::instance().springFactor(j)) +
-                                               unitSettings::instance().springUnit(j)});
+                    rows.append({names[j], tr("spring") + ", c = " + units.shortText(b.c(j) * units.springFactor(j)) + " " + units.springUnit(j)});
             }
         }
     }
     else if(objectType == catcher::CatchedBeam)
     {
         const wgv_beam &b = tw->beam(object);
-        const auto nodeText = [](const int &i, const wgv_node &n)
-        { return QString("#%1 (%2 m, %3 m)").arg(i).arg(n.x()).arg(n.z()); };
+        const auto nodeText = [&units](const int &i, const wgv_node &n)
+        { return QString("#%1 (%2 m, %3 m)").arg(QString::number(i), units.shortText(n.x()), units.shortText(n.z())); };
         icon = "beam";
         title = tr("beam");
         rows = {{tr("left node"), nodeText(b.leftNodeI(), b.leftNode())},
                 {tr("right node"), nodeText(b.rightNodeI(), b.rightNode())},
-                {tr("length"), QString("%1 m").arg(b.l())},
-                {alpha, QString::number(-b.angle() * ANGLEPREFIX) + degree},
+                {tr("length"), units.shortText(b.l()) + " m"},
+                {alpha, units.shortText(-b.angle() * ANGLEPREFIX) + degree},
                 {tr("material"), b.Mat().name()},
                 {tr("cross section"), b.Profile().name()}};
     }
@@ -356,7 +356,7 @@ void resultVisualWidget::paintDetails(QPainter *p)
         {
             const loadValue v(l, c);
             if(l.has(c))
-                rows.append({v.name, unitSettings::instance().text(l.value(c) * v.factor) + " " + v.unit});
+                rows.append({v.name, units.shortText(l.value(c) * v.factor) + " " + v.unit});
         }
     }
     else

@@ -95,10 +95,23 @@ double unitSettings::Profprefix() const
     return lengths[ProfUnit - 1].factor;
 }
 
+// the digits before the decimal point without the first one
+static int exponent(const double &value)
+{
+    return std::log10(qMax(1., std::abs(value)));
+}
+
 QString unitSettings::text(const double &value, const char &format) const
 {
-    const QString text = QString::number(value, format, prec);
+    // nobody needs the decimals of a large force
+    const int decimals = format == 'f' ? qMax(prec - exponent(value), 0) : prec;
+    const QString text = QString::number(value, format, decimals);
     return qFuzzyIsNull(value) || text.toDouble() == 0 ? "0" : text;
+}
+
+QString unitSettings::shortText(const double &value) const
+{
+    return QString::number(qFuzzyIsNull(value) ? 0 : value, 'g', qMin(prec + 1 + exponent(value), 8));
 }
 
 void unitSettings::loadSettings()

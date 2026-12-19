@@ -86,6 +86,7 @@ private:
         setNumber set;
         std::function<QString()> hint;
         bool optional;
+        QString text() const; // the rounded value
     };
 
     void apply(const number &n);

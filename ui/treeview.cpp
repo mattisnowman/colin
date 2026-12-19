@@ -214,7 +214,7 @@ QString treeView::springText(const bool &locked, const double &c)
 {
     if(locked)
         return tr("locked");
-    return c == 0 ? tr("free") : QString("c = %1").arg(c);
+    return c == 0 ? tr("free") : "c = " + unitSettings::instance().shortText(c);
 }
 
 void treeView::setNode(const int &i, const wgv_node &n)
@@ -222,11 +222,11 @@ void treeView::setNode(const int &i, const wgv_node &n)
     blockSignals(true);
     QTreeWidgetItem *node = nodeParent->child(i);
     QTreeWidgetItem *bear;
-    node->setText(1, QString("%1").arg(n.x()));
-    node->setText(2, QString("%1").arg(n.z()));
+    node->setText(1, unitSettings::instance().shortText(n.x()));
+    node->setText(2, unitSettings::instance().shortText(n.z()));
     // the angle belongs to the support, without one there is nothing to rotate
     node->setData(3, 32, n.hasbearing() ? wgv_tw::alpha_k : wgv_tw::uneditable);
-    node->setText(3, n.hasbearing() ? QString("%1").arg(-n.angle() * ANGLEPREFIX) : QString());
+    node->setText(3, n.hasbearing() ? unitSettings::instance().shortText(-n.angle() * ANGLEPREFIX) : QString());
     if(n.hasbearing())
     {
         if(node->childCount() == 0)
@@ -286,7 +286,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
         load->setData(2 + c, 32, l.has(c) ? wgv_tw::Px + c : wgv_tw::uneditable);
-        load->setText(2 + c, l.has(c) ? QString::number(l.value(c) * loadValue(l, c).factor) : "-");
+        load->setText(2 + c, l.has(c) ? unitSettings::instance().shortText(l.value(c) * loadValue(l, c).factor) : "-");
     }
     showSet(load, l);
     blockSignals(false);
@@ -423,7 +423,7 @@ void treeView::setCLS(const int &i)
     {
         set->child(j)->setIcon(1, loadSetMenu::icon(tw->bls(c.bls(j)).color()));
         set->child(j)->setText(1, tw->bls(c.bls(j)).name());
-        set->child(j)->setText(2, QString::number(c.fac(j)));
+        set->child(j)->setText(2, unitSettings::instance().shortText(c.fac(j)));
     }
 }
 
@@ -1050,8 +1050,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         break;
     }
     case wgv_tw::CLSBLSfac:
-        // the cell shows a rounded value, don't write that back
-        if(isNumber && text != QString::number(tw->cls(parentRow).fac(row)))
+        if(isNumber)
             tw->setCLSFactor(parentRow, row, number);
         setCLS(parentRow);
         break;

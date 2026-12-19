@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "formmenu.h"
+#include "unitsettings.h"
 
 #include <QButtonGroup>
 #include <QComboBox>
@@ -142,16 +143,20 @@ void menuForm::focusFirst()
     numbers.first().edit->selectAll();
 }
 
+QString menuForm::number::text() const
+{
+    const double value = get();
+    return qIsNaN(value) ? QString() : unitSettings::instance().shortText(value);
+}
+
 void menuForm::refresh()
 {
     for(const number &n : numbers)
     {
-        const double value = n.get();
-        n.edit->setEnabled(n.optional || !qIsNaN(value));
+        n.edit->setEnabled(n.optional || !qIsNaN(n.get()));
         n.edit->setPlaceholderText(n.hint ? n.hint() : QString());
-        const QString text = qIsNaN(value) ? QString() : QString::number(value, 'g', 10);
-        if(text != n.edit->text())
-            n.edit->setText(text);
+        if(n.text() != n.edit->text())
+            n.edit->setText(n.text());
         n.edit->setModified(false);
     }
     for(const std::function<void()> &f : refreshers)
@@ -176,7 +181,7 @@ void menuForm::apply(const number &n)
         value = qQNaN();
         ok = !qIsNaN(n.get());
     }
-    if(ok && value != n.get())
+    if(ok && value != n.get() && n.edit->text() != n.text())
         n.set(value);
     emit changed(); // shows the old value again if the text is not a number
 }

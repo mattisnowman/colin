@@ -192,22 +192,24 @@ void libSidebar::appendProfile()
 
 void libSidebar::setActiveP(const int &i)
 {
+    const unitSettings &units = unitSettings::instance();
     profiles->topLevelItem(oldCurrentP)->setIcon(0, colinIcons::instance().icon(Colin::Profile));
     profiles->topLevelItem(i)->setIcon(0, colinIcons::instance().icon(Colin::Ok));
     profname->setText(LIB.Profile(i).name());
-    profvals->setText("A = " + QString::number(LIB.Profile(i).A() * APREFIX) + " " + unitSettings::instance().Aeh() +
-                      "\nI = " + QString::number(LIB.Profile(i).I() * IPREFIX) + " " + unitSettings::instance().Ieh() +
-                      "\nh = " + QString::number(LIB.Profile(i).h() * HPREFIX) + " " + unitSettings::instance().heh());
+    profvals->setText("A = " + units.shortText(LIB.Profile(i).A() * APREFIX) + " " + units.Aeh() +
+                      "\nI = " + units.shortText(LIB.Profile(i).I() * IPREFIX) + " " + units.Ieh() +
+                      "\nh = " + units.shortText(LIB.Profile(i).h() * HPREFIX) + " " + units.heh());
     oldCurrentP = i;
 }
 
 void libSidebar::setActiveM(const int &i)
 {
+    const unitSettings &units = unitSettings::instance();
     mats->topLevelItem(oldCurrentM)->setIcon(0, colinIcons::instance().icon(Colin::Material));
     mats->topLevelItem(i)->setIcon(0, colinIcons::instance().icon(Colin::Ok));
     matname->setText(LIB.mat(i).name());
-    matvals->setText("E = " + QString::number(LIB.mat(i).E() * EPREFIX) + " " + unitSettings::instance().Eeh() +
-                     "\n" + QChar(0x03B1) + " = " + QString::number(LIB.mat(i).alphaT()) + " 1/K");
+    matvals->setText("E = " + units.shortText(LIB.mat(i).E() * EPREFIX) + " " + units.Eeh() +
+                     "\n" + QChar(0x03B1) + " = " + units.shortText(LIB.mat(i).alphaT()) + " 1/K");
     oldCurrentM = i;
 }
 
@@ -269,19 +271,21 @@ void libSidebar::activatedM(const QModelIndex &mI)
 
 void libSidebar::setProfile(const int &o)
 {
+    const unitSettings &units = unitSettings::instance();
     QTreeWidgetItem *item = profiles->topLevelItem(o);
     item->setText(0, LIB.Profile(o).name());
-    item->setText(1, QString::number(LIB.Profile(o).A() * APREFIX));
-    item->setText(2, QString::number(LIB.Profile(o).I() * IPREFIX));
-    item->setText(3, QString::number(LIB.Profile(o).h() * HPREFIX));
+    item->setText(1, units.shortText(LIB.Profile(o).A() * APREFIX));
+    item->setText(2, units.shortText(LIB.Profile(o).I() * IPREFIX));
+    item->setText(3, units.shortText(LIB.Profile(o).h() * HPREFIX));
 }
 
 void libSidebar::setMat(const int &o)
 {
+    const unitSettings &units = unitSettings::instance();
     QTreeWidgetItem *item = mats->topLevelItem(o);
     item->setText(0, LIB.mat(o).name());
-    item->setText(1, QString::number(LIB.mat(o).E() * EPREFIX));
-    item->setText(2, QString::number(LIB.mat(o).alphaT()));
+    item->setText(1, units.shortText(LIB.mat(o).E() * EPREFIX));
+    item->setText(2, units.shortText(LIB.mat(o).alphaT()));
 }
 
 void libSidebar::actualUnits()

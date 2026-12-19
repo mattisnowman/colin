@@ -751,7 +751,7 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
     {
         // not next to the text, there it looks like a minus
         p->drawLine(QPointF(-w / 2, -height(d)), QPointF(-w / 2 + 5, -height(d)));
-        p->drawText(QRectF(w / 2 + 3, -height(d), 0, 0), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextDontClip, QString::number(d));
+        p->drawText(QRectF(w / 2 + 3, -height(d), 0, 0), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextDontClip, unitSettings::instance().shortText(d));
     };
     if(min != 0)
         mark(dMin);

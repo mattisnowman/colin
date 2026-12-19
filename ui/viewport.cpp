@@ -391,8 +391,8 @@ void viewport::drawCursorAxes(QPainter *p)
         else
             eh = unitSettings::instance().Peh();
         tooltip->set(colinIcons::instance().icon(tw->load(tw->lastObjectLoad()).typ()),
-                     QString::number(local.x() * PPREFIX, 'f', 2) + eh + " , " +
-                         QString::number(local.y() * PPREFIX, 'f', 2) + eh,
+                     unitSettings::instance().text(local.x() * PPREFIX) + eh + " , " +
+                         unitSettings::instance().text(local.y() * PPREFIX) + eh,
                      "");
     }
     else if((vS->toDraw() == Colin::drawDoubleLoad) && tw->lastObjectBeam() > -1)
@@ -407,7 +407,7 @@ void viewport::drawCursorAxes(QPainter *p)
             if(local.x() < 0)
                 M = -M;
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         QString::number(M * MPREFIX, 'f', PRECISON) + eh,
+                         unitSettings::instance().text(M * MPREFIX) + eh,
                          tr("press Shift to draw moments!"));
         }
         else
@@ -419,8 +419,8 @@ void viewport::drawCursorAxes(QPainter *p)
                 local -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
             local /= tw->scaleP();
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
-                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh,
+                         unitSettings::instance().text(local.x() * PPREFIX) + eh + ", " +
+                             unitSettings::instance().text(local.y() * PPREFIX) + eh,
                          tr("press Shift to draw moments!"));
         }
     }
@@ -433,8 +433,8 @@ void viewport::drawCursorAxes(QPainter *p)
             eh = unitSettings::instance().Peh();
             local /= tw->scaleP();
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
-                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh,
+                         unitSettings::instance().text(local.x() * PPREFIX) + eh + ", " +
+                             unitSettings::instance().text(local.y() * PPREFIX) + eh,
                          "");
         }
         else
@@ -443,10 +443,9 @@ void viewport::drawCursorAxes(QPainter *p)
             local /= tw->scaleM();
 
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         QString::number(sqrt(pow(local.x() * PPREFIX, 2) +
-                                              pow(local.y() * PPREFIX, 2)) *
-                                             (local.x() > 0 ? 1 : -1),
-                                         'f', PRECISON) +
+                         unitSettings::instance().text(sqrt(pow(local.x() * PPREFIX, 2) +
+                                                            pow(local.y() * PPREFIX, 2)) *
+                                                       (local.x() > 0 ? 1 : -1)) +
                              eh,
                          "");
         }
@@ -456,8 +455,8 @@ void viewport::drawCursorAxes(QPainter *p)
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
         local /= tw->scaleP();
         tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                     QString::number(local.x() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m, " +
-                         QString::number(local.y() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m",
+                     unitSettings::instance().text(local.x() * PPREFIX) + unitSettings::instance().Peh() + "/m, " +
+                         unitSettings::instance().text(local.y() * PPREFIX) + unitSettings::instance().Peh() + "/m",
                      "");
     }
     else
@@ -561,10 +560,9 @@ void viewport::drawCursorAxes(QPainter *p)
             {
                 tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
-                                 QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
-                                                      pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) *
-                                                     PPREFIX / tw->scaleP(),
-                                                 'f', 2) +
+                                 unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
+                                                                    pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) *
+                                                               PPREFIX / tw->scaleP()) +
                                  unitSettings::instance().Peh(),
                              "");
             }
@@ -584,10 +582,9 @@ void viewport::drawCursorAxes(QPainter *p)
             {
                 tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
-                                 QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
-                                                      pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
-                                                     tw->scaleP() * PPREFIX,
-                                                 'f', 2) +
+                                 unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
+                                                                    pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
+                                                               tw->scaleP() * PPREFIX) +
                                  " " + unitSettings::instance().Peh() + "/m",
                              "");
             }
@@ -681,7 +678,7 @@ void viewport::drawCursorAxes(QPainter *p)
 // in a box like the tooltips, above or below pos
 void viewport::drawCoordinate(QPainter *p, const double &value, QPoint pos, bool above)
 {
-    const QString text = QString("%1 m").arg(value);
+    const QString text = unitSettings::instance().shortText(value) + " m";
     const QSize size = p->fontMetrics().size(Qt::TextSingleLine, text) + QSize(12, 4);
     if(above)
         pos.ry() -= size.height();
