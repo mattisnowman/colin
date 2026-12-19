@@ -422,7 +422,7 @@ void viewport::drawCursorAxes(QPainter *p)
             local /= tw->scaleP();
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
-                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh + ", ",
+                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh,
                          tr("press Shift to draw moments!"));
         }
     }
@@ -436,7 +436,7 @@ void viewport::drawCursorAxes(QPainter *p)
             local /= tw->scaleP();
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          QString::number(local.x() * PPREFIX, 'f', PRECISON) + eh + ", " +
-                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh + ", ",
+                             QString::number(local.y() * PPREFIX, 'f', PRECISON) + eh,
                          "");
         }
         else
@@ -459,7 +459,7 @@ void viewport::drawCursorAxes(QPainter *p)
         local /= tw->scaleP();
         tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                      QString::number(local.x() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m, " +
-                         QString::number(local.y() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m, ",
+                         QString::number(local.y() * PPREFIX, 'f', 2) + unitSettings::instance().Peh() + "/m",
                      "");
     }
     else
@@ -590,7 +590,7 @@ void viewport::drawCursorAxes(QPainter *p)
                                                       pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
                                                      tw->scaleP() * PPREFIX,
                                                  'f', 2) +
-                                 " " + unitSettings::instance().Peh() + "/m )",
+                                 " " + unitSettings::instance().Peh() + "/m",
                              "");
             }
             break;
