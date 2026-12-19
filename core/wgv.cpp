@@ -87,6 +87,7 @@ wgv::wgv(wgv_tw *parent) :
 
 wgv::~wgv()
 {
+    wait(); // the file can be closed while it is calculated
     delete[] nodes;
     delete[] beams;
     delete[] loads;

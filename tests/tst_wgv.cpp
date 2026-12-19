@@ -265,6 +265,7 @@ private slots:
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
+    void closedWhileCalculating();
 
 private:
     static void compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c);
@@ -1558,6 +1559,17 @@ void tst_wgv::replacedCalculationIsIgnored()
     second->writeBack();
     QVERIFY(s.tw.isCalculated());
     NEAR(s.displacement(b).z, P * pow(l, 3) / 3 / EI, LENGTH);
+}
+
+void tst_wgv::closedWhileCalculating()
+{
+    structure s;
+    for(int i = 0; i < 100; i++)
+        s.node(i, 0);
+    for(int i = 1; i < 100; i++)
+        s.beam(i - 1, i);
+    s.clamp(0);
+    (new wgv(&s.tw))->start(); // deleted with s.tw, a running thread would abort the program
 }
 
 int main(int argc, char **argv)
