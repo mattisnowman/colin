@@ -67,14 +67,8 @@ public:
     const bool &antialiasing() const { return AAOn; }
     void setAntiAliasing(const bool &isOn) { AAOn = isOn; }
 
-    const double &MtoRad() const { return mRad; }
-    void setMtoRad(const double &m) { mRad = m; }
-
     const QSize &exportSize() const { return exportS; }
     void setExportSize(const QSize &size) { exportS = size; }
-
-    const double &resultsWidgetScale() const { return rWS; }
-    void setResultsWidgetScale(const double &s) { rWS = s; }
 
     void loadSettings();
     void saveSettings();
@@ -118,8 +112,6 @@ private:
     Colin::Elements AltMod;
     int widgetC;
     bool AAOn;
-    double mRad;
-    double rWS;
     QSize exportS;
 };
 

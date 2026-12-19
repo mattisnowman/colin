@@ -74,10 +74,6 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     addTitle(9, tr("drawing"));
     addRow(10, tr("Antialiasing"), list({{tr("on (slow)"), true}, {tr("off (fast)"), false}}, vS.antialiasing(), [&vS](int on)
                                         { vS.setAntiAliasing(on); }));
-    addRow(11, tr("result widget scale") + " [m\u2259pxl]", number(0, 1000, 2, vS.resultsWidgetScale(), [&vS](double s)
-                                                                   { vS.setResultsWidgetScale(s); }));
-    addRow(12, tr("scale moments") + " [m\u2259rad]", number(0, 1000, 2, vS.MtoRad(), [&vS](double r)
-                                                             { vS.setMtoRad(r); }));
 
     for(int i = 0; i < 5; i++)
         layout->setRowMinimumHeight(i, 64);

@@ -133,8 +133,6 @@ void viewPortSettings::loadSettings()
     AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
 
     AAOn = (settings.value("drawing/anitAliasing", 1).toInt() == 1);
-    mRad = settings.value("drawing/mToRad", 40.).toDouble();
-    rWS = settings.value("drawing/resultVisualWidgetScale", 100.).toDouble();
     exportS.setWidth(settings.value("drawing/exportWidth", 1400).toInt());
     exportS.setHeight(settings.value("drawing/exportHeight", 1000).toInt());
 }
@@ -161,8 +159,6 @@ void viewPortSettings::saveSettings()
     settings.setValue("modifier/zoom_alt", static_cast<int>(AltMod));
 
     settings.setValue("drawing/anitAliasing", (AAOn ? 1 : 0));
-    settings.setValue("drawing/mToRad", mRad);
-    settings.setValue("drawing/resultVisualWidgetScale", rWS);
 
     settings.setValue("drawing/exportWidth", exportS.width());
     settings.setValue("drawing/exportHeight", exportS.height());

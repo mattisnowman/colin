@@ -68,10 +68,10 @@ static bool hasArrow(const double &value)
     return unitSettings::instance().text(value) != "0";
 }
 
-// the length of the arrow of a force, it always fits into the drawing
+// the length of the arrow of a force, the biggest one of the structure just fits into the drawing
 static double arrowLength(const wgv_tw *tw, const double &P)
 {
-    return qBound(12., fabs(P) * viewPortSettings::instance().resultsWidgetScale() * tw->scaleP(), 48.);
+    return qBound(12., 48 * fabs(P) / tw->pMax(), 48.);
 }
 
 // an arrow from start to start + d, or the other way round if it is not forward
@@ -83,7 +83,7 @@ static void drawForce(QPainter *p, const QPointF &start, const QPointF &d, const
 // an arc around a center, the middle is at this angle in degrees
 static void drawMoment(QPainter *p, const wgv_tw *tw, const QPointF &center, const double &radius, const double &middle, const double &M)
 {
-    const double angle = qBound(-150., M * tw->scaleM() * viewPortSettings::instance().MtoRad(), 150.);
+    const double angle = qBound(-150., 150 * M / tw->mMax(), 150.);
     structPainter::drawArcArrow(p, center, radius, middle - angle / 2, angle, headLength);
 }
 

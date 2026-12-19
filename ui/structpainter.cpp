@@ -121,10 +121,10 @@ QColor structPainter::loadColor(const wgv_load &l) const
     return color(Colin::C_Load1);
 }
 
-// degrees
+// degrees, the arc is as long as the arrow of a force would be
 double structPainter::momentAngle(const double &M) const
 {
-    return M * scaleM * v->MtoRad();
+    return qBound(-300., M * scaleM * trm->m11() / momentRad * 180 / M_PI, 300.);
 }
 
 void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *trans, const Colin::Elements &toDraw_)

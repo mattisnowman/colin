@@ -91,17 +91,9 @@ void previewRenderer::renderNext()
     device.fill(viewPortSettings::instance().color(Colin::C_Background));
 
     // scale M and P so that they look good
-    double mScale = tw.mMax();
-    if(mScale != 0)
-    {
-        tw.setScaleM(120 / mScale);
-    }
-    double pScale = tw.pMax();
-    if(pScale != 0)
-    {
-        const double scale = structPainter::overview(tw.boundingNodeRect(), size_).m11(); // without the loads
-        tw.setScaleP(size_.height() / 3 / scale / pScale);
-    }
+    const double length = size_.height() / 3 / structPainter::overview(tw.boundingNodeRect(), size_).m11(); // without the loads
+    tw.setScaleM(length / tw.mMax());
+    tw.setScaleP(length / tw.pMax());
 
     QPainter p(&device);
     structPainter().drawOverview(tw, &p, size_);
