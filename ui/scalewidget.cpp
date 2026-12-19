@@ -28,6 +28,7 @@ scaleWidget::scaleWidget(QWidget *parent) :
     QWidget(parent)
 {
     slider = new QSlider(Qt::Horizontal, this);
+    end = 1;
 
     down = new ColinPushButtonPart("", this);
     down->setIcon(colinIcons::instance().icon(Colin::drawZoomOut));

@@ -45,6 +45,7 @@ public:
     void adjustButtons(const QSize &size);
 
     QSlider *slider;
+    double end; // the scale at the end of the slider
     ColinPushButtonPart *down,
         *up;
     QPushButton *restore;

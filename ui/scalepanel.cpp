@@ -30,7 +30,7 @@
 #include "selectorbox.h"
 #include "viewportsettings.h"
 
-static const int maxSteps = 0x40000000; // of a slider
+static const int steps = 1000; // of a slider
 
 scalePanel::scalePanel(QWidget *parent) :
     dropDown(parent),
@@ -41,11 +41,11 @@ scalePanel::scalePanel(QWidget *parent) :
     box->setSpacing(space);
 
     const QChar equals(0x2259);
-    addScale(QString("u [m%1m]").arg(equals), {0, 1, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 20});
-    addScale(QString("P [N%1m]").arg(equals), {0, 1000, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
-    addScale(QString("q [N/m%1m]").arg(equals), {0, 1000, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
-    addScale(QString("M [Nm%1m]").arg(equals), {0, 1000, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
-    addScale(tr("results window"), {0, 1000, &wgv_tw::scaleResults, &wgv_tw::setScaleResults, 0});
+    addScale(QString("u [m%1m]").arg(equals), {0, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 20});
+    addScale(QString("P [N%1m]").arg(equals), {0, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
+    addScale(QString("q [N/m%1m]").arg(equals), {0, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
+    addScale(QString("M [Nm%1m]").arg(equals), {0, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
+    addScale(tr("results window"), {0, &wgv_tw::scaleResults, &wgv_tw::setScaleResults, 0});
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -58,7 +58,7 @@ void scalePanel::addScale(const QString &name, scale s)
 {
     s.widget = new scaleWidget(this);
     s.widget->setFixedHeight(selectorBox::height(fontMetrics()));
-    s.widget->slider->setMinimum(0);
+    s.widget->slider->setRange(0, steps);
     s.widget->slider->setTracking(false);
     s.widget->setEnabled(false); // until there is a file
     scales.append(s);
@@ -70,7 +70,7 @@ void scalePanel::addScale(const QString &name, scale s)
     box->addLayout(row);
 
     connect(s.widget->slider, &QSlider::sliderMoved, this, [=, this](int v)
-            { if(tw) (tw->*s.setValue)(v / s.steps); });
+            { if(tw) (tw->*s.setValue)(v * s.widget->end / steps); });
     connect(s.widget->slider, SIGNAL(sliderReleased()),
                                      this, SLOT(setRanges()));
     connect(s.widget->down, &QAbstractButton::clicked, this, [=, this]()
@@ -109,10 +109,13 @@ void scalePanel::setTw(wgv_tw *t)
 void scalePanel::showValues()
 {
     foreach(const scale &s, scales)
-    {
-        if(!s.widget->slider->isSliderDown())
-            s.widget->slider->setValue(qMin((tw->*s.value)() * s.steps, double(maxSteps)));
-    }
+        showValue(s);
+}
+
+void scalePanel::showValue(const scale &s)
+{
+    if(!s.widget->slider->isSliderDown())
+        s.widget->slider->setValue(qRound(qMin((tw->*s.value)() / s.widget->end, 1.) * steps));
 }
 
 void scalePanel::multiply(const scale &s, const double &factor)
@@ -120,7 +123,7 @@ void scalePanel::multiply(const scale &s, const double &factor)
     if(!tw)
         return;
     (tw->*s.setValue)((tw->*s.value)() * factor);
-    if((tw->*s.value)() * s.steps > s.widget->slider->maximum() * 0.8)
+    if((tw->*s.value)() > s.widget->end * 0.8)
         setRange(s);
 }
 
@@ -129,9 +132,9 @@ void scalePanel::setRange(const scale &s)
 {
     if(!tw)
         return;
-    const double value = (tw->*s.value)() * s.steps;
-    s.widget->slider->setMaximum(qBound(50., value * 2, double(maxSteps)));
-    s.widget->slider->setValue(qMin(value, double(maxSteps)));
+    if((tw->*s.value)() > 0)
+        s.widget->end = 2 * (tw->*s.value)();
+    showValue(s);
 }
 
 void scalePanel::setRanges()

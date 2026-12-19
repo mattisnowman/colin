@@ -51,7 +51,6 @@ private:
     struct scale
     {
         scaleWidget *widget;
-        double steps; // of the slider per unit of the scale
         const double &(wgv_tw::*value)() const;
         void (wgv_tw::*setValue)(const double &);
         double (wgv_tw::*max)() const; // the biggest value that is drawn, 0 if the scale is relative to it
@@ -61,6 +60,7 @@ private:
     void addScale(const QString &name, scale s);
     void multiply(const scale &s, const double &factor);
     void setRange(const scale &s);
+    void showValue(const scale &s);
     void autoScale(const scale &s);
 
     QList<scale> scales;
