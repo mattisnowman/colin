@@ -70,6 +70,8 @@ wgv::wgv(wgv_tw *parent) :
         factors.append(f);
     }
 
+    for(wgv *older : tw->findChildren<wgv *>())
+        older->requestInterruption();
     tw->calculationThread = this;
 
     connect(this, SIGNAL(finished()), this, SLOT(writeBack()));
@@ -87,7 +89,8 @@ wgv::wgv(wgv_tw *parent) :
 
 wgv::~wgv()
 {
-    wait(); // the file can be closed while it is calculated
+    requestInterruption(); // the file can be closed while it is calculated
+    wait();
     delete[] nodes;
     delete[] beams;
     delete[] loads;
@@ -234,9 +237,8 @@ void wgv::storeResults()
 
 void wgv::writeBack()
 {
-    if(tw->calculationThread != this)
+    if(tw->calculationThread != this) // the structure was changed or there is a newer one
     {
-        emit calcFinished();
         deleteLater();
         return;
     }

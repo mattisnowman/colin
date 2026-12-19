@@ -27,6 +27,7 @@
 
 #include <cmath>
 #include <QTextStream>
+#include <QThread>
 
 template <class T>
 class quadmatrix
@@ -302,13 +303,16 @@ private:
 
 /* Solves a * x[i] = b[i] for count right hand sides at once. a and the b[i] are
  * overwritten, the solutions are written to x[i]. Returns false if there are
- * none: it is no exception, they end the program in the browser. */
+ * none: it is no exception, they end the program in the browser. Also if the
+ * thread is asked to stop. */
 template <class T>
 bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &count)
 {
     T fak;
     for(int n = 0; n < a.size() - 1; n++)
     {
+        if(QThread::currentThread()->isInterruptionRequested())
+            return false;
         for(int m = n + 1; m < a.size(); m++)
         {
             if(fabs(a[m][n]) > fabs(a[n][n]))

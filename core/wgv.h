@@ -46,7 +46,6 @@ public slots:
     void writeBack();
 
 private:
-    bool abort;
     const inline wgv_node &node(const int &i) const { return nodes[i]; }
     const inline wgv_beam &beam(const int &i) const { return beams[i]; }
     const inline wgv_load &load(const int &i) const { return loads[i]; }

@@ -266,6 +266,7 @@ private slots:
     void runsAsThread();
     void replacedCalculationIsIgnored();
     void closedWhileCalculating();
+    void newCalculationStopsTheOldOne();
 
 private:
     static void compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c);
@@ -1561,6 +1562,34 @@ void tst_wgv::closedWhileCalculating()
         s.beam(i - 1, i);
     s.clamp(0);
     (new wgv(&s.tw))->start(); // deleted with s.tw, a running thread would abort the program
+}
+
+void tst_wgv::newCalculationStopsTheOldOne()
+{
+    structure s;
+    for(int i = 0; i < 100; i++)
+        s.node(i, 0);
+    for(int i = 1; i < 100; i++)
+        s.beam(i - 1, i);
+    s.clamp(0);
+    wgv *old = new wgv(&s.tw);
+    old->start();
+    new wgv(&s.tw);
+    QVERIFY(old->isInterruptionRequested() || old->isFinished());
+
+    bool solved = true;
+    QScopedPointer<QThread> thread(QThread::create([&]()
+                                                   {
+        while(!QThread::currentThread()->isInterruptionRequested())
+            QThread::yieldCurrentThread();
+        quadmatrix<double> a(2);
+        a[0][0] = a[1][1] = 1;
+        quadvector<double> b(2), x;
+        solved = solve(a, &b, &x, 1); }));
+    thread->start();
+    thread->requestInterruption();
+    QVERIFY(thread->wait(10000));
+    QVERIFY(!solved);
 }
 
 int main(int argc, char **argv)
