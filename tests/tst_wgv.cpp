@@ -84,6 +84,19 @@ struct vec
     vec from(double angle) const { return to(-angle); }
 };
 
+// N, Q, M, u, w and phi along a beam
+static QVector<double> functions(const wgv_beam &b)
+{
+    QVector<double> r;
+    for(int k = 0; k <= 4; k++)
+    {
+        const double x = b.l() * k / 4;
+        r << b.N(x) / FORCE << b.Q(x) / FORCE << b.M(x) / FORCE
+          << b.u(x) / LENGTH << b.w(x) / LENGTH << b.phi(x) / LENGTH;
+    }
+    return r;
+}
+
 /* A structure in its own coordinate system, turned by rot as a whole. */
 class structure
 {
@@ -159,15 +172,7 @@ public:
             }
         }
         for(int i = 0; i < tw.beam_n(); i++)
-        {
-            const wgv_beam &b = tw.beam(i);
-            for(int k = 0; k <= 4; k++)
-            {
-                const double x = b.l() * k / 4;
-                r << b.N(x) / FORCE << b.Q(x) / FORCE << b.M(x) / FORCE
-                  << b.u(x) / LENGTH << b.w(x) / LENGTH << b.phi(x) / LENGTH;
-            }
-        }
+            r << functions(tw.beam(i));
         return r;
     }
 
@@ -217,6 +222,8 @@ private slots:
     void doubleLoad_data();
     void doubleLoad();
     void doubleLoadWithoutJoint();
+    void jointsAndBearings_data();
+    void jointsAndBearings();
     void bearingSprings_data();
     void bearingSprings();
     void inclinedRoller_data();
@@ -259,6 +266,7 @@ private slots:
     void replacedCalculationIsIgnored();
 
 private:
+    static void compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c);
     static void everyLoad(structure &s, int set0, int set1, int set2, int only = -1);
     static void frame(structure &s);
 };
@@ -673,6 +681,115 @@ void tst_wgv::doubleLoadWithoutJoint()
     s.load(wgv_load::doubleLoadRight, 0, vec(P, P, M));
     QVERIFY(s.solve());
     QVERIFY(difference(s.results(), QVector<double>(s.results().size(), 0)) < 1e-8);
+}
+
+void tst_wgv::jointsAndBearings_data()
+{
+    // everything that can act on a beam, see make_s0() and make_p()
+    QTest::addColumn<int>("typ");
+    QTest::addColumn<vec>("load");
+
+    QTest::newRow("uniform") << int(wgv_load::uniformlyDistibutedLoad) << vec(P, q);
+    QTest::newRow("increasing") << int(wgv_load::increasingLinearLoad) << vec(P, q);
+    QTest::newRow("decreasing") << int(wgv_load::decreasingLinearLoad) << vec(P, q);
+    QTest::newRow("temperature") << int(wgv_load::tempChange) << vec(dT, 0);
+    QTest::newRow("temperature gradient") << int(wgv_load::tempDiffrence) << vec(0, gT);
+    QTest::newRow("double load, left") << int(wgv_load::doubleLoadLeft) << vec(P, P, M);
+    QTest::newRow("double load, right") << int(wgv_load::doubleLoadRight) << vec(P, P, M);
+}
+
+void tst_wgv::jointsAndBearings()
+{
+    QFETCH(int, typ);
+    QFETCH(vec, load);
+
+    for(int joints = 0; joints < 64; joints++) // bit 0..5: a joint at position 0..5
+    {
+        for(const double c : {0., 3e6})
+        {
+            compareJointsAndBearings(wgv_load::form(typ), load, joints, c);
+            QVERIFY2(!QTest::currentTestFailed(),
+                     qPrintable(QString("joints Mr Qr Nr Ml Ql Nl: %1, springs: %2").arg(joints, 6, 2, QChar('0')).arg(c)));
+        }
+    }
+}
+
+void tst_wgv::compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c)
+{
+    // A joint between the beam and a clamped node does the same as a bearing
+    // that does not hold the beam in the direction of the joint. A double load
+    // in the joint is then a load at the node, only one of its two forces acts
+    // on the beam.
+    structure withJoints(0.5), withBearings(0.5);
+    for(structure *s : {&withJoints, &withBearings})
+    {
+        const int a = s->node(0, 0), b = s->node(l, 0);
+        s->beam(a, b);
+        s->load(typ, 0, load);
+    }
+    wgv_bearing bearing[2];
+    const double pair[6] = {-load.x, -load.z, -load.phi, load.x, load.z, -load.phi};
+    double force[6] = {0, 0, 0, 0, 0, 0}; // of the double load on the ends of the beam
+    bool free[6];
+    for(int j = 0; j < 6; j++)
+    {
+        const bool joint = joints & (1 << j);
+        free[j] = joint && c == 0;
+        if(joint)
+        {
+            withJoints.tw.setSpring(0, j, c);
+            bearing[j / 3].setC(j % 3, c);
+            if(typ == (j < 3 ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight))
+                force[j] = pair[j];
+        }
+        else
+            bearing[j / 3].setFixed(j % 3, true);
+    }
+    for(int n = 0; n < 2; n++)
+    {
+        withJoints.clamp(n, 0.2); // the angle of a clamped support doesn't matter
+        withBearings.bearing(n, bearing[n]);
+        withBearings.load(wgv_load::nodeLoad, n, vec(force[3 * n], force[3 * n + 1]));
+        withBearings.load(wgv_load::moment, n, vec(0, 0, force[3 * n + 2]));
+    }
+
+    // a beam that can move without a force is rejected
+    const bool mechanism = (free[0] && free[3]) || (free[1] && free[4]) || free[1] + free[2] + free[4] + free[5] > 2;
+    QCOMPARE(withJoints.solve(), !mechanism);
+    QCOMPARE(withBearings.solve(), !mechanism);
+    if(mechanism)
+        return;
+
+    const wgv_beam &b = withJoints.tw.beam(0);
+    QVERIFY(difference(functions(b), functions(withBearings.tw.beam(0))) < 1e-8);
+
+    // Both could be wrong in the same way. The results are the exact solution if
+    // they fulfil the conditions at the ends ...
+    const vec left = withJoints.reaction(0), right = withJoints.reaction(1);
+    const double reaction[6] = {left.x, left.z, left.phi, right.x, right.z, right.phi};
+    const double s[6] = {-b.N(0), -b.Q(0), -b.M(0), b.N(l), b.Q(l), b.M(l)};
+    const double v[6] = {b.u(0), b.w(0), -b.phi(0), b.u(l), b.w(l), -b.phi(l)};
+    for(int j = 0; j < 6; j++)
+    {
+        NEAR(s[j], reaction[j], FORCE);
+        if(joints & (1 << j))
+            NEAR(s[j], force[j] - c * v[j], FORCE);
+        else
+            NEAR(v[j], 0, LENGTH);
+    }
+    // ... and the differential equations of the beam
+    const double eps = typ == wgv_load::tempChange ? aT * load.x : 0;
+    const double kappa = typ == wgv_load::tempDiffrence ? aT * load.z : 0;
+    const wgv_load shape(typ, 0, 0, 0, 0);
+    for(const double x : {0., l / 2, l})
+    {
+        NEAR((b.Nconst() / DiffOp::dx)(x), -load.x * shape.p(x / l), FORCE);
+        NEAR((b.Qconst() / DiffOp::dx)(x), -load.z * shape.p(x / l), FORCE);
+        NEAR((b.Mconst() / DiffOp::dx)(x), b.Q(x), FORCE);
+        NEAR((b.uconst() / DiffOp::dx)(x), b.N(x) / EA + eps, LENGTH);
+        NEAR((b.phiconst() / DiffOp::dx)(x), -b.M(x) / EI - kappa, LENGTH);
+        NEAR((b.wconst() / DiffOp::dx)(x), b.phi(x), LENGTH);
+    }
 }
 
 void tst_wgv::bearingSprings_data()
