@@ -34,9 +34,10 @@ wgv_tw::wgv_tw() :
     lONode = -1;
     lOLoad = -1;
 
-    scale_m = 1. / 50;
-    scale_p = 1. / 50;
-    scale_lineLoad = 1. / 50;
+    // a force of 50 kN is 1 m long
+    scale_m = 1. / 50e3;
+    scale_p = 1. / 50e3;
+    scale_lineLoad = 1. / 50e3;
     scale_u = 100;
     scale_results = 1;
 
