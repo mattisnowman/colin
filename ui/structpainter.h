@@ -50,13 +50,13 @@ public:
 
     QTransform *trm;
 
-    static void drawHSpring(QPainter *p, const QPointF &po, const double &d = 0);
-    inline static void drawVSpring(QPainter *p, const QPointF &po, const double &d = 0)
+    static void drawHSpring(QPainter *p, const QPointF &po);
+    inline static void drawVSpring(QPainter *p, const QPointF &po)
     {
         p->save();
         p->translate(po);
         p->rotate(-90);
-        drawHSpring(p, QPointF(0, 0), d);
+        drawHSpring(p, QPointF(0, 0));
         p->restore();
     }
     static void drawMSpring(QPainter *p, const QPointF &po);
@@ -89,7 +89,7 @@ public:
 
     static void drawHVBear(QPainter *p, const QPointF &po, bool space = false);
 
-    static void drawGround(QPainter *p, const QLineF &l);
+    static void drawGround(QPainter *p, const QPointF &po);
 
     void ignoreHotSpots(const bool &ignore);
     void ignoreSelection(const bool &ignore);
@@ -98,7 +98,7 @@ public:
 private:
     QPainter *p;
     viewPortSettings *v;
-    const QColor &color(Colin::Color c) const { return v->color(c, appearance::isDark() && !onPaper_); }
+    QColor color(Colin::Color c) const;
 
     double scaleM,
         scaleP,
@@ -109,8 +109,18 @@ private:
 
     // the N, Q or M lines of a beam, one for every active combination
     template <class P>
-    void drawDiagram(const QList<P> &f, const int &max_n, QColor cp, QColor cm,
+    void drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
                      const double &l, const double &scale, const double &prefix);
+
+    void toBeam(const wgv_beam &s);
+    void drawDiagrams(const wgv_beam &s, const int &i);
+    void drawDeformed(const wgv_beam &s, const int &i);
+    double drawJoints(const wgv_beam &s, const int &first);
+    void drawReactions(const wgv_bearing &b, const QPointF &po);
+    void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
+    void drawDot(const QPointF &po, const double &rad, const QColor &c);
+    void drawHotSpot(const QPointF &po);
+    double momentAngle(const double &M) const;
 
     bool ignoreSelection_;
     bool onPaper_;

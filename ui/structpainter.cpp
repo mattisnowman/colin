@@ -31,15 +31,68 @@
 #include <QDebug>
 #endif // QT_NO_DEBUG
 
-const int loadBubblerad = 3;
+// all sizes in pixels
+const double beamWidth = 3;
+const double lineWidth = 1.5; // symbols, loads and diagrams
+const double thinWidth = 1;
+
+const double nodeRad = 4;
+const double hotSpotRad = 4;
+const double headLength = 11; // of an arrow
+const double momentRad = 50;
 
 const int roundness = 30;
 
-const int arrowWidth = 6;
+static QPen roundPen(const QColor &color, const double &width)
+{
+    return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+}
 
-const int arrowLenght = 8;
+static QColor faded(QColor color, const int &alpha)
+{
+    color.setAlpha(alpha);
+    return color;
+}
 
-const int momentRad = 50;
+// the head of an arrow in the color of the pen, d is its direction with the length 1
+static void drawHead(QPainter *p, const QPointF &tip, const QPointF &d, const double &length)
+{
+    const QPointF base = tip - d * length;
+    const QPointF side = QPointF(-d.y(), d.x()) * length * 0.35;
+    p->setBrush(p->pen().color());
+    p->drawPolygon(QPolygonF({tip, base + side, base - side}));
+}
+
+static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head = headLength)
+{
+    if(from == to)
+        return;
+    const QPointF d = (to - from) / QLineF(from, to).length();
+    p->drawLine(from, to - d * head);
+    drawHead(p, to, d, head);
+}
+
+// a part of a circle with a head at its end, the angles are in degrees and counter-clockwise
+static void drawArcArrow(QPainter *p, const QPointF &center, const double &start, const double &span)
+{
+    p->drawArc(QRectF(center.x() - momentRad, center.y() - momentRad, 2 * momentRad, 2 * momentRad),
+               qRound(start * 16), qRound(span * 16));
+    const double end = (start + span) * M_PI / 180;
+    const QPointF d = QPointF(-sin(end), -cos(end)) * (span > 0 ? 1 : -1);
+    drawHead(p, center + QPointF(cos(end), -sin(end)) * momentRad + d * headLength, d, headLength);
+}
+
+// the line of a spring
+static QPolygonF zigzag(const QPointF &from, const QPointF &to, const double &width, const int &peaks)
+{
+    const QPointF d = (to - from) / peaks;
+    const QPointF side = QPointF(-d.y(), d.x()) * width / QLineF(QPointF(), d).length();
+    QPolygonF line({from});
+    for(int i = 0; i < peaks; i++)
+        line.append(from + d * (i + 0.5) + (i % 2 ? side : -side));
+    line.append(to);
+    return line;
+}
 
 structPainter::structPainter()
 {
@@ -51,6 +104,13 @@ structPainter::structPainter()
     struct_ = 0;
 }
 
+QColor structPainter::color(Colin::Color c) const
+{
+    if(onPaper_ && c == Colin::C_Background)
+        return Qt::white;
+    return v->color(c, appearance::isDark() && !onPaper_);
+}
+
 QColor structPainter::loadColor(const wgv_load &l) const
 {
     if(l.isSelected() && !ignoreSelection_)
@@ -59,6 +119,12 @@ QColor structPainter::loadColor(const wgv_load &l) const
     if(struct_ && l.set() >= 0)
         return struct_->bls(l.set()).color();
     return color(Colin::C_Load1);
+}
+
+// degrees
+double structPainter::momentAngle(const double &M) const
+{
+    return M * scaleM * v->MtoRad();
 }
 
 void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *trans, const Colin::Elements &toDraw_)
@@ -102,9 +168,21 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
         p->setOpacity(opacity);
     }
 
+    // the diagrams are below all the beams
+    if(drawResults)
+    {
+        for(int i = 0; i < t.beam_n(); i++)
+            drawDiagrams(t.beam(i), i);
+    }
+
     // beams
     for(int i = 0; i < t.beam_n(); i++)
         drawBeam(t.beam(i), i);
+    if(toDraw.testFlag(Colin::u))
+    {
+        for(int i = 0; i < t.beam_n(); i++)
+            drawDeformed(t.beam(i), i);
+    }
 
     // nodes
     for(int i = 0; i < t.node_n(); i++)
@@ -113,113 +191,117 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     struct_ = 0;
 }
 
+// Upright text in the color of the pen. side tells where it is as seen from po:
+// -1, 0 or 1 in both directions. A number of a node or a beam has a frame.
+void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad)
+{
+    QRectF box = p->boundingRect(QRectF(), Qt::AlignCenter, text).adjusted(-3, 0, 3, 0);
+    if(box.width() < box.height())
+        box.setWidth(box.height());
+
+    // the edge of the box touches po
+    const double angle = atan2(p->transform().m12(), p->transform().m11()) * 180 / M_PI;
+    const QPointF d = QTransform().rotate(angle).map(side) / 2;
+    const double max = 2 * qMax(fabs(d.x()), fabs(d.y()));
+    box.moveCenter(QPointF(d.x() * box.width(), d.y() * box.height()) / max);
+
+    p->save();
+    p->translate(po);
+    p->rotate(-angle);
+    const QPen pen = p->pen();
+    p->setPen(frameRad > 0 ? QPen(faded(pen.color(), 110), thinWidth) : Qt::NoPen);
+    p->setBrush(faded(color(Colin::C_Background), 210));
+    p->drawRoundedRect(box, frameRad, frameRad);
+    p->setPen(pen);
+    p->drawText(box, Qt::AlignCenter, text);
+    p->restore();
+}
+
+// a disc with a gap around it
+void structPainter::drawDot(const QPointF &po, const double &rad, const QColor &c)
+{
+    p->setPen(QPen(color(Colin::C_Background), lineWidth));
+    p->setBrush(c);
+    p->drawEllipse(po, rad + lineWidth / 2, rad + lineWidth / 2);
+}
+
+// the handle of a load in the color of the pen
+void structPainter::drawHotSpot(const QPointF &po)
+{
+    if(ignoreHotSpots_)
+        return;
+    p->setBrush(color(Colin::C_Load2));
+    p->drawEllipse(po, hotSpotRad, hotSpotRad);
+}
+
 void structPainter::drawNode(const wgv_node &n, const int &i)
 {
-    QPointF po(n.x(), n.z());
-    po = trm->map(po);
+    const QPointF po = trm->map(n.toQPointF());
+    const bool isMoved = drawResults && toDraw.testFlag(Colin::node);
     if(n.hasbearing())
-    {
         drawBearing(n.bearing(), po, drawResults && toDraw.testFlag(Colin::u));
-    }
-    if(drawResults && toDraw.testFlag(Colin::node) && !n.isSelected())
-    {
-        p->setPen(QPen(color(Colin::C_NodeRef), 4, Qt::SolidLine, Qt::RoundCap));
-    }
-    else
-    {
-        if(!n.isSelected() || ignoreSelection_)
-            p->setPen(QPen(color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
-        else
-            p->setPen(QPen(color(Colin::C_Selection), 5, Qt::SolidLine, Qt::RoundCap));
-    }
-    p->drawPoint(po);
-    p->drawText(QRect(po.x() - 40, po.y() + 5, 80, 80),
-                QString("( %1 )").arg(i),
-                Qt::AlignTop | Qt::AlignHCenter);
 
-    if(drawResults && toDraw.testFlag(Colin::node))
+    QColor c = color(isMoved ? Colin::C_NodeRef : Colin::C_Node);
+    if(n.isSelected() && !ignoreSelection_)
+        c = color(Colin::C_Selection);
+    drawDot(po, nodeRad, c);
+    p->setPen(c);
+    // not on a support
+    drawLabel(po + (n.hasbearing() ? QPointF(22, 0) : QPointF(6, 6)), QPointF(1, 1), QString::number(i), 8);
+
+    if(isMoved)
     {
         foreach(const wgv_result *res, results)
         {
             const QPointF moved = po + QPointF(res->nodes.at(i).u, res->nodes.at(i).w) * trm->m11() * scaleU;
-            p->setPen(QPen(color(Colin::C_Node), 4, Qt::SolidLine, Qt::RoundCap));
-            p->drawPoint(moved);
             if(n.hasbearing())
                 drawBearing(n.bearing(), moved);
+            drawDot(moved, nodeRad, color(Colin::C_Node));
         }
     }
 
     // the reactions of several combinations would cover each other
     if(results.size() == 1 && toDraw.testFlag(Colin::bearing) && n.hasbearing())
+        drawReactions(n.bearing(), po);
+}
+
+void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
+{
+    const unitSettings &units = unitSettings::instance();
+    p->setPen(roundPen(color(Colin::C_Reaction), lineWidth));
+
+    const struct
     {
-        const int dP = 20;
-        int dp;
-        p->setPen(QPen(color(Colin::C_Reaction), 1, Qt::SolidLine, Qt::RoundCap));
-        p->setBrush(color(Colin::C_Reaction));
-        QString reactions;
-        if(!qFuzzyIsNull(n.bearing().a_x()))
-        {
-            reactions.append("Ax = " + QString::number(n.bearing().a_x() * PPREFIX, 'f', PRECISON) + unitSettings::instance().Peh() + "\n");
-            if(n.bearing().a_x() > 0)
-                dp = -dP;
-            else
-                dp = dP;
-            p->drawLine(po + QPointF(dp, 0), po + QPointF(dp - n.bearing().a_x() * scaleP * trm->m11(), 0));
-            QPolygonF arrow(3);
-            arrow[0] = po + QPointF(dp, 0);
-            arrow[1] = po + QPointF(dp + (dp > 0 ? 1 : -1) * arrowLenght, arrowWidth / 2);
-            arrow[2] = po + QPointF(dp + (dp > 0 ? 1 : -1) * arrowLenght, -arrowWidth / 2);
-            p->drawPolygon(arrow);
-        }
-        if(!qFuzzyIsNull(n.bearing().a_z()))
-        {
-            reactions.append("Az = " + QString::number(n.bearing().a_z() * PPREFIX, 'f', PRECISON) + unitSettings::instance().Peh() + "\n");
-            if(n.bearing().a_z() > 0)
-                dp = -dP;
-            else
-                dp = dP;
-            p->drawLine(po + QPointF(0, dp), po + QPointF(0, dp - n.bearing().a_z() * scaleP * trm->m11()));
-
-            QPolygonF arrow(3);
-            arrow[0] = po + QPointF(0, dp);
-            arrow[1] = po + QPointF(arrowWidth / 2, dp + (dp > 0 ? 1 : -1) * arrowLenght);
-            arrow[2] = po + QPointF(-arrowWidth / 2, dp + (dp > 0 ? 1 : -1) * arrowLenght);
-            p->drawPolygon(arrow);
-        }
-        if(!qFuzzyIsNull(n.bearing().a_m()))
-        {
-            reactions.append(QString("A%1 = ").arg(QChar(0x03C6)) + QString::number(n.bearing().a_m() * MPREFIX, 'f', PRECISON) + unitSettings::instance().Meh() + "\n");
-            p->save();
-
-            p->translate(po);
-            const double angle = n.bearing().a_m() * scaleM / 2;
-            p->drawArc(QRectF(-momentRad, -momentRad, 2 * momentRad, 2 * momentRad), -(90 - angle * viewPortSettings::instance().MtoRad()) * 16, -(2 * angle * viewPortSettings::instance().MtoRad()) * 16);
-            p->rotate(90 - angle * viewPortSettings::instance().MtoRad());
-
-            QPointF points[3];
-            points[0] = QPointF(momentRad + arrowWidth / 2, 0);
-            if(n.bearing().a_m() > 0)
-                points[1] = QPointF(momentRad, -arrowLenght);
-            else
-                points[1] = QPointF(momentRad, +arrowLenght);
-            points[2] = QPointF(momentRad - arrowWidth / 2, 0);
-
-            p->drawPolygon(points, 3);
-            p->restore();
-        }
-        p->drawText(QRectF(po + QPointF(5, 10), QSize(500, 500)), reactions, Qt::AlignLeft | Qt::AlignTop);
+        QString name;
+        double value;
+        QPointF axis;
+    } forces[] = {{"Ax", b.a_x(), QPointF(1, 0)}, {"Az", b.a_z(), QPointF(0, 1)}};
+    for(const auto &f : forces)
+    {
+        if(qFuzzyIsNull(f.value))
+            continue;
+        const QPointF d = f.value > 0 ? f.axis : -f.axis;
+        const QPointF tip = po - d * 30; // the support is in between
+        const QPointF tail = tip - f.axis * f.value * scaleP * trm->m11();
+        drawArrow(p, tail, tip);
+        drawLabel(tail - d * 4, -d, f.name + " = " + QString::number(f.value * PPREFIX, 'f', PRECISON) + " " + units.Peh());
+    }
+    if(!qFuzzyIsNull(b.a_m()))
+    {
+        const double angle = momentAngle(b.a_m());
+        drawArcArrow(p, po, -90 - angle / 2, angle);
+        drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
+                  QString("A%1 = ").arg(QChar(0x03C6)) + QString::number(b.a_m() * MPREFIX, 'f', PRECISON) + " " + units.Meh());
     }
 }
 
 void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf)
 {
-    if(refconf)
-        p->setPen(QPen(color(Colin::C_BearingRef), 1));
-    else if(b.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(color(Colin::C_Selection), 1));
-    else
-        p->setPen(QPen(color(Colin::C_Bearing), 1));
-
+    QColor c = color(refconf ? Colin::C_BearingRef : Colin::C_Bearing);
+    if(b.isSelected() && !ignoreSelection_ && !refconf)
+        c = color(Colin::C_Selection);
+    p->setPen(roundPen(c, lineWidth));
+    p->setBrush(color(Colin::C_Background));
     drawBearing(p, b, po);
 }
 
@@ -271,20 +353,16 @@ void structPainter::drawBearing(QPainter *p, const wgv_bearing &b, const QPointF
 }
 
 template <class P>
-void structPainter::drawDiagram(const QList<P> &f, const int &max_n, QColor cp, QColor cm,
+void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
                                 const double &l, const double &scale, const double &prefix)
 {
-    const int dh = 20;
-    const int alphaC = 100;
-
-    QLinearGradient grad(0, dh, 0, -dh);
+    // one color on each side of the beam
+    QLinearGradient grad(0, 0.5, 0, -0.5);
     grad.setColorAt(0, cp);
     grad.setColorAt(1, cm);
-    p->setPen(QPen(QBrush(grad), 1));
-    cp.setAlpha(alphaC);
-    cm.setAlpha(alphaC);
-    grad.setColorAt(0, cp);
-    grad.setColorAt(1, cm);
+    const QPen pen(grad, lineWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    grad.setColorAt(0, faded(cp, 50));
+    grad.setColorAt(1, faded(cm, 50));
 
     // the areas are filled together, otherwise the color gets darker where they overlap
     QPainterPath area;
@@ -302,6 +380,7 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, QColor cp, 
         line.lineTo(l * trm->m11(), 0);
         area.addPath(line);
     }
+    p->setPen(pen);
     p->setBrush(QBrush(grad));
     p->drawPath(area);
 
@@ -334,210 +413,152 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, QColor cp, 
             if(hidden)
                 continue;
 
-            p->save();
-            if(value <= 0)
-            {
-                p->translate(x * trm->m11(), value * scale * trm->m11() - 6);
-                p->drawLine(0, 0, 0, 6);
-                p->rotate(-45);
-            }
-            else
-            {
-                p->translate(x * trm->m11(), value * scale * trm->m11() + 6);
-                p->drawLine(0, 0, 0, -6);
-                p->rotate(45);
-            }
-            p->drawLine(0, 0, 20, 0);
-            p->drawText(QPointF(5, -2), QString::number(value * prefix, 'f', PRECISON));
-            p->restore();
+            // the values at the ends are above their own beam, not above the next one
+            const QPointF side(x == 0 ? 1 : (x == l ? -1 : 0), value > 0 ? 1 : -1);
+            const QPointF po = QPointF(x, value * scale) * trm->m11();
+            const QColor &c = value > 0 ? cp : cm;
+            drawDot(po, 2, c);
+            p->setPen(c);
+            drawLabel(po + QPointF(0, 4 * side.y()), side, QString::number(value * prefix, 'f', PRECISON));
         }
     }
 }
 
+// from here on x is along the beam and 0 at its left node
+void structPainter::toBeam(const wgv_beam &s)
+{
+    p->translate(trm->map(s.leftNode().toQPointF()));
+    p->rotate(s.angle() * 180.0 / M_PI);
+}
+
+void structPainter::drawDiagrams(const wgv_beam &s, const int &i)
+{
+    QList<polynom<2>> N, Q;
+    QList<polynom<3>> M;
+    foreach(const wgv_result *res, results)
+    {
+        N.append(res->beams.at(i).N);
+        Q.append(res->beams.at(i).Q);
+        M.append(res->beams.at(i).M);
+    }
+
+    p->save();
+    toBeam(s);
+
+    if(toDraw.testFlag(Colin::N))
+        drawDiagram(N, 1, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
+    if(toDraw.testFlag(Colin::Q))
+        drawDiagram(Q, 1, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
+    if(toDraw.testFlag(Colin::M))
+        drawDiagram(M, 2, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
+
+    p->restore();
+}
+
+void structPainter::drawDeformed(const wgv_beam &s, const int &i)
+{
+    p->save();
+    toBeam(s);
+    p->setBrush(Qt::NoBrush);
+    p->setPen(roundPen(color(Colin::C_Beam), beamWidth));
+    foreach(const wgv_result *res, results)
+    {
+        const wgv_beam_result &b = res->beams.at(i);
+        QPainterPath uline;
+        uline.moveTo(QPointF(b.u(0), b.w(0)) * scaleU * trm->m11());
+        double x = 0;
+        for(int j = 0; j < roundness; j++)
+        {
+            x += s.l() / roundness;
+            uline.lineTo((QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11());
+        }
+        p->drawPath(uline);
+    }
+    p->restore();
+}
+
+// The joints at the left end of a beam, first is Nl or Nr. Returns where the beam begins.
+double structPainter::drawJoints(const wgv_beam &s, const int &first)
+{
+    const int N = first, Q = first + 1, M = first + 2;
+    if(!s.joint(N) && !s.joint(Q) && !s.joint(M))
+        return 0;
+
+    double x = nodeRad + lineWidth; // next to the node
+    if(s.joint(M))
+    {
+        const double rad = 5;
+        p->drawEllipse(QPointF(x + rad, 0), rad, rad);
+        if(s.spring(M))
+            p->drawArc(QRectF(x - 4, -rad - 4, 2 * rad + 8, 2 * rad + 8), 0, 180 * 16);
+        x += 2 * rad;
+    }
+    if(s.spring(Q))
+    {
+        const double w = 12, h = 10;
+        p->drawPolyline(QPolygonF({{x, 0}, {x, h}, {x + w / 2, h}}));
+        p->drawPolyline(zigzag(QPointF(x + w / 2, h), QPointF(x + w / 2, -h), w / 2 - 2, 4));
+        p->drawPolyline(QPolygonF({{x + w / 2, -h}, {x + w, -h}, {x + w, 0}}));
+        x += w;
+    }
+    else if(s.joint(Q))
+    {
+        const double w = 5, h = 8;
+        p->drawLine(QPointF(x, -h), QPointF(x, h));
+        p->drawLine(QPointF(x + w, -h), QPointF(x + w, h));
+        x += w;
+    }
+    if(s.spring(N))
+    {
+        const double w = 16;
+        p->drawPolyline(zigzag(QPointF(x, 0), QPointF(x + w, 0), 6, 4));
+        x += w;
+    }
+    else if(s.joint(N))
+    {
+        // the beam slides in a sleeve
+        const double w = 12, h = 5;
+        p->drawPolyline(QPolygonF({{x + w, -h}, {x, -h}, {x, h}, {x + w, h}}));
+        x += 4;
+    }
+    return x;
+}
+
 void structPainter::drawBeam(const wgv_beam &s, const int &i)
 {
+    const bool isRef = drawResults && toDraw.testFlag(Colin::u); // the deformed beam is the important one
+    QColor c = color(isRef ? Colin::C_BeamRef : Colin::C_Beam);
     if(s.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
-    else if(drawResults && toDraw.testFlag(Colin::u))
-        p->setPen(QPen(color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
-    else
-        p->setPen(QPen(color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
+        c = color(Colin::C_Selection);
 
     const double len = s.l() * trm->m11();
     p->save();
-    p->translate(s.leftNode().x() * trm->m11() + trm->dx(), s.leftNode().z() * trm->m11() + trm->dy());
-    p->rotate(s.angle() * 180.0 / M_PI);
+    toBeam(s);
 
     double xl = 0,
            xr = 0;
-
     if(toDraw.testFlag(Colin::joint))
     {
-        const double gelMSize = 8;
-        const double gelQSize = 4;
-        const double gelNSize = 7;
-        const double gelQh = 5;
-        const double gelNh = 3;
-        const double springNSize = 12;
-        const double springNh = 5;
-        const double springQSize = 12;
-        const double springQh = 7;
+        p->setPen(roundPen(c, lineWidth));
         p->setBrush(color(Colin::C_Background));
-        if(s.joint(wgv_beam::Ml))
-        {
-            xl += gelMSize;
-            p->drawEllipse(QPointF(gelMSize / 2, 0), gelMSize / 2, gelMSize / 2);
-        }
-
-        if(s.spring(wgv_beam::Ml))
-        {
-            p->drawArc(0, -gelMSize, gelMSize * 2, gelMSize * 2, 0, 180 * 16);
-        }
-
-        if(s.spring(wgv_beam::Ql))
-        {
-            p->drawLine(xl, 0, xl, springQh);
-            p->drawLine(xl, springQh, xl + springQSize / 2, springQh);
-            p->drawLine(xl + springQSize / 2, springQh, xl + springQSize - 2, springQh * 3 / 4.);
-            p->drawLine(xl + springQSize - 2, springQh * 3 / 4., xl + 2, springQh / 4);
-            p->drawLine(xl + 2, springQh / 4, xl + springQSize - 2, -springQh / 4.);
-            p->drawLine(xl + springQSize - 2, -springQh / 4., xl + 2, -springQh * 3 / 4);
-            p->drawLine(xl + 2, -springQh * 3 / 4., xl + springQSize / 2, -springQh);
-            p->drawLine(xl + springQSize / 2, -springQh, xl + springQSize, -springQh);
-            p->drawLine(xl + springQSize, -springQh, xl + springQSize, 0);
-
-            xl += springQSize;
-        }
-        else if(s.joint(wgv_beam::Ql))
-        {
-            p->drawLine(xl + 1, -gelQh, xl + 1, gelQh);
-            p->drawLine(xl + gelQSize, -gelQh, xl + gelQSize, gelQh);
-            xl += gelQSize;
-        }
-
-        if(s.spring(wgv_beam::Nl))
-        {
-            p->drawLine(xl, 0, xl + springNSize / 8., -springNh);
-            p->drawLine(xl + springNSize / 8, -springNh, xl + springNSize * 3 / 8., springNh);
-            p->drawLine(xl + springNSize * 3. / 8, springNh, xl + springNSize * 5. / 8, -springNh);
-            p->drawLine(xl + springNSize * 5. / 8, -springNh, xl + springNSize * 7. / 8, springNh);
-            p->drawLine(xl + springNSize * 7. / 8, springNh, xl + springNSize, 0);
-            xl += springNSize;
-        }
-        else if(s.joint(wgv_beam::Nl))
-        {
-            p->drawLine(xl + 1, -gelNh, xl, gelNh);
-            p->drawLine(xl + 1, -gelNh, xl + gelNSize, -gelNh);
-            p->drawLine(xl + 1, gelNh, xl + gelNSize, gelNh);
-            p->drawLine(xl + 3, 0, xl + gelNSize, 0);
-            xl += gelNSize;
-        }
-        if(s.joint(wgv_beam::Mr))
-        {
-            xr += gelMSize;
-            p->drawEllipse(QPointF(len - gelMSize / 2, 0), gelMSize / 2, gelMSize / 2);
-        }
-        if(s.spring(wgv_beam::Mr) && len > gelMSize * 4)
-        {
-            p->drawArc(len - gelMSize * 2, -gelMSize, gelMSize * 2, gelMSize * 2, 0, 180 * 16);
-        }
-
-        if(s.spring(wgv_beam::Qr))
-        {
-            p->drawLine(len - (xr), 0, len - (xr), springQh);
-            p->drawLine(len - (xr), springQh, len - (xr + springQSize / 2), springQh);
-            p->drawLine(len - (xr + springQSize / 2), springQh, len - (xr + springQSize - 2), springQh * 3 / 4.);
-            p->drawLine(len - (xr + springQSize - 2), springQh * 3 / 4., len - (xr + 2), springQh / 4);
-            p->drawLine(len - (xr + 2), springQh / 4, len - (xr + springQSize - 2), -springQh / 4.);
-            p->drawLine(len - (xr + springQSize - 2), -springQh / 4., len - (xr + 2), -springQh * 3 / 4);
-            p->drawLine(len - (xr + 2), -springQh * 3 / 4., len - (xr + springQSize / 2), -springQh);
-            p->drawLine(len - (xr + springQSize / 2), -springQh, len - (xr + springQSize), -springQh);
-            p->drawLine(len - (xr + springQSize), -springQh, len - (xr + springQSize), 0);
-
-            xr += springQSize;
-        }
-        else if(s.joint(wgv_beam::Qr))
-        {
-            p->drawLine(len - xr - 1, -gelQh, len - xr, gelQh);
-            p->drawLine(len - xr - gelQSize, -gelQh, len - xr - gelQSize, gelQh);
-            xr += gelQSize;
-        }
-
-        if(s.spring(wgv_beam::Nr))
-        {
-            p->drawLine(len - (xr), 0, len - (xr + springNSize / 8), -springNh);
-            p->drawLine(len - (xr + springNSize / 8), -springNh, len - (xr + springNSize * 3 / 8), springNh);
-            p->drawLine(len - (xr + springNSize * 3. / 8), springNh, len - (xr + springNSize * 5. / 8), -springNh);
-            p->drawLine(len - (xr + springNSize * 5. / 8), -springNh, len - (xr + springNSize * 7. / 8), springNh);
-            p->drawLine(len - (xr + springNSize * 7. / 8), springNh, len - (xr + springNSize), 0);
-            xr += springNSize;
-        }
-        else if(s.joint(wgv_beam::Nr))
-        {
-            p->drawLine(len - xr - 1, -gelNh, len - xr, gelNh);
-            p->drawLine(len - xr - 1, -gelNh, len - xr - gelNSize, -gelNh);
-            p->drawLine(len - xr - 1, gelNh, len - xr - gelNSize, gelNh);
-            p->drawLine(len - xr - 3, 0, len - xr - gelNSize, 0);
-            xr += gelNSize;
-        }
+        xl = drawJoints(s, wgv_beam::Nl);
+        // the right end is a mirrored left end
+        p->save();
+        p->translate(len, 0);
+        p->scale(-1, 1);
+        xr = drawJoints(s, wgv_beam::Nr);
+        p->restore();
     }
 
-    if(drawResults)
-    {
-        QList<polynom<2>> N, Q;
-        QList<polynom<3>> M;
-        foreach(const wgv_result *res, results)
-        {
-            N.append(res->beams.at(i).N);
-            Q.append(res->beams.at(i).Q);
-            M.append(res->beams.at(i).M);
-        }
-
-        // u/w
-        if(toDraw.testFlag(Colin::u))
-        {
-            p->setBrush(Qt::NoBrush);
-            p->setPen(color(Colin::C_Beam));
-            foreach(const wgv_result *res, results)
-            {
-                const wgv_beam_result &b = res->beams.at(i);
-                QPainterPath uline;
-                uline.moveTo(QPointF(b.u(0), b.w(0)) * scaleU * trm->m11());
-                double x = 0;
-                for(int j = 0; j < roundness; j++)
-                {
-                    x += s.l() / roundness;
-                    uline.lineTo((QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11());
-                }
-                p->drawPath(uline);
-            }
-        }
-        if(toDraw.testFlag(Colin::N))
-            drawDiagram(N, 1, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
-        if(toDraw.testFlag(Colin::Q))
-            drawDiagram(Q, 1, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
-        if(toDraw.testFlag(Colin::M))
-            drawDiagram(M, 2, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
-    }
-
-    if(s.isSelected() && !ignoreSelection_)
-        p->setPen(QPen(color(Colin::C_Selection), 1.5, Qt::SolidLine, Qt::SquareCap));
-    else if(drawResults && toDraw.testFlag(Colin::u))
-        p->setPen(QPen(color(Colin::C_BeamRef), 1, Qt::SolidLine, Qt::SquareCap));
-    else
-        p->setPen(QPen(color(Colin::C_Beam), 1, Qt::SolidLine, Qt::SquareCap));
-
-    p->drawLine(xl, 0, len - xr, 0);
+    p->setPen(QPen(c, isRef ? lineWidth : beamWidth, Qt::SolidLine, Qt::FlatCap));
+    p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
 
     if(len > 80)
     {
-        QPen pen(p->pen());
-        p->setPen(pen);
-        p->drawLine(len * 0.2, 3, len * 0.8, 3);
-
-        p->drawText(QRect(-100, 6, len + 200, 100),
-                    QString("[ %1 ]").arg(i),
-                    Qt::AlignHCenter | Qt::AlignTop);
+        // the side where a positive moment pulls
+        p->setPen(QPen(c, thinWidth, Qt::DashLine));
+        p->drawLine(QPointF(len * 0.2, 5.5), QPointF(len * 0.8, 5.5));
+        drawLabel(QPointF(len / 2, 9), QPointF(0, 1), QString::number(i), 3);
     }
 
     p->restore();
@@ -545,146 +566,65 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
 
 void structPainter::drawStLoad(const wgv_load &l)
 {
-    p->setPen(Qt::black);
-    QColor lc;
-    lc = loadColor(l);
-    p->setPen(QPen(lc, 1));
-    lc.setAlpha(70);
-    p->setBrush(QBrush(lc));
+    const QColor c = loadColor(l);
+    const QPolygonF points = trm->map(l.shape());
 
-    QTransform loadT;
-    loadT.rotate(atan2(l.Pz(), l.Px()) * 180.0 / M_PI - 90);
-
-    QPolygonF points = trm->map(l.shape());
-
+    p->setPen(Qt::NoPen);
+    p->setBrush(faded(c, 45));
     p->drawPolygon(points);
 
-    QPolygonF arrow(3);
+    p->setPen(roundPen(c, lineWidth));
+    p->drawLine(points[1], points[2]);
 
-    arrow[0] = QPointF(0, 0);
-    arrow[1] = QPointF(-5, -10);
-    arrow[2] = QPointF(5, -10);
-
-    arrow = loadT.map(arrow);
-
-    p->save();
-    p->setBrush(p->pen().color());
-    p->translate(points[0]);
-
-    const int ac = 5;
-    QLineF line(points[0], points.last());
-    for(int i = 0; i <= ac; i++)
+    const int count = qBound(1., QLineF(points[0], points[3]).length() / 25, 40.);
+    for(int i = 0; i <= count; i++)
     {
-        if(!(i == 0 && l.typ() == wgv_load::increasingLinearLoad) &&
-           !(i == ac && l.typ() == wgv_load::decreasingLinearLoad))
-            p->drawPolygon(arrow);
-        p->translate(line.dx() / ac, line.dy() / ac);
-    }
-    p->restore();
-    for(int i = 0; i <= ac; i++)
-    {
-        p->drawLine(points[3] * i / ac + points[0] * (ac - i) / ac,
-                    points[2] * i / ac + points[1] * (ac - i) / ac);
+        const double xi = double(i) / count;
+        const QPointF from = points[1] * (1 - xi) + points[2] * xi,
+                      to = points[0] * (1 - xi) + points[3] * xi;
+        drawArrow(p, from, to, qMin(9., QLineF(from, to).length()));
     }
 
-    p->setBrush(color(Colin::C_Load2));
-    if(!ignoreHotSpots_)
-        p->drawEllipse(trm->map(l.hotSpot()), loadBubblerad, loadBubblerad);
+    drawHotSpot(trm->map(l.hotSpot()));
 }
 
 void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
 {
-    p->save();
-    QColor lc;
+    const QPointF P = QPointF(l.Px(), l.Pz()) * scaleP * trm->m11();
+    const double gap = nodeRad + 3; // the node does not cover the head
 
-    lc = loadColor(l);
-    p->setPen(QPen(lc, 1));
-
-    p->setBrush(QBrush(lc));
-
-    p->drawLine(po, po - QPointF(l.Px(), l.Pz()) * scaleP * trm->m11());
-
-    p->setBrush(color(Colin::C_Load2));
-    if(!ignoreHotSpots_)
-        p->drawEllipse(po - QPointF(l.Px(), l.Pz()) * scaleP * trm->m11(), loadBubblerad, loadBubblerad);
-    double angle = atan2(l.Pz(), l.Px());
-
-    QPointF points[3];
-    points[0] = QPointF(0, 0);
-    points[1] = QPointF(-8, 3);
-    points[2] = QPointF(-8, -3);
-
-    p->translate(po);
-    p->rotate(angle * 180 / M_PI);
-    p->setBrush(p->pen().color());
-    p->drawPolygon(points, 3);
-    p->restore();
+    p->setPen(roundPen(loadColor(l), lineWidth));
+    drawArrow(p, po - P, po - P * qMin(gap / QLineF(QPointF(), P).length(), 0.5));
+    drawHotSpot(po - P);
 }
 
 void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
 {
-    p->save();
-    QColor lc;
-
-    lc = loadColor(l);
-    p->setPen(QPen(lc, 1));
-
-    p->setBrush(QBrush(lc));
-
-    p->translate(po);
-    const double angle = l.M() * scaleM / 2;
-    p->drawArc(QRectF(-momentRad, -momentRad, 2 * momentRad, 2 * momentRad), (90 - angle * viewPortSettings::instance().MtoRad()) * 16, (2 * angle * viewPortSettings::instance().MtoRad()) * 16);
-    p->rotate(-90 - angle * viewPortSettings::instance().MtoRad());
-
-    QPointF points[3];
-    points[0] = QPointF(momentRad + 3, 0);
-    if(l.M() > 0)
-        points[1] = QPointF(momentRad, -8);
-    else
-        points[1] = QPointF(momentRad, 8);
-    points[2] = QPointF(momentRad - 3, 0);
-
-    p->setBrush(p->pen().color());
-    p->drawPolygon(points, 3);
-
-    p->restore();
+    const double angle = momentAngle(l.M());
+    p->setPen(roundPen(loadColor(l), lineWidth));
+    drawArcArrow(p, po, 90 - angle / 2, angle);
 }
 
 void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 {
-    p->save();
+    const QColor hot(224, 72, 62), cold(59, 130, 246);
+    const double w = 16;
 
+    QLinearGradient grad(0, w, 0, -w);
+    grad.setColorAt(0, Qt::transparent);
+    grad.setColorAt(1, Qt::transparent);
+    if(l.typ() == wgv_load::tempChange)
+        grad.setColorAt(0.5, faded(l.Px() > 0 ? hot : cold, 130));
+    else // tempDiffrence
+    {
+        grad.setColorAt(0.49999, faded(hot, 130));
+        grad.setColorAt(0.50001, faded(cold, 130));
+    }
+
+    p->save();
     p->translate(line.p1());
     p->rotate(-line.angle());
-
-    QLinearGradient grad(0, 20, 0, -20);
-
-    if(l.typ() == wgv_load::tempChange)
-    {
-        QColor color;
-        if(l.Px() > 0)
-        {
-            color = QColor(255, 0, 0, 200);
-        }
-        else
-        {
-            color = QColor(0, 0, 255, 200);
-        }
-        grad.setColorAt(0, QColor(0, 0, 0, 0));
-        grad.setColorAt(0.5, color);
-        grad.setColorAt(1, QColor(0, 0, 0, 0));
-    }
-    else if(l.typ() == wgv_load::tempDiffrence)
-    {
-        grad.setColorAt(0, QColor(0, 0, 0, 0));
-        grad.setColorAt(0.50001, QColor(0, 0, 255, 200));
-        grad.setColorAt(0.49999, QColor(255, 0, 0, 200));
-        grad.setColorAt(1, QColor(0, 0, 0, 0));
-    }
-    p->setBrush(QBrush(grad));
-    p->setPen(Qt::NoPen);
-    p->drawRoundedRect(0, -20, line.length(), 40, 20, 20);
-
+    p->fillRect(QRectF(0, -w, line.length(), 2 * w), grad);
     p->restore();
 
     if(line.length() > 100 && p->transform().m11() >= 1.0) // only if the beam is long enough and the painter is not scaled down
@@ -695,81 +635,28 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
 {
     Q_ASSERT(l.isDouble());
+    const bool left = l.typ() == wgv_load::doubleLoadLeft;
+
     p->save();
+    p->setPen(roundPen(loadColor(l), lineWidth));
+    p->translate(left ? line.p1() : line.p2());
+    p->rotate(-line.angle());
+    p->translate(left ? 5 : -5, 0);
 
-    QColor lc;
-
-    lc = loadColor(l);
-    p->setPen(QPen(lc, 1));
-
-    p->setBrush(QBrush(lc));
-
-    if(l.typ() == wgv_load::doubleLoadLeft)
-    {
-        p->translate(line.p1());
-        p->rotate(-line.angle());
-        p->translate(5, 0);
-    }
-    else // doubleLoadRight
-    {
-        p->translate(line.p2());
-        p->rotate(-line.angle());
-        p->translate(-5, 0);
-    }
-    QPointF points[3];
     if(l.M() != 0)
     {
-        p->drawArc(-momentRad * 2 - 2, -momentRad, momentRad * 2, momentRad * 2, -l.M() * 16 * viewPortSettings::instance().MtoRad() * scaleM / 2, l.M() * viewPortSettings::instance().MtoRad() * scaleM * 16);
-        p->drawArc(2, -momentRad, momentRad * 2, momentRad * 2, 180 * 16 - l.M() * 16 * viewPortSettings::instance().MtoRad() * scaleM / 2, l.M() * viewPortSettings::instance().MtoRad() * scaleM * 16);
-        if(l.M() > 0)
-            points[0] = QPointF(momentRad, -8);
-        else
-            points[0] = QPointF(momentRad, 8);
-        points[1] = QPointF(momentRad - 3, 0);
-        points[2] = QPointF(momentRad + 3, 0);
-
-        for(int i = 0; i < 2; i++)
-        {
-            p->save();
-            if(i)
-                p->scale(-1, 1);
-            p->translate(-momentRad - 2, 0);
-            p->rotate(-l.M() * viewPortSettings::instance().MtoRad() * scaleM / 2);
-            p->setBrush(p->pen().color());
-            p->drawPolygon(points, 3);
-            p->restore();
-        }
+        const double angle = momentAngle(l.M());
+        drawArcArrow(p, QPointF(-momentRad - 2, 0), -angle / 2, angle);
+        drawArcArrow(p, QPointF(momentRad + 2, 0), 180 + angle / 2, -angle);
     }
 
-    double q;
-    for(int j = 0; j < 2; j++)
+    // pairs of arrows along the beam and across it
+    for(const double &P : {l.Px(), l.Pz()})
     {
-        if(j == 0)
-            q = l.Px() * scaleP * trm->m11();
-        else
-        {
-            q = l.Pz() * scaleP * trm->m11();
-            p->rotate(90);
-        }
-
-        if(q != 0)
-        {
-            if(q > 0)
-                points[0] = QPointF(q / 2 + 8, 3);
-            else
-                points[0] = QPointF(q / 2 - 8, 3);
-            points[1] = QPointF(q / 2, 3);
-            points[2] = QPointF(q / 2, 3 + 3);
-            for(int i = 0; i < 2; i++)
-            {
-                p->save();
-                if(i)
-                    p->rotate(180);
-                p->drawLine(-q / 2, 3, q / 2, 3);
-                p->drawPolygon(points, 3);
-                p->restore();
-            }
-        }
+        const QPointF d(P * scaleP * trm->m11() / 2, 0), side(0, 6);
+        drawArrow(p, side - d, side + d);
+        drawArrow(p, d - side, -d - side);
+        p->rotate(90);
     }
     p->restore();
 }
@@ -777,13 +664,8 @@ void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
 void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus, double *max, double *min)
 {
     const double rad = 25;
-    const double dr = 3;
     const double w = 24;
     const double h = 130;
-    QPainterPath bubble;
-    QPainterPath thermo;
-    QPainterPath stingl;
-    QPainterPath inside;
 
     double dMin;
     double dMax;
@@ -802,209 +684,127 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
     else
         dMin = value * 1.5;
 
-    double nullH = -(dMin * (h - rad - w / 2)) / (dMax - dMin) + rad;
-    double dValue = rad + (value - dMin) * (h - rad - w / 2) / (dMax - dMin);
+    const auto height = [&](const double &d)
+    { return rad + (d - dMin) * (h - rad - w / 2) / (dMax - dMin); };
 
-    thermo.addEllipse(-rad, -rad, 2 * rad, 2 * rad);
-    bubble.addRect(-w / 2., -h + w / 2., w, h - w / 2.);
-    thermo.addEllipse(-w / 2., -h, w, w);
-    thermo += bubble;
+    // a tube with a bulb at its end
+    const auto thermo = [](const double &rad, const double &w, const double &h)
+    {
+        QPainterPath bulb, tube;
+        bulb.addEllipse(QPointF(0, 0), rad, rad);
+        tube.addRoundedRect(QRectF(-w / 2, -h, w, h), w / 2, w / 2);
+        return bulb.united(tube);
+    };
 
-    bubble = QPainterPath();
-    inside.addEllipse(-rad + 4, -rad + 4, 2 * rad - 8, 2 * rad - 8);
-    inside.addEllipse(-w / 2 + dr, -dValue - 3, w - 2 * dr, 6);
-    bubble.addRect(-w / 2. + dr, -dValue, w - 2 * dr, dValue);
-    inside += bubble;
-    bubble = QPainterPath();
-
-    bubble.moveTo(-(rad - dr), 0);
-    bubble.arcTo(-(rad - dr), -(rad - dr), 2 * (rad - dr), 2 * (rad - dr), 180, -90 - 75);
-    QPointF start(bubble.pointAtPercent(1) - QPointF(20, 20));
-    bubble.cubicTo(start.x(), start.y(),
-                   -(rad - dr) + 20, 20,
-                   -(rad - dr), 0);
-
-    QLinearGradient bubbleLin(-rad, -rad, rad, 0);
-    bubbleLin.setColorAt(0, QColor(255, 255, 255, 140));
-    bubbleLin.setColorAt(1, QColor(201, 204, 218, 0));
-
-    QRadialGradient bubbleRad(-rad * .4, -rad * .4, rad * .3);
-    bubbleRad.setColorAt(0, QColor(255, 255, 255));
-    bubbleRad.setColorAt(1, QColor(255, 255, 255, 0));
-
-    QLinearGradient vertical(0, 0, 0, -h - w);
-    vertical.setColorAt(0.5, QColor(255, 255, 255, 140));
-    vertical.setColorAt(1, QColor(255, 255, 255, 0));
-
-    QLinearGradient fill(0, -nullH + 20, 0, -nullH - 20);
-    fill.setColorAt(0, QColor(0, 0, 255, 200));
-    fill.setColorAt(1, QColor(255, 0, 0, 200));
-
-    QTransform trans;
-    trans.translate(0, -h + w / 2);
-    trans.scale(w / 2 / rad, w / 2 / rad);
-
-    stingl.addRect(-w / 2. + dr, -h + dr, w / 2 - 2 * dr, h - dr);
-    stingl -= bubble;
-    stingl -= trans.map(bubble);
     p->save();
     p->resetTransform();
-    if(hasFocus)
-        p->setPen(viewPortSettings::instance().color(Colin::C_Selection));
-    else
-        p->setPen(Qt::NoPen);
-    p->setBrush(QColor(141, 194, 188, 200));
-    double height = h + rad + 4 * dr;
-    double width = 2 * rad + 4 * dr;
-    double scale = qMin(boundingRect.width() / width, boundingRect.height() / height);
+    const double scale = qMin(boundingRect.width() / (2 * rad + 12), boundingRect.height() / (h + rad + 12));
     p->translate(boundingRect.x() + boundingRect.width() / 2,
                  boundingRect.y());
     p->scale(scale, scale);
-    p->translate(0, h + 2 * dr);
-    p->drawPath(thermo);
+    p->translate(0, h + 6);
 
-    p->fillPath(inside, QBrush(fill));
+    const viewPortSettings &vS = viewPortSettings::instance();
+    p->setPen(QPen(hasFocus ? vS.color(Colin::C_Selection) : ink, lineWidth / scale));
+    p->setBrush(vS.color(Colin::C_Background));
+    p->drawPath(thermo(rad, w, h));
+    p->fillPath(thermo(rad - 5, w - 10, height(value)), value > 0 ? QColor(224, 72, 62) : QColor(59, 130, 246));
 
-    p->fillPath(bubble, QBrush(bubbleLin));
-    p->fillPath(bubble, QBrush(bubbleRad));
-    p->fillPath(stingl, QBrush(vertical));
     if(max != 0)
         *max = (p->transform().map(QPointF(0, -h))).y();
     if(min != 0)
         *min = (p->transform().map(QPointF(0, -rad))).y();
-    p->save();
-    p->setTransform(trans, true);
-    p->fillPath(bubble, QBrush(bubbleLin));
-    p->fillPath(bubble, QBrush(bubbleRad));
-    p->restore();
 
     QFont bigger = p->font();
     bigger.setPointSizeF(bigger.pointSizeF() / scale);
     p->setFont(bigger);
-    p->setPen(ink);
+    p->setPen(QPen(ink, thinWidth / scale));
 
+    const auto mark = [&](const double &d)
+    {
+        // not next to the text, there it looks like a minus
+        p->drawLine(QPointF(-w / 2, -height(d)), QPointF(-w / 2 + 5, -height(d)));
+        p->drawText(QRectF(w / 2 + 3, -height(d), 0, 0), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextDontClip, QString::number(d));
+    };
     if(min != 0)
-    {
-        p->drawLine(-w / 2 + 1, -rad, w / 4, -rad);
-        p->drawText(QRect(w / 2, -rad - bigger.pointSizeF() / 2 - 4, 50, bigger.pointSize() + 8),
-                    QString("%1").arg(dMin),
-                    Qt::AlignTop | Qt::AlignLeft);
-    }
+        mark(dMin);
     if(max != 0)
-    {
-        p->drawLine(-w / 2 + 1, -h + w / 2, w / 4, -h + w / 2);
-        p->drawText(QRect(w / 2, -h + w / 2 - bigger.pointSizeF() / 2 - 4, 50, bigger.pointSize() + 8),
-                    QString("%1").arg(dMax),
-                    Qt::AlignTop | Qt::AlignLeft);
-    }
-
+        mark(dMax);
     if(max != 0 && min != 0 && dMin < 0 && dMax > 0)
-    {
-        p->drawLine(-w / 2 + 1, -nullH, w / 4, -nullH);
-        p->drawText(QRect(w / 2, -nullH - bigger.pointSizeF() / 2 - 4, 50, bigger.pointSize() + 8),
-                    QString("0"),
-                    Qt::AlignTop | Qt::AlignLeft);
-    }
-
-    p->drawLine(-w / 2 + 1, -dValue, w / 4, -dValue);
-    p->drawText(QRect(w / 2, -dValue - bigger.pointSizeF() / 2 - 4, 50, bigger.pointSize() + 8),
-                QString("%1").arg(value),
-                Qt::AlignTop | Qt::AlignLeft);
+        mark(0);
+    mark(value);
 
     p->restore();
 }
 
-const double springL = 40;
-const double springDL = 5;
-const double springW = 8;
-const double springC = 4;
-
-void structPainter::drawHSpring(QPainter *p, const QPointF &po, const double &d)
+void structPainter::drawHSpring(QPainter *p, const QPointF &po)
 {
-    double l = springL - d - 2 * springDL;
-    p->drawLine(po, po - QPointF(springDL, 0));
-    p->drawLine(po - QPointF(springL, 0), po - QPointF(springL - springDL, 0));
-
-    double dl = l / springC;
-    for(int i = 0; i < springC; i++)
-    {
-        p->drawLine(po - QPointF(springDL + dl * i, 0), po - QPointF(springDL + dl * (i + 0.25), -springW));
-        p->drawLine(po - QPointF(springDL + dl * (i + 0.25), -springW), po - QPointF(springDL + dl * (i + 0.75), springW));
-        p->drawLine(po - QPointF(springDL + dl * (i + 0.75), springW), po - QPointF(springDL + dl * (i + 1), 0));
-    }
-    drawHBear(p, po - QPointF(springL, 0));
+    const double length = 40, end = 8;
+    const QPointF wall = po - QPointF(length, 0);
+    p->drawLine(po, po - QPointF(end, 0));
+    p->drawPolyline(zigzag(po - QPointF(end, 0), wall + QPointF(end, 0), 7, 6));
+    p->drawLine(wall + QPointF(end, 0), wall);
+    drawHBear(p, wall);
 }
 
 void structPainter::drawMSpring(QPainter *p, const QPointF &po)
 {
-    p->drawArc(QRectF(po.x() - springL, po.y() - springL / 2, springL, springL), 0, 135 * 16);
+    // a spiral from the node to the ground, between the beams and the other springs
+    const double rad = 20, turns = 1.875;
+    QPolygonF spiral;
+    for(int i = 0; i <= 60; i++)
+    {
+        const double xi = i / 60.;
+        const double angle = 2 * M_PI * turns * xi;
+        spiral.append(po + QPointF(cos(angle), sin(angle)) * rad * xi);
+    }
+    p->drawPolyline(spiral);
     p->save();
-    p->translate(po - QPointF(springL / 2, 0));
-    p->rotate(22.5);
-    p->drawArc(QRectF(-springL / 4., po.y() - springL / 2, springL / 2, springL / 2), 0, 360 * 16);
-    p->drawArc(QRectF(-springL / 4. + 1, po.y() - springL / 2 + 1, springL / 2, springL / 2), 0, 360 * 16);
-    p->drawArc(QRectF(-springL / 4. - 1, po.y() - springL / 2 - 1, springL / 2, springL / 2), 0, 360 * 16);
-    p->rotate(45 - 22.5);
-    drawHVMBear(p, -QPointF(springL / 2, 0));
+    p->translate(spiral.last());
+    p->rotate(-135);
+    drawGround(p, QPointF(0, 0));
     p->restore();
 }
 
 void structPainter::drawMBear(QPainter *p, const QPointF &po)
 {
-    p->drawLine(po + QPointF(-10, 0), po + QPointF(10, 0));
-    p->drawLine(po + QPointF(-10, 0), po + QPointF(-10, 20));
-    double ds = 3;
+    p->drawPolyline(QPolygonF({po + QPointF(14, 0), po + QPointF(-10, 0), po + QPointF(-10, 20)}));
     p->save();
-    p->translate(po);
+    p->translate(po + QPointF(-14, 10));
     p->rotate(90);
-    drawGround(p, QLineF(QPointF(30, 10 + ds), QPointF(-10, 10 + ds)));
+    drawGround(p, QPointF(0, 0));
     p->restore();
 }
 
 void structPainter::drawHVMBear(QPainter *p, const QPointF &po, bool space)
 {
-    double ds = 0;
     if(space)
-    {
-        p->drawLine(po + QPointF(-10, 0), po + QPointF(10, 0));
-        ds = 3;
-    }
-    drawGround(p, QLineF(po + QPointF(-20, ds), po + QPointF(20, ds)));
+        p->drawLine(po + QPointF(-14, 0), po + QPointF(14, 0));
+    drawGround(p, po + QPointF(0, space ? 4 : 0));
 }
 
 void structPainter::drawHVBear(QPainter *p, const QPointF &po, bool space)
 {
-    p->drawLine(po, po + QPointF(-10, 12));
-    p->drawLine(po, po + QPointF(10, 12));
-    double ds = 0;
-    if(space)
-    {
-        p->drawLine(po + QPointF(-10, 12), po + QPointF(10, 12));
-        ds = 3;
-    }
-    drawGround(p, QLineF(po + QPointF(-20, 12 + ds), po + QPointF(20, 12 + ds)));
+    const double h = 15;
+    p->drawPolygon(QPolygonF({po, po + QPointF(-10, h), po + QPointF(10, h)}));
+    drawGround(p, po + QPointF(0, h + (space ? 4 : 0)));
 }
 
-void structPainter::drawGround(QPainter *p, const QLineF &l)
+void structPainter::drawGround(QPainter *p, const QPointF &po)
 {
-    QPainterPath ground;
-    ground.moveTo(l.p1());
-    ground.lineTo(l.p2());
-    ground.cubicTo(l.p2() + QPointF(-5, 6),
-                   l.p1() / 2 + l.p2() / 2 + QPointF(5, 8),
-                   l.p1() / 2 + l.p2() / 2 + QPointF(0, 10));
-    ground.cubicTo(l.p1() / 2 + l.p2() / 2 + QPointF(-5, 12),
-                   l.p1() + QPointF(5, 4),
-                   l.p1());
-    p->setClipPath(ground);
-    const int linecount = 9;
-    for(int i = 0; i < linecount + 1; i++)
-    {
-        p->drawLine(l.p1() / linecount * (linecount - i) + l.p2() / linecount * i,
-                    l.p1() / linecount * (linecount - i) + l.p2() / linecount * i + QPointF(-30, 30));
-    }
-    p->setClipping(false);
-    p->drawLine(l);
+    const double w = 20;
+    QPainterPath ground(QPointF(-w, 0)); // rounded off at the bottom
+    ground.lineTo(w, 0);
+    ground.cubicTo(15, 6, 5, 8, 0, 10);
+    ground.cubicTo(-5, 12, -15, 4, -w, 0);
+
+    p->save();
+    p->translate(po);
+    p->drawLine(QPointF(-w, 0), QPointF(w, 0));
+    p->setClipPath(ground, Qt::IntersectClip);
+    for(double x = -w; x <= w; x += 5)
+        p->drawLine(QPointF(x, 0), QPointF(x - 12, 12));
+    p->restore();
 }
 
 void structPainter::ignoreHotSpots(const bool &ignore)
