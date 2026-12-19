@@ -67,6 +67,7 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
 
     dialog = new QColorDialog(this);
     dialog->setWindowFlags(Qt::Widget);
+    dialog->setOption(QColorDialog::DontUseNativeDialog, true); // that one is a window of its own
     dialog->setOption(QColorDialog::ShowAlphaChannel, true);
     dialog->setOption(QColorDialog::NoButtons, true);
     dialog->setModal(false);
