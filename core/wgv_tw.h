@@ -237,6 +237,10 @@ public:
     const double &scaleU() const { return scale_u; }
     void setScaleU(const double &s) { setScale(&scale_u, uMax(), s); }
 
+    // of the arrows in the results window, with 1 the biggest one just fits
+    const double &scaleResults() const { return scale_results; }
+    void setScaleResults(const double &s) { setScale(&scale_results, 1, s); }
+
     const int &lastObjectBeam() const { return lOBeam; }
     void setlastObjectBeam(const int &i) { lOBeam = i; }
 
@@ -309,6 +313,7 @@ private:
     double scale_lineLoad;
     double scale_m;
     double scale_u;
+    double scale_results;
     int lOBeam;
     int lONode;
     int lOLoad;
@@ -373,7 +378,7 @@ signals:
     void changedActiveCLS();
     void changedCurrentBLS();
 
-    // signals for viewport and scalePanel
+    // signals for viewport, scalePanel and resultVisualWidget
     void changedScale();
 };
 

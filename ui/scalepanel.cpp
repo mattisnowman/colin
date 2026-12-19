@@ -42,6 +42,7 @@ scalePanel::scalePanel(QWidget *parent) :
     addScale(QString("P [N%1m]").arg(equals), {0, 1000, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
     addScale(QString("q [N/m%1m]").arg(equals), {0, 1000, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
     addScale(QString("M [Nm%1m]").arg(equals), {0, 1000, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
+    addScale(tr("results window"), {0, 1000, &wgv_tw::scaleResults, &wgv_tw::setScaleResults, 0});
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -140,6 +141,12 @@ void scalePanel::autoScale(const scale &s)
 {
     if(!tw)
         return;
+    if(!s.max)
+    {
+        (tw->*s.setValue)(1);
+        setRange(s);
+        return;
+    }
     const double max = (tw->*s.max)();
     double zoom = 0;
     for(int i = 0; i < viewPortSettings::instance().widgetCount(); i++)
@@ -153,5 +160,8 @@ void scalePanel::autoScale(const scale &s)
 void scalePanel::autoScale()
 {
     foreach(const scale &s, scales)
-        autoScale(s);
+    {
+        if(s.max) // the others fit any results
+            autoScale(s);
+    }
 }

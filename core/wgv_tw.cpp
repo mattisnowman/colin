@@ -38,6 +38,7 @@ wgv_tw::wgv_tw() :
     scale_p = 1. / 50;
     scale_lineLoad = 1. / 50;
     scale_u = 100;
+    scale_results = 1;
 
     calculationThread = 0;
 

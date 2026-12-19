@@ -29,7 +29,8 @@
 #include "scalewidget.h"
 #include "wgv_tw.h"
 
-/* The scales of the deformations, forces, line loads and moments of the current file */
+/* The scales of the deformations, forces, line loads and moments and of the results
+ * window, for the current file */
 class scalePanel : public dropDown
 {
     Q_OBJECT
@@ -52,7 +53,7 @@ private:
         double steps; // of the slider per unit of the scale
         const double &(wgv_tw::*value)() const;
         void (wgv_tw::*setValue)(const double &);
-        double (wgv_tw::*max)() const; // the biggest value that is drawn
+        double (wgv_tw::*max)() const; // the biggest value that is drawn, 0 if the scale is relative to it
     };
 
     void addScale(const QString &name, scale s);
