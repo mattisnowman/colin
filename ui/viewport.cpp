@@ -880,9 +880,10 @@ void viewport::moveEvent(QMoveEvent *)
 
 void viewport::placeSelectors()
 {
-    // the selection of the results is right below the combinations
-    combinations->move(30, 30);
-    selec->move(30, combinations->isHidden() ? 30 : 30 + combinations->height() + 6);
+    // the selection of the results is right below the combinations, both are below the scale of the grid
+    const QPoint corner(edge - selectorBox::offset, 24);
+    combinations->move(corner);
+    selec->move(corner + QPoint(0, combinations->isHidden() ? 0 : combinations->height() + 6));
 }
 
 void viewport::resizeEvent(QResizeEvent *)
