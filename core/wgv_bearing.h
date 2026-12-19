@@ -49,30 +49,6 @@ public:
     };
     Q_DECLARE_FLAGS(bearings, bearing);
 
-    static Colin::Actions enumToEnum(const wgv_bearing::bearings &b)
-    {
-        Colin::Actions a;
-        if((b & X) == X)
-            a |= Colin::drawBearingH;
-        if((b & Z) == Z)
-            a |= Colin::drawBearingV;
-        if((b & Phi) == Phi)
-            a |= Colin::drawBearingM;
-        return a;
-    }
-
-    static Colin::Actions formToDrawEnum(const wgv_bearing::bearings &b)
-    {
-        Colin::Actions a = Colin::drawBearing;
-        if(b.testFlag(wgv_bearing::X))
-            a |= Colin::drawBearingH;
-        if(b.testFlag(wgv_bearing::Z))
-            a |= Colin::drawBearingV;
-        if(b.testFlag(wgv_bearing::Phi))
-            a |= Colin::drawBearingM;
-        return a;
-    }
-
     wgv_bearing();
     wgv_bearing(Colin::Action a);
 
