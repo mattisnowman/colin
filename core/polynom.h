@@ -26,7 +26,7 @@
 #define POLYNOM_H
 
 #include <cmath>
-#include <QTextStream>
+#include <QString>
 
 namespace DiffOp
 {
@@ -191,13 +191,6 @@ public:
     }
 
     void inline calcMax() {}
-
-    friend QTextStream &operator<<(QTextStream &os, const polynom &p)
-    {
-        for(int i = T; i >= 0; --i)
-            os << " + " << p.a[i] << " x^" << i;
-        return os;
-    }
 
     QString toString(const double &prefix, const char &f, const int &precison) const
     {

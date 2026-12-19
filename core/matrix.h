@@ -26,7 +26,6 @@
 #define MATRIX_H
 
 #include <cmath>
-#include <QTextStream>
 #include <QThread>
 
 template <class T>
@@ -112,16 +111,6 @@ public:
         }
     }
 
-    friend QTextStream &operator<<(QTextStream &os, quadmatrix &a)
-    {
-        for(int i = 0; i < a.size(); i++)
-        {
-            for(int j = 0; j < a.size(); j++)
-                os << a[i][j] << ";";
-            os << Qt::endl;
-        }
-        return os;
-    }
     T **getArray() const { return array; }
 
 private:
@@ -220,21 +209,6 @@ public:
         return sum;
     }
 
-    void operator*=(quadmatrix<T> &a)
-    {
-        T *temp;
-        temp = new T[a.size()];
-        for(int i = 0; i < a.size(); i++)
-            temp[i] = 0;
-        for(int i = 0; i < a.size(); i++)
-        {
-            for(int j = 0; j < a.size(); j++)
-                temp[i] += array[j] * a[i][j];
-        }
-        delete[] array;
-        array = temp;
-    }
-
     quadvector<T> operator*(quadmatrix<T> &a)
     {
         quadvector<T> temp(a.size());
@@ -279,13 +253,6 @@ public:
         T t(array[a]);
         array[a] = array[b];
         array[b] = t;
-    }
-
-    friend QTextStream &operator<<(QTextStream &os, quadvector &v)
-    {
-        for(int i = 0; i < v.size(); i++)
-            os << v[i] << ";";
-        return os;
     }
 
 private:
