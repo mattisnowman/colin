@@ -25,6 +25,7 @@
 #include "closedialog.h"
 #include <QGridLayout>
 #include <QScrollArea>
+#include <QVBoxLayout>
 #include "colinicons.h"
 #include "filelist.h"
 #include "savefile.h"
@@ -38,27 +39,14 @@ closeDialog::closeDialog(QWidget *parent) :
     QPushButton *wS = new QPushButton(QIcon(colinIcons::instance().icon(Colin::Close).pixmap(32, QIcon::Normal, QIcon::On)), tr("exit without saving"), this);
     QPushButton *escape = new QPushButton(colinIcons::instance().icon(Colin::Close), tr("don't exit"), this);
     QScrollArea *scrollArea = new QScrollArea(this);
-    QWidget *area = new QWidget(this);
     layout->addWidget(scrollArea, 0, 0, 1, 4);
     layout->addWidget(ok, 1, 0, 1, 1);
     layout->addWidget(sA, 1, 1, 1, 1);
     layout->addWidget(wS, 1, 2, 1, 1);
     layout->addWidget(escape, 1, 3, 1, 1);
 
-    layout = new QGridLayout(area);
-    layout->setVerticalSpacing(0);
-    layout->setContentsMargins(2, 0, 2, 0);
-    area->setMinimumWidth(200);
-    scrollArea->setWidget(area);
-    QPalette palette(area->palette());
-    QLinearGradient backGrad(0, 0, 0, 32);
-    backGrad.setColorAt(0, palette.color(QPalette::Base).lighter(120));
-    backGrad.setColorAt(1, palette.color(QPalette::Base).darker(120));
-
-    backGrad.setSpread(QGradient::RepeatSpread);
-    QBrush backGround(backGrad);
-    palette.setBrush(QPalette::Window, backGround);
-    scrollArea->setPalette(palette);
+    QWidget *area = new QWidget(this);
+    QVBoxLayout *files = new QVBoxLayout(area);
     filelist &fL = filelist::instance();
 
     for(int i = 0; i < fL.filecount(); i++)
@@ -73,11 +61,9 @@ closeDialog::closeDialog(QWidget *parent) :
         {
             checker[i]->setChecked(true);
         }
-        layout->addWidget(checker[i], i, 0, 1, 1);
-        layout->setRowMinimumHeight(i, 32);
+        files->addWidget(checker[i]);
     }
-    area->setFixedHeight(checker.count() * 32);
-    scrollArea->setMaximumHeight(checker.count() * 32 + 2);
+    scrollArea->setWidget(area); // at last, the dialog gets the size of it
     setWindowIcon(colinIcons::instance().icon(Colin::Save));
     setWindowTitle(tr("save changed files?"));
 
