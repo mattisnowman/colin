@@ -798,43 +798,16 @@ int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
 
 int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) const
 {
-    double m;
-    QPointF nearest;
     for(int i = 0; i < beam_n(); i++)
     {
         QRectF rect = beam(i).boundingRect().normalized();
         rect.adjust(-maxabs, -maxabs, maxabs, maxabs);
         if(rect.contains(p))
         {
-            if(beam(i).leftNode().z() == beam(i).rightNode().z())
-            {
-                if(fabs(p.y() - beam(i).leftNode().z()) < maxabs)
-                {
-                    if(n != 0)
-                    {
-                        n->setX(p.x());
-                        n->setY(beam(i).leftNode().z());
-                    }
-                    return i;
-                }
-            }
-            if(beam(i).leftNode().x() == beam(i).rightNode().x())
-            {
-                if(fabs(p.x() - beam(i).leftNode().x()) < maxabs)
-                {
-                    if(n != 0)
-                    {
-                        n->setY(p.y());
-                        n->setX(beam(i).leftNode().x());
-                    }
-                    return i;
-                }
-            }
-            m = (beam(i).rightNode().z() - beam(i).leftNode().z()) /
-                (beam(i).rightNode().x() - beam(i).leftNode().x());
-            nearest.setX((p.y() + p.x() / m - beam(i).leftNode().z() + m * beam(i).leftNode().x()) /
-                         (1 / m + m));
-            nearest.setY(m * nearest.x() + beam(i).leftNode().z() - m * beam(i).leftNode().x());
+            // not with the slope: rounding errors in x make it useless for vertical beams
+            const QLineF line = beam(i).toQLineF();
+            const QPointF d = line.p2() - line.p1();
+            const QPointF nearest = line.pointAt(QPointF::dotProduct(p - line.p1(), d) / QPointF::dotProduct(d, d));
             if((nearest - p).manhattanLength() < maxabs)
             {
                 if(n != 0)

@@ -251,6 +251,7 @@ private slots:
     void pasteSupportOnSupport();
     void splitBeams();
     void loadShapes();
+    void nearestBeam();
 
     // library and files
     void editLibrary();
@@ -1334,6 +1335,22 @@ void tst_wgv::loadShapes()
     QCOMPARE(s.tw.load(1).hotSpot(), QPointF(4, -3));
     QCOMPARE(s.tw.load(2).hotSpot(), QPointF(-1, -1));
     QCOMPARE(s.tw.load(3).hotSpot(), QPointF(4, -1));
+}
+
+void tst_wgv::nearestBeam()
+{
+    // nodes that are drawn on the same x differ by a rounding error
+    for(const double x : {3., std::nextafter(3., 4.)})
+    {
+        structure s;
+        s.beam(s.node(3, 0), s.node(x, 4));
+
+        QPointF n;
+        QCOMPARE(s.tw.nearestBeam(QPointF(3.1, 1), 0.15, &n), 0);
+        QCOMPARE(n, QPointF(3, 1));
+        QCOMPARE(s.tw.nearestBeam(QPointF(3.2, 1), 0.15), -1);
+        QCOMPARE(s.tw.nearestBeam(QPointF(3, 4.2), 0.15), -1);
+    }
 }
 
 void tst_wgv::editLibrary()
