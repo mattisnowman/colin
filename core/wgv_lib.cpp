@@ -99,6 +99,8 @@ void wgv_lib::editProfile(const int &nr, const wgv_profile &n)
 void wgv_lib::removeProfile(const int &nr)
 {
     profiles.removeAt(nr);
+    setUp();
+    currentP = qMin(currentP, profiles_n() - 1);
     emit profileRemoved(nr);
 }
 
@@ -115,6 +117,8 @@ void wgv_lib::editMat(const int &nr, const wgv_mat &n)
 void wgv_lib::removeMat(const int &nr)
 {
     mats.removeAt(nr);
+    setUp();
+    currentM = qMin(currentM, mats_n() - 1);
     emit matRemoved(nr);
 }
 

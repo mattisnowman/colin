@@ -1362,8 +1362,10 @@ void tst_wgv::editLibrary()
         LIB.addMat(wgv_mat(E, aT, "new"));
     LIB.editMat(LIB.mats_n() - 1, wgv_mat(E, aT, "edited"));
     QCOMPARE(LIB.mat(LIB.mats_n() - 1).name(), QString("edited"));
+    LIB.setCurrentMaterial(LIB.mats_n() - 1);
     while(LIB.mats_n() > old)
         LIB.removeMat(LIB.mats_n() - 1);
+    QCOMPARE(LIB.currentMaterial(), old - 1); // the one of new beams exists
 }
 
 void tst_wgv::openWithOtherLibrary()

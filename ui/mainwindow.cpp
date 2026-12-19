@@ -76,11 +76,13 @@ void MainWindow::init()
 
     newWidget = new nWidget(this);
     centralWidget = new cWidget(this);
+    libraryWidget = new libWidget(this);
 
     settingsWidget = NULL;
 
     cStack->addWidget(newWidget);
     cStack->addWidget(centralWidget);
+    cStack->addWidget(libraryWidget);
 
     tV = new treeView(this);
     // on the first start only the tree is shown, later restoreState() decides
@@ -94,12 +96,6 @@ void MainWindow::init()
     historySideBar->setObjectName("history");
     addDockWidget(Qt::RightDockWidgetArea, historySideBar);
     historySideBar->hide();
-
-    libSideBar = new QDockWidget(tr("library"), this);
-    libSideBar->setWidget(new libSidebar(this));
-    libSideBar->setObjectName("library");
-    addDockWidget(Qt::RightDockWidgetArea, libSideBar);
-    libSideBar->hide();
 
     calcInfo = new colinToolTip(this);
     calcInfoHider = new QTimer(this);
@@ -115,9 +111,6 @@ void MainWindow::init()
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
 
-    connect(&filelist::instance(), SIGNAL(fileClosed()),
-                                          this, SLOT(activateLibDelButton()));
-
     connect(&filelist::instance(), SIGNAL(currentChanged(int)),
                                           this, SLOT(setCWidget(int)));
 
@@ -131,7 +124,7 @@ void MainWindow::init()
                                      this, SLOT(openT()));
 
     connect(newWidget->libB, SIGNAL(clicked()),
-                                    this, SLOT(delLib()));
+                                    &filelist::instance(), SLOT(showLibrary()));
 
     connect(newWidget->settingsB, SIGNAL(clicked()),
                                          &filelist::instance(), SLOT(showSettings()));
@@ -202,6 +195,8 @@ void MainWindow::initActions()
               &filelist::instance(), SLOT(previousTab()));
     newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false,
               &filelist::instance(), SLOT(showSettings()));
+    newAction("library", tr("library"), icons.icon(Colin::Profile), QKeySequence(), false,
+              &filelist::instance(), SLOT(showLibrary()));
     newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, SLOT(close()));
 
     // undo and redo, the undo group enables them and changes their text
@@ -301,7 +296,6 @@ void MainWindow::initActions()
 
     // side bars
     newDockAction("tree", tr("tree structure"), treeSideBar);
-    newDockAction("library", tr("library"), libSideBar);
     newDockAction("history", tr("history"), historySideBar);
 }
 
@@ -331,7 +325,7 @@ void MainWindow::initMenu()
 
     QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
     showActions(editm, {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
-                        "selectall", "invert", "deselect", "", "delete", "", "calculate", "autocalculate", "", "settings"});
+                        "selectall", "invert", "deselect", "", "delete", "", "calculate", "autocalculate", "", "library", "settings"});
     menuBar()->addMenu(editm);
 
     QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu(don't remve the \"&\""), this);
@@ -339,7 +333,7 @@ void MainWindow::initMenu()
     menuBar()->addMenu(viewm);
 
     QMenu *windowm = new QMenu(tr("&windows", "menu | windowmenu(don't remve the \"&\""), this);
-    showActions(windowm, {"tree", "library", "history"});
+    showActions(windowm, {"tree", "history"});
     menuBar()->addMenu(windowm);
 
     QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu(don't remve the \"&\""), this);
@@ -590,14 +584,9 @@ void MainWindow::setTw(wgv_tw *tw)
                 historyShown = false;
             else
                 historyShown = true;
-            if(libSideBar->isHidden())
-                libShown = false;
-            else
-                libShown = true;
         }
         treeSideBar->hide();
         historySideBar->hide();
-        libSideBar->hide();
     }
     else
     {
@@ -606,8 +595,6 @@ void MainWindow::setTw(wgv_tw *tw)
             historySideBar->show();
         if(treeShown)
             treeSideBar->show();
-        if(libShown)
-            libSideBar->show();
     }
 
     shortcutSettings::instance().hasFile(tw == 0 ? false : true);
@@ -619,8 +606,6 @@ void MainWindow::setTw(wgv_tw *tw)
         connect(tw, SIGNAL(outdated()),
                            this, SLOT(autoCalculate()), Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
-
-    activateLibDelButton();
 }
 
 void MainWindow::newT()
@@ -671,6 +656,10 @@ void MainWindow::setCWidget(int i)
     else if(i == filelist::SettingsPage)
     {
         settings();
+    }
+    else if(i == filelist::LibraryPage)
+    {
+        cStack->setCurrentWidget(libraryWidget);
     }
     else
     {
@@ -870,7 +859,6 @@ void MainWindow::hideSideBars(const int &i)
 {
     if(i < 0)
     {
-        libSideBar->hide();
         treeSideBar->hide();
         historySideBar->hide();
     }
@@ -1065,26 +1053,6 @@ void MainWindow::copyBase(const QPointF &p)
                            { w.writeSelection(*filelist::instance().currentFile(), p); });
     if(removeSelectionAfterCopy)
         deleteSelection();
-}
-
-void MainWindow::delLib()
-{
-    while(LIB.mats_n() > 0)
-    {
-        LIB.removeMat(0);
-    }
-    while(LIB.profiles_n() > 0)
-    {
-        LIB.removeProfile(0);
-    }
-}
-
-void MainWindow::activateLibDelButton()
-{
-    if(filelist::instance().filecount() > 0)
-        newWidget->libB->setDisabled(true);
-    else
-        newWidget->libB->setDisabled(false);
 }
 
 void MainWindow::print()

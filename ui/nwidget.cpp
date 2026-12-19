@@ -35,7 +35,7 @@ nWidget::nWidget(QWidget *parent) :
     newB = new QPushButton(tr("new"), this);
     openB = new QPushButton(tr("open"), this);
     settingsB = new QPushButton(tr("settings"), this);
-    libB = new QPushButton(tr("clear library"), this);
+    libB = new QPushButton(tr("library"), this);
 
     layout->addLayout(buttonbox, 0, 0, 1, 6, Qt::AlignTop);
     buttonbox->addWidget(newB);

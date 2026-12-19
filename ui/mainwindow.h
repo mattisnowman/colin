@@ -41,6 +41,7 @@
 
 #include "nwidget.h"    // start page
 #include "swidget.h"    // settings
+#include "libwidget.h"  // materials and cross sections
 #include "ctabbar.h"    // tabs of the open files
 #include "ctoolbar.h"   // toolbar
 #include "toolpanel.h"  // drop-down panels of the tools
@@ -49,7 +50,6 @@
 #include "colintooltip.h"
 #include "shortcutsettings.h"
 #include "treeview.h"
-#include "libsidebar.h"
 #include "wgv.h"
 #include "structprinter.h"
 
@@ -132,9 +132,6 @@ public slots:
 
     void copyBase(const QPointF &p);
 
-    void delLib();
-    void activateLibDelButton();
-
     void print();
 
     void zoomIn();
@@ -145,9 +142,10 @@ private:
     cToolBar *toolbar;      // the only toolbar, with all actions and menus
     cTabBar *tab;           // the tab bar, displays the open files
 
-    cWidget *centralWidget;  // page with the viewports
-    nWidget *newWidget;      // start page
-    sWidget *settingsWidget; // settings page, only exists while it is open
+    cWidget *centralWidget;   // page with the viewports
+    nWidget *newWidget;       // start page
+    sWidget *settingsWidget;  // settings page, only exists while it is open
+    libWidget *libraryWidget; // library page
 
     QActionGroup *tools; // nodes, beams, ..., move and select
     QAction *undoA,      // actions of the undo stack
@@ -165,7 +163,6 @@ private:
     scalePanel *scales;
     QDockWidget *treeSideBar;
     QDockWidget *historySideBar;
-    QDockWidget *libSideBar;
 
     treeView *tV;
 
@@ -177,7 +174,6 @@ private:
     bool treeShown;
     bool propertysShown;
     bool historyShown;
-    bool libShown;
 
     bool removeSelectionAfterCopy;
 };

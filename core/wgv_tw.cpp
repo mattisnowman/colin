@@ -40,8 +40,6 @@ wgv_tw::wgv_tw() :
 
     calculationThread = 0;
 
-    LIB.setUp();
-
     connect(&LIB, SIGNAL(matEdited(int)),
                          this, SLOT(resetCals()));
 

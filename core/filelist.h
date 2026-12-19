@@ -55,7 +55,8 @@ public:
     enum Page
     {
         StartPage = -1, // only visible while it is the current one
-        SettingsPage = -2
+        SettingsPage = -2,
+        LibraryPage = -3
     };
 
     static filelist &instance()
@@ -97,6 +98,7 @@ public slots:
 
     void showNew() { changeCurrentTo(StartPage); }
     void showSettings() { showPage(SettingsPage); }
+    void showLibrary() { showPage(LibraryPage); }
 
     void nextTab() { changeTab(1); }
     void previousTab() { changeTab(-1); }

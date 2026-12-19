@@ -29,6 +29,7 @@
 #include <QLabel>
 
 #include "colinicons.h"
+#include "pagetitle.h"
 #include "unitsettings.h"
 #include "viewportsettings.h"
 
@@ -86,11 +87,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
 
 void miscSettingsWidget::addTitle(const int &row, const QString &text)
 {
-    QLabel *title = new QLabel("[" + text + "]", this);
-    QFont f = title->font();
-    f.setPointSize(40);
-    title->setFont(f);
-    layout->addWidget(title, row, 0, 1, 4);
+    layout->addWidget(new pageTitle(text, this), row, 0, 1, 4);
 }
 
 void miscSettingsWidget::addSign(const int &row, const int &column, const QString &text)

@@ -32,10 +32,8 @@ qt_add_executable(Colin
     formmenu.h
     grid.cpp
     grid.h
-    libdialog.cpp
-    libdialog.h
-    libsidebar.cpp
-    libsidebar.h
+    libwidget.cpp
+    libwidget.h
     loadsetmenu.cpp
     loadsetmenu.h
     mainwindow.cpp
@@ -46,6 +44,7 @@ qt_add_executable(Colin
     nwidget.h
     objectmenu.cpp
     objectmenu.h
+    pagetitle.h
     previewrenderer.cpp
     previewrenderer.h
     previewwidget.cpp

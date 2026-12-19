@@ -88,21 +88,12 @@ public:
     int addMissing(wgv_mat m);
     int addMissing(wgv_profile p);
 
-    void setCurrentMaterial(const int &i)
-    {
-        currentM = i;
-        emit currentMChanged(i);
-    }
-    void setCurrentProfile(const int &i)
-    {
-        currentP = i;
-        emit currentPChanged(i);
-    }
+    // of new beams
+    void setCurrentMaterial(const int &i) { currentM = i; }
+    void setCurrentProfile(const int &i) { currentP = i; }
 
     const inline int &currentMaterial() const { return currentM; }
     const inline int &currentProfile() const { return currentP; }
-
-    void setUp();
 
 signals:
     void matRemoved(const int &nr);
@@ -113,14 +104,12 @@ signals:
     void profileEdited(const int &nr);
     void profileAdded();
 
-    void currentMChanged(const int &i);
-    void currentPChanged(const int &i);
-
 public slots:
     void dump();
 
 private:
     wgv_lib();
+    void setUp(); // there is always one material and one cross section
     int currentM = 0;
     int currentP = 0;
 

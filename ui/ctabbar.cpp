@@ -182,6 +182,8 @@ QString cTabBar::tabName(const int &tab) const
         return tr("start here!");
     case filelist::SettingsPage:
         return tr("settings");
+    case filelist::LibraryPage:
+        return tr("library");
     default:
         return filelist::instance().filename(tab);
     }
