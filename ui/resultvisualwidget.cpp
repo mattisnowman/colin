@@ -25,12 +25,8 @@
 #include <algorithm>
 #include "resultvisualwidget.h"
 #include <QTimer>
-#include <QMoveEvent>
-#include <QResizeEvent>
 #include <QPainter>
-#include <QGraphicsBlurEffect>
-#include <QStylePainter>
-#include <QStyleOptionFrame>
+#include <QGraphicsOpacityEffect>
 #include "abstractcolintooltip.h"
 
 #include "colinicons.h"
@@ -42,21 +38,11 @@
 
 resultVisualWidget *resultVisualWidget::instance_ = NULL;
 
-int blurRadius = 15;
-
-class blurOpa : public QGraphicsBlurEffect
-{
-public:
-    blurOpa(QObject *parent = 0) :
-        QGraphicsBlurEffect(parent) {}
-
-protected:
-    void draw(QPainter *p)
-    {
-        p->setOpacity(0.5);
-        QGraphicsBlurEffect::draw(p);
-    }
-};
+const int border = 10;
+const int drawingWidth = 200; // the results are a drawing with a table to the right
+const double penWidth = 1.5;
+const double headLength = 9;
+const QChar alpha(0x03B1), phi(0x03C6), degree(0x00B0);
 
 double validAngle(double angle)
 {
@@ -71,100 +57,111 @@ double validAngle(double angle)
     return angle;
 }
 
-// a line with a head at its end, or at its start if it is not forward. 0 degrees is to the right, 90 is down
-static void drawArrow(QPainter *p, const QPointF &start, const double &angle, const double &length, const bool &forward)
+static QColor color(const Colin::Color &c)
 {
-    p->save();
-    p->translate(start);
-    p->rotate(angle);
-    p->drawLine(QPointF(0, 0), QPointF(length, 0));
-    if(forward)
-        p->drawPolygon(QPolygonF({{length + 5, 0}, {length, -3}, {length, 3}}));
-    else
-        p->drawPolygon(QPolygonF({{-5, 0}, {0, -3}, {0, 3}}));
-    p->restore();
+    return viewPortSettings::instance().color(c);
 }
 
-// an arc around the origin, the middle is on the x axis
-static void drawMoment(QPainter *p, const double &radius, const double &M, const double &scale)
+// only a value that is not written as 0 gets an arrow
+static bool hasArrow(const double &value)
 {
-    const double angle = M * scale * viewPortSettings::instance().MtoRad();
-    p->save();
-    p->rotate(-angle / 2);
-    p->drawPolygon(QPolygonF({{radius, M > 0 ? -5. : 5.}, {radius - 3, 0}, {radius + 3, 0}}));
-    p->drawArc(QRectF(-radius, -radius, 2 * radius, 2 * radius), 0, int(-angle * 16));
-    p->restore();
+    return unitSettings::instance().text(value) != "0";
 }
 
-static void setColor(QPainter *p, const Colin::Color &c)
+// the length of the arrow of a force, it always fits into the drawing
+static double arrowLength(const wgv_tw *tw, const double &P)
 {
-    p->setPen(viewPortSettings::instance().color(c));
-    p->setBrush(p->pen().color());
+    return qBound(12., fabs(P) * viewPortSettings::instance().resultsWidgetScale() * tw->scaleP(), 48.);
+}
+
+// an arrow from start to start + d, or the other way round if it is not forward
+static void drawForce(QPainter *p, const QPointF &start, const QPointF &d, const bool &forward)
+{
+    structPainter::drawArrow(p, forward ? start : start + d, forward ? start + d : start, headLength);
+}
+
+// an arc around a center, the middle is at this angle in degrees
+static void drawMoment(QPainter *p, const wgv_tw *tw, const QPointF &center, const double &radius, const double &middle, const double &M)
+{
+    const double angle = qBound(-150., M * tw->scaleM() * viewPortSettings::instance().MtoRad(), 150.);
+    structPainter::drawArcArrow(p, center, radius, middle - angle / 2, angle, headLength);
 }
 
 // the forces at a cut, N and Q start at these positions on the x axis
 static void drawForces(QPainter *p, const wgv_tw *tw, const double &N, const double &Q, const double &M,
                        const double &NStart, const double &QStart, const double &MCenter, const double &MRad)
 {
-    const double scale = viewPortSettings::instance().resultsWidgetScale() * tw->scaleP();
-    if(!qFuzzyIsNull(N))
+    if(hasArrow(N * PPREFIX))
     {
-        setColor(p, Colin::C_Np);
-        drawArrow(p, QPointF(NStart, 0), 0, fabs(N) * scale, N > 0);
+        p->setPen(structPainter::roundPen(color(Colin::C_Np), penWidth));
+        drawForce(p, QPointF(NStart, 0), QPointF(arrowLength(tw, N), 0), N > 0);
     }
-    if(!qFuzzyIsNull(Q))
+    if(hasArrow(Q * PPREFIX))
     {
-        setColor(p, Colin::C_Qp);
-        drawArrow(p, QPointF(QStart, -fabs(Q) * scale / 2), 90, fabs(Q) * scale, Q > 0);
+        const double length = arrowLength(tw, Q);
+        p->setPen(structPainter::roundPen(color(Colin::C_Qp), penWidth));
+        drawForce(p, QPointF(QStart, -length / 2), QPointF(0, length), Q > 0);
     }
-    if(!qFuzzyIsNull(M))
+    if(hasArrow(M * MPREFIX))
     {
-        setColor(p, Colin::C_Mp);
-        p->translate(MCenter, 0);
-        drawMoment(p, MRad, M, tw->scaleM());
-        p->translate(-MCenter, 0);
+        p->setPen(structPainter::roundPen(color(Colin::C_Mp), penWidth));
+        drawMoment(p, tw, QPointF(MCenter, 0), MRad, 0, M);
     }
 }
 
-// a line of text, the next one is written below. Nothing is written for 0
-static bool writeValue(QPainter *p, const QString &name, const double &value, const double &factor, const QString &unit,
-                       const char &format = 'f')
+static int columnWidth(const QFontMetrics &fm)
 {
-    if(qFuzzyIsNull(value))
-        return false;
-    const int h = p->font().pointSize() + 3;
-    p->drawText(QRect(0, 0, 300, h), name + " = " + QString::number(value * factor, format, PRECISON) + " " + unit,
-                Qt::AlignLeft | Qt::AlignVCenter);
+    return fm.horizontalAdvance("-00000.000") + 8;
+}
+
+// a row of the table with its name and three cells, the next one is written below
+static void writeRow(QPainter *p, const QStringList &cells, const QList<QColor> &colors)
+{
+    const int w = columnWidth(p->fontMetrics()), h = p->fontMetrics().height();
+    p->drawText(QRect(0, 0, w / 3, h), Qt::AlignLeft | Qt::AlignVCenter, cells.first());
+    p->save();
+    for(int i = 0; i < 3; i++)
+    {
+        p->setPen(colors.at(i));
+        p->drawText(QRect(w / 3 + i * w, 0, w, h), Qt::AlignRight | Qt::AlignVCenter, cells.at(i + 1));
+    }
+    p->restore();
     p->translate(0, h);
-    return true;
 }
 
-static void drawSeparator(QPainter *p)
+static QList<QColor> forceColors()
 {
-    p->translate(0, 7);
-    p->setRenderHint(QPainter::Antialiasing, false);
-    p->drawLine(-5, -4, 200, -4);
-    p->setRenderHint(QPainter::Antialiasing, true);
+    return {color(Colin::C_Np), color(Colin::C_Qp), color(Colin::C_Mp)};
 }
 
-static void writeDeformation(QPainter *p, const QString &where, const double &u, const double &w, const double &phi)
+static void writeForceNames(QPainter *p)
 {
-    bool written = writeValue(p, "u" + where, u, 1, "m", 'e');
-    written |= writeValue(p, "w" + where, w, 1, "m", 'e');
-    written |= writeValue(p, QChar(0x03C6) + where, phi, ANGLEPREFIX, "grad", 'e');
-    if(written)
-        drawSeparator(p);
+    const unitSettings &units = unitSettings::instance();
+    writeRow(p, {"", "N [" + units.Peh() + "]", "Q [" + units.Peh() + "]", "M [" + units.Meh() + "]"}, forceColors());
 }
 
 static void writeForces(QPainter *p, const QString &where, const double &N, const double &Q, const double &M)
 {
-    const QString P = unitSettings::instance().Peh();
-    setColor(p, Colin::C_Np);
-    writeValue(p, "N" + where, N, PPREFIX, P);
-    setColor(p, Colin::C_Qp);
-    writeValue(p, "Q" + where, Q, PPREFIX, P);
-    setColor(p, Colin::C_Mp);
-    writeValue(p, "M" + where, M, MPREFIX, unitSettings::instance().Meh());
+    const unitSettings &units = unitSettings::instance();
+    writeRow(p, {where, units.text(N * PPREFIX), units.text(Q * PPREFIX), units.text(M * MPREFIX)}, forceColors());
+}
+
+static void writeReactions(QPainter *p, const wgv_bearing &b)
+{
+    const unitSettings &units = unitSettings::instance();
+    const QList<QColor> colors(3, color(Colin::C_Reaction));
+    p->translate(0, border);
+    writeRow(p, {"", "Ax [" + units.Peh() + "]", "Az [" + units.Peh() + "]", QString("A") + phi + " [" + units.Meh() + "]"}, colors);
+    writeRow(p, {"", units.text(b.a_x() * PPREFIX), units.text(b.a_z() * PPREFIX), units.text(b.a_m() * MPREFIX)}, colors);
+}
+
+static void writeDeformation(QPainter *p, const double &u, const double &w, const double &angle)
+{
+    const unitSettings &units = unitSettings::instance();
+    const QList<QColor> colors(3, p->pen().color());
+    p->translate(0, border);
+    writeRow(p, {"", "u [m]", "w [m]", QString(phi) + " [" + degree + "]"}, colors);
+    writeRow(p, {"", units.text(u, 'e'), units.text(w, 'e'), units.text(angle * ANGLEPREFIX, 'e')}, colors);
 }
 
 resultVisualWidget::resultVisualWidget(QWidget *parent) :
@@ -176,6 +173,7 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
     objectType = catcher::CatchedNothing;
     object = -1;
     x = 0;
+    sH = Results;
     setAttribute(Qt::WA_TransparentForMouseEvents, true);
     setAttribute(Qt::WA_TranslucentBackground, true);
     setFixedSize(bSize());
@@ -204,11 +202,10 @@ resultVisualWidget::resultVisualWidget(QWidget *parent) :
         sCs.addAction(action, QString("results%1").arg(action->data().toInt()), true,
                       tr("results window") + ": " + action->text());
     }
-    sH = Results;
     mode->setMenu(menu);
 
-    QGraphicsBlurEffect *effect = new blurOpa(this);
-    effect->setBlurRadius(blurRadius / 4);
+    QGraphicsOpacityEffect *effect = new QGraphicsOpacityEffect(this);
+    effect->setOpacity(0.3);
     setGraphicsEffect(effect);
 
     QTimer *timer = new QTimer(this);
@@ -242,6 +239,8 @@ void resultVisualWidget::paintEvent(QPaintEvent *e)
 
     QLabel::paintEvent(e);
     QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(palette().color(QPalette::WindowText));
 
     switch(sH)
     {
@@ -305,138 +304,98 @@ void resultVisualWidget::setMode(const showHint &sH)
 
 void resultVisualWidget::paintDetails(QPainter *p)
 {
-    QString icon, title, text;
+    QString icon, title;
+    QList<QPair<QString, QString>> rows;
+    const wgv_tw *tw = filelist::instance().currentFile();
     if(objectType == catcher::CatchedNode)
     {
-        const wgv_node &n = filelist::instance().currentFile()->node(object);
-
-        text = QString("x = %1 m\n").arg(n.x()) +
-               QString("z = %1 m\n").arg(n.z());
-        if(n.hasbearing())
-        {
-            text.append(QChar(0x03B1));
-            text.append(QString(" = %1\n").arg(-n.angle() * ANGLEPREFIX));
-            const wgv_bearing &b = n.bearing();
-            const QString names[3] = {"H", "V", "Phi"};
-            for(int j = 0; j < 3; j++)
-            {
-                text.append(names[j] + " = ");
-                if(b.fixed(j))
-                    text.append(tr("locked"));
-                else if(b.c(j) == 0)
-                    text.append(tr("free"));
-                else
-                    text.append(tr("spring") + QString(", c = %1 ").arg(b.c(j) * unitSettings::instance().springFactor(j)) +
-                                unitSettings::instance().springUnit(j));
-                text.append("\n");
-            }
-        }
-
+        const wgv_node &n = tw->node(object);
         icon = "node";
         title = tr("node");
+        rows = {{"x", QString("%1 m").arg(n.x())},
+                {"z", QString("%1 m").arg(n.z())}};
+        if(n.hasbearing())
+        {
+            const wgv_bearing &b = n.bearing();
+            rows.append({alpha, QString::number(-n.angle() * ANGLEPREFIX) + degree});
+            const QString names[3] = {"H", "V", phi};
+            for(int j = 0; j < 3; j++)
+            {
+                if(b.fixed(j))
+                    rows.append({names[j], tr("locked")});
+                else if(b.c(j) == 0)
+                    rows.append({names[j], tr("free")});
+                else
+                    rows.append({names[j], tr("spring") + QString(", c = %1 ").arg(b.c(j) * unitSettings::instance().springFactor(j)) +
+                                               unitSettings::instance().springUnit(j)});
+            }
+        }
     }
     else if(objectType == catcher::CatchedBeam)
     {
-        const wgv_beam &b = filelist::instance().currentFile()->beam(object);
-        text.append(QString(tr("left Node") + ": #%1 (%2 m, %3 m)\n").arg(b.leftNodeI()).arg(b.leftNode().x()).arg(b.leftNode().z()));
-        text.append(QString(tr("right Node") + ": #%1 (%2 m, %3 m)\n").arg(b.rightNodeI()).arg(b.rightNode().x()).arg(b.rightNode().z()));
-        text.append(QString(tr("lenght") + " = %1 m\n").arg(b.l()));
-        text.append(QString("%1 = %2\n").arg(QChar(0x03B1)).arg(-b.angle() * ANGLEPREFIX));
-        text.append(QString(tr("material") + " = %1\n").arg(b.Mat().name()));
-        text.append(QString(tr("cross section") + " = %1\n").arg(b.Profile().name()));
+        const wgv_beam &b = tw->beam(object);
+        const auto nodeText = [](const int &i, const wgv_node &n)
+        { return QString("#%1 (%2 m, %3 m)").arg(i).arg(n.x()).arg(n.z()); };
         icon = "beam";
         title = tr("beam");
+        rows = {{tr("left node"), nodeText(b.leftNodeI(), b.leftNode())},
+                {tr("right node"), nodeText(b.rightNodeI(), b.rightNode())},
+                {tr("length"), QString("%1 m").arg(b.l())},
+                {alpha, QString::number(-b.angle() * ANGLEPREFIX) + degree},
+                {tr("material"), b.Mat().name()},
+                {tr("cross section"), b.Profile().name()}};
     }
     else if(objectType == catcher::CatchedLoad || objectType == catcher::CatchedTemp)
     {
-        const wgv_load &l = filelist::instance().currentFile()->load(object);
-        text = loadName(l) + "\n" + (l.isOnBeam() ? tr("on beam") : tr("on node")) + " #" + QString::number(l.at()) + "\n";
+        const wgv_load &l = tw->load(object);
+        icon = "load";
+        title = tr("load");
+        rows = {{tr("type"), loadName(l)},
+                {l.isOnBeam() ? tr("on beam") : tr("on node"), "#" + QString::number(l.at())}};
         for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         {
             const loadValue v(l, c);
             if(l.has(c))
-                text.append(v.name + " = " + QString::number(l.value(c) * v.factor, 'f', PRECISON) + " " + v.unit + "\n");
+                rows.append({v.name, unitSettings::instance().text(l.value(c) * v.factor) + " " + v.unit});
         }
-        icon = "load";
-        title = tr("load");
     }
     else
         return;
 
+    const int iconSize = 40;
+    p->drawPixmap(border, border, colinIcons::pixmap(icon, !appearance::isDark(), iconSize));
     QFont titleFont = p->font();
-    titleFont.setPointSize(qMax(22., p->font().pointSize() * 1.5));
-    p->drawPixmap(QRect(10, 10, 64, 64), colinIcons::pixmap(icon));
-    p->drawText(QRect(10, 84, width() - 20, height() - 94), text);
+    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.4);
+    titleFont.setBold(true);
+    p->save();
     p->setFont(titleFont);
-    p->drawText(QRect(84, 10, width() - 94, 64), title + " #" + QString::number(object), Qt::AlignVCenter | Qt::AlignLeft);
+    p->drawText(QRect(border + iconSize + border, border, width(), iconSize), Qt::AlignVCenter | Qt::AlignLeft,
+                title + " #" + QString::number(object));
+    p->restore();
+
+    const QColor ink = p->pen().color();
+    QColor faded = ink;
+    faded.setAlpha(150);
+    const int h = p->fontMetrics().height() + 2;
+    int nameWidth = 0;
+    for(const auto &row : rows)
+        nameWidth = qMax(nameWidth, p->fontMetrics().horizontalAdvance(row.first));
+    p->translate(border, border + iconSize + border);
+    for(const auto &row : rows)
+    {
+        p->setPen(faded);
+        p->drawText(QRect(0, 0, nameWidth, h), Qt::AlignVCenter | Qt::AlignLeft, row.first);
+        p->setPen(ink);
+        p->drawText(QRect(nameWidth + 2 * border, 0, width(), h), Qt::AlignVCenter | Qt::AlignLeft, row.second);
+        p->translate(0, h);
+    }
 }
 
 void resultVisualWidget::paintMinimap(QPainter *p)
 {
-    p->setRenderHint(QPainter::Antialiasing, true);
-    p->setPen(palette().color(QPalette::WindowText));
-    wgv_tw *tw = filelist::instance().currentFile();
-
-    QTransform t(1.0, 0.0, 0.0,
-                 0.0, 1.0, 0.0,
-                 0.0, 0.0, 1.0);
-    QRectF boundingRect = tw->boundingRect();
-    double scale = qMin((size().width() - 30) * 2 / boundingRect.width(), (size().height() - 30) * 2 / boundingRect.height());
-    t.translate(-boundingRect.x() * scale + size().width() - boundingRect.width() * scale / 2,
-                -boundingRect.y() * scale + size().height() - boundingRect.height() * scale / 2);
-    t.scale(scale, scale);
-
-    p->scale(0.5, 0.5);
-
-    for(int i = 0; i < tw->beam_n(); i++)
-    {
-        p->drawLine(t.map(tw->beam(i).toQLineF()));
-    }
-    for(int i = 0; i < tw->node_n(); i++)
-    {
-        p->drawEllipse(t.map(tw->node(i).toQPointF()), 3, 3);
-    }
-    for(int i = 0; i < tw->node_n(); i++)
-    {
-        if(tw->node(i).hasbearing())
-            structPainter::drawBearing(p, tw->node(i).bearing(), t.map(tw->node(i).toQPointF()));
-    }
-    QColor lBG = p->pen().color();
-    lBG.setAlpha(200);
-    p->setPen(lBG);
-    const QPolygonF arrow({{0, 0}, {-5, -10}, {5, -10}});
-    for(int i = 0; i < tw->load_n(); i++)
-    {
-        const wgv_load &l = tw->load(i);
-        const QPolygonF shape = t.map(l.shape());
-        const double angle = atan2(l.Pz(), l.Px()) * 180.0 / M_PI - 90;
-        p->save();
-        if(l.isDistributed())
-        {
-            p->drawPolygon(shape);
-            p->setClipRegion(QRegion(shape.toPolygon()));
-            p->setBrush(lBG);
-            const int ac = 5;
-            for(int n = 0; n <= ac; n++)
-            {
-                p->save();
-                p->translate((shape.first() * (ac - n) + shape.last() * n) / ac);
-                p->rotate(angle);
-                p->drawLine(0, 0, 0, -300);
-                p->drawPolygon(arrow);
-                p->restore();
-            }
-        }
-        else if(l.typ() == wgv_load::nodeLoad)
-        {
-            p->setBrush(lBG);
-            p->drawLine(shape.first(), shape.last());
-            p->translate(shape.first());
-            p->rotate(angle);
-            p->drawPolygon(arrow);
-        }
-        p->restore();
-    }
+    structPainter sP;
+    sP.ignoreHotSpots(true);
+    sP.drawOverview(*filelist::instance().currentFile(), p, size());
 }
 
 QString resultVisualWidget::combinationName() const
@@ -463,11 +422,23 @@ void resultVisualWidget::paintResults(QPainter *p)
     }
 }
 
+// and the combination below it
+void resultVisualWidget::writeTitle(QPainter *p, const QString &title)
+{
+    const int h = p->fontMetrics().height();
+    QFont bold = p->font();
+    bold.setBold(true);
+    p->save();
+    p->setFont(bold);
+    p->drawText(QRect(border, border, width(), h), Qt::AlignLeft | Qt::AlignVCenter, title);
+    p->restore();
+    p->drawText(QRect(border, border + h, drawingWidth, h), Qt::AlignLeft | Qt::AlignVCenter, combinationName());
+}
+
 void resultVisualWidget::paintNodeResults(QPainter *p)
 {
-    p->setPen(palette().color(QPalette::WindowText));
-    p->drawText(QRect(2, 2, 250, 100), combinationName(), Qt::AlignLeft | Qt::AlignTop);
-    wgv_tw *tw = filelist::instance().currentFile();
+    writeTitle(p, tr("node") + " #" + QString::number(object));
+    const wgv_tw *tw = filelist::instance().currentFile();
     QMap<int, double> beams;
     QList<double> beamangles;
     for(int i = 0; i < tw->beam_n(); i++)
@@ -500,8 +471,8 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
 
     // drawing
 
-    const int iRad = 8;     // the "inner" radius of the node
-    const double aRad = 10; // the "outer" radius of the node
+    const double iRad = 7.5; // the "inner" radius of the node
+    const double aRad = 10;  // the "outer" radius of the node
     const double length = 25;
     const double pc = 2;
     const double radc = 8;
@@ -510,14 +481,16 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     const double dxs = sqrt(pow(aRad + radc, 2) - pow(dys, 2));
     const double sa = atan2(dys, dxs);
     const double NStart = 40;
-    const double QStart = 50;
-    const double MStart = 60;
+    const double QStart = 58;
+    const double MStart = 70;
     const double MExStart = 25;
     const double RStart = 15;
     const double RpStart = 20;
 
-    p->setRenderHint(QPainter::Antialiasing, true);
-    p->translate(height() / 2, height() / 2);
+    const QPen pen = structPainter::roundPen(p->pen().color(), penWidth);
+    p->save();
+    p->translate(drawingWidth / 2, height() / 2 + border);
+    p->setPen(pen);
 
     QPainterPath beam;
 
@@ -552,11 +525,15 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     }
 
     p->setClipping(false);
-    p->setBrush(p->pen().color());
-    p->drawEllipse(QPoint(), iRad, iRad);
+    p->setPen(Qt::NoPen);
+    p->setBrush(pen.color());
+    p->drawEllipse(QPointF(), iRad, iRad);
 
     if(!tw->isCalculated())
+    {
+        p->restore();
         return;
+    }
 
     // the forces at this end of the beam
     const auto isLeft = [=](int beam)
@@ -574,117 +551,93 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     }
 
     // loads
-    const double scale = viewPortSettings::instance().resultsWidgetScale() * tw->scaleP();
-    setColor(p, Colin::C_Load1);
+    p->setPen(structPainter::roundPen(color(Colin::C_Load1), penWidth));
     for(int i = 0; i < tw->load_n(); i++)
     {
         const wgv_load &l = tw->load(i);
         if(l.at() != object || l.isOnBeam())
             continue;
-        p->save();
         if(l.typ() == wgv_load::nodeLoad)
         {
-            p->rotate(atan2(l.Pz(), l.Px()) * 180. / M_PI + 180);
-            drawArrow(p, QPointF(RStart, 0), 0, sqrt(pow(l.Px(), 2) + pow(l.Pz(), 2)) * scale, false);
+            const QLineF P(0, 0, l.Px(), l.Pz());
+            const QPointF direction = P.unitVector().p2();
+            drawForce(p, -direction * RStart, -direction * arrowLength(tw, P.length()), false);
         }
         else
-        {
-            p->rotate(-90);
-            drawMoment(p, MExStart, l.M(), tw->scaleM());
-        }
-        p->restore();
+            drawMoment(p, tw, QPointF(), MExStart, 90, l.M());
     }
 
-    const QString nr = QString::number(object);
     const wgv_node &n = tw->node(object);
     if(n.hasbearing())
     {
         const double Ax = n.bearing().a_x(), Az = n.bearing().a_z(), Am = n.bearing().a_m();
-        setColor(p, Colin::C_Reaction);
-        if(!qFuzzyIsNull(Ax))
-            drawArrow(p, QPointF(-RStart - fabs(Ax) * scale, 0), 0, fabs(Ax) * scale, Ax > 0);
-        if(!qFuzzyIsNull(Az))
-            drawArrow(p, QPointF(0, RStart), 90, fabs(Az) * scale, Az > 0);
-        if(!qFuzzyIsNull(Am))
-        {
-            p->rotate(90);
-            drawMoment(p, RpStart, Am, tw->scaleM());
-        }
-
-        p->resetTransform();
-        p->translate(height() + 10, mode->height() + 3);
-        bool written = writeValue(p, "Ax" + nr, Ax, PPREFIX, unitSettings::instance().Peh());
-        written |= writeValue(p, "Az" + nr, Az, PPREFIX, unitSettings::instance().Peh());
-        written |= writeValue(p, "Am" + nr, Am, MPREFIX, unitSettings::instance().Meh());
-        p->setPen(palette().color(QPalette::WindowText));
-        if(written)
-            drawSeparator(p);
+        p->setPen(structPainter::roundPen(color(Colin::C_Reaction), penWidth));
+        if(hasArrow(Ax * PPREFIX))
+            drawForce(p, QPointF(-RStart, 0), QPointF(-arrowLength(tw, Ax), 0), Ax < 0);
+        if(hasArrow(Az * PPREFIX))
+            drawForce(p, QPointF(0, RStart), QPointF(0, arrowLength(tw, Az)), Az > 0);
+        if(hasArrow(Am * MPREFIX))
+            drawMoment(p, tw, QPointF(), RpStart, -90, Am);
     }
-    else
-    {
-        p->resetTransform();
-        p->translate(height() - 10, mode->height() + 3);
-        p->setPen(palette().color(QPalette::WindowText));
-    }
+    p->restore();
 
-    writeDeformation(p, nr, n.u(), n.w(), n.phi());
+    p->translate(drawingWidth, border + mode->height());
+    writeForceNames(p);
     foreach(int nr, beams.keys())
     {
         const wgv_beam &b = tw->beam(nr);
         writeForces(p, (isLeft(nr) ? "l" : "r") + QString::number(nr), b.N(end(nr)), b.Q(end(nr)), b.M(end(nr)));
     }
+    if(n.hasbearing())
+        writeReactions(p, n.bearing());
+    writeDeformation(p, n.u(), n.w(), n.phi());
 }
 
 void resultVisualWidget::paintBeamResults(QPainter *p)
 {
     const double d = 6;
-    const double pc = 5;
-    const double lenght = 200;
-    const double dx = 70;
+    const double pc = 4;
+    const double length = 32;
+    const double dx = 60; // the cut is wide open
     const double NStart = 5;
-    const double QStart = 15;
+    const double QStart = 23;
     const double MStart = -20;
-    const double MRad = 45;
+    const double MRad = 55;
 
-    wgv_tw *tw = filelist::instance().currentFile();
-    p->setRenderHint(QPainter::Antialiasing, true);
-    QPainterPath beam;
-    beam.moveTo(QPointF(-lenght, -d / 2));
-    beam.lineTo(QPointF(0, -d / 2));
-    beam.cubicTo(QPointF(pc, -d / 4), QPointF(-pc, d / 6),
-                 QPointF(0, d / 2));
-    beam.lineTo(QPointF(-lenght, d / 2));
-
-    p->setPen(palette().color(QPalette::WindowText));
-    p->drawText(QRect(2, 2, 250, 100), QString(tr("beam") + " #%1, x = %2 m").arg(object).arg(x, 0, 'f', PRECISON) + "\n" + combinationName(), Qt::AlignLeft | Qt::AlignTop);
-    p->translate(height() / 2, height() / 2);
-    QTransform t;
-    t.translate(-dx, 0);
-    p->drawPath(t.map(beam));
-    t.reset();
-    t.rotate(180);
-    t.translate(-dx, 0);
-    p->drawPath(t.map(beam));
-
-    if(!tw->isCalculated())
-        return;
+    writeTitle(p, QString(tr("beam") + " #%1, x = %2 m").arg(object).arg(x, 0, 'f', PRECISON));
+    const wgv_tw *tw = filelist::instance().currentFile();
+    QPainterPath beam(QPointF(-length, -d / 2));
+    beam.lineTo(0, -d / 2);
+    beam.cubicTo(pc, -d / 4, -pc, d / 6, 0, d / 2);
+    beam.lineTo(-length, d / 2);
+    beam.cubicTo(-length - pc, d / 6, -length + pc, -d / 4, -length, -d / 2);
+    beam.closeSubpath();
 
     // both sides of the cut
     const wgv_beam &b = tw->beam(object);
+    const QPen pen = structPainter::roundPen(p->pen().color(), penWidth);
+    p->save();
+    p->translate(drawingWidth / 2, height() / 2 + border);
     for(int i = 0; i < 2; i++)
     {
+        p->save();
+        p->rotate(180 * i);
         p->translate(-dx, 0);
-        drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
-        p->translate(dx, 0);
-        p->rotate(180);
+        p->setPen(pen);
+        p->setBrush(Qt::NoBrush);
+        p->drawPath(beam);
+        if(tw->isCalculated())
+            drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
+        p->restore();
     }
+    p->restore();
 
-    p->resetTransform();
-    p->translate(height() - 20, mode->height() + 3);
-    p->setPen(palette().color(QPalette::WindowText));
-    const QString where = "(" + QString::number(x, 'f', PRECISON) + ")";
-    writeDeformation(p, where, b.u(x), b.w(x), b.phi(x));
-    writeForces(p, where, b.N(x), b.Q(x), b.M(x));
+    if(!tw->isCalculated())
+        return;
+    p->translate(drawingWidth, border + mode->height());
+    writeForceNames(p);
+    writeForces(p, "", b.N(x), b.Q(x), b.M(x));
+    writeDeformation(p, b.u(x), b.w(x), b.phi(x));
 }
 
 void resultVisualWidget::fileChanged(wgv_tw *tw)
@@ -719,7 +672,8 @@ void resultVisualWidget::setElement(const catcher::CatchCases &cc, const int &in
         update();
 }
 
-QSize resultVisualWidget::bSize()
+QSize resultVisualWidget::bSize() const
 {
-    return QSize(350, 220);
+    const int width = sH == Results ? drawingWidth + columnWidth(fontMetrics()) * 10 / 3 + border : 350;
+    return QSize(width, 13 * fontMetrics().height());
 }

@@ -46,6 +46,13 @@ public:
     void drawTemp(const wgv_load &l, const QLineF &line);
     void drawDoubleLoad(const wgv_load &l, const QLineF &line);
 
+    // the whole structure with its loads but without results, in half of the normal size
+    void drawOverview(const wgv_tw &t, QPainter *painter, const QSize &size);
+    static QTransform overview(const QRectF &source, const QSize &size);
+
+    static QPen roundPen(const QColor &color, const double &width);
+    static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head);
+    static void drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head);
     static void drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus = false, double *max = 0, double *min = 0);
 
     QTransform *trm;
@@ -104,6 +111,7 @@ private:
         scaleP,
         scaleU;
 
+    bool withText;
     bool drawResults;
     QList<const wgv_result *> results;
 

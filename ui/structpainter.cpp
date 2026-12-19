@@ -43,7 +43,7 @@ const double momentRad = 50;
 
 const int roundness = 30;
 
-static QPen roundPen(const QColor &color, const double &width)
+QPen structPainter::roundPen(const QColor &color, const double &width)
 {
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
@@ -63,7 +63,7 @@ static void drawHead(QPainter *p, const QPointF &tip, const QPointF &d, const do
     p->drawPolygon(QPolygonF({tip, base + side, base - side}));
 }
 
-static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head = headLength)
+void structPainter::drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head)
 {
     if(from == to)
         return;
@@ -73,13 +73,13 @@ static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const
 }
 
 // a part of a circle with a head at its end, the angles are in degrees and counter-clockwise
-static void drawArcArrow(QPainter *p, const QPointF &center, const double &start, const double &span)
+void structPainter::drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head)
 {
-    p->drawArc(QRectF(center.x() - momentRad, center.y() - momentRad, 2 * momentRad, 2 * momentRad),
+    p->drawArc(QRectF(center.x() - rad, center.y() - rad, 2 * rad, 2 * rad),
                qRound(start * 16), qRound(span * 16));
     const double end = (start + span) * M_PI / 180;
     const QPointF d = QPointF(-sin(end), -cos(end)) * (span > 0 ? 1 : -1);
-    drawHead(p, center + QPointF(cos(end), -sin(end)) * momentRad + d * headLength, d, headLength);
+    drawHead(p, center + QPointF(cos(end), -sin(end)) * rad + d * head, d, head);
 }
 
 // the line of a spring
@@ -136,6 +136,7 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     scaleU = t.scaleU();
     toDraw = toDraw_;
     struct_ = &t;
+    withText = p->transform().m11() >= 1.0; // nobody can read it in a small picture
 
     // every active combination is drawn, all over each other
     results = t.activeResults();
@@ -191,10 +192,32 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     struct_ = 0;
 }
 
+QTransform structPainter::overview(const QRectF &source, const QSize &size)
+{
+    const QRectF target = QRectF(0, 0, 2 * size.width(), 2 * size.height()).adjusted(30, 30, -30, -30);
+    const double scale = qMin(target.width() / source.width(), target.height() / source.height());
+    QTransform t;
+    t.translate(target.center().x(), target.center().y());
+    t.scale(scale, scale);
+    t.translate(-source.center().x(), -source.center().y());
+    return t;
+}
+
+void structPainter::drawOverview(const wgv_tw &t, QPainter *painter, const QSize &size)
+{
+    QTransform trans = overview(t.boundingRect(), size);
+    painter->save();
+    painter->scale(0.5, 0.5);
+    drawStruct(t, painter, &trans, Colin::nload | Colin::joint);
+    painter->restore();
+}
+
 // Upright text in the color of the pen. side tells where it is as seen from po:
 // -1, 0 or 1 in both directions. A number of a node or a beam has a frame.
 void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad)
 {
+    if(!withText)
+        return;
     QRectF box = p->boundingRect(QRectF(), Qt::AlignCenter, text).adjusted(-3, 0, 3, 0);
     if(box.width() < box.height())
         box.setWidth(box.height());
@@ -284,14 +307,14 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         const QPointF d = f.value > 0 ? f.axis : -f.axis;
         const QPointF tip = po - d * 30; // the support is in between
         const QPointF tail = tip - f.axis * f.value * scaleP * trm->m11();
-        drawArrow(p, tail, tip);
+        drawArrow(p, tail, tip, headLength);
         drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.Peh());
     }
     const QString text = units.text(b.a_m() * MPREFIX);
     if(text != "0")
     {
         const double angle = momentAngle(b.a_m());
-        drawArcArrow(p, po, -90 - angle / 2, angle);
+        drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
                   QString("A%1 = ").arg(QChar(0x03C6)) + text + " " + units.Meh());
     }
@@ -557,7 +580,7 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
     p->setPen(QPen(c, isRef ? lineWidth : beamWidth, Qt::SolidLine, Qt::FlatCap));
     p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
 
-    if(len > 80)
+    if(len > 80 && withText)
     {
         // the side where a positive moment pulls
         p->setPen(QPen(c, thinWidth, Qt::DashLine));
@@ -598,7 +621,7 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
     const double gap = nodeRad + 3; // the node does not cover the head
 
     p->setPen(roundPen(loadColor(l), lineWidth));
-    drawArrow(p, po - P, po - P * qMin(gap / QLineF(QPointF(), P).length(), 0.5));
+    drawArrow(p, po - P, po - P * qMin(gap / QLineF(QPointF(), P).length(), 0.5), headLength);
     drawHotSpot(po - P);
 }
 
@@ -606,7 +629,7 @@ void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
 {
     const double angle = momentAngle(l.M());
     p->setPen(roundPen(loadColor(l), lineWidth));
-    drawArcArrow(p, po, 90 - angle / 2, angle);
+    drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, headLength);
 }
 
 void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
@@ -631,7 +654,7 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
     p->fillRect(QRectF(0, -w, line.length(), 2 * w), grad);
     p->restore();
 
-    if(line.length() > 100 && p->transform().m11() >= 1.0) // only if the beam is long enough and the painter is not scaled down
+    if(line.length() > 100 && withText) // only if the beam is long enough
         drawThermometer(p, QRect((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100)),
                         (l.typ() == wgv_load::tempChange) ? l.Px() : l.Pz(), color(Colin::C_Beam), l.isSelected());
 }
@@ -650,16 +673,16 @@ void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
     if(l.M() != 0)
     {
         const double angle = momentAngle(l.M());
-        drawArcArrow(p, QPointF(-momentRad - 2, 0), -angle / 2, angle);
-        drawArcArrow(p, QPointF(momentRad + 2, 0), 180 + angle / 2, -angle);
+        drawArcArrow(p, QPointF(-momentRad - 2, 0), momentRad, -angle / 2, angle, headLength);
+        drawArcArrow(p, QPointF(momentRad + 2, 0), momentRad, 180 + angle / 2, -angle, headLength);
     }
 
     // pairs of arrows along the beam and across it
     for(const double &P : {l.Px(), l.Pz()})
     {
         const QPointF d(P * scaleP * trm->m11() / 2, 0), side(0, 6);
-        drawArrow(p, side - d, side + d);
-        drawArrow(p, d - side, -d - side);
+        drawArrow(p, side - d, side + d, headLength);
+        drawArrow(p, d - side, -d - side, headLength);
         p->rotate(90);
     }
     p->restore();

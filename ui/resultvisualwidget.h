@@ -64,12 +64,13 @@ public slots:
     void fileChanged(wgv_tw *tw);
 
 private:
-    QSize bSize();
+    QSize bSize() const;
     static resultVisualWidget *instance_;
     void paintDetails(QPainter *p);
     void paintMinimap(QPainter *p);
     void paintResults(QPainter *p);
     QString combinationName() const;
+    void writeTitle(QPainter *p, const QString &title);
     void paintNodeResults(QPainter *p);
     void paintBeamResults(QPainter *p);
     int object;

@@ -90,16 +90,6 @@ void previewRenderer::renderNext()
     QImage device(size_, QImage::Format_RGB32);
     device.fill(viewPortSettings::instance().color(Colin::C_Background));
 
-    structPainter sP;
-
-    QTransform t(1.0, 0.0, 0.0,
-                 0.0, 1.0, 0.0,
-                 0.0, 0.0, 1.0);
-
-    // first estimate of the global scale, without the loads
-    QRectF boundingRect = tw.boundingNodeRect();
-    double scale = qMin((size_.width() - 30) * 2 / boundingRect.width(), (size_.height() - 30) * 2 / boundingRect.height());
-
     // scale M and P so that they look good
     double mScale = tw.mMax();
     if(mScale != 0)
@@ -109,24 +99,11 @@ void previewRenderer::renderNext()
     double pScale = tw.pMax();
     if(pScale != 0)
     {
+        const double scale = structPainter::overview(tw.boundingNodeRect(), size_).m11(); // without the loads
         tw.setScaleP(size_.height() / 3 / scale / pScale);
     }
 
-    // final scale, with the loads
-    boundingRect = tw.boundingRect();
-    scale = qMin((size_.width() - 30) * 2 / boundingRect.width(), (size_.height() - 30) * 2 / boundingRect.height());
-
-    t.translate(-boundingRect.x() * scale + size_.width() - boundingRect.width() * scale / 2,
-                -boundingRect.y() * scale + size_.height() - boundingRect.height() * scale / 2);
-    t.scale(scale, scale);
-
     QPainter p(&device);
-    p.scale(0.5, 0.5);
-    sP.drawStruct(tw, &p, &t,
-                  Colin::beam |
-                      Colin::node |
-                      Colin::nload |
-                      Colin::bearing |
-                      Colin::joint);
+    structPainter().drawOverview(tw, &p, size_);
     emit finished(current, device);
 }
