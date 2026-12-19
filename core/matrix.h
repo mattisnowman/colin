@@ -320,10 +320,13 @@ bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
             if(m == a.size() - 1 && !(fabs(a[n][n]) >= 1e-05)) // also for nan
                 return false;
         }
+        int end = a.size(); // the rest of the row is 0, usually that is most of it
+        while(a[n][end - 1] == 0)
+            end--;
         for(int m = n + 1; m < a.size(); m++)
         {
             fak = a[m][n] / a[n][n];
-            for(int o = 0; o < a.size() && fak != 0; o++)
+            for(int o = n; o < end && fak != 0; o++)
                 a[m][o] -= fak * a[n][o];
             for(int i = 0; i < count; i++)
                 b[i][m] -= fak * b[i][n];
