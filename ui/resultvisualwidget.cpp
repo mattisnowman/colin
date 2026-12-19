@@ -536,7 +536,7 @@ void resultVisualWidget::paintNodeResults(QPainter *p)
     }
 
     // the forces at this end of the beam
-    const auto isLeft = [=](int beam)
+    const auto isLeft = [=, this](int beam)
     { return tw->beam(beam).leftNodeI() == object; };
     const auto end = [=](int beam)
     { return isLeft(beam) ? 0 : tw->beam(beam).l(); };

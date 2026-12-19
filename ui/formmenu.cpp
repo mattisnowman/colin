@@ -70,7 +70,7 @@ void menuForm::addNumber(const QString &name, const QString &unit, const getNumb
 
     const number n = {edit, get, set, hint, optional};
     numbers.append(n);
-    connect(edit, &QLineEdit::editingFinished, this, [=]()
+    connect(edit, &QLineEdit::editingFinished, this, [=, this]()
             { apply(n); });
 }
 
@@ -103,7 +103,7 @@ void menuForm::addButtons(const QString &name, const Mode &mode, const QList<QPa
                               const int id = group->id(b);
                               b->setChecked(mode == PickOne ? value == id : (value & id) == id);
                           } });
-    connect(group, &QButtonGroup::idClicked, this, [=](int id)
+    connect(group, &QButtonGroup::idClicked, this, [=, this](int id)
             {
                 int value = id;
                 if(mode == Switches)
@@ -128,7 +128,7 @@ void menuForm::addList(const QString &name, const QStringList &items, const getI
 
     refreshers.append([=]()
                       { list->setCurrentIndex(get()); });
-    connect(list, &QComboBox::activated, this, [=](int i)
+    connect(list, &QComboBox::activated, this, [=, this](int i)
             {
                 if(i != get())
                     set(i);

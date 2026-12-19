@@ -118,13 +118,13 @@ bool treeDelegate::eventFilter(QObject *obj, QEvent *event)
         return QItemDelegate::eventFilter(obj, event);
 
     QWidget *editor = static_cast<QWidget *>(obj);
-    const auto close = [=]()
+    const auto close = [=, this]()
     {
         editor->removeEventFilter(this); // it would write the value when the focus leaves
         emit closeEditor(editor);        // gives the focus back to the tree
         editor->deleteLater();
     };
-    const auto writeAndClose = [=]()
+    const auto writeAndClose = [=, this]()
     {
         emit commitData(editor);
         close();

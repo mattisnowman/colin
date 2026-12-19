@@ -63,15 +63,15 @@ void scalePanel::addScale(const QString &name, scale s)
     row->addWidget(s.widget);
     box->addLayout(row);
 
-    connect(s.widget->slider, &QSlider::sliderMoved, this, [=](int v)
+    connect(s.widget->slider, &QSlider::sliderMoved, this, [=, this](int v)
             { if(tw) (tw->*s.setValue)(v / s.steps); });
     connect(s.widget->slider, SIGNAL(sliderReleased()),
                                      this, SLOT(setRanges()));
-    connect(s.widget->down, &QAbstractButton::clicked, this, [=]()
+    connect(s.widget->down, &QAbstractButton::clicked, this, [=, this]()
             { multiply(s, 1 / 1.2); });
-    connect(s.widget->up, &QAbstractButton::clicked, this, [=]()
+    connect(s.widget->up, &QAbstractButton::clicked, this, [=, this]()
             { multiply(s, 1.2); });
-    connect(s.widget->restore, &QAbstractButton::clicked, this, [=]()
+    connect(s.widget->restore, &QAbstractButton::clicked, this, [=, this]()
             { autoScale(s); });
 }
 

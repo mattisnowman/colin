@@ -146,15 +146,15 @@ libSidebar::libSidebar(QWidget *parent) :
     connect(&LIB, SIGNAL(currentMChanged(int)),
                          this, SLOT(setActiveM(int)));
 
-    connect(newP, &QPushButton::clicked, this, [=]()
+    connect(newP, &QPushButton::clicked, this, [this]()
             { editProfile(-1); });
-    connect(newM, &QPushButton::clicked, this, [=]()
+    connect(newM, &QPushButton::clicked, this, [this]()
             { editMaterial(-1); });
-    connect(editP, &QPushButton::clicked, this, [=]()
+    connect(editP, &QPushButton::clicked, this, [this]()
             {
                 if(!profiles->selectedItems().isEmpty())
                     editProfile(profiles->indexOfTopLevelItem(profiles->selectedItems().first())); });
-    connect(editM, &QPushButton::clicked, this, [=]()
+    connect(editM, &QPushButton::clicked, this, [this]()
             {
                 if(!mats->selectedItems().isEmpty())
                     editMaterial(mats->indexOfTopLevelItem(mats->selectedItems().first())); });
@@ -165,9 +165,9 @@ libSidebar::libSidebar(QWidget *parent) :
     connect(profiles, SIGNAL(clicked(QModelIndex)),
                              this, SLOT(activatedP(QModelIndex)));
 
-    connect(mats, &QTreeWidget::doubleClicked, this, [=](const QModelIndex &index)
+    connect(mats, &QTreeWidget::doubleClicked, this, [this](const QModelIndex &index)
             { editMaterial(index.row()); });
-    connect(profiles, &QTreeWidget::doubleClicked, this, [=](const QModelIndex &index)
+    connect(profiles, &QTreeWidget::doubleClicked, this, [this](const QModelIndex &index)
             { editProfile(index.row()); });
 
     connect(&unitSettings::instance(), SIGNAL(settingschanged()),

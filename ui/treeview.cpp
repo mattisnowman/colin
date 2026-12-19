@@ -288,7 +288,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
     load->setText(1, QString::number(l.at()));
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
-        load->setData(2 + c, 32, l.has(c) ? wgv_tw::Px + c : wgv_tw::uneditable);
+        load->setData(2 + c, 32, l.has(c) ? wgv_tw::Px + int(c) : wgv_tw::uneditable);
         load->setText(2 + c, l.has(c) ? unitSettings::instance().shortText(l.value(c) * loadValue(l, c).factor) : "-");
     }
     showSet(load, l);

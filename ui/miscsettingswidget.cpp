@@ -40,7 +40,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
     unitSettings &uS = unitSettings::instance();
 
     addTitle(0, tr("mouse wheel"));
-    const auto addModifier = [=](const int &row, const QString &key, const int &current, const std::function<void(int)> &set)
+    const auto addModifier = [this](const int &row, const QString &key, const int &current, const std::function<void(int)> &set)
     {
         addPixmap(row, 0, []()
                   { return colinIcons::pixmap("mouse_wheel"); });

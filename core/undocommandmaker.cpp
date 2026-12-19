@@ -60,14 +60,14 @@ UndoCommander::UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent) :
 template <typename T>
 void UndoCommander::listen(QList<T> wgv_tw::*objects)
 {
-    connect(t, qOverload<const int &, const T &>(&wgv_tw::edited), this, [=](const int &i, const T &after)
+    connect(t, qOverload<const int &, const T &>(&wgv_tw::edited), this, [=, this](const int &i, const T &after)
             {
                 const T &before = (t->*objects).at(i);
                 stack->push(new editCommand<T>(t, i, before, after, tr("edit %1").arg(name(before, i)))); });
-    connect(t, qOverload<const T &>(&wgv_tw::appended), this, [=](const T &object)
+    connect(t, qOverload<const T &>(&wgv_tw::appended), this, [=, this](const T &object)
             {
                 const int i = (t->*objects).size();
                 stack->push(new insertCommand<T>(t, i, object, true, tr("add %1").arg(name(object, i)))); });
-    connect(t, qOverload<const int &, const T &>(&wgv_tw::removed), this, [=](const int &i, const T &object)
+    connect(t, qOverload<const int &, const T &>(&wgv_tw::removed), this, [=, this](const int &i, const T &object)
             { stack->push(new insertCommand<T>(t, i, object, false, tr("remove %1").arg(name(object, i)))); });
 }

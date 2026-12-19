@@ -307,7 +307,7 @@ void structPrinter::writeLoadTable(QPainter *p, const QString &caption, const st
     QList<wgv_load::component> components;
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
-        if(std::none_of(loads.begin(), loads.end(), [=](int i)
+        if(std::none_of(loads.begin(), loads.end(), [=, this](int i)
                         { return tw->load(i).has(c); }))
             continue;
         const loadValue v(tw->load(loads.first()), c);

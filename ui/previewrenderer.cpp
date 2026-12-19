@@ -48,7 +48,7 @@ void previewRenderer::start()
 void previewRenderer::renderFile(const QString &url)
 {
     QMetaObject::invokeMethod(
-        this, [=]
+        this, [=, this]
         {
             toDo_.removeAll(url);
             toDo_.append(url);
@@ -60,7 +60,7 @@ void previewRenderer::renderFile(const QString &url)
 void previewRenderer::setSize(const QSize &s)
 {
     QMetaObject::invokeMethod(
-        this, [=]
+        this, [=, this]
         { size_ = s; },
         Qt::QueuedConnection);
 }
