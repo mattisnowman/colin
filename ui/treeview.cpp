@@ -721,7 +721,7 @@ void treeView::keyPressEvent(QKeyEvent *e)
         {
             for(int i = 1; i < columnCount(); i++)
             {
-                if(selectedItems().at(0)->data(i, 32).toInt() != wgv_tw::uneditable)
+                if(isEditable(selectedItems().at(0), i))
                 {
                     popupEditor(indexFromItem(selectedItems().at(0), i));
                     e->setAccepted(true);
@@ -813,35 +813,36 @@ void treeView::popupEditor(const QModelIndex &index)
         closeOpenEditor();
         chooseColor(index.row());
     }
-    else if(index.column() != 0)
+    else
         openEditor(item, index.column());
+}
+
+bool treeView::isEditable(const QTreeWidgetItem *item, const int &column)
+{
+    const int kind = item->data(column, 32).toInt();
+    return column != 0 && kind != wgv_tw::uneditable && kind != wgv_tw::CLSactive;
 }
 
 void treeView::openEditor(QTreeWidgetItem *item, const int &column)
 {
-    const int kind = item->data(column, 32).toInt();
-    if(kind == wgv_tw::uneditable || kind == wgv_tw::CLSactive)
+    if(!isEditable(item, column))
         return;
     closeOpenEditor();
+    // Tab goes on from the current cell, and the tree only gets the focus back from its editor
+    setCurrentItem(item, column, QItemSelectionModel::NoUpdate);
     openPersistentEditor(item, column);
     opencolumn = column;
     openitem = item;
 }
 
-void treeView::nextColumn()
+// the next (1) or previous (-1) cell of the row that can be edited, the last one is followed by the first
+void treeView::openNextEditor(const int &step)
 {
-    // the last value of a new node or beam is followed by the first one of the next
-    const int kind = currentItem()->data(opencolumn, 32).toInt();
-    if(opencolumn == 2 && (kind == wgv_tw::newNode || kind == wgv_tw::newBeam))
-        openEditor(currentItem(), 1);
-    else if(opencolumn < columnCount() - 1)
-        openEditor(currentItem(), opencolumn + 1);
-}
-
-void treeView::previousColumn()
-{
-    if(opencolumn > 1)
-        openEditor(currentItem(), opencolumn - 1);
+    int column = opencolumn;
+    do
+        column = (column + step + columnCount()) % columnCount();
+    while(column != opencolumn && !isEditable(currentItem(), column));
+    openEditor(currentItem(), column);
 }
 
 void treeView::nextItem()

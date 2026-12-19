@@ -92,8 +92,8 @@ public slots:
         actualSelection();
     }
 
-    void nextColumn();
-    void previousColumn();
+    void nextColumn() { openNextEditor(1); }
+    void previousColumn() { openNextEditor(-1); }
     void nextItem();
     void previousItem();
 
@@ -112,7 +112,9 @@ private:
         return parent == loadParent ? parent->childCount() : qMax(parent->childCount() - 1, 0);
     }
 
+    static bool isEditable(const QTreeWidgetItem *item, const int &column);
     void openEditor(QTreeWidgetItem *item, const int &column);
+    void openNextEditor(const int &step);
     void closeOpenEditor();
     void showHint(QTreeWidgetItem *item, const int &column);
     static QString springText(const bool &locked, const double &c);
