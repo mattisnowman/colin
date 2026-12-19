@@ -467,32 +467,43 @@ void structPainter::drawDiagrams(const wgv_beam &s, const int &i)
 
 void structPainter::drawDeformed(const wgv_beam &s, const int &i)
 {
+    const double dx = s.l() / roundness;
+    const QColor c = color(Colin::C_Beam);
     p->save();
     toBeam(s);
-    p->setBrush(Qt::NoBrush);
-    p->setPen(roundPen(color(Colin::C_Beam), beamWidth));
     foreach(const wgv_result *res, results)
     {
         const wgv_beam_result &b = res->beams.at(i);
-        QPainterPath uline;
-        uline.moveTo(QPointF(b.u(0), b.w(0)) * scaleU * trm->m11());
-        double x = 0;
-        for(int j = 0; j < roundness; j++)
-        {
-            x += s.l() / roundness;
-            uline.lineTo((QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11());
-        }
-        p->drawPath(uline);
+        const auto moved = [&](const double &x)
+        { return (QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11(); };
+
+        // the line is between the joints
+        const double xl = drawJoints(s, wgv_beam::Nl, QLineF(moved(0), moved(dx)), c) / trm->m11(),
+                     xr = drawJoints(s, wgv_beam::Nr, QLineF(moved(s.l()), moved(s.l() - dx)), c) / trm->m11();
+        QPolygonF line;
+        for(int j = 0; j <= roundness; j++)
+            line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
+        p->setPen(QPen(c, beamWidth, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
+        p->drawPolyline(line);
     }
     p->restore();
 }
 
-// The joints at the left end of a beam, first is Nl or Nr. Returns where the beam begins.
-double structPainter::drawJoints(const wgv_beam &s, const int &first)
+// The joints at one end of a beam, first is Nl or Nr. The line is from this end into the beam.
+// Returns how much space the joints need.
+double structPainter::drawJoints(const wgv_beam &s, const int &first, const QLineF &line, const QColor &c)
 {
     const int N = first, Q = first + 1, M = first + 2;
-    if(!s.joint(N) && !s.joint(Q) && !s.joint(M))
+    if(!toDraw.testFlag(Colin::joint) || (!s.joint(N) && !s.joint(Q) && !s.joint(M)))
         return 0;
+
+    p->save();
+    p->setPen(roundPen(c, lineWidth));
+    p->setBrush(color(Colin::C_Background));
+    p->translate(line.p1());
+    p->rotate(-line.angle());
+    if(first == wgv_beam::Nr) // the right end is a mirrored left end
+        p->scale(1, -1);
 
     double x = nodeRad + lineWidth; // next to the node
     if(s.joint(M))
@@ -531,6 +542,7 @@ double structPainter::drawJoints(const wgv_beam &s, const int &first)
         p->drawPolyline(QPolygonF({{x + w, -h}, {x, -h}, {x, h}, {x + w, h}}));
         x += 4;
     }
+    p->restore();
     return x;
 }
 
@@ -545,20 +557,9 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
     p->save();
     toBeam(s);
 
-    double xl = 0,
-           xr = 0;
-    if(toDraw.testFlag(Colin::joint))
-    {
-        p->setPen(roundPen(c, lineWidth));
-        p->setBrush(color(Colin::C_Background));
-        xl = drawJoints(s, wgv_beam::Nl);
-        // the right end is a mirrored left end
-        p->save();
-        p->translate(len, 0);
-        p->scale(-1, 1);
-        xr = drawJoints(s, wgv_beam::Nr);
-        p->restore();
-    }
+    const QLineF line(0, 0, len, 0);
+    const double xl = drawJoints(s, wgv_beam::Nl, line, c),
+                 xr = drawJoints(s, wgv_beam::Nr, QLineF(line.p2(), line.p1()), c);
 
     p->setPen(QPen(c, isRef ? lineWidth : beamWidth, Qt::SolidLine, Qt::FlatCap));
     p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));

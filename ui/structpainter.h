@@ -115,7 +115,7 @@ private:
     void toBeam(const wgv_beam &s);
     void drawDiagrams(const wgv_beam &s, const int &i);
     void drawDeformed(const wgv_beam &s, const int &i);
-    double drawJoints(const wgv_beam &s, const int &first);
+    double drawJoints(const wgv_beam &s, const int &first, const QLineF &line, const QColor &c);
     void drawReactions(const wgv_bearing &b, const QPointF &po);
     void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
