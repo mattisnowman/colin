@@ -27,15 +27,6 @@
 
 #include <cmath>
 #include <QTextStream>
-#include <exception>
-
-class SingularMatrixException : public std::exception
-{
-    virtual const char *what() const throw()
-    {
-        return "My exception happened";
-    }
-};
 
 template <class T>
 class quadmatrix
@@ -228,48 +219,6 @@ public:
         return sum;
     }
 
-    quadvector<T> operator/(quadmatrix<T> &a)
-    {
-        T fak;
-        quadvector<T> temp(0);
-
-        for(int n = 0; n < a.size() - 1; n++)
-        {
-            for(int m = n + 1; m < a.size(); m++)
-            {
-                if(fabs(a[m][n]) > fabs(a[n][n]))
-                {
-                    a.swap(m, n);
-                    swap(m, n);
-                }
-                if(m == a.size() - 1 && fabs(a[n][n]) < 1e-05)
-                    throw SingularMatrixException();
-            }
-            for(int m = n + 1; m < a.size(); m++)
-            {
-                fak = a[m][n] / a[n][n];
-                for(int o = 0; o < a.size() && fak != 0; o++)
-                    a[m][o] -= fak * a[n][o];
-                (*this)[m] -= fak * (*this)[n];
-            }
-        }
-        temp = quadvector<T>(a.size());
-        for(int n = 0; n < a.size(); n++)
-            temp[n] = 0;
-        for(int n = a.size() - 1; n > -1; n--)
-        {
-            if(fabs(a[n][n]) < 1e-05)
-            {
-                throw SingularMatrixException();
-            }
-            fak = 0;
-            for(int m = a.size() - 1; m > n; m--)
-                fak += temp[m] * a[n][m];
-            temp[n] = ((*this)[n] - fak) / a[n][n];
-        }
-        return temp;
-    }
-
     void operator*=(quadmatrix<T> &a)
     {
         T *temp;
@@ -351,11 +300,11 @@ private:
     }
 };
 
-/* Solves a * x[i] = b[i] for count right hand sides at once, with the same
- * elimination as quadvector::operator/() (which solves a single one).
- * a and the b[i] are overwritten, the solutions are written to x[i]. */
+/* Solves a * x[i] = b[i] for count right hand sides at once. a and the b[i] are
+ * overwritten, the solutions are written to x[i]. Returns false if there are
+ * none: it is no exception, they end the program in the browser. */
 template <class T>
-void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &count)
+bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &count)
 {
     T fak;
     for(int n = 0; n < a.size() - 1; n++)
@@ -369,7 +318,7 @@ void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
                     b[i].swap(m, n);
             }
             if(m == a.size() - 1 && !(fabs(a[n][n]) >= 1e-05)) // also for nan
-                throw SingularMatrixException();
+                return false;
         }
         for(int m = n + 1; m < a.size(); m++)
         {
@@ -386,13 +335,14 @@ void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
         for(int n = a.size() - 1; n > -1; n--)
         {
             if(!(fabs(a[n][n]) >= 1e-05))
-                throw SingularMatrixException();
+                return false;
             fak = 0;
             for(int m = a.size() - 1; m > n; m--)
                 fak += x[i][m] * a[n][m];
             x[i][n] = (b[i][n] - fak) / a[n][n];
         }
     }
+    return true;
 }
 
 typedef quadvector<double> lfvector;

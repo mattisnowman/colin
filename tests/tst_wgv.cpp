@@ -317,7 +317,7 @@ void tst_wgv::solveSwapsRows()
     b[0] = 7; // x = 1, 2, 3
     b[1] = 10;
     b[2] = 6;
-    solve(a, &b, &x, 1);
+    QVERIFY(solve(a, &b, &x, 1));
     QCOMPARE(x.size(), 3);
     for(int i = 0; i < 3; i++)
         NEAR(x[i], i + 1, 1e-4);
@@ -338,7 +338,7 @@ void tst_wgv::solveSeveralRightSides()
             for(int j = 0; j < 3; j++)
                 b[c][i] += a[i][j] * (c == 3 ? 0 : (j + 1) * (c + 1) - c * c);
     }
-    solve(a, b, x, 4);
+    QVERIFY(solve(a, b, x, 4));
     for(int c = 0; c < 4; c++)
         for(int j = 0; j < 3; j++)
             NEAR(x[c][j], (c == 3 ? 0 : (j + 1) * (c + 1) - c * c), 1e-4);
@@ -352,16 +352,7 @@ void tst_wgv::solveRejectsSingularMatrix()
     quadmatrix<double> a(3);
     fill(a, values);
     quadvector<double> b(3), x;
-    bool rejected = false;
-    try
-    {
-        solve(a, &b, &x, 1);
-    }
-    catch(SingularMatrixException &)
-    {
-        rejected = true;
-    }
-    QVERIFY(rejected);
+    QVERIFY(!solve(a, &b, &x, 1));
 }
 
 /****************

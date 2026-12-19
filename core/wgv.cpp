@@ -139,13 +139,9 @@ void wgv::run()
         Pcopy[c] = P[c];
 #endif
 
-    try
+    success = solve(K, P, U, comb_n);
+    if(!success)
     {
-        solve(K, P, U, comb_n);
-    }
-    catch(SingularMatrixException &e)
-    {
-        success = false;
         delete[] P;
         delete[] U;
 #ifndef QT_NO_DEBUG
