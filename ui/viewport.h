@@ -26,7 +26,6 @@
 #define VIEWPORT_H
 
 #include <QWheelEvent>
-#include <QPushButton>
 #include <QStyle>
 #include <QTime>
 #include <QBitmap>
@@ -40,6 +39,7 @@
 #include "termovaluewidget.h"
 #include "clsselector.h"
 #include "drawselectionwidget.h"
+#include "selectorbutton.h"
 #include "viewporttooltip.h"
 #include "resultvisualwidget.h"
 
@@ -119,7 +119,7 @@ private:
     QPoint lastMousePosition;
     Qt::MouseButtons lastMouseButtons;
 
-    QPushButton *maximizer,
+    selectorButton *maximizer,
         *hider,
         *allshower;
 

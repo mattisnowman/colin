@@ -30,7 +30,7 @@
 #include <QPalette>
 
 /* the look of the selectors in the top left corner of the viewport,
- * shared by clsSelector and drawSelectionWidget */
+ * shared by clsSelector, drawSelectionWidget and selectorButton */
 namespace selectorBox
 {
     const int offset = 4; // around and between the boxes

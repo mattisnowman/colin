@@ -26,6 +26,7 @@
 #include "viewport.h"
 
 #include "objectmenu.h"
+#include "selectorbox.h"
 #include "unitsettings.h"
 
 wgv_tw *viewport::tw = 0;
@@ -38,19 +39,25 @@ const double zoomfactor = 1.2;
 const double maxZoomfactor = 100000.0;
 const double minZoomfactor = 0.1;
 
+const int edge = 10; // the space around the controls, as for the scale of the grid
+
 viewport::viewport(QWidget *parent) :
     QWidget(parent)
 {
     mouseIsOverChild = false;
     id_ = viewCounter++;
-    maximizer = new QPushButton("", this);
-    maximizer->setIcon(colinIcons::instance().icon(Colin::drawZoomIn));
+    maximizer = new selectorButton(colinIcons::instance().icon(Colin::Window), this);
+    hider = new selectorButton(colinIcons::instance().icon(Colin::Close), this);
+    allshower = new selectorButton(colinIcons::instance().icon(Colin::Windows), this);
 
-    hider = new QPushButton("", this);
-    hider->setIcon(colinIcons::instance().icon(Colin::Close));
-
-    allshower = new QPushButton("", this);
-    allshower->setIcon(colinIcons::instance().icon(Colin::Windows));
+    // in the top right corner
+    const int margin = edge - selectorBox::offset / 2;
+    QHBoxLayout *buttons = new QHBoxLayout(this);
+    buttons->setContentsMargins(0, margin, margin, 0);
+    buttons->setSpacing(0);
+    buttons->addStretch();
+    for(selectorButton *b : {maximizer, hider, allshower})
+        buttons->addWidget(b, 0, Qt::AlignTop);
 
     setMouseTracking(true);
     lastMouseButtons = Qt::NoButton;
@@ -63,9 +70,6 @@ viewport::viewport(QWidget *parent) :
     placeSelectors();
 
     setCursor(Qt::OpenHandCursor);
-    maximizer->setCursor(Qt::ArrowCursor);
-    hider->setCursor(Qt::ArrowCursor);
-    allshower->setCursor(Qt::ArrowCursor);
     selec->setCursor(Qt::ArrowCursor);
     combinations->setCursor(Qt::ArrowCursor);
 
@@ -864,10 +868,6 @@ void viewport::placeSelectors()
 
 void viewport::resizeEvent(QResizeEvent *)
 {
-    const int s = 20;
-    maximizer->setGeometry(width() - s * 2 - 4, 2, s, s);
-    hider->setGeometry(width() - s - 2, 2, s, s);
-    allshower->setGeometry(width() - s - 2, 2, s, s);
     combinations->allowToShow(isTopLeft());
 }
 
@@ -1059,11 +1059,6 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
         tw->setlastObjectLoad(-1);
         movingObject = catcher::CatchedNothing;
         setCursor(Qt::OpenHandCursor);
-        maximizer->setCursor(Qt::ArrowCursor);
-        hider->setCursor(Qt::ArrowCursor);
-        allshower->setCursor(Qt::ArrowCursor);
-        selec->setCursor(Qt::ArrowCursor);
-        combinations->setCursor(Qt::ArrowCursor);
         return;
     case Colin::drawSelec:
         r.setLeft(qMin(lastMousePosition.x(), e->pos().x()));
@@ -1196,11 +1191,6 @@ void viewport::setDrawCursor(Colin::Action a)
         debugS << "cursorChange! enumeration not handled: " << int(a) << Qt::endl;
     }
 #endif
-    maximizer->setCursor(Qt::ArrowCursor);
-    hider->setCursor(Qt::ArrowCursor);
-    allshower->setCursor(Qt::ArrowCursor);
-    selec->setCursor(Qt::ArrowCursor);
-    combinations->setCursor(Qt::ArrowCursor);
 
     if(a != Colin::drawTemp)
         termoValueWidget::deleteInstance();
@@ -1223,11 +1213,6 @@ void viewport::setClipCursor(Colin::clipboardAction a)
         setCursor(QCursor(Qt::CrossCursor));
         update();
     }
-    maximizer->setCursor(Qt::ArrowCursor);
-    hider->setCursor(Qt::ArrowCursor);
-    allshower->setCursor(Qt::ArrowCursor);
-    selec->setCursor(Qt::ArrowCursor);
-    combinations->setCursor(Qt::ArrowCursor);
 }
 
 void viewport::renewCursor()
