@@ -1474,6 +1474,11 @@ void tst_wgv::units()
     u.setIEh(unitSettings::cm);
     QCOMPARE(u.Aprefix(), m2);
     QCOMPARE(u.Iprefix(), m4);
+
+    QCOMPARE(u.text(-12.5), QString("-12.500"));
+    QCOMPARE(u.text(-1e-9), QString("0"));
+    QCOMPARE(u.text(2e-5, 'e'), QString("2.000e-05"));
+    QCOMPARE(u.text(1e-19, 'e'), QString("0"));
 }
 
 /***************

@@ -48,13 +48,6 @@ static QPen roundPen(const QColor &color, const double &width)
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
 
-// empty if only a rounding error is left of the value
-static QString valueText(const double &value)
-{
-    const QString text = QString::number(value, 'f', PRECISON);
-    return text.toDouble() == 0 ? QString() : text;
-}
-
 static QColor faded(QColor color, const int &alpha)
 {
     color.setAlpha(alpha);
@@ -285,8 +278,8 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
     } forces[] = {{"Ax", b.a_x(), QPointF(1, 0)}, {"Az", b.a_z(), QPointF(0, 1)}};
     for(const auto &f : forces)
     {
-        const QString text = valueText(f.value * PPREFIX);
-        if(text.isEmpty())
+        const QString text = units.text(f.value * PPREFIX);
+        if(text == "0")
             continue;
         const QPointF d = f.value > 0 ? f.axis : -f.axis;
         const QPointF tip = po - d * 30; // the support is in between
@@ -294,8 +287,8 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         drawArrow(p, tail, tip);
         drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.Peh());
     }
-    const QString text = valueText(b.a_m() * MPREFIX);
-    if(!text.isEmpty())
+    const QString text = units.text(b.a_m() * MPREFIX);
+    if(text != "0")
     {
         const double angle = momentAngle(b.a_m());
         drawArcArrow(p, po, -90 - angle / 2, angle);
@@ -405,8 +398,8 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
         foreach(const double &x, toW)
         {
             const double value = f.at(k)(x);
-            const QString text = valueText(value * prefix);
-            if(!(x >= 0 && x <= l) || done.contains(x) || text.isEmpty())
+            const QString text = unitSettings::instance().text(value * prefix);
+            if(!(x >= 0 && x <= l) || done.contains(x) || text == "0")
                 continue;
             done.append(x);
 

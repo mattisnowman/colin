@@ -99,6 +99,7 @@ public:
     inline double hprefix() const { return Profprefix(); }
     double Profprefix() const;
     int precison() const { return prec; }
+    QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left
     void setPrecison(const int &p);
     void saveSettings();
     void loadSettings();

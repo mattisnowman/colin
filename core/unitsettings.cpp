@@ -95,6 +95,12 @@ double unitSettings::Profprefix() const
     return lengths[ProfUnit - 1].factor;
 }
 
+QString unitSettings::text(const double &value, const char &format) const
+{
+    const QString text = QString::number(value, format, prec);
+    return qFuzzyIsNull(value) || text.toDouble() == 0 ? "0" : text;
+}
+
 void unitSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
