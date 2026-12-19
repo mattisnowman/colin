@@ -493,9 +493,11 @@ void structPainter::drawDeformed(const wgv_beam &s, const int &i)
         const auto moved = [&](const double &x)
         { return (QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm->m11(); };
 
-        // the line is between the joints
-        const double xl = drawJoints(s, wgv_beam::Nl, QLineF(moved(0), moved(dx)), c) / trm->m11(),
-                     xr = drawJoints(s, wgv_beam::Nr, QLineF(moved(s.l()), moved(s.l() - dx)), c) / trm->m11();
+        // the line is between the joints, it is longer than the undeformed beam
+        const QLineF left(moved(0), moved(dx)),
+            right(moved(s.l()), moved(s.l() - dx));
+        const double xl = drawJoints(s, wgv_beam::Nl, left, c) * dx / left.length(),
+                     xr = drawJoints(s, wgv_beam::Nr, right, c) * dx / right.length();
         QPolygonF line;
         for(int j = 0; j <= roundness; j++)
             line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
