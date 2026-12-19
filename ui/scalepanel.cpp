@@ -31,7 +31,6 @@
 #include "viewportsettings.h"
 
 static const int maxSteps = 0x40000000; // of a slider
-static const int maxPxl = 100;          // size of the biggest value after autoScale()
 
 scalePanel::scalePanel(QWidget *parent) :
     dropDown(parent),
@@ -42,7 +41,7 @@ scalePanel::scalePanel(QWidget *parent) :
     box->setSpacing(space);
 
     const QChar equals(0x2259);
-    addScale(QString("u [m%1m]").arg(equals), {0, 1, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax});
+    addScale(QString("u [m%1m]").arg(equals), {0, 1, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 20});
     addScale(QString("P [N%1m]").arg(equals), {0, 1000, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
     addScale(QString("q [N/m%1m]").arg(equals), {0, 1000, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
     addScale(QString("M [Nm%1m]").arg(equals), {0, 1000, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
@@ -141,7 +140,7 @@ void scalePanel::setRanges()
         setRange(s);
 }
 
-// the biggest value of the results is drawn with maxPxl
+// the biggest value of the results is drawn with s.pxl
 void scalePanel::autoScale(const scale &s)
 {
     if(!tw)
@@ -158,7 +157,7 @@ void scalePanel::autoScale(const scale &s)
         zoom = qMax(zoom, tw->view(i).m11());
     if(max <= 0 || zoom <= 0) // nothing to scale (e.g. no deformation)
         return;
-    (tw->*s.setValue)(maxPxl / zoom / max);
+    (tw->*s.setValue)(s.pxl / zoom / max);
     setRange(s);
 }
 
