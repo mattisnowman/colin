@@ -916,7 +916,12 @@ void MainWindow::calculate()
 
     connect(cW, SIGNAL(calcFinished()),
                        this, SLOT(calcFinished()));
+#if QT_CONFIG(thread)
     cW->start();
+#else
+    cW->run();
+    cW->writeBack();
+#endif
 }
 
 void MainWindow::calcFinished()

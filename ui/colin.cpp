@@ -42,6 +42,6 @@ int main(int argc, char *argv[])
     w.showMaximized();
 
     // start the preview thread and the event loop
-    previewWidget::renderer->start(QThread::IdlePriority);
+    previewWidget::renderer->start();
     return a.exec();
 }

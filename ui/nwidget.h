@@ -54,7 +54,7 @@ public:
 
 private:
     previewWidget *previews[8];
-    previewRenderer *renderer;
+    previewRenderer renderer;
 
 #ifdef CLAZZES_DOT_ORG_ICON
     QPixmap clazzesicon;

@@ -26,31 +26,30 @@
 #define PREVIEWRENDERER_H
 
 #include <QThread>
-#include <QMutex>
-#include <QWaitCondition>
 #include "wgv_tw.h"
 #include "xmlreader.h"
 #include "structpainter.h"
 
-class previewRenderer : public QThread
+/* Draws the previews, in a thread of its own if Qt has threads. */
+class previewRenderer : public QObject
 {
     Q_OBJECT
 public:
-    previewRenderer(const QSize &s, QObject *parent = 0);
+    explicit previewRenderer(const QSize &s);
     ~previewRenderer();
-    void run();
-signals:
-    void finished(const QString &url, const QImage &pix);
-public slots:
+    void start();
     void renderFile(const QString &url);
     void setSize(const QSize &s);
+signals:
+    void finished(const QString &url, const QImage &pix);
 
 private:
+    void renderNext();
+
+    QThread thread_;
+    // only used by the thread that draws
     QStringList toDo_;
     QSize size_;
-    QMutex mutex;
-    QWaitCondition waitCondition;
-    bool killYourSelf;
 };
 
 #endif // PREVIEWRENDERER_H

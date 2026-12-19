@@ -26,7 +26,8 @@
 #include "colinicons.h"
 
 nWidget::nWidget(QWidget *parent) :
-    QWidget(parent)
+    QWidget(parent),
+    renderer(QSize(196, 135))
 {
     QGridLayout *layout = new QGridLayout(this);
     QHBoxLayout *buttonbox = new QHBoxLayout();
@@ -58,8 +59,7 @@ nWidget::nWidget(QWidget *parent) :
     settingsB->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     libB->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    renderer = new previewRenderer(QSize(196, 135), this);
-    previewWidget::renderer = renderer;
+    previewWidget::renderer = &renderer;
 
     for(int i = 0; i < 8; i++)
     {
@@ -68,8 +68,8 @@ nWidget::nWidget(QWidget *parent) :
         connect(&filelist::instance(), SIGNAL(recUsedCanged()),
                                               previews[i], SLOT(actualUrl()));
 
-        connect(renderer, SIGNAL(finished(QString,QImage)),
-                                 previews[i], SLOT(giefPix(QString,QImage)));
+        connect(&renderer, SIGNAL(finished(QString,QImage)),
+                                  previews[i], SLOT(giefPix(QString,QImage)));
 
         layout->addWidget(previews[i], 2 + i / 4, 1 + i % 4, 1, 1);
     }

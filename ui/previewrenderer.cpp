@@ -26,130 +26,107 @@
 
 #include <QFile>
 
-previewRenderer::previewRenderer(const QSize &s, QObject *parent) :
-    QThread(parent)
+previewRenderer::previewRenderer(const QSize &s) :
+    size_(s)
 {
-    size_ = s;
-    killYourSelf = false;
 }
 
 previewRenderer::~previewRenderer()
 {
-    mutex.lock();
-    killYourSelf = true;
-    waitCondition.wakeOne();
-    mutex.unlock();
-    wait();
+    thread_.quit();
+    thread_.wait();
 }
 
-void previewRenderer::run()
+void previewRenderer::start()
 {
-    QString current;
-    QSize size;
-
-    forever
-    {
-        QMutexLocker lock(&mutex);
-        if(toDo_.isEmpty())
-            waitCondition.wait(&mutex);
-        if(killYourSelf)
-            return;
-        current = toDo_.first();
-        toDo_.removeFirst();
-        size = size_;
-
-#ifndef QT_NO_DEBUG
-        QTextStream debugS(stdout);
-        debugS << "rendering \""
-               << current << "\""
-               << Qt::endl;
+#if QT_CONFIG(thread)
+    moveToThread(&thread_);
+    thread_.start(QThread::IdlePriority);
 #endif
-
-        lock.unlock();
-
-        /*************************
-         **     RENDERING       **
-         *************************/
-
-        QImage device(size, QImage::Format_RGB32);
-        device.fill(viewPortSettings::instance().color(Colin::C_Background));
-
-        wgv_tw tw;
-        QFile f(current);
-        if(f.exists())
-        {
-            if(f.open(QIODevice::ReadOnly | QIODevice::Text))
-            {
-                XmlReader Xr(&tw);
-
-                if(Xr.read(&f))
-                {
-                    structPainter sP;
-
-                    QTransform t(1.0, 0.0, 0.0,
-                                 0.0, 1.0, 0.0,
-                                 0.0, 0.0, 1.0);
-
-                    // first estimate of the global scale, without the loads
-                    QRectF boundingRect = tw.boundingNodeRect();
-                    double scale = qMin((size.width() - 30) * 2 / boundingRect.width(), (size.height() - 30) * 2 / boundingRect.height());
-
-                    // scale M and P so that they look good
-                    double mScale = tw.mMax();
-                    if(mScale != 0)
-                    {
-                        tw.setScaleM(120 / mScale);
-                    }
-                    double pScale = tw.pMax();
-                    if(pScale != 0)
-                    {
-                        tw.setScaleP(size.height() / 3 / scale / pScale);
-                    }
-
-                    // final scale, with the loads
-                    boundingRect = tw.boundingRect();
-                    scale = qMin((size.width() - 30) * 2 / boundingRect.width(), (size.height() - 30) * 2 / boundingRect.height());
-
-                    t.translate(-boundingRect.x() * scale + size.width() - boundingRect.width() * scale / 2,
-                                -boundingRect.y() * scale + size.height() - boundingRect.height() * scale / 2);
-                    t.scale(scale, scale);
-
-                    QPainter p(&device);
-                    p.scale(0.5, 0.5);
-                    sP.drawStruct(tw, &p, &t,
-                                  Colin::beam |
-                                      Colin::node |
-                                      Colin::nload |
-                                      Colin::bearing |
-                                      Colin::joint);
-                    emit finished(current, device);
-                }
-            }
-        }
-        lock.relock();
-
-#ifndef QT_NO_DEBUG
-        debugS << "image emited"
-               << Qt::endl;
-        debugS << "removed from list"
-               << Qt::endl;
-#endif
-
-        lock.unlock();
-    }
 }
 
 void previewRenderer::renderFile(const QString &url)
 {
-    QMutexLocker lock(&mutex);
-    toDo_.removeAll(url);
-    toDo_.append(url);
-    lock.unlock();
-    waitCondition.wakeOne();
+    QMetaObject::invokeMethod(
+        this, [=]
+        {
+            toDo_.removeAll(url);
+            toDo_.append(url);
+            // behind all waiting calls of renderFile(), so a file is drawn only once
+            QMetaObject::invokeMethod(this, &previewRenderer::renderNext, Qt::QueuedConnection); },
+        Qt::QueuedConnection);
 }
 
 void previewRenderer::setSize(const QSize &s)
 {
-    QMutexLocker lock(&mutex);
-    size_ = s;
+    QMetaObject::invokeMethod(
+        this, [=]
+        { size_ = s; },
+        Qt::QueuedConnection);
+}
+
+void previewRenderer::renderNext()
+{
+    if(toDo_.isEmpty())
+        return;
+    const QString current = toDo_.takeFirst();
+
+#ifndef QT_NO_DEBUG
+    QTextStream debugS(stdout);
+    debugS << "rendering \""
+           << current << "\""
+           << Qt::endl;
+#endif
+
+    QFile f(current);
+    if(!f.exists() || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return;
+
+    wgv_tw tw;
+    XmlReader Xr(&tw);
+    if(!Xr.read(&f))
+        return;
+
+    QImage device(size_, QImage::Format_RGB32);
+    device.fill(viewPortSettings::instance().color(Colin::C_Background));
+
+    structPainter sP;
+
+    QTransform t(1.0, 0.0, 0.0,
+                 0.0, 1.0, 0.0,
+                 0.0, 0.0, 1.0);
+
+    // first estimate of the global scale, without the loads
+    QRectF boundingRect = tw.boundingNodeRect();
+    double scale = qMin((size_.width() - 30) * 2 / boundingRect.width(), (size_.height() - 30) * 2 / boundingRect.height());
+
+    // scale M and P so that they look good
+    double mScale = tw.mMax();
+    if(mScale != 0)
+    {
+        tw.setScaleM(120 / mScale);
+    }
+    double pScale = tw.pMax();
+    if(pScale != 0)
+    {
+        tw.setScaleP(size_.height() / 3 / scale / pScale);
+    }
+
+    // final scale, with the loads
+    boundingRect = tw.boundingRect();
+    scale = qMin((size_.width() - 30) * 2 / boundingRect.width(), (size_.height() - 30) * 2 / boundingRect.height());
+
+    t.translate(-boundingRect.x() * scale + size_.width() - boundingRect.width() * scale / 2,
+                -boundingRect.y() * scale + size_.height() - boundingRect.height() * scale / 2);
+    t.scale(scale, scale);
+
+    QPainter p(&device);
+    p.scale(0.5, 0.5);
+    sP.drawStruct(tw, &p, &t,
+                  Colin::beam |
+                      Colin::node |
+                      Colin::nload |
+                      Colin::bearing |
+                      Colin::joint);
+    emit finished(current, device);
 }
