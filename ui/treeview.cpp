@@ -270,7 +270,8 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
         beam->child(j)->setText(0, QString(tr("hinge") + " %1").arg(j));
         beam->child(j)->setText(1, springText(!b.joint(j), b.spring(j) * unitSettings::instance().springFactor(j)));
         if(b.joint(j))
-            beam->child(j)->setIcon(0, colinIcons::instance().icon(b.hasSpring(j) ? Colin::Spring : Colin::drawJoint));
+            beam->child(j)->setIcon(0, b.hasSpring(j) ? colinIcons::instance().icon(Colin::Spring)
+                                                      : colinIcons::instance().icon(Colin::drawJoint));
         else
             beam->child(j)->setIcon(0, QIcon());
     }
