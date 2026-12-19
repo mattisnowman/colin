@@ -146,6 +146,7 @@ public:
     int doYourWork(QPointF *mouse, CatchCases *c,
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
 
+    const double &loadScale() const;
     int orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();

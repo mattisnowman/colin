@@ -198,6 +198,7 @@ public:
     QRectF boundingRect(const bool &alsoLoads = true) const;
     double mMax() const;
     double pMax() const;
+    double lineLoadMax() const; // N/m
     double uMax() const;
 
     void deleteSelection();
@@ -225,13 +226,16 @@ public:
     QTransform &view(int i);
 
     const double &scaleM() const { return scale_m; }
-    void setScaleM(const double &s);
+    void setScaleM(const double &s) { setScale(&scale_m, mMax(), s); }
 
     const double &scaleP() const { return scale_p; }
-    void setScaleP(const double &s);
+    void setScaleP(const double &s) { setScale(&scale_p, pMax(), s); }
+
+    const double &scaleLineLoad() const { return scale_lineLoad; }
+    void setScaleLineLoad(const double &s) { setScale(&scale_lineLoad, lineLoadMax(), s); }
 
     const double &scaleU() const { return scale_u; }
-    void setScaleU(const double &s);
+    void setScaleU(const double &s) { setScale(&scale_u, uMax(), s); }
 
     const int &lastObjectBeam() const { return lOBeam; }
     void setlastObjectBeam(const int &i) { lOBeam = i; }
@@ -289,6 +293,7 @@ private:
     QString uniqueName(const QString &name, bool cls) const;
     void changeActiveCLS(const QList<bool> &active);
     void applyResults();
+    void setScale(double *scale, const double &max, const double &s);
 
     QList<wgv_beam> beams;
     QList<wgv_load> loads;
@@ -301,6 +306,7 @@ private:
 
     QList<QTransform> views;
     double scale_p;
+    double scale_lineLoad;
     double scale_m;
     double scale_u;
     int lOBeam;
@@ -368,9 +374,7 @@ signals:
     void changedCurrentBLS();
 
     // signals for viewport and scalePanel
-    void changedUScale(const double &s);
-    void changedPScale(const double &s);
-    void changedMScale(const double &s);
+    void changedScale();
 };
 
 #endif // WGV_TW_H

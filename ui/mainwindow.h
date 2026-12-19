@@ -45,7 +45,7 @@
 #include "ctabbar.h"    // tabs of the open files
 #include "ctoolbar.h"   // toolbar
 #include "toolpanel.h"  // drop-down panels of the tools
-#include "scalepanel.h" // scales of u, P and M
+#include "scalepanel.h" // scales of u, P, q and M
 #include "viewpanel.h"  // visible viewports
 #include "colintooltip.h"
 #include "shortcutsettings.h"

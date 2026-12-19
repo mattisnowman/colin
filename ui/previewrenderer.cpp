@@ -90,10 +90,11 @@ void previewRenderer::renderNext()
     QImage device(size_, QImage::Format_RGB32);
     device.fill(viewPortSettings::instance().color(Colin::C_Background));
 
-    // scale M and P so that they look good
+    // scale the moments, forces and line loads so that they look good
     const double length = size_.height() / 3 / structPainter::overview(tw.boundingNodeRect(), size_).m11(); // without the loads
     tw.setScaleM(length / tw.mMax());
     tw.setScaleP(length / tw.pMax());
+    tw.setScaleLineLoad(length / tw.lineLoadMax());
 
     QPainter p(&device);
     structPainter().drawOverview(tw, &p, size_);

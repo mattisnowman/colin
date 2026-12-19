@@ -36,6 +36,7 @@ wgv_tw::wgv_tw() :
 
     scale_m = 1. / 50;
     scale_p = 1. / 50;
+    scale_lineLoad = 1. / 50;
     scale_u = 100;
 
     calculationThread = 0;
@@ -1233,17 +1234,27 @@ double wgv_tw::mMax() const
     return qMax(m, 1.);
 }
 
+// the biggest line load or the biggest force of the others
+static double biggestLoad(const QList<wgv_load> &loads, bool lineLoads)
+{
+    double p = 1;
+    for(const wgv_load &l : loads)
+    {
+        if(lineLoads ? l.isDistributed() : l.isDouble() || l.typ() == wgv_load::nodeLoad)
+            p = qMax(p, std::hypot(l.Px(), l.Pz()));
+    }
+    return p;
+}
+
 double wgv_tw::pMax() const
 {
-    double p = 0;
-    foreach(wgv_load l, loads)
-    {
-        if(l.isDistributed() || l.isDouble() || l.typ() == wgv_load::nodeLoad)
-            p = qMax(p, sqrt(pow(l.Px(), 2) + pow(l.Pz(), 2)));
-    }
-    if(isCalculated())
-        p = qMax(p, globalPMax);
-    return qMax(p, 1.);
+    const double p = biggestLoad(loads, false);
+    return isCalculated() ? qMax(p, globalPMax) : p;
+}
+
+double wgv_tw::lineLoadMax() const
+{
+    return biggestLoad(loads, true);
 }
 
 double wgv_tw::uMax() const
@@ -1342,28 +1353,13 @@ void wgv_tw::deleteSelection()
     endS();
 }
 
-void wgv_tw::setScaleM(const double &s)
+// max is the biggest value that is drawn with this scale
+void wgv_tw::setScale(double *scale, const double &max, const double &s)
 {
-    if(!qIsFinite(s) || this->mMax() * s > 5000)
+    if(!qIsFinite(s) || max * s > 5000)
         return;
-    scale_m = s;
-    emit changedMScale(scale_m);
-}
-
-void wgv_tw::setScaleP(const double &s)
-{
-    if(!qIsFinite(s) || this->pMax() * s > 5000)
-        return;
-    scale_p = s;
-    emit changedPScale(scale_p);
-}
-
-void wgv_tw::setScaleU(const double &s)
-{
-    if(!qIsFinite(s) || this->uMax() * s > 5000)
-        return;
-    scale_u = s;
-    emit changedUScale(scale_u);
+    *scale = s;
+    emit changedScale();
 }
 
 void wgv_tw::calculateShapes() const
@@ -1375,7 +1371,7 @@ void wgv_tw::calculateShapes() const
         const wgv_load &l = load(i);
         if(l.isDistributed())
         {
-            const QPolygonF shape = l.outline(line.value(l.at(), beam(l.at()).toQLineF()), scaleP());
+            const QPolygonF shape = l.outline(line.value(l.at(), beam(l.at()).toQLineF()), scaleLineLoad());
             line.insert(l.at(), QLineF(shape[1], shape[2]));
             t->loads[i].setShape(shape);
         }

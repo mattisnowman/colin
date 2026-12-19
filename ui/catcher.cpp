@@ -354,6 +354,15 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     return -1;
 }
 
+// of the load that is drawn or moved at the moment
+const double &catcher::loadScale() const
+{
+    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Colin::Action a = viewPortSettings::instance().toDraw();
+    const bool isLineLoad = a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
+    return isLineLoad ? tw.scaleLineLoad() : tw.scaleP();
+}
+
 int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
 {
     if(allOff)
@@ -365,15 +374,8 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
     bool testForGrid(c->testFlag(CatchedGrid));
     const wgv_tw &tw = *filelist::instance().currentFile();
     double scale = t.m11();
-    if(viewPortSettings::instance().toDraw() == Colin::drawNLoad ||
-       viewPortSettings::instance().toDraw() == Colin::drawILoad ||
-       viewPortSettings::instance().toDraw() == Colin::drawDLoad ||
-       viewPortSettings::instance().toDraw() == Colin::drawULoad ||
-       viewPortSettings::instance().toDraw() == Colin::drawDoubleLoad ||
-       (viewPortSettings::instance().toDraw() == Colin::drawMove && tw.lastObjectLoad() > -1))
-    {
-        scale *= tw.scaleP();
-    }
+    if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
+        scale *= loadScale();
 
     if(isOn.testFlag(catcher::CatchedOrthoGlob))
     {

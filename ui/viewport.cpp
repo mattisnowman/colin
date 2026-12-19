@@ -129,13 +129,7 @@ void viewport::setTw(wgv_tw *t)
         connect(tw, SIGNAL(selectionChanged()),
                            this, SLOT(update()));
 
-        connect(tw, SIGNAL(changedUScale(double)),
-                           this, SLOT(update()));
-
-        connect(tw, SIGNAL(changedPScale(double)),
-                           this, SLOT(update()));
-
-        connect(tw, SIGNAL(changedMScale(double)),
+        connect(tw, SIGNAL(changedScale()),
                            this, SLOT(update()));
 
         update();
@@ -365,7 +359,7 @@ void viewport::drawCursorAxes(QPainter *p)
     else if(vS->toDraw() == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && cC != catcher::CatchedOrthoLokal) // show local coordinates in the tooltip
     {
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
-        local /= tw->scaleP();
+        local /= catcher::instance().loadScale();
         QString eh;
         if(tw->load(tw->lastObjectLoad()).isDistributed())
             eh = unitSettings::instance().Peh() + "/m";
@@ -420,7 +414,7 @@ void viewport::drawCursorAxes(QPainter *p)
     else if(Colin::testForBLoad(vS->toDraw()) && tw->lastObjectBeam() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
     {
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
-        local /= tw->scaleP();
+        local /= tw->scaleLineLoad();
         tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                      unitSettings::instance().text(local.x() * PPREFIX) + unitSettings::instance().Peh() + "/m, " +
                          unitSettings::instance().text(local.y() * PPREFIX) + unitSettings::instance().Peh() + "/m",
@@ -529,7 +523,7 @@ void viewport::drawCursorAxes(QPainter *p)
                              tr("orthogonal! ") +
                                  unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
                                                                     pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) *
-                                                               PPREFIX / tw->scaleP()) +
+                                                               PPREFIX / catcher::instance().loadScale()) +
                                  unitSettings::instance().Peh(),
                              "");
             }
@@ -551,7 +545,7 @@ void viewport::drawCursorAxes(QPainter *p)
                              tr("orthogonal! ") +
                                  unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
                                                                     pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
-                                                               tw->scaleP() * PPREFIX) +
+                                                               catcher::instance().loadScale() * PPREFIX) +
                                  " " + unitSettings::instance().Peh() + "/m",
                              "");
             }
@@ -665,6 +659,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 
         toPaste_->setScaleM(tw->scaleM());
         toPaste_->setScaleP(tw->scaleP());
+        toPaste_->setScaleLineLoad(tw->scaleLineLoad());
 
         sPainter.drawStruct(*toPaste_, p, &t,
                             Colin::beam |
@@ -729,7 +724,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         if(tw->lastObjectBeam() > -1)
         {
             wgv_load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
-            l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleP()));
+            l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleLineLoad()));
             sPainter.drawStLoad(l);
         }
         return;
@@ -748,7 +743,7 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
     wgv_load l;
     l.setSet(tw->currentBLS());
     l.setBeam(tw->lastObjectBeam());
-    l.setP(d / tw->scaleP());
+    l.setP(d / catcher::instance().loadScale());
     switch(vS->toDraw())
     {
     case Colin::drawNLoad:
@@ -827,20 +822,20 @@ void viewport::wheelEvent(QWheelEvent *e)
 {
     const double factor = wheelFactor(e->angleDelta().y());
 
-    if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::u)
+    switch(Colin::Element(viewPortSettings::instance().wheelMod(e->modifiers()).toInt()))
     {
+    case Colin::u:
         tw->setScaleU(factor * tw->scaleU());
         return;
-    }
-    if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::N)
-    {
+    case Colin::N: // all loads together, their ratio is set in the scalePanel
         tw->setScaleP(factor * tw->scaleP());
+        tw->setScaleLineLoad(factor * tw->scaleLineLoad());
         return;
-    }
-    if(viewPortSettings::instance().wheelMod(e->modifiers()) == Colin::M)
-    {
+    case Colin::M:
         tw->setScaleM(factor * tw->scaleM());
         return;
+    default:
+        break;
     }
     if((globalMatrix().m11() < minZoomfactor && e->angleDelta().y() < 0) ||
        (globalMatrix().m11() > maxZoomfactor && e->angleDelta().y() > 0))
@@ -1126,7 +1121,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
             case catcher::CatchedLoadHotSpot:
             {
                 wgv_load l = tw->load(tw->lastObjectLoad());
-                l.setP((tw->lastObjectClick() - p) / tw->scaleP());
+                l.setP((tw->lastObjectClick() - p) / catcher::instance().loadScale());
                 tw->editLoad(tw->lastObjectLoad(), l);
                 break;
             }
@@ -1299,7 +1294,7 @@ void viewport::findMoveObject(QPointF p)
         else
             tw->setlastObjectNode(tw->load(catched).at());
         // where the load touches the beam or node
-        tw->setlastObjectClick(tw->load(catched).hotSpot() + QPointF(tw->load(catched).Px(), tw->load(catched).Pz()) * tw->scaleP());
+        tw->setlastObjectClick(tw->load(catched).hotSpot() + QPointF(tw->load(catched).Px(), tw->load(catched).Pz()) * catcher::instance().loadScale());
         colinIcons::instance().icon(tw->load(catched).typ()).paint(&painter, 64, 0, 32, 32);
         break;
     case catcher::CatchedTemp:

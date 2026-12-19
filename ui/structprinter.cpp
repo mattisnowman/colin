@@ -87,6 +87,7 @@ void structPrinter::print()
     drawScale(&p, -100, QColor(0, 0, 0), scale, "1m");
     drawScale(&p, -120, viewPortSettings::instance().color(Colin::C_Np, false), scale * tw->scaleP() / PPREFIX, "1 " + units.Peh());
     drawScale(&p, -140, viewPortSettings::instance().color(Colin::C_Mp, false), scale * tw->scaleM() / MPREFIX, "1 " + units.Meh());
+    drawScale(&p, -160, viewPortSettings::instance().color(Colin::C_Load1, false), scale * tw->scaleLineLoad() / PPREFIX, "1 " + units.Peh() + "/m");
 
     p.restore();
 

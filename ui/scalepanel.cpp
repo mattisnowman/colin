@@ -40,6 +40,7 @@ scalePanel::scalePanel(QWidget *parent) :
     const QChar equals(0x2259);
     addScale(QString("u [m%1m]").arg(equals), {0, 1, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax});
     addScale(QString("P [N%1m]").arg(equals), {0, 1000, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
+    addScale(QString("q [N/m%1m]").arg(equals), {0, 1000, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
     addScale(QString("M [Nm%1m]").arg(equals), {0, 1000, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
@@ -95,11 +96,7 @@ void scalePanel::setTw(wgv_tw *t)
 
     connect(tw, SIGNAL(destroyed(QObject*)),
                        this, SLOT(dumpTw(QObject*)));
-    connect(tw, SIGNAL(changedUScale(double)),
-                       this, SLOT(showValues()));
-    connect(tw, SIGNAL(changedPScale(double)),
-                       this, SLOT(showValues()));
-    connect(tw, SIGNAL(changedMScale(double)),
+    connect(tw, SIGNAL(changedScale()),
                        this, SLOT(showValues()));
     setRanges();
 }
