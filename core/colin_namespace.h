@@ -96,11 +96,11 @@ namespace Colin
         case Colin::C_Selection:
             return QObject::tr("selection");
         case Colin::C_NodeRef:
-            return QObject::tr("nodes referececonfiguration");
+            return QObject::tr("nodes (reference configuration)");
         case Colin::C_BeamRef:
-            return QObject::tr("beams referececonfiguration");
+            return QObject::tr("beams (reference configuration)");
         case Colin::C_BearingRef:
-            return QObject::tr("support referececonfiguration");
+            return QObject::tr("support (reference configuration)");
         case Colin::C_Grid:
             return QObject::tr("grid");
         case Colin::C_Np:
@@ -112,9 +112,9 @@ namespace Colin
         case Colin::C_Nm:
             return QObject::tr("normal force") + " (-)";
         case Colin::C_Qm:
-            return QObject::tr("shear force") + "  (-)";
+            return QObject::tr("shear force") + " (-)";
         case Colin::C_Mm:
-            return QObject::tr("moment") + "(-)";
+            return QObject::tr("moment") + " (-)";
         default:
             return "";
         }
