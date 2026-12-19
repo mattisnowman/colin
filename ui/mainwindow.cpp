@@ -270,6 +270,7 @@ void MainWindow::initActions()
     a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
     a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
                        "and of the arrows in the results window."));
+    newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));
     a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
@@ -451,6 +452,8 @@ void MainWindow::initToolBar()
                   {Colin::drawZoomRect, tr("zoom area")}});
     newSnapPanel();
     scales = new scalePanel(this);
+    scales->addButton(scS.action("fitscales"));
+    connect(scS.action("fitscales"), &QAction::triggered, scales, &scalePanel::fitAll);
     addPanel("scaleforces", scales, QToolButton::InstantPopup);
     dropDown *calcPanel = new dropDown(this);
     calcPanel->addButton(autoCalcA);

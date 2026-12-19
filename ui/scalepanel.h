@@ -38,7 +38,8 @@ public:
     explicit scalePanel(QWidget *parent = 0);
 
 public slots:
-    void autoScale();
+    void autoScale(); // after a calculation
+    void fitAll();
 
 private slots:
     void setTw(wgv_tw *t);

@@ -162,6 +162,12 @@ void scalePanel::autoScale(const scale &s)
     setRange(s);
 }
 
+void scalePanel::fitAll()
+{
+    foreach(const scale &s, scales)
+        autoScale(s);
+}
+
 void scalePanel::autoScale()
 {
     foreach(const scale &s, scales)
