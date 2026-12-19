@@ -36,6 +36,7 @@
         <file>dark/key.svg</file>
         <file>dark/load.svg</file>
         <file>dark/load_plus.svg</file>
+        <file>dark/load_scale.svg</file>
         <file>dark/magnet.svg</file>
         <file>dark/mat.svg</file>
         <file>dark/middle.svg</file>
@@ -111,6 +112,7 @@
         <file>dark/small/key.svg</file>
         <file>dark/small/load.svg</file>
         <file>dark/small/load_plus.svg</file>
+        <file>dark/small/load_scale.svg</file>
         <file>dark/small/magnet.svg</file>
         <file>dark/small/mat.svg</file>
         <file>dark/small/middle.svg</file>
@@ -186,6 +188,7 @@
         <file>light/key.svg</file>
         <file>light/load.svg</file>
         <file>light/load_plus.svg</file>
+        <file>light/load_scale.svg</file>
         <file>light/magnet.svg</file>
         <file>light/mat.svg</file>
         <file>light/middle.svg</file>
@@ -261,6 +264,7 @@
         <file>light/small/key.svg</file>
         <file>light/small/load.svg</file>
         <file>light/small/load_plus.svg</file>
+        <file>light/small/load_scale.svg</file>
         <file>light/small/magnet.svg</file>
         <file>light/small/mat.svg</file>
         <file>light/small/middle.svg</file>

@@ -37,6 +37,10 @@ scalePanel::scalePanel(QWidget *parent) :
     dropDown(parent),
     tw(0)
 {
+    const int space = 3 * selectorBox::offset; // the sliders have no boxes around them
+    box->setContentsMargins(space, space, space, space);
+    box->setSpacing(space);
+
     const QChar equals(0x2259);
     addScale(QString("u [m%1m]").arg(equals), {0, 1, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax});
     addScale(QString("P [N%1m]").arg(equals), {0, 1000, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
@@ -61,6 +65,7 @@ void scalePanel::addScale(const QString &name, scale s)
     scales.append(s);
 
     QHBoxLayout *row = new QHBoxLayout();
+    row->setSpacing(6 * selectorBox::offset);
     row->addWidget(new QLabel(name, this), 1);
     row->addWidget(s.widget);
     box->addLayout(row);

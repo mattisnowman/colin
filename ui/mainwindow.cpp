@@ -266,8 +266,10 @@ void MainWindow::initActions()
     // view
     a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true,
                   this, SLOT(zoomAll()), "zoom all");
-    a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure. "
-                       "To adjust the visual scaling of loads, forces and deformations click on the arrow."));
+    a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
+    a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
+    a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
+                       "and of the arrows in the results window."));
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));
     a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
@@ -275,7 +277,7 @@ void MainWindow::initActions()
     a->setChecked(true);
     a->setWhatsThis(tr("object-, grid- and orthogonalsnap. "
                        "Click on the arrow for more options."));
-    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true, this, SLOT(openViewPanel()));
+    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true);
     a->setWhatsThis(tr("adjust viewports."));
     newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true,
               centralWidget, SLOT(showAll()));
@@ -354,6 +356,8 @@ void MainWindow::addPanel(const QString &id, dropDown *panel, const QToolButton:
 {
     toolButton(id)->setMenu(panel);
     toolButton(id)->setPopupMode(mode);
+    if(mode == QToolButton::InstantPopup) // only for the shortcut, a click on the button opens the panel anyway
+        connect(shortcutSettings::instance().action(id), &QAction::triggered, toolButton(id), &QToolButton::showMenu);
     connect(panel, SIGNAL(aboutToShow()),
                           toolBarTip, SLOT(hide()));
 }
@@ -415,7 +419,7 @@ void MainWindow::initToolBar()
     toolbar->setIconSize(colinIcons::iconSize());
     showActions(toolbar, {"nodes", "beams", "supports", "hinges", "loads", "",
                           "undo", "redo", "", "copy", "cut", "paste", "",
-                          "move", "select", "", "zoomall", "zoom"});
+                          "move", "select", "", "zoomall", "zoom", "scaleforces"});
 
     // spacer, moves the following actions to the right
     QWidget *dummy = new QWidget(toolbar);
@@ -447,7 +451,7 @@ void MainWindow::initToolBar()
                   {Colin::drawZoomRect, tr("zoom area")}});
     newSnapPanel();
     scales = new scalePanel(this);
-    addPanel("zoomall", scales, QToolButton::MenuButtonPopup);
+    addPanel("scaleforces", scales, QToolButton::InstantPopup);
     dropDown *calcPanel = new dropDown(this);
     calcPanel->addButton(autoCalcA);
     addPanel("calculate", calcPanel, QToolButton::MenuButtonPopup);
@@ -643,12 +647,6 @@ void MainWindow::setCWidget(int i)
     {
         cStack->setCurrentWidget(centralWidget);
     }
-}
-
-// only for the shortcut, a click on the button opens the panel anyway
-void MainWindow::openViewPanel()
-{
-    toolButton("view")->showMenu();
 }
 
 void MainWindow::actionSelected(QAction *a)

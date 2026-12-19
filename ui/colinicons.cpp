@@ -163,6 +163,7 @@ void colinIcons::load()
     loadU = svgIcon("ustload");
     loadD = svgIcon("dstload");
     loadI = svgIcon("istload");
+    loadScale = svgIcon("load_scale");
     temp = svgIcon("temp");
     tempDiff = svgIcon("tempDiff");
     tempChange = svgIcon("tempChange");
@@ -315,6 +316,8 @@ const QIcon &colinIcons::icon(const Colin::otherAction &a) const
         return prof;
     case Ok:
         return ok;
+    case ScaleForces:
+        return loadScale;
     default:
         return placeholder;
     }

@@ -106,6 +106,7 @@ private:
         loadU,
         loadD,
         loadI,
+        loadScale,
         temp,
         tempDiff,
         tempChange,

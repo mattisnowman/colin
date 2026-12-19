@@ -1955,6 +1955,14 @@ def _load():
     return [load_arrow()]
 
 
+@icon('load_scale')
+def _load_scale(x=26.6, top=1.6, bottom=28.6, length=4.2, half=2.6):
+    """A load and its size, a thin arrow with two heads."""
+    return [Layer(load_arrow(hw=4.4, shoulder=17.0, head=8.5, x=11.2)),
+            Layer([stroke((x, top + length - 0.3), (x, bottom - length + 0.3), w=1.0, cap='butt'),
+                   arrowhead((x, top), -90, length, half), arrowhead((x, bottom), 90, length, half)])]
+
+
 def moment_arrow(tail=1.0):
     return swoosh(14.6, 16.44, 13.45, 5.3, 3.95, 8.7, 9.0, head_off=-1.2, tail=tail)
 

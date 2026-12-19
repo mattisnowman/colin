@@ -39,7 +39,7 @@ scaleWidget::scaleWidget(QWidget *parent) :
 
     restore = new QPushButton(colinIcons::instance().icon(Colin::drawZoomAll), "", this);
 
-    setFixedWidth(180);
+    setFixedWidth(260);
 }
 
 void scaleWidget::paintEvent(QPaintEvent *)

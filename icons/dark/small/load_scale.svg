@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32"><stop offset="0" stop-color="#1e1e1e"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+</defs>
+<g transform="translate(0.45 0.6)" opacity="1"><path d="M6.8 1.77L15.6 1.77A0.78 0.78 0 0 1 16.38 2.54L16.38 15.35A0.87 0.87 0 0 0 17.25 16.23L19.7 16.23A0.78 0.78 0 0 1 20.29 17.51L11.79 27.36A0.78 0.78 0 0 1 10.61 27.36L2.11 17.51A0.78 0.78 0 0 1 2.7 16.23L5.15 16.23A0.87 0.87 0 0 0 6.02 15.35A0.78 0.78 0 0 1 6.02 15.35L6.02 2.54A0.78 0.78 0 0 1 6.8 1.77ZM16.37 15.35A0.78 0.78 0 0 1 16.38 15.35Z" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/><path d="M6.8 2.54L15.6 2.54L15.6 15.35A1.65 1.65 0 0 0 17.25 17L19.7 17L11.2 26.85L2.7 17L5.15 17A1.65 1.65 0 0 0 6.8 15.35Z" fill="#c8c8c8" stroke="none"/><path d="M26.6 5.5L26.6 24.7" fill="none" stroke="#c8c8c8" stroke-linecap="butt" stroke-linejoin="round" stroke-width="1"/><path d="M26.6 1.6L29.2 5.8L24 5.8Z" fill="#c8c8c8" stroke="none"/><path d="M26.6 28.6L24 24.4L29.2 24.4Z" fill="#c8c8c8" stroke="none"/></g>
+<path d="M6.8 1.77L15.6 1.77A0.78 0.78 0 0 1 16.38 2.54L16.38 15.35A0.87 0.87 0 0 0 17.25 16.23L19.7 16.23A0.78 0.78 0 0 1 20.29 17.51L11.79 27.36A0.78 0.78 0 0 1 10.61 27.36L2.11 17.51A0.78 0.78 0 0 1 2.7 16.23L5.15 16.23A0.87 0.87 0 0 0 6.02 15.35A0.78 0.78 0 0 1 6.02 15.35L6.02 2.54A0.78 0.78 0 0 1 6.8 1.77ZM16.37 15.35A0.78 0.78 0 0 1 16.38 15.35Z" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="0.99"/>
+<path d="M6.8 2.54L15.6 2.54L15.6 15.35A1.65 1.65 0 0 0 17.25 17L19.7 17L11.2 26.85L2.7 17L5.15 17A1.65 1.65 0 0 0 6.8 15.35Z" fill="url(#ink)" stroke="none"/>
+<path d="M26.6 5.5L26.6 24.7" fill="none" stroke="url(#ink)" stroke-linecap="butt" stroke-linejoin="round" stroke-width="1"/>
+<path d="M26.6 1.6L29.2 5.8L24 5.8Z" fill="url(#ink)" stroke="none"/>
+<path d="M26.6 28.6L24 24.4L29.2 24.4Z" fill="url(#ink)" stroke="none"/>
+</svg>

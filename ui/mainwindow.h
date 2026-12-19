@@ -95,7 +95,6 @@ public slots:
     void newTab();          // shows the start page in a new tab
     void closeTab();        // closes the current tab
     void setCWidget(int i); // selects the page of cStack
-    void openViewPanel();
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
 
     void calculate();
