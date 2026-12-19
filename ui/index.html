@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The page that shows Colin in the browser, see CMakeLists.txt -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=0">
+    <title>Colin</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; color-scheme: light dark; }
+      #screen { height: 100%; }
+      #message { position: absolute; padding: 1em; font-family: sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="message">Loading Colin ...</div>
+    <div id="screen"></div>
+
+    <script src="Colin.js"></script>
+    <script src="qtloader.js"></script>
+    <script>
+      const message = document.querySelector("#message");
+      const screen_ = document.querySelector("#screen");
+
+      qtLoad({
+        qt: {
+          entryFunction: Colin_entry,
+          containerElements: [screen_],
+          onLoaded: () => { message.hidden = true; },
+          onExit: exit => {
+            screen_.hidden = true;
+            message.hidden = false;
+            message.textContent = "Colin was closed. Reload the page to start it again. " + (exit.text ?? "");
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

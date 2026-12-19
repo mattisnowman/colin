@@ -131,11 +131,13 @@ private:
     bool mouseIsOverChild;
 
     static wgv_tw *tw;
-    static viewPortSettings *vS;
     static catcher::CatchCases movingObject;
     static int viewCounter;
     static wgv_tw *toPaste_;
-    static structPainter sPainter;
+
+    // not static: they read the settings, which the browser only has once main() runs
+    viewPortSettings *vS = &viewPortSettings::instance();
+    structPainter sPainter;
 
     void inline fuzzyNull(QPointF *p) const
     {

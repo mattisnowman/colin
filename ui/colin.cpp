@@ -39,6 +39,9 @@ int main(int argc, char *argv[])
 
     // show the GUI
     MainWindow w;
+#ifdef Q_OS_WASM
+    w.setWindowFlag(Qt::FramelessWindowHint); // the page is the window
+#endif
     w.showMaximized();
 
     // start the preview thread and the event loop

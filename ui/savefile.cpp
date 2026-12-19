@@ -26,6 +26,7 @@
 
 #include <QDir>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QMessageBox>
 
 #include "filelist.h"
@@ -37,6 +38,33 @@ static bool written(const bool &ok, QWidget *parent)
     return ok;
 }
 
+#ifdef Q_OS_WASM
+// A web page can't write to the disk. It saves to files of its own, which are
+// gone when the page is closed, and the browser downloads a copy.
+
+bool saveFile(const int &i, QWidget *parent)
+{
+    return saveFileAs(i, parent);
+}
+
+bool saveFileAs(const int &i, QWidget *parent)
+{
+    filelist &files = filelist::instance();
+    QString name = QInputDialog::getText(
+        parent, QObject::tr("save file"), QObject::tr("file name"), QLineEdit::Normal, files.filename(i));
+    if(name.isEmpty())
+        return false;
+    if(!name.endsWith(".xcs"))
+        name += ".xcs";
+    if(!written(files.saveAs(i, QDir::home().filePath(name)), parent))
+        return false;
+    QFile file(files.filepath(i));
+    if(!written(file.open(QIODevice::ReadOnly), parent))
+        return false;
+    QFileDialog::saveFileContent(file.readAll(), name);
+    return true;
+}
+#else
 bool saveFile(const int &i, QWidget *parent)
 {
     filelist &files = filelist::instance();
@@ -55,6 +83,7 @@ bool saveFileAs(const int &i, QWidget *parent)
         name += ".xcs";
     return written(filelist::instance().saveAs(i, name), parent);
 }
+#endif
 
 void closeFile(const int &i, QWidget *parent)
 {

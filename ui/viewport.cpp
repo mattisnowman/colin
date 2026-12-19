@@ -28,9 +28,7 @@
 #include "objectmenu.h"
 #include "unitsettings.h"
 
-wgv_tw *viewport::tw = filelist::instance().currentFile();
-viewPortSettings *viewport::vS = &viewPortSettings::instance();
-structPainter viewport::sPainter = structPainter();
+wgv_tw *viewport::tw = 0;
 catcher::CatchCases viewport::movingObject = catcher::CatchedNothing;
 int viewport::viewCounter = 0;
 
