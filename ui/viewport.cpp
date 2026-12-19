@@ -212,6 +212,11 @@ void viewport::drawStruct(QPainter *p)
     sPainter.drawStruct(*filelist::instance().currentFile(), p, &globalMatrix(), viewPortSettings::instance().elements(id()));
 }
 
+static QString coordinates(const QPointF &p)
+{
+    return unitSettings::instance().text(p.x()) + ", " + unitSettings::instance().text(p.y());
+}
+
 void viewport::drawCursorAxes(QPainter *p)
 {
     if(mouseIsOverChild)
@@ -326,30 +331,26 @@ void viewport::drawCursorAxes(QPainter *p)
     if(vS->toClip() == Colin::copybasePointRequest)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Copy),
-                     QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                         QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                     coordinates(globalMatrix().inverted().map(cursorpos)),
                      tr("enter base point to copy selection!"));
     }
     else if(vS->toClip() == Colin::cutbasePointRequest)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Cut),
-                     QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                         QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                     coordinates(globalMatrix().inverted().map(cursorpos)),
                      tr("enter base point to cut selection!"));
     }
     else if(vS->toClip() == Colin::pasteRequest)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Paste),
-                     QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                         QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                     coordinates(globalMatrix().inverted().map(cursorpos)),
                      tr("enter base point to paste from clipboard!"));
     }
     else if(vS->toClip() == Colin::pasteLoadRequestBeam ||
             vS->toClip() == Colin::pasteLoadRequestNode)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Paste),
-                     QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                         QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                     coordinates(globalMatrix().inverted().map(cursorpos)),
                      tr("enter base object to paste a load from clipboard!"));
     }
     else if(vS->toDraw() == Colin::drawTemp && termoValueWidget::hasInstance())
@@ -456,19 +457,16 @@ void viewport::drawCursorAxes(QPainter *p)
             if((Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1) ||
                (Colin::testForBLoad(vS->toDraw()) && tw->lastObjectBeam() > -1))
                 tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                             QString::number(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 'f', 2) + ", " +
-                                 QString::number(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 'f', 2),
+                             coordinates(globalMatrix().inverted().map(cursorpos) - tw->lastObjectClick()),
                              extend);
             else
                 tooltip->set(QIcon(),
-                             QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                                 QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                             coordinates(globalMatrix().inverted().map(cursorpos)),
                              extend);
             break;
         case catcher::CatchedGrid:
             tooltip->set(colinIcons::instance().icon(cC),
-                         QString::number(globalMatrix().inverted().map(cursorpos).x(), 'f', 2) + ", " +
-                             QString::number(globalMatrix().inverted().map(cursorpos).y(), 'f', 2),
+                         coordinates(globalMatrix().inverted().map(cursorpos)),
                          extend);
             break;
         case catcher::CatchedNode:
@@ -512,9 +510,7 @@ void viewport::drawCursorAxes(QPainter *p)
             {
                 tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! lenght = ") +
-                                 QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->node(tw->lastObjectNode()).x(), 2) +
-                                                      pow(globalMatrix().inverted().map(cursorpos).y() - tw->node(tw->lastObjectNode()).z(), 2)),
-                                                 'f', 2),
+                                 unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalMatrix().inverted().map(cursorpos)).length()),
                              "");
             }
             else
@@ -533,9 +529,7 @@ void viewport::drawCursorAxes(QPainter *p)
             {
                 tooltip->set(colinIcons::instance().icon(cC),
                              tr("orthogonal! ") +
-                                 QString::number(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
-                                                      pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)),
-                                                 'f', 2) +
+                                 unitSettings::instance().text(QLineF(tw->lastObjectClick(), globalMatrix().inverted().map(cursorpos)).length()) +
                                  "m",
                              "");
             }
