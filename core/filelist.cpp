@@ -69,16 +69,17 @@ void filelist::append(wgv_tw *f, QString name, QString path)
                       this, SLOT(endSkript()));
 
     g->addStack(us);
-    hideNew();
+    changeCurrentTo(files.size() - 1);
 }
 
 void filelist::removeAt(int i)
 {
-    if(i == -2)
-        closeSettings();
-    else if(i == -1)
+    if(i < 0)
     {
-        hideNew();
+        pages.removeOne(i);
+        changeCurrentTo(files.size() - 1); // without a file this is the start page
+        if(i == SettingsPage)
+            emit deleteSWid();
     }
     else if(filecount() == 1)
     {
@@ -117,15 +118,6 @@ void filelist::changeCurrentTo(int i)
 {
     current_ = i;
 
-    if(i != -1)
-    {
-        newVisible_ = false;
-    }
-    else
-    {
-        newVisible_ = true;
-    }
-
     emit currentChanged(i > -1 ? files.at(i).tw : static_cast<wgv_tw *>(0));
     emit currentChanged(i);
 
@@ -139,41 +131,28 @@ void filelist::changeCurrentTo(int i)
     }
 }
 
-void filelist::showNew()
+void filelist::showPage(const Page &page)
 {
-    newVisible_ = true;
-    changeCurrentTo(-1);
+    if(!pages.contains(page))
+        pages.append(page);
+    changeCurrentTo(page);
 }
 
-void filelist::showSettings()
+QList<int> filelist::tabs() const
 {
-    settingsVisible_ = true;
-    newVisible_ = false;
-    changeCurrentTo(-2);
+    QList<int> all;
+    for(int i = 0; i < files.size(); i++)
+        all.append(i);
+    all.append(pages);
+    if(current_ == StartPage)
+        all.append(StartPage);
+    return all;
 }
 
-void filelist::hideNew()
+void filelist::changeTab(const int &step)
 {
-    if(!files.isEmpty())
-    {
-        newVisible_ = false;
-        changeCurrentTo(files.size() - 1);
-    }
-}
-
-void filelist::closeSettings()
-{
-    settingsVisible_ = false;
-    if(files.isEmpty())
-        showNew();
-    else
-        changeCurrentTo(files.size() - 1);
-    emit deleteSWid();
-}
-
-int filelist::tabcount() const
-{
-    return filecount() + (newVisible_ ? 1 : 0) + (settingsVisible_ ? 1 : 0);
+    const QList<int> all = tabs();
+    changeCurrentTo(all.at((all.indexOf(current_) + step + all.size()) % all.size()));
 }
 
 bool filelist::openT(const QString &url)
@@ -310,69 +289,4 @@ void filelist::saveSettings()
     QSettings settings("clazzes.org", "Colin");
 
     settings.setValue("recentFileList", QVariant(recUsed));
-}
-
-void filelist::nextTab()
-{
-    if(tabcount() < 2)
-        return;
-    if(tabcount() < 3 && newVisible())
-        return;
-    if(newVisible())
-    {
-        if(files.count() != 0)
-            changeCurrentTo(0);
-        else if(settingsVisible())
-            changeCurrentTo(-2);
-        else
-            return;
-    }
-    else if(files.size() == current_ + 1)
-    {
-        if(settingsVisible())
-            changeCurrentTo(-2);
-        else
-            changeCurrentTo(0);
-    }
-    else if(current_ == -2)
-    {
-        changeCurrentTo(0);
-    }
-    else
-    {
-        changeCurrentTo(current_ + 1);
-    }
-}
-
-void filelist::previousTab()
-{
-    if(tabcount() < 2)
-        return;
-    if(tabcount() < 3 && newVisible())
-        return;
-    if(newVisible())
-    {
-        if(settingsVisible())
-            changeCurrentTo(-2);
-        else
-            changeCurrentTo(files.size() - 1);
-    }
-    else if(current_ == -2)
-    {
-        if(files.count() != 0)
-            changeCurrentTo(files.size() - 1);
-        else
-            return;
-    }
-    else if(current_ == 0)
-    {
-        if(settingsVisible())
-            changeCurrentTo(-2);
-        else
-            changeCurrentTo(files.size() - 1);
-    }
-    else
-    {
-        changeCurrentTo(current_ - 1);
-    }
 }

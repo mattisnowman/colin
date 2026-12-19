@@ -258,6 +258,7 @@ private slots:
     void openWithOtherLibrary();
     void openGivesTheSameNumbers();
     void copySelection();
+    void tabs();
     void savedFileIsUnchanged();
     void units();
 
@@ -1443,6 +1444,30 @@ void tst_wgv::copySelection()
     QCOMPARE(load.load(0).Pz(), 2e3);
     QCOMPARE(load.load(0).set(), 0);
     QCOMPARE(load.bls(0).name(), QString("set"));
+}
+
+void tst_wgv::tabs()
+{
+    filelist &files = filelist::instance();
+    files.append(new wgv_tw());
+    files.showNew();
+    files.nextTab(); // leaves the start page with only one file, too
+    QCOMPARE(files.currentIndex(), 0);
+
+    files.append(new wgv_tw());
+    files.showSettings();
+    files.showNew();
+    QCOMPARE(files.tabs(), QList<int>({0, 1, filelist::SettingsPage, filelist::StartPage}));
+    files.previousTab();
+    QCOMPARE(files.currentIndex(), int(filelist::SettingsPage));
+    files.nextTab(); // the start page is gone
+    QCOMPARE(files.currentIndex(), 0);
+
+    files.removeAt(filelist::SettingsPage);
+    QCOMPARE(files.tabs(), QList<int>({0, 1}));
+    files.removeAt(1);
+    files.removeAt(0);
+    QCOMPARE(files.tabs(), QList<int>({filelist::StartPage}));
 }
 
 void tst_wgv::savedFileIsUnchanged()

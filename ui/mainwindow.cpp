@@ -664,11 +664,11 @@ void MainWindow::closeSettings()
 
 void MainWindow::setCWidget(int i)
 {
-    if(i == -1)
+    if(i == filelist::StartPage)
     {
         cStack->setCurrentWidget(newWidget);
     }
-    else if(i == -2)
+    else if(i == filelist::SettingsPage)
     {
         settings();
     }

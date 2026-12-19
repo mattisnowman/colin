@@ -44,6 +44,7 @@ public:
     void mousePressEvent(QMouseEvent *e);
 
 private:
+    QString tabName(const int &tab) const;
     QRect closeRect(int i);
     QRect plusRect();
     int dw();

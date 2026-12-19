@@ -51,6 +51,13 @@ class filelist : public QObject
     Q_OBJECT
 
 public:
+    // tabs without a file, also values of currentIndex()
+    enum Page
+    {
+        StartPage = -1, // only visible while it is the current one
+        SettingsPage = -2
+    };
+
     static filelist &instance()
     {
         if(!instance_)
@@ -69,9 +76,7 @@ public:
     void removeAt(int i);
 
     int filecount() const;
-    int tabcount() const;
-    const inline bool &newVisible() const { return newVisible_; }
-    const inline bool &settingsVisible() const { return settingsVisible_; }
+    QList<int> tabs() const; // the indexes of the files and the open pages, in the order of the tab bar
 
     QUndoGroup *undoGroup() { return g; }
     bool isChanged(const int &i) const { return !stacks.at(i)->isClean(); } // since it was saved
@@ -90,14 +95,11 @@ public slots:
     void changeCurrentTo(wgv_tw *f);
     void changeCurrentTo(int i);
 
-    void showNew();
-    void showSettings();
+    void showNew() { changeCurrentTo(StartPage); }
+    void showSettings() { showPage(SettingsPage); }
 
-    void hideNew();
-    void closeSettings();
-
-    void nextTab();
-    void previousTab();
+    void nextTab() { changeTab(1); }
+    void previousTab() { changeTab(-1); }
 
     bool openT(const QString &url);
     bool save(const int &i);
@@ -114,13 +116,13 @@ private:
     filelist() :
         QObject()
     {
-        current_ = -1;
-        newVisible_ = true;
-        settingsVisible_ = false;
+        current_ = StartPage;
         newfilecount = 0;
         g = new QUndoGroup(this);
         loadRecUsed();
     }
+    void showPage(const Page &page);
+    void changeTab(const int &step);
     void loadRecUsed();
     void appendtoRecUsed(const QString &url);
 
@@ -128,9 +130,8 @@ private:
     QList<QUndoStack *> stacks;
     QStringList recUsed;
     QUndoGroup *g;
+    QList<int> pages; // without the start page
     int current_;
-    bool newVisible_;
-    bool settingsVisible_;
     int newfilecount;
 
     static filelist *instance_;

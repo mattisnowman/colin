@@ -48,7 +48,8 @@ void cTabBar::paintEvent(QPaintEvent *)
     const int tabl = tablenght();
     const double tabw = 18;
     const double tabh = height() - 2;
-    filelist &files = filelist::instance();
+    const filelist &files = filelist::instance();
+    const QList<int> tabs = files.tabs();
 
     QRect crossrect;
     bool containing;
@@ -101,30 +102,11 @@ void cTabBar::paintEvent(QPaintEvent *)
                 tabl - tabw / 2, 0,
                 tabl, 0);
 
-    // icons of the tabs
+    // the tabs behind the current one
     p.save();
-    const QIcon &cross = colinIcons::instance().icon(Colin::Close);
-    const QIcon &node = colinIcons::instance().icon(Colin::Calculate); // TODO: replace with a tab icon
-
-    // file tabs
-    for(int i = 0; i < files.filecount(); i++)
+    for(const int &t : tabs)
     {
-        if(i != files.currentIndex())
-        {
-            if(tab.contains(p.transform().inverted().map(mapFromGlobal(QCursor::pos()))))
-                p.setBrush(mousegrad);
-            else
-                p.setBrush(grad);
-            p.drawPath(tab);
-        }
-
-        p.translate(dwtab(), 0);
-    }
-
-    // settings tab
-    if(files.settingsVisible())
-    {
-        if(files.currentIndex() != -2)
+        if(t != files.currentIndex())
         {
             if(tab.contains(p.transform().inverted().map(mapFromGlobal(QCursor::pos()))))
                 p.setBrush(mousegrad);
@@ -134,42 +116,11 @@ void cTabBar::paintEvent(QPaintEvent *)
         }
         p.translate(dwtab(), 0);
     }
-
-    // starter tab
-    if(files.newVisible())
-    {
-        if(files.currentIndex() != -1)
-            p.drawPath(tab);
-        p.translate(dwtab(), 0);
-    }
-
     p.restore();
-
-    // current tab
-
-    int currentfile;
-
-    if(files.currentIndex() == -1)
-    {
-        if(files.settingsVisible())
-        {
-            currentfile = files.filecount() + 1;
-        }
-        else
-            currentfile = files.filecount();
-    }
-    else if(files.currentIndex() == -2)
-    {
-        currentfile = files.filecount();
-    }
-    else
-    {
-        currentfile = files.currentIndex();
-    }
 
     // extend the outline of the current tab to the whole width
     QTransform t;
-    t.translate(dwtab() * currentfile, 0);
+    t.translate(dwtab() * tabs.indexOf(files.currentIndex()), 0);
     tab = t.map(tab);
     tab.lineTo(width() + 1, 0);
     tab.lineTo(width() + 1, -1);
@@ -193,19 +144,26 @@ void cTabBar::paintEvent(QPaintEvent *)
 
     p.resetTransform();
     p.setPen(palette().color(QPalette::WindowText));
-    // close icons and file names
-    for(int i = 0; i < files.filecount(); i++)
+    // names and icons
+    const QIcon &cross = colinIcons::instance().icon(Colin::Close);
+    const QIcon &node = colinIcons::instance().icon(Colin::Calculate); // TODO: replace with a tab icon
+    for(int i = 0; i < tabs.size(); i++)
     {
-        crossrect = closeRect(i);
-        containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-        cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
-                    containing ? QIcon::On : QIcon::Off);
-        node.paint(&p, QRect(dwtab() * i + tabw, 9,
-                             height() - 18, height() - 18));
+        const int t = tabs.at(i);
+        if(t != filelist::StartPage)
+        {
+            crossrect = closeRect(i);
+            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
+            cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
+                        containing ? QIcon::On : QIcon::Off);
+        }
+        if(t >= 0)
+            node.paint(&p, QRect(dwtab() * i + tabw, 9,
+                                 height() - 18, height() - 18));
         p.drawText(QRect(dwtab() * i + tabw + height() - 14, 0,
                          tabl - 2 * height() - 8, height() - 2),
                    Qt::AlignLeft | Qt::AlignVCenter,
-                   files.filename(i));
+                   tabName(t));
     }
 
     // plus icon for a new tab
@@ -214,95 +172,43 @@ void cTabBar::paintEvent(QPaintEvent *)
     const QIcon &pi = colinIcons::instance().icon(Colin::New);
     pi.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
              containing ? QIcon::On : QIcon::Off);
+}
 
-    // names and close icons of the settings and starter tabs
-    if(files.settingsVisible())
+QString cTabBar::tabName(const int &tab) const
+{
+    switch(tab)
     {
-        crossrect = closeRect(files.filecount());
-        containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-        cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
-                    containing ? QIcon::On : QIcon::Off);
-        p.drawText(QRect(dwtab() * files.filecount() + tabw + height() - 14, 0,
-                         tabl - 2 * height() - 8, height() - 2),
-                   Qt::AlignLeft | Qt::AlignVCenter,
-                   tr("settings"));
-        p.translate(dwtab(), 0);
-    }
-    if(files.newVisible())
-    {
-        p.drawText(QRect(dwtab() * files.filecount() + tabw + height() - 14, 0,
-                         tabl - 2 * height() - 8, height() - 2),
-                   Qt::AlignLeft | Qt::AlignVCenter,
-                   tr("start here!"));
+    case filelist::StartPage:
+        return tr("start here!");
+    case filelist::SettingsPage:
+        return tr("settings");
+    default:
+        return filelist::instance().filename(tab);
     }
 }
 
 void cTabBar::mousePressEvent(QMouseEvent *e)
 {
-    const double tabl = tablenght();
-    const double tabw = 18;
-    if(e->button() == Qt::LeftButton)
+    if(e->button() != Qt::LeftButton)
+        return;
+
+    filelist &files = filelist::instance();
+    const QList<int> tabs = files.tabs();
+    for(int i = 0; i < tabs.size(); i++)
     {
-        QRect crossrect;
-        bool containing;
-        filelist &files = filelist::instance();
-        for(int i = 0; i < files.filecount(); i++)
+        if(tabs.at(i) != filelist::StartPage && closeRect(i).contains(e->pos()))
         {
-            crossrect = QRect(dwtab() * i + tabl - tabw - height() + 18, 9,
-                              height() - 18, height() - 18);
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            if(containing)
-            {
-                closeFile(i, this);
-                return;
-            }
-            crossrect = QRect(dwtab() * i, 0, dwtab(), height());
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            if(containing)
-            {
-                files.changeCurrentTo(i);
-                return;
-            }
+            closeFile(tabs.at(i), this);
+            return;
         }
-        if(files.settingsVisible())
+        if(QRect(dwtab() * i, 0, dwtab(), height()).contains(e->pos()))
         {
-            crossrect = QRect(dwtab() * files.filecount() + tabl - tabw - height() + 18, 9,
-                              height() - 18, height() - 18);
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            if(containing)
-            {
-                files.closeSettings();
-                return;
-            }
-            crossrect = QRect(dwtab() * files.filecount(), 0, dwtab(), height());
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            if(containing)
-            {
-                if(files.currentIndex() != -2)
-                    files.showSettings();
-                return;
-            }
-        }
-        if(files.newVisible())
-        {
-            crossrect = QRect(dwtab() * (files.tabcount() - 1) + tabl - tabw - height() + 18, 9,
-                              height() - 18, height() - 18);
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            if(containing)
-            {
-                if(files.currentIndex() != -1)
-                    files.showNew();
-                return;
-            }
-        }
-        crossrect = plusRect();
-        containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-        if(containing)
-        {
-            files.showNew();
+            files.changeCurrentTo(tabs.at(i));
             return;
         }
     }
+    if(plusRect().contains(e->pos()))
+        files.showNew();
 }
 
 QRect cTabBar::closeRect(int i)
@@ -313,8 +219,7 @@ QRect cTabBar::closeRect(int i)
 
 QRect cTabBar::plusRect()
 {
-    filelist &f = filelist::instance();
-    return QRect(dwtab() * (f.tabcount() - 1) + tablenght(), 9,
+    return QRect(dwtab() * (filelist::instance().tabs().size() - 1) + tablenght(), 9,
                  height() - 18, height() - 18);
 }
 
@@ -325,7 +230,7 @@ int cTabBar::dw()
 
 int cTabBar::tablenght()
 {
-    return qMin(double(width() - 60) / filelist::instance().tabcount() + dw(), 180.0);
+    return qMin(double(width() - 60) / filelist::instance().tabs().size() + dw(), 180.0);
 }
 
 int cTabBar::dwtab()
