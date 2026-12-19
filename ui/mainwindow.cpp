@@ -82,6 +82,7 @@ void MainWindow::init()
     cStack->addWidget(centralWidget);
 
     tV = new treeView(this);
+    // on the first start only the tree is shown, later restoreState() decides
     treeSideBar = new QDockWidget(tr("tree structure"), this);
     treeSideBar->setWidget(tV);
     treeSideBar->setObjectName("tree model");
@@ -91,11 +92,13 @@ void MainWindow::init()
     historySideBar->setWidget(new QUndoView(filelist::instance().undoGroup(), this));
     historySideBar->setObjectName("history");
     addDockWidget(Qt::RightDockWidgetArea, historySideBar);
+    historySideBar->hide();
 
     libSideBar = new QDockWidget(tr("library"), this);
     libSideBar->setWidget(new libSidebar(this));
     libSideBar->setObjectName("library");
     addDockWidget(Qt::RightDockWidgetArea, libSideBar);
+    libSideBar->hide();
 
     calcInfo = new colinToolTip(this);
     calcInfoHider = new QTimer(this);
