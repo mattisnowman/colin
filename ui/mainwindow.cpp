@@ -78,8 +78,6 @@ void MainWindow::init()
     centralWidget = new cWidget(this);
     libraryWidget = new libWidget(this);
 
-    settingsWidget = NULL;
-
     cStack->addWidget(newWidget);
     cStack->addWidget(centralWidget);
     cStack->addWidget(libraryWidget);
@@ -297,6 +295,9 @@ void MainWindow::initActions()
     // side bars
     newDockAction("tree", tr("tree structure"), treeSideBar);
     newDockAction("history", tr("history"), historySideBar);
+
+    settingsWidget = new sWidget(this); // it shows all the actions
+    cStack->addWidget(settingsWidget);
 }
 
 // shows the actions in a menu or a toolbar, an empty id is a separator
@@ -624,29 +625,6 @@ void MainWindow::closeTab()
     closeFile(filelist::instance().currentIndex(), this);
 }
 
-void MainWindow::settings()
-{
-    if(settingsWidget == 0)
-    {
-        settingsWidget = new sWidget(this);
-        cStack->addWidget(settingsWidget);
-    }
-    cStack->setCurrentWidget(settingsWidget);
-
-    connect(&filelist::instance(), SIGNAL(deleteSWid()),
-                                          this, SLOT(closeSettings()));
-
-    connect(settingsWidget, SIGNAL(closeMe()),
-                                   this, SLOT(closeSettings()));
-}
-
-void MainWindow::closeSettings()
-{
-    delete settingsWidget;
-    settingsWidget = 0;
-    setCWidget(filelist::instance().currentIndex());
-}
-
 void MainWindow::setCWidget(int i)
 {
     if(i == filelist::StartPage)
@@ -655,7 +633,7 @@ void MainWindow::setCWidget(int i)
     }
     else if(i == filelist::SettingsPage)
     {
-        settings();
+        cStack->setCurrentWidget(settingsWidget);
     }
     else if(i == filelist::LibraryPage)
     {

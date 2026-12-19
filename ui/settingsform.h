@@ -22,22 +22,30 @@
  *
  ***********************************************************/
 
-#ifndef PAGETITLE_H
-#define PAGETITLE_H
+#ifndef SETTINGSFORM_H
+#define SETTINGSFORM_H
 
-#include <QLabel>
+#include <functional>
 
-/* The big [titles] on the pages without a file */
-class pageTitle : public QLabel
+#include <QFormLayout>
+#include <QList>
+#include <QPair>
+#include <QWidget>
+
+/* Settings to choose from a list, with their names in front */
+class settingsForm : public QWidget
 {
 public:
-    pageTitle(const QString &text, QWidget *parent) :
-        QLabel("[" + text + "]", parent)
-    {
-        QFont f = font();
-        f.setPointSize(40);
-        setFont(f);
-    }
+    explicit settingsForm(QWidget *parent);
+    // set gets the number of the chosen entry
+    QWidget *addList(QWidget *name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set);
+    QWidget *addList(const QString &name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set);
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override;
+
+private:
+    QFormLayout *form;
 };
 
-#endif // PAGETITLE_H
+#endif // SETTINGSFORM_H

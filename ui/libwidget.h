@@ -25,13 +25,12 @@
 #ifndef LIBWIDGET_H
 #define LIBWIDGET_H
 
-#include <QTableWidget>
-
 #include "colin_namespace.h"
+#include "page.h"
 
-/* The materials or the cross sections of the library. It looks and works like the lists
- * of the tree: a click edits a cell, and the last row adds a new one */
-class libTable : public QTableWidget
+/* The materials or the cross sections of the library. It works like the lists of the
+ * tree: a click edits a cell, and the last row adds a new one */
+class libTable : public pageList
 {
     Q_OBJECT
 public:
@@ -70,7 +69,7 @@ private:
 };
 
 /* The page with the library */
-class libWidget : public QWidget
+class libWidget : public page
 {
     Q_OBJECT
 public:

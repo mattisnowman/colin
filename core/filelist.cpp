@@ -78,8 +78,6 @@ void filelist::removeAt(int i)
     {
         pages.removeOne(i);
         changeCurrentTo(files.size() - 1); // without a file this is the start page
-        if(i == SettingsPage)
-            emit deleteSWid();
     }
     else if(filecount() == 1)
     {

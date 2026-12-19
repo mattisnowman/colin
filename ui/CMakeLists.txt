@@ -38,13 +38,12 @@ qt_add_executable(Colin
     loadsetmenu.h
     mainwindow.cpp
     mainwindow.h
-    miscsettingswidget.cpp
-    miscsettingswidget.h
     nwidget.cpp
     nwidget.h
     objectmenu.cpp
     objectmenu.h
-    pagetitle.h
+    page.cpp
+    page.h
     previewrenderer.cpp
     previewrenderer.h
     previewwidget.cpp
@@ -58,6 +57,8 @@ qt_add_executable(Colin
     scalewidget.cpp
     scalewidget.h
     selectorbox.h
+    settingsform.cpp
+    settingsform.h
     shortcutsettings.cpp
     shortcutsettings.h
     shortcutsettingswidget.cpp

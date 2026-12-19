@@ -25,41 +25,18 @@
 #ifndef COLORSETTINGSWIDGET_H
 #define COLORSETTINGSWIDGET_H
 
-#include <QWidget>
-#include <QGridLayout>
-#include <QColorDialog>
-#include <QComboBox>
-#include <QLabel>
-#include <QPushButton>
-#include <QButtonGroup>
-#include <QKeyEvent>
+#include "page.h"
 
-#include "viewportsettings.h"
-#include "colinicons.h"
-#include "grid.h"
-
-class colorSettingsWidget : public QWidget
+/* All colors of the drawing in the order of Colin::Color, a click changes one */
+class colorSettingsWidget : public pageList
 {
     Q_OBJECT
 public:
     explicit colorSettingsWidget(QWidget *parent = 0);
-    void keyPressEvent(QKeyEvent *e);
-
-signals:
-
-public slots:
-    void actualize(); // light and dark mode have their own colors
 
 private slots:
-    void setColor(const int &i);
-    void changeCurrentColor(const QColor &c);
-    void setScheme(const int &i);
-
-private:
-    QColorDialog *dialog;
-    QButtonGroup *group;
-    QComboBox *scheme;
-    QLabel *colorsOf;
+    void actualize(); // light and dark mode have their own colors
+    void change(const int &i);
 };
 
 #endif // COLORSETTINGSWIDGET_H

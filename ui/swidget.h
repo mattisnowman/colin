@@ -25,37 +25,25 @@
 #ifndef SWIDGET_H
 #define SWIDGET_H
 
-#include <QWidget>
-#include <QPainter>
-#include <QIcon>
-#include <QLinearGradient>
-#include <QScrollArea>
-#include <QStackedWidget>
-#include <QGridLayout>
-#include <QButtonGroup>
-#include <QPushButton>
+#include <QVBoxLayout>
 
-#include "colorsettingswidget.h"
-#include "shortcutsettingswidget.h"
-#include "miscsettingswidget.h"
+#include "page.h"
 
-class sWidget : public QWidget
+/* The page with the settings */
+class sWidget : public page
 {
     Q_OBJECT
 public:
     explicit sWidget(QWidget *parent = 0);
 
-signals:
-    void closeMe();
-public slots:
+private slots:
     void restore();
 
 private:
-    QStackedWidget *central;
-    colorSettingsWidget *colors;
-    shortcutSettingsWidget *shortcuts;
-    miscSettingsWidget *misc;
-    QButtonGroup *group;
+    void showSettings();
+
+    QVBoxLayout *layout;
+    QWidget *settings;
 };
 
 #endif // SWIDGET_H

@@ -25,38 +25,18 @@
 #include "libwidget.h"
 #include "colinicons.h"
 #include "filelist.h"
-#include "pagetitle.h"
 #include "unitsettings.h"
 
 #include <algorithm>
 
 #include <QContextMenuEvent>
 #include <QGridLayout>
-#include <QHeaderView>
 #include <QMenu>
 
-enum // the numbers are behind the name
-{
-    iconColumn,
-    nameColumn,
-    firstNumber
-};
-
 libTable::libTable(const Colin::otherAction &icon, QWidget *parent) :
-    QTableWidget(0, firstNumber, parent),
+    pageList(parent),
     icon(icon)
 {
-    // like the tree
-    setSelectionBehavior(SelectRows);
-    setAlternatingRowColors(true);
-    setIconSize(QSize(24, 24));
-    setShowGrid(false);
-    verticalHeader()->hide();
-    horizontalHeader()->setHighlightSections(false);
-    horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    horizontalHeader()->setSectionResizeMode(iconColumn, QHeaderView::ResizeToContents);
-
     connect(this, &libTable::itemClicked, this, [this](QTableWidgetItem *cell)
             {
                 if(cell->flags() & Qt::ItemIsEditable)
@@ -72,11 +52,10 @@ void libTable::refresh()
     const QList<number> all = kinds();
     const QStringList entries = names();
 
-    QStringList header = {"", tr("name")};
+    QStringList titles;
     for(const number &n : all)
-        header.append(n.name + " [" + n.unit + "]");
-    setColumnCount(header.size());
-    setHorizontalHeaderLabels(header);
+        titles.append(n.name + " [" + n.unit + "]");
+    setValues(titles);
 
     QFont bold(font());
     bold.setBold(true);
@@ -125,7 +104,7 @@ void libTable::change(const int &row, const int &column)
         name = text;
     }
     else
-        n[column - firstNumber] = text.toDouble(&ok) / kinds().at(column - firstNumber).factor;
+        n[column - firstValue] = text.toDouble(&ok) / kinds().at(column - firstValue).factor;
 
     if(ok)
     {
@@ -241,17 +220,14 @@ protected:
 };
 
 libWidget::libWidget(QWidget *parent) :
-    QWidget(parent)
+    page(parent)
 {
-    QGridLayout *layout = new QGridLayout(this);
-    layout->setContentsMargins(50, 30, 50, 30);
+    QGridLayout *layout = new QGridLayout(widget());
     layout->setHorizontalSpacing(50);
 
     const auto addList = [=, this](const int &column, const QString &title, libTable *table)
     {
-        QLabel *label = new pageTitle(title, this);
-        label->setMinimumWidth(1); // cut off in a small window instead of keeping it big
-        layout->addWidget(label, 0, column);
+        layout->addWidget(new pageTitle(title, this), 0, column);
         layout->addWidget(table, 1, column);
         layout->setColumnStretch(column, table->columnCount());
     };

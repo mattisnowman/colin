@@ -88,7 +88,6 @@ public:
 signals:
     void currentChanged(wgv_tw *);
     void currentChanged(int i);
-    void deleteSWid();
     void recUsedCanged();
     void fileClosed();
 

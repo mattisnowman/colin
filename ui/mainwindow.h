@@ -94,8 +94,6 @@ public slots:
     void newT();            // creates a new file
     void newTab();          // shows the start page in a new tab
     void closeTab();        // closes the current tab
-    void settings();        // shows the settings page
-    void closeSettings();   // removes the settings page and destroys it
     void setCWidget(int i); // selects the page of cStack
     void openViewPanel();
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
@@ -144,7 +142,7 @@ private:
 
     cWidget *centralWidget;   // page with the viewports
     nWidget *newWidget;       // start page
-    sWidget *settingsWidget;  // settings page, only exists while it is open
+    sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page
 
     QActionGroup *tools; // nodes, beams, ..., move and select
