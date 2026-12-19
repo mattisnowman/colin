@@ -149,7 +149,7 @@ void wgv_lib::dump()
 void wgv_lib::setUp()
 {
     if(profiles_n() < 1)
-        addProfile(wgv_profile(1e-02, 1e-04, 1e-01, "IDontCare"));
+        addProfile(wgv_profile(1.06e-2, 1.126e-4, 0.24, "HEB 240"));
     if(mats_n() < 1)
-        addMat(wgv_mat(2e+11, 1e-05, "IDontCare"));
+        addMat(wgv_mat(2.1e11, 1.2e-5, "steel"));
 }
