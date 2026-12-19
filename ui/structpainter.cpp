@@ -593,26 +593,109 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
     p->restore();
 }
 
+// the parts of the lines that are on the same side of the edge as the tip, an edge without a length hides nothing
+static void addVisible(QPainterPath *path, const QPolygonF &lines, const QLineF &edge, const QPointF &tip)
+{
+    const QPointF normal(edge.dy(), -edge.dx());
+    const auto distance = [&](const QPointF &po)
+    { return QPointF::dotProduct(po - edge.p1(), normal) * QPointF::dotProduct(tip - edge.p1(), normal); };
+    for(int i = 1; i < lines.size(); i++)
+    {
+        QPointF from = lines[i - 1], to = lines[i];
+        const double a = distance(from), b = distance(to);
+        if(a < 0 && b < 0)
+            continue;
+        if(a * b < 0)
+            (a < 0 ? from : to) = from + (to - from) * (a / (a - b));
+        if(i == 1 || path->currentPosition() != from)
+            path->moveTo(from);
+        path->lineTo(to);
+    }
+}
+
+// the points of a rounded corner, it starts and ends in the distance size
+static QPolygonF roundCorner(const QPointF &from, const QPointF &corner, const QPointF &to, const double &size)
+{
+    const auto towards = [&](const QPointF &po)
+    { return corner + (po - corner) * qMin(0.5, size / qMax(0.01, QLineF(corner, po).length())); };
+    const QPointF start = towards(from), end = towards(to);
+    QPolygonF points;
+    for(double t = 0; t <= 1; t += 0.25)
+        points.append(start * (1 - t) * (1 - t) + corner * 2 * t * (1 - t) + end * t * t);
+    return points;
+}
+
+// wide arrows side by side like in the icon, each one covers the edge of the next one
 void structPainter::drawStLoad(const wgv_load &l)
 {
-    const QColor c = loadColor(l);
-    const QPolygonF points = trm->map(l.shape());
+    QPolygonF points = trm->map(l.shape());
+    QPointF d(sin(l.angle()), cos(l.angle()));
+    // on a sloped beam the load points to the next arrow
+    if(QPointF::dotProduct(points[3] - points[0], d) < -1)
+        std::reverse(points.begin(), points.end());
+    const QPointF base = points[3] - points[0];
 
-    p->setPen(Qt::NoPen);
-    p->setBrush(faded(c, 45));
-    p->drawPolygon(points);
-
-    p->setPen(roundPen(c, lineWidth));
-    p->drawLine(points[1], points[2]);
-
-    const int count = qBound(1., QLineF(points[0], points[3]).length() / 25, 40.);
-    for(int i = 0; i <= count; i++)
+    // a load along its beam has no room side by side, its arrows follow each other
+    const bool inLine = fabs(base.x() * d.y() - base.y() * d.x()) <= QPointF::dotProduct(base, d) * 0.1;
+    if(inLine)
     {
-        const double xi = double(i) / count;
-        const QPointF from = points[1] * (1 - xi) + points[2] * xi,
-                      to = points[0] * (1 - xi) + points[3] * xi;
-        drawArrow(p, from, to, qMin(9., QLineF(from, to).length()));
+        const double angle = atan2(base.x(), base.y());
+        d = QPointF(sin(angle), cos(angle));
     }
+
+    const QPointF normal(d.y(), -d.x());
+    const double across = QPointF::dotProduct(base, normal),
+                 along = QPointF::dotProduct(base, d),
+                 first = QLineF(points[0], points[1]).length(),
+                 last = QLineF(points[3], points[2]).length(),
+                 max = qMax(first, last);
+    const auto length = [&](const double &xi)
+    { return first * (1 - xi) + last * xi; };
+
+    const int count = qBound(5., inLine ? along / (max + 20) : fabs(across) / qMax(max / 3, 15.), 100.);
+    const double half = inLine ? 0 : 0.5 / count;
+    const QPointF side = normal * (inLine ? 5 : across * half); // from the middle of an arrow to the edge of its body
+    const double width = QLineF(-side, side).length(),
+                 maxHead = width * 0.8,
+                 round = width * 0.16;
+
+    QPainterPath area, lines;
+    area.setFillRule(Qt::WindingFill);
+    QLineF coverLeft, coverRight; // the edges of the last head
+    QPointF left;
+    double leftRound = round;
+    for(int i = 0; i < count; i++)
+    {
+        const double xi = (i + 0.5) / count,
+                     head = qMin(maxHead, length(xi) * 0.6);
+        const QPointF tip = points[0] + base * xi,
+                      neck = tip - d * head,
+                      wing = side * (1 + head / maxHead);
+        if(i == 0 || inLine)
+            left = tip - side - d * qMax(head, length(xi - half) + along * half);
+        const QPointF right = tip + side - d * qMax(head, length(xi + half) - along * half);
+
+        const QPolygonF front = roundCorner(tip, neck + wing, neck + side, round) + QPolygonF({neck + side}) +
+                                roundCorner(neck + side, right, left, round) + roundCorner(right, left, neck - side, leftRound);
+        const QPolygonF back = QPolygonF({front.last(), neck - side}) + roundCorner(neck - side, neck - wing, tip, round) +
+                               roundCorner(neck - wing, tip, neck + wing, round) + QPolygonF({front.first()});
+        area.addPolygon(front + back);
+        if(!inLine) // between the head and the beam
+            area.addPolygon({{tip, tip + side + d * along * half, neck + side, neck - side, tip - side - d * qMin(head, along * half)}});
+        addVisible(&lines, front, inLine ? coverRight : QLineF(), tip);
+        addVisible(&lines, back, inLine ? coverLeft : coverRight, tip);
+        coverLeft = QLineF(tip, neck - wing);
+        coverRight = QLineF(tip, neck + wing);
+        // the next one starts here, its corner does not reach into this head
+        left = right;
+        leftRound = qMin(round, QLineF(neck + side, right).length());
+    }
+
+    const QColor c = loadColor(l);
+    p->fillPath(area, faded(c, 45));
+    p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
+    for(const QPolygonF &line : lines.toSubpathPolygons()) // a lot faster than the whole path
+        p->drawPolyline(line);
 
     drawHotSpot(trm->map(l.hotSpot()));
 }
