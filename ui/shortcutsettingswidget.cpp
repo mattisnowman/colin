@@ -24,146 +24,98 @@
 
 #include "shortcutsettingswidget.h"
 
-shortcutEdit::shortcutEdit(QWidget *parent) :
-    QKeySequenceEdit(parent)
-{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    setMaximumSequenceLength(1);
-#endif
-}
+#include <QAction>
+#include <QMessageBox>
 
-void shortcutEdit::keyPressEvent(QKeyEvent *e)
-{
-    if(e->modifiers() == Qt::NoModifier && e->key() == Qt::Key_Escape)
-        emit canceled();
-    else if(e->modifiers() == Qt::NoModifier && e->key() == Qt::Key_Backspace)
-        emit removed();
-    else
-        QKeySequenceEdit::keyPressEvent(e);
-}
+#include "colinicons.h"
+#include "shortcutsettings.h"
 
 shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
-    QWidget(parent)
+    pageList(parent)
 {
-    shortcutSettings &scS = shortcutSettings::instance();
-    layout = new QGridLayout(this);
+    setValues({tr("shortcut")});
+    for(const act &a : shortcutSettings::instance().actions())
+        addRow(a.a->icon(), a.name);
+    showAllRows();
+    waitForKeys(-1);
 
-    old = -1;
+    QAction *restore = new QAction(tr("restore"), this);
+    addAction(restore);
+    setContextMenuPolicy(Qt::ActionsContextMenu);
 
-    setter = new QButtonGroup(this);
-    restorer = new QButtonGroup(this);
+    connect(this, &pageList::cellClicked, this, &shortcutSettingsWidget::waitForKeys);
+    connect(restore, &QAction::triggered, this, &shortcutSettingsWidget::restoreSelected);
+    connect(&appearance::instance(), &appearance::changed, this, &shortcutSettingsWidget::actualize);
+}
 
-    QPushButton *setB = NULL;
-    QPushButton *restoreB = NULL;
-    QLabel *icon = NULL;
-    QLabel *name = NULL;
-    QLabel *shortcut = NULL;
+void shortcutSettingsWidget::actualize()
+{
+    for(int i = 0; i < rowCount(); i++)
+        showKeys(i, i == waiting ? QKeySequence() : shortcutSettings::instance().action(i).a->shortcut());
+}
 
-    editor = new shortcutEdit(this);
-    editor->hide();
-    int i = 0;
-    for(const act &a : scS.actions())
+void shortcutSettingsWidget::showKeys(const int &i, const QKeySequence &keys)
+{
+    QVariant picture;
+    if(!keys.isEmpty())
+        picture = colinIcons::instance().icon(keys).scaledToHeight(iconSize().height(), Qt::SmoothTransformation);
+    item(i, firstValue)->setData(Qt::DecorationRole, picture);
+    item(i, firstValue)->setText(i == waiting && keys.isEmpty() ? tr("press the new keys") : QString());
+}
+
+void shortcutSettingsWidget::waitForKeys(const int &i)
+{
+    waiting = i;
+    actualize();
+}
+
+void shortcutSettingsWidget::focusOutEvent(QFocusEvent *e)
+{
+    waitForKeys(-1);
+    pageList::focusOutEvent(e);
+}
+
+bool shortcutSettingsWidget::event(QEvent *e)
+{
+    const bool isKey = e->type() == QEvent::ShortcutOverride || e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease;
+    if(waiting == -1 || !isKey)
+        return pageList::event(e);
+    if(e->type() != QEvent::ShortcutOverride) // this only asks if the program may use the keys
+        takeKeys(static_cast<QKeyEvent *>(e));
+    e->accept();
+    return true;
+}
+
+void shortcutSettingsWidget::takeKeys(const QKeyEvent *e)
+{
+    static const QList<int> modifierKeys = {Qt::Key_Control, Qt::Key_Shift, Qt::Key_Alt, Qt::Key_AltGr, Qt::Key_Meta, Qt::Key_unknown};
+    Qt::KeyboardModifiers modifiers = e->modifiers() & ~Qt::KeypadModifier;
+    if(e->type() == QEvent::KeyRelease || modifierKeys.contains(e->key()))
     {
-        setB = new QPushButton(tr("change"), this);
-        setB->setFixedWidth(180);
-        restoreB = new QPushButton(tr("restore"), this);
-
-        icon = new QLabel(this);
-        const QIcon actionIcon = a.a->icon();
-        colinIcons::showPixmap(icon, [=]()
-                               { return actionIcon.pixmap(32); });
-        icon->setFixedHeight(32);
-
-        name = new QLabel(a.name, this);
-
-        shortcut = new QLabel(this);
-        colinIcons::showPixmap(shortcut, [=]()
-                               { return colinIcons::instance().icon(shortcutSettings::instance().action(i).a->shortcut()); });
-
-        shortcuts.append(shortcut);
-
-        setter->addButton(setB, i);
-        restorer->addButton(restoreB, i);
-
-        layout->addWidget(icon, i, 0, 1, 1);
-        layout->addWidget(name, i, 1, 1, 1);
-        layout->addWidget(shortcut, i, 2, 1, 1);
-        layout->addWidget(setB, i, 3, 1, 1);
-        layout->addWidget(restoreB, i, 4, 1, 1);
-
-        i++;
+        showKeys(waiting, QKeySequence(modifiers.toInt())); // the rest is still missing
+        return;
     }
 
-    QLabel *explain = new QLabel(this);
-
-    explain->setText(tr("Click on \"change\" and press the new keys.\n"
-                        "Esc keeps the old shortcut, Backspace removes it."));
-
-    layout->addWidget(explain, 1, 6, i, 1, Qt::AlignTop);
-
-    layout->setColumnMinimumWidth(5, 50);
-
-    connect(setter, SIGNAL(idClicked(int)),
-                           this, SLOT(buttonClicked(int)));
-
-    connect(editor, SIGNAL(editingFinished()),
-                           this, SLOT(setShortCut()));
-
-    connect(editor, SIGNAL(canceled()),
-                           this, SLOT(closeEditor()));
-
-    connect(editor, SIGNAL(removed()),
-                           this, SLOT(removeShortCut()));
-
-    connect(restorer, SIGNAL(idClicked(int)),
-                             this, SLOT(restoreShortCut(int)));
-}
-
-void shortcutSettingsWidget::buttonClicked(const int &i)
-{
-    closeEditor();
-    setter->button(i)->hide();
-    layout->addWidget(editor, i, 3, 1, 1);
-    editor->clear();
-    editor->show();
-    editor->setFocus();
-    old = i;
-}
-
-void shortcutSettingsWidget::closeEditor()
-{
-    if(old == -1)
+    const int i = waiting;
+    waitForKeys(-1);
+    if(modifiers == Qt::NoModifier && e->key() == Qt::Key_Escape)
         return;
-    const int i = old;
-    old = -1;
-    setter->button(i)->show();
-    setter->button(i)->setFocus(); // the editor finishes, but there is no row to change anymore
-    editor->hide();
-}
-
-void shortcutSettingsWidget::setShortCut()
-{
-    if(old == -1)
+    if(modifiers == Qt::NoModifier && e->key() == Qt::Key_Backspace)
+    {
+        assign(i, QKeySequence());
         return;
-    const int i = old;
-    const QKeySequence keys = editor->keySequence();
-    closeEditor();
-    if(!keys.isEmpty()) // empty if the editor just lost the focus
-        assign(i, QKeySequence(keys[0]));
+    }
+    // some keyboards need Shift to write a symbol like +, it is no part of the shortcut then
+    const QString text = e->text();
+    if(!text.isEmpty() && (text.at(0).isPunct() || text.at(0).isSymbol()))
+        modifiers &= ~Qt::ShiftModifier;
+    assign(i, QKeySequence(QKeyCombination(modifiers, Qt::Key(e->key()))));
 }
 
-void shortcutSettingsWidget::removeShortCut()
+void shortcutSettingsWidget::restoreSelected()
 {
-    if(old == -1)
-        return;
-    const int i = old;
-    closeEditor();
-    assign(i, QKeySequence());
-}
-
-void shortcutSettingsWidget::restoreShortCut(const int &i)
-{
-    assign(i, shortcutSettings::instance().action(i).system);
+    for(const QModelIndex &i : selectionModel()->selectedRows())
+        assign(i.row(), shortcutSettings::instance().action(i.row()).system);
 }
 
 void shortcutSettingsWidget::assign(const int &i, const QKeySequence &keys)
@@ -178,14 +130,7 @@ void shortcutSettingsWidget::assign(const int &i, const QKeySequence &keys)
                                  QString(tr("The shortcut you choose is occupied by the action") + " \"%1\".\n" + tr("Replace?")).arg(scS.action(j).name)) != QMessageBox::Yes)
             return;
         scS.setShortut(j, QKeySequence()); // a shortcut of two actions starts none of them
-        actualize(j);
     }
     scS.setShortut(i, keys);
-    actualize(i);
-}
-
-void shortcutSettingsWidget::actualize(const int &i)
-{
-    shortcuts[i]->setPixmap(colinIcons::instance().icon(
-        shortcutSettings::instance().action(i).a->shortcut()));
+    actualize();
 }

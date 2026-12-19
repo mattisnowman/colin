@@ -146,6 +146,9 @@ void sWidget::showSettings()
     column->addWidget(mouseWheel(settings), 0, Qt::AlignLeft);
 
     column->addWidget(new pageTitle(tr("shortcuts"), settings));
+    column->addWidget(new QLabel(tr("Click on an action and press the new keys. Esc keeps the old shortcut, Backspace removes it.\n"
+                                    "The context menu restores it."),
+                                 settings));
     column->addWidget(new shortcutSettingsWidget(settings));
 }
 
