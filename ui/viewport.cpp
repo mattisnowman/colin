@@ -160,7 +160,6 @@ void viewport::paintEvent(QPaintEvent *)
 #endif // QT_NO_DEBUG
 
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
 
     QTransform &globM = globalMatrix();
 
@@ -169,31 +168,13 @@ void viewport::paintEvent(QPaintEvent *)
        !qIsFinite(globM.dx()) || !qIsFinite(globM.dy()))
         globM = QTransform();
 
-    // background and grid
+    // background and grid, its lines are sharp without antialiasing
 
-    double zf = globM.m11();
-
-    QPixmap brushpix(grid::instance().gridmap(&zf));
-
-    globM = QTransform(globM.m11() * zf, 0, 0,
-                       0, globM.m22() * zf, 0,
-                       int(globM.dx()), int(globM.dy()), 1);
-
-    // the grid looks better if its pixmap is not scaled,
-    // so scale everything else
-
-    p.translate(int(globM.dx()) % brushpix.width(),
-                int(globM.dy()) % brushpix.height());
-
-    p.fillRect(QRect(-int(globM.dx()) % brushpix.width(),
-                     -int(globM.dy()) % brushpix.height(),
-                     width(),
-                     height()),
-               brushpix);
+    grid::instance().drawGrid(&p, globM, rect());
 
     // coordinate system in the origin
 
-    p.resetTransform();
+    p.setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
     p.translate(globM.dx(), globM.dy());
     grid::instance().drawCordsys(&p);
 

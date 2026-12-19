@@ -25,7 +25,6 @@
 #ifndef COLINGRID_H
 #define COLINGRID_H
 
-#include <QPixmap>
 #include <QPainter>
 #include <QSettings>
 #include <cmath>
@@ -42,7 +41,7 @@ public:
             instance_ = new grid();
         return *instance_;
     }
-    QPixmap gridmap(double *zoomf);
+    void drawGrid(QPainter *p, const QTransform &t, const QRect &rect);
     void drawCordsys(QPainter *p);
     void drawScale(QPainter *p, double scale);
     bool gridCatch(QPointF *point, const QTransform &t, const int &gridRange_);

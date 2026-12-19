@@ -41,11 +41,9 @@ void grid::saveSettings()
     settings.setValue("grid/loadFactor", pFac);
 }
 
-QPixmap grid::gridmap(double *zoomf)
+void grid::drawGrid(QPainter *p, const QTransform &t, const QRect &rect)
 {
-    double z = *zoomf;
-    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
-        z = maxabs;
+    double z = t.m11();
     forever
     {
         if(z > maxabs)
@@ -55,36 +53,25 @@ QPixmap grid::gridmap(double *zoomf)
         else
             break;
     }
-    QPixmap pic(z, z);
-    QPainter p(&pic);
 
-    p.fillRect(pic.rect(), backgroundColor());
-
-    p.setPen(QPen(QBrush(QColor(gridColor().red() / 3 + backgroundColor().red() * 2 / 3,
-                                gridColor().green() / 3 + backgroundColor().green() * 2 / 3,
-                                gridColor().blue() / 3 + backgroundColor().blue() * 2 / 3)),
-                  0.1));
-
-    if(pic.size().width() < (maxabs + minabs) / 2)
+    const auto drawLines = [&](double distance)
     {
-        p.drawLine(pic.width() / 2.0, 0, pic.width() / 2.0, pic.height());
-        p.drawLine(0, pic.height() / 2.0, pic.width(), pic.height() / 2.0);
-    }
-    else
-    {
-        for(int i = 1; i < 5; i++)
-        {
-            p.drawLine(i * pic.width() / 4.0, 0, i * pic.width() / 4.0, pic.width());
-            p.drawLine(0, i * pic.width() / 4.0, pic.width(), i * pic.width() / 4.0);
-        }
-    }
-    p.setPen(QPen(QBrush(gridColor()), 1));
-    p.drawLine(0, 0, 0, pic.width());
-    p.drawLine(0, 0, pic.width(), 0);
+        for(double x = mod(t.dx(), distance); x < rect.width(); x += distance)
+            p->drawLine(QLineF(x, 0, x, rect.height()));
+        for(double y = mod(t.dy(), distance); y < rect.height(); y += distance)
+            p->drawLine(QLineF(0, y, rect.width(), y));
+    };
 
-    *zoomf = (static_cast<double>(pic.width())) / z;
+    p->fillRect(rect, backgroundColor());
 
-    return pic;
+    p->setPen(QPen(QBrush(QColor(gridColor().red() / 3 + backgroundColor().red() * 2 / 3,
+                                 gridColor().green() / 3 + backgroundColor().green() * 2 / 3,
+                                 gridColor().blue() / 3 + backgroundColor().blue() * 2 / 3)),
+                   0.1));
+    drawLines(z < (maxabs + minabs) / 2 ? z / 2 : z / 4);
+
+    p->setPen(QPen(QBrush(gridColor()), 1));
+    drawLines(z);
 }
 
 void grid::drawCordsys(QPainter *p)
