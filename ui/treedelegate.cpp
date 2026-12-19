@@ -117,34 +117,42 @@ bool treeDelegate::eventFilter(QObject *obj, QEvent *event)
     if(event->type() != QEvent::KeyPress)
         return QItemDelegate::eventFilter(obj, event);
 
+    QWidget *editor = static_cast<QWidget *>(obj);
     const auto close = [=]()
     {
-        emit commitData(static_cast<QWidget *>(obj));
-        obj->deleteLater();
+        editor->removeEventFilter(this); // it would write the value when the focus leaves
+        emit closeEditor(editor);        // gives the focus back to the tree
+        editor->deleteLater();
+    };
+    const auto writeAndClose = [=]()
+    {
+        emit commitData(editor);
+        close();
     };
     switch(static_cast<QKeyEvent *>(event)->key())
     {
     case Qt::Key_Tab:
-        close();
+        writeAndClose();
         emit openNext();
         return true;
     case Qt::Key_Backtab:
-        close();
+        writeAndClose();
         emit openPrevious();
         return true;
     case Qt::Key_Down:
-        close();
+        writeAndClose();
         emit openNextItem();
         return true;
     case Qt::Key_Up:
-        close();
+        writeAndClose();
         emit openPreviousItem();
         return true;
     case Qt::Key_Return:
-        close();
+    case Qt::Key_Enter:
+        writeAndClose();
         return true;
     case Qt::Key_Escape:
-        obj->deleteLater();
+        close();
         return true;
     default:
         return QItemDelegate::eventFilter(obj, event);

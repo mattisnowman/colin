@@ -675,6 +675,8 @@ void treeView::actualSelection()
     if(selectionisUpToDate)
         return;
     selectionisUpToDate = true;
+    if(!tw->isSelectionEmpty())
+        clearSelection(); // also the rows that are not in the drawing, like the load sets
     for(int i = 0; i < tw->node_n(); i++)
     {
         nodeParent->child(i)->setSelected(tw->node(i).isSelected());
@@ -715,23 +717,7 @@ void treeView::selectionChanged()
 
 void treeView::keyPressEvent(QKeyEvent *e)
 {
-    if(e->key() == Qt::Key_F2)
-    {
-        if(!selectedItems().isEmpty())
-        {
-            for(int i = 1; i < columnCount(); i++)
-            {
-                if(isEditable(selectedItems().at(0), i))
-                {
-                    popupEditor(indexFromItem(selectedItems().at(0), i));
-                    e->setAccepted(true);
-                    break;
-                }
-            }
-        }
-        return;
-    }
-    else if(e->key() == Qt::Key_Down)
+    if(e->key() == Qt::Key_Down)
     {
         if(selectedItems().count() == 1)
         {
@@ -843,6 +829,17 @@ void treeView::openNextEditor(const int &step)
         column = (column + step + columnCount()) % columnCount();
     while(column != opencolumn && !isEditable(currentItem(), column));
     openEditor(currentItem(), column);
+}
+
+void treeView::editSelection()
+{
+    if(selectedItems().isEmpty())
+        return;
+    closeOpenEditor();
+    setCurrentItem(selectedItems().at(0), 0, QItemSelectionModel::NoUpdate);
+    scrollToItem(currentItem()); // also opens its list
+    opencolumn = 0;
+    openNextEditor(1);
 }
 
 void treeView::nextItem()

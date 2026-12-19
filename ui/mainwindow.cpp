@@ -227,6 +227,7 @@ void MainWindow::initActions()
     newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
               this, SLOT(deselectAll()), "deselct all");
     newAction("delete", tr("delete"), none, QKeySequence::Delete, true, this, SLOT(deleteSelection()));
+    newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true, tV, SLOT(editSelection()));
 
     // tools, one of them is always active
     tools = new QActionGroup(this);
