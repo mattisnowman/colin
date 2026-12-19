@@ -36,17 +36,5 @@ viewPanel::viewPanel(cWidget *c, const QList<QAction *> &actions, QWidget *paren
                        this, SLOT(hide()));
 
     foreach(QAction *a, actions)
-    {
-        panelButton *b = new panelButton(a->icon(), a->text(), this);
-        b->setIconSize(QSize(16, 16));
-        b->setCheckable(a->isCheckable());
-        b->setChecked(a->isChecked());
-        box->addWidget(b);
-        connect(a, SIGNAL(toggled(bool)),
-                          b, SLOT(setChecked(bool)));
-        connect(b, SIGNAL(clicked()),
-                          this, SLOT(hide()));
-        connect(b, SIGNAL(clicked()),
-                          a, SLOT(trigger()));
-    }
+        addButton(a);
 }

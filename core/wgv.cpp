@@ -255,7 +255,6 @@ void wgv::writeBack()
     tw->globalPMax = globalPMax;
     tw->globalUMax = globalUMax;
     tw->emitSelectionChanged();
-    tw->emitCalculationFinished();
     emit calcFinished();
     deleteLater();
 }

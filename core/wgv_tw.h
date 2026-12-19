@@ -94,6 +94,7 @@ public:
     };
 
     bool isCalculated() const;
+    bool needsCalculation() const { return calculationThread == 0; } // it was not tried since the last change
 
     // nodes
 
@@ -263,6 +264,7 @@ public slots:
     {
         isCalc = false;
         calculationThread = 0;
+        emit outdated();
     }
 
 private:
@@ -288,7 +290,6 @@ private:
     void changeActiveCLS(const QList<bool> &active);
     void applyResults();
 
-    void emitCalculationFinished() { emit calculationFinished(); }
     QList<wgv_beam> beams;
     QList<wgv_load> loads;
     QList<wgv_bls> basicloadsets;
@@ -311,13 +312,13 @@ private:
 
     double globalMMax;
     double globalPMax;
-    double globalUMax;
+    double globalUMax = 0;
 
     bool isCalc;
 
 signals:
     void selectionChanged();
-    void calculationFinished();
+    void outdated(); // the results, the structure is just being changed
 
     // signals for the undo commands
     void edited(const int &, const wgv_beam &);

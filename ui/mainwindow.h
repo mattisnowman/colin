@@ -101,6 +101,7 @@ public slots:
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
 
     void calculate();
+    void autoCalculate();
     void calcFinished();
 
     void saveCurrent();
@@ -153,12 +154,15 @@ private:
         *redoA,
         *stdA, // the tool without anything to draw
         *calcA,
+        *autoCalcA,
         *fullScreenA;
 
     colinToolTip *toolBarTip,
         *calcInfo;
 
     QTimer *calcInfoHider;
+    QTimer *calcPause;
+    scalePanel *scales;
     QDockWidget *treeSideBar;
     QDockWidget *historySideBar;
     QDockWidget *libSideBar;

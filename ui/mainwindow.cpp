@@ -43,6 +43,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QSettings settings("clazzes.org", "Colin");
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
+    autoCalcA->setChecked(settings.value("MainWindow/autoCalculate").toBool());
 
     for(int i = 0; i < 5; i++)
     {
@@ -102,9 +103,14 @@ void MainWindow::init()
 
     calcInfo = new colinToolTip(this);
     calcInfoHider = new QTimer(this);
+    calcPause = new QTimer(this);
+    calcPause->setSingleShot(true);
+    calcPause->setInterval(300);
 
     connect(calcInfoHider, SIGNAL(timeout()),
                                   calcInfo, SLOT(hide()));
+    connect(calcPause, SIGNAL(timeout()),
+                              this, SLOT(calculate()));
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -289,6 +295,9 @@ void MainWindow::initActions()
     calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
                       this, SLOT(calculate()));
     calcA->setWhatsThis(tr("ben thinks this is self-explanatory!"));
+    autoCalcA = newAction("autocalculate", tr("calculate after every change"), none, QKeySequence(), true,
+                          this, SLOT(autoCalculate()));
+    autoCalcA->setCheckable(true);
 
     // side bars
     newDockAction("tree", tr("tree structure"), treeSideBar);
@@ -322,7 +331,7 @@ void MainWindow::initMenu()
 
     QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
     showActions(editm, {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
-                        "selectall", "invert", "deselect", "", "delete", "", "calculate", "", "settings"});
+                        "selectall", "invert", "deselect", "", "delete", "", "calculate", "autocalculate", "", "settings"});
     menuBar()->addMenu(editm);
 
     QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu(don't remve the \"&\""), this);
@@ -442,7 +451,11 @@ void MainWindow::initToolBar()
                   {Colin::drawZoomOut, tr("zoom out")},
                   {Colin::drawZoomRect, tr("zoom area")}});
     newSnapPanel();
-    addPanel("zoomall", new scalePanel(this), QToolButton::MenuButtonPopup);
+    scales = new scalePanel(this);
+    addPanel("zoomall", scales, QToolButton::MenuButtonPopup);
+    dropDown *calcPanel = new dropDown(this);
+    calcPanel->addButton(autoCalcA);
+    addPanel("calculate", calcPanel, QToolButton::MenuButtonPopup);
     addPanel("view", new viewPanel(centralWidget, {scS.action("allviews"), scS.action("fullscreen")}, this),
              QToolButton::InstantPopup);
 
@@ -600,6 +613,13 @@ void MainWindow::setTw(wgv_tw *tw)
     shortcutSettings::instance().hasFile(tw == 0 ? false : true);
     currentTw = tw;
 
+    calcPause->stop();
+    // queued: after the change, but before it is drawn
+    if(tw)
+        connect(tw, SIGNAL(outdated()),
+                           this, SLOT(autoCalculate()), Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+    QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
+
     activateLibDelButton();
 }
 
@@ -741,6 +761,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());
+    settings.setValue("MainWindow/autoCalculate", autoCalcA->isChecked());
 
     for(int i = 0; i < 5; i++)
     {
@@ -927,6 +948,25 @@ void MainWindow::calculate()
 #endif
 }
 
+void MainWindow::autoCalculate()
+{
+    wgv_tw *tw = filelist::instance().currentFile();
+    if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->bestimmt() < 0)
+        return;
+    if(tw->node_n() > 150) // it would block the window: wait for a pause and use a thread
+    {
+        calcPause->start();
+        return;
+    }
+
+    const bool nothingShown = (tw->uMax() == 0); // e.g. without loads
+    wgv *w = new wgv(tw);
+    w->run(); // without a thread, drawing the structure takes longer
+    w->writeBack();
+    if(nothingShown && tw->uMax() > 0)
+        scales->autoScale();
+}
+
 void MainWindow::calcFinished()
 {
     wgv *cW = dynamic_cast<wgv *>(sender());
@@ -948,7 +988,11 @@ void MainWindow::calcFinished()
     QString description;
 
     if(filelist::instance().file(calculatedTw)->isCalculated())
+    {
         title.append(tr("successfully calculated!"));
+        if(cW->file() == currentTw)
+            scales->autoScale();
+    }
     else
         title.append(tr("calculation failed!"));
     description = tr("calculation finished");

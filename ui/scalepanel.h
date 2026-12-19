@@ -36,12 +36,14 @@ class scalePanel : public dropDown
 public:
     explicit scalePanel(QWidget *parent = 0);
 
+public slots:
+    void autoScale();
+
 private slots:
     void setTw(wgv_tw *t);
     void dumpTw(QObject *o);
     void showValues();
     void setRanges();
-    void autoScale();
 
 private:
     struct scale

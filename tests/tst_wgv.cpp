@@ -267,6 +267,7 @@ private slots:
     void replacedCalculationIsIgnored();
     void closedWhileCalculating();
     void newCalculationStopsTheOldOne();
+    void needsCalculationAfterAChange();
 
 private:
     static void compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c);
@@ -1590,6 +1591,36 @@ void tst_wgv::newCalculationStopsTheOldOne()
     thread->requestInterruption();
     QVERIFY(thread->wait(10000));
     QVERIFY(!solved);
+}
+
+void tst_wgv::needsCalculationAfterAChange()
+{
+    structure s;
+    QSignalSpy outdated(&s.tw, SIGNAL(outdated()));
+    const auto changed = [&]()
+    { return s.tw.needsCalculation() && !outdated.isEmpty(); };
+    const auto solve = [&]()
+    {
+        const bool solved = s.solve();
+        outdated.clear();
+        return solved;
+    };
+    frame(s);
+    everyLoad(s, -1, -1, -1);
+    QVERIFY(changed());
+    QVERIFY(solve());
+    QVERIFY(!s.tw.needsCalculation());
+
+    s.stack.undo();
+    QVERIFY(changed());
+    QVERIFY(solve());
+    LIB.editMat(0, LIB.mat(0)); // the library changes the results, too
+    QVERIFY(changed());
+
+    for(int i = 0; i < s.tw.node_n(); i++)
+        s.support(i, false, false, false);
+    QVERIFY(!solve());
+    QVERIFY(!s.tw.needsCalculation()); // it would fail again
 }
 
 int main(int argc, char **argv)

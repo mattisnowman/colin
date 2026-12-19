@@ -101,8 +101,6 @@ void scalePanel::setTw(wgv_tw *t)
                        this, SLOT(showValues()));
     connect(tw, SIGNAL(changedMScale(double)),
                        this, SLOT(showValues()));
-    connect(tw, SIGNAL(calculationFinished()),
-                       this, SLOT(autoScale()));
     setRanges();
 }
 

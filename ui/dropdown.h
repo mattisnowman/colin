@@ -63,6 +63,7 @@ public:
     explicit dropDown(QWidget *parent = 0);
 
     QSize sizeHint() const { return box->totalSizeHint(); }
+    void addButton(QAction *a);
 
 protected:
     void paintEvent(QPaintEvent *);
