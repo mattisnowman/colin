@@ -62,6 +62,7 @@ public slots:
     void setMode(QAction *a);
     void setMode(const showHint &sH);
     void fileChanged(wgv_tw *tw);
+    void forgetObject();
 
 private:
     QSize bSize() const;

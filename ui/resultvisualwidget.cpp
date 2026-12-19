@@ -640,11 +640,21 @@ void resultVisualWidget::paintBeamResults(QPainter *p)
     writeDeformation(p, b.u(x), b.w(x), b.phi(x));
 }
 
-void resultVisualWidget::fileChanged(wgv_tw *tw)
+void resultVisualWidget::forgetObject()
 {
     objectType = catcher::CatchedNothing;
+    update();
+}
+
+void resultVisualWidget::fileChanged(wgv_tw *tw)
+{
+    forgetObject();
     if(tw)
     {
+        // the object below the mouse can be deleted without moving the mouse
+        connect(tw, &wgv_tw::erasedNode, this, &resultVisualWidget::forgetObject, Qt::UniqueConnection);
+        connect(tw, &wgv_tw::erasedBeam, this, &resultVisualWidget::forgetObject, Qt::UniqueConnection);
+        connect(tw, &wgv_tw::erasedLoad, this, &resultVisualWidget::forgetObject, Qt::UniqueConnection);
         mode->show();
         if(sH != Hide)
             show();
