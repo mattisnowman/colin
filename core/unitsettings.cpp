@@ -121,6 +121,7 @@ void unitSettings::loadSettings()
     ProfUnit = static_cast<ProfEH>(settings.value("EH/ProfUnit", 1).toInt());
     PMUnit = static_cast<PMEH>(settings.value("EH/PMUnit", 1).toInt());
     prec = settings.value("EH/precison", 3).toInt();
+    emit settingschanged();
 }
 
 void unitSettings::saveSettings()
