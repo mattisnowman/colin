@@ -28,7 +28,6 @@
 
 #include "filelist.h"
 #include "selectorbox.h"
-#include "viewportsettings.h"
 
 static const int steps = 1000; // of a slider
 
@@ -41,7 +40,7 @@ scalePanel::scalePanel(QWidget *parent) :
     box->setSpacing(space);
 
     const QChar equals(0x2259);
-    addScale(QString("u [m%1m]").arg(equals), {0, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 20});
+    addScale(QString("u [m%1m]").arg(equals), {0, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 0.03});
     addScale(QString("P [N%1m]").arg(equals), {0, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
     addScale(QString("q [N/m%1m]").arg(equals), {0, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
     addScale(QString("M [Nm%1m]").arg(equals), {0, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
@@ -143,7 +142,7 @@ void scalePanel::setRanges()
         setRange(s);
 }
 
-// the biggest value of the results is drawn with s.pxl
+// the biggest value of the results is drawn as large as a part of the structure
 void scalePanel::autoScale(const scale &s)
 {
     if(!tw)
@@ -154,13 +153,12 @@ void scalePanel::autoScale(const scale &s)
         setRange(s);
         return;
     }
-    const double max = (tw->*s.max)();
-    double zoom = 0;
-    for(int i = 0; i < viewPortSettings::instance().widgetCount(); i++)
-        zoom = qMax(zoom, tw->view(i).m11());
-    if(max <= 0 || zoom <= 0) // nothing to scale (e.g. no deformation)
+    const QRectF structure = tw->boundingNodeRect();
+    const double max = (tw->*s.max)(),
+                 size = s.part * qMax(structure.width(), structure.height());
+    if(max <= 0 || size <= 0) // nothing to scale (e.g. no deformation)
         return;
-    (tw->*s.setValue)(s.pxl / zoom / max);
+    (tw->*s.setValue)(size / max);
     setRange(s);
 }
 

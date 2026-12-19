@@ -53,7 +53,6 @@ void cWidget::idrequest(int *id)
 
 void cWidget::setViewCount(int i)
 {
-    viewPortSettings::instance().setWidgetCount(i);
     if(i > views.size())
     {
         for(int j = views.size(); j < i; j++)

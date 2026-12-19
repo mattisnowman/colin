@@ -60,7 +60,6 @@ public:
     }
     void setColor(Colin::Color, const QColor &color); // only for the visible mode
     int bearingSize() const { return 32; }
-    inline const int &widgetCount() const { return widgetC; }
 
     Colin::Elements wheelMod(const Qt::KeyboardModifiers &mod);
 
@@ -75,7 +74,6 @@ public:
 
 signals:
     void settingschanged();
-    void countchanged(int i);
     void currentActionChanged(Colin::Action a);
     void clipBoardActionChanged(Colin::clipboardAction a);
 
@@ -85,11 +83,6 @@ public slots:
     void setCtrlMod(const Colin::Elements &e);
     void setShiftMod(const Colin::Elements &e);
     void setAltMod(const Colin::Elements &e);
-    inline void setWidgetCount(int i)
-    {
-        widgetC = i;
-        emit countchanged(i);
-    }
 
 private:
     Q_DISABLE_COPY(viewPortSettings)
@@ -110,7 +103,6 @@ private:
     Colin::Elements CtrlMod;
     Colin::Elements ShiftMod;
     Colin::Elements AltMod;
-    int widgetC;
     bool AAOn;
     QSize exportS;
 };
