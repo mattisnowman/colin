@@ -368,7 +368,7 @@ void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
                 for(int i = 0; i < count; i++)
                     b[i].swap(m, n);
             }
-            if(m == a.size() - 1 && fabs(a[n][n]) < 1e-05)
+            if(m == a.size() - 1 && !(fabs(a[n][n]) >= 1e-05)) // also for nan
                 throw SingularMatrixException();
         }
         for(int m = n + 1; m < a.size(); m++)
@@ -385,7 +385,7 @@ void solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
         x[i] = quadvector<T>(a.size());
         for(int n = a.size() - 1; n > -1; n--)
         {
-            if(fabs(a[n][n]) < 1e-05)
+            if(!(fabs(a[n][n]) >= 1e-05))
                 throw SingularMatrixException();
             fak = 0;
             for(int m = a.size() - 1; m > n; m--)

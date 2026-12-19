@@ -262,6 +262,7 @@ private slots:
 
     // running
     void mechanism();
+    void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
 
@@ -1506,6 +1507,18 @@ void tst_wgv::mechanism()
     s.support(b, false, true, false);
     s.beam(a, b);
     s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, q));
+    QVERIFY(!s.solve());
+}
+
+void tst_wgv::beamWithoutLength()
+{
+    // one node was moved onto the other one
+    structure s;
+    const int a = s.node(0, 0), b = s.node(l, 0), c = s.node(l, 0);
+    s.clamp(a);
+    s.beam(a, b);
+    s.beam(b, c);
+    s.load(wgv_load::nodeLoad, b, vec(0, P));
     QVERIFY(!s.solve());
 }
 
