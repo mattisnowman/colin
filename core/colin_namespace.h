@@ -30,7 +30,7 @@
 
 namespace Colin
 {
-    enum Element
+    enum class Element
     {
         voidView = 0x0,
         u = 0x1,
@@ -50,8 +50,9 @@ namespace Colin
         thIQ = 0x2000,
         thII = 0x4000
     };
+    using enum Element;
 
-    enum Color
+    enum class Color
     {
         C_Node = 0,
         C_Beam = 1,
@@ -72,6 +73,7 @@ namespace Colin
         C_Qm = 16,
         C_Mm = 17
     };
+    using enum Color;
 
     inline QString colorToString(Colin::Color c)
     {
@@ -120,7 +122,7 @@ namespace Colin
 
     Q_DECLARE_FLAGS(Elements, Element)
 
-    enum Action
+    enum class Action
     {
         drawMove = 0x0,
         drawSelec = 0x1,
@@ -161,10 +163,11 @@ namespace Colin
         drawZoomRect = 0x2000 + 0x20000,
 
     };
+    using enum Action;
 
     Q_DECLARE_FLAGS(Actions, Action)
 
-    enum otherAction
+    enum class otherAction
     {
         startsAt = 0x40000,
         Open = 0x40011,
@@ -189,8 +192,9 @@ namespace Colin
         Delete = 0x40024,
         Ok = 0x40025
     };
+    using enum otherAction;
 
-    enum clipboardAction
+    enum class clipboardAction
     {
         noRequest,
         copybasePointRequest,
@@ -199,6 +203,7 @@ namespace Colin
         pasteLoadRequestBeam,
         pasteLoadRequestNode
     };
+    using enum clipboardAction;
 
 }; // namespace Colin
 
@@ -208,7 +213,7 @@ Q_DECLARE_OPERATORS_FOR_FLAGS(Colin::Actions)
 namespace Colin
 {
 
-    inline bool testForNLoad(const Actions &a)
+    inline bool testForNLoad(const Action &a)
     {
         if(a == drawNLoad ||
            a == drawMoment)
@@ -217,7 +222,7 @@ namespace Colin
             return false;
     };
 
-    inline bool testForBLoad(const Actions &a)
+    inline bool testForBLoad(const Action &a)
     {
         if(a == drawULoad ||
            a == drawDLoad ||
@@ -227,7 +232,7 @@ namespace Colin
             return false;
     };
 
-    inline bool testForLoad(const Actions &a)
+    inline bool testForLoad(const Action &a)
     {
         return (testForNLoad(a) || testForBLoad(a));
     };

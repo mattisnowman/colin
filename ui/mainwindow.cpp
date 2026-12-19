@@ -154,7 +154,7 @@ QAction *MainWindow::newTool(const QString &id, const QString &name, const Colin
                              const QString &description, const QString &oldName)
 {
     QAction *a = newAction(id, name, colinIcons::instance().icon(tool), shortcut, true, NULL, NULL, oldName);
-    a->setData(tool);
+    a->setData(int(tool));
     a->setCheckable(true);
     a->setWhatsThis(description);
     tools->addAction(a);
@@ -362,14 +362,14 @@ void MainWindow::newToolPanel(const QString &id, const toolPanel::Mode &mode,
     QAction *a = shortcutSettings::instance().action(id);
     toolPanel *panel = new toolPanel(mode, this);
     for(const QPair<Colin::Action, QString> &t : members)
-        panel->addTool(t.first, colinIcons::instance().icon(t.first), t.second);
+        panel->addTool(int(t.first), colinIcons::instance().icon(t.first), t.second);
     panel->setValue(a->data().toInt());
     addPanel(id, panel, QToolButton::MenuButtonPopup);
 
     connect(panel, &toolPanel::valueChanged, a, [=](int value)
             {
                 const int tool = value | family;
-                a->setIcon(colinIcons::instance().icon(Colin::Actions(tool)));
+                a->setIcon(colinIcons::instance().icon(Colin::Action(tool)));
                 a->setData(tool);
                 a->trigger(); // see actionSelected()
             });
@@ -424,7 +424,7 @@ void MainWindow::initToolBar()
                  {{Colin::drawBearingH, tr("horizontal")},
                   {Colin::drawBearingV, tr("vertical")},
                   {Colin::drawBearingM, tr("rotation")}},
-                 Colin::drawBearing);
+                 int(Colin::drawBearing));
     newToolPanel("hinges", toolPanel::PickOne,
                  {{Colin::drawJointN, tr("normal force")},
                   {Colin::drawJointQ, tr("shear force")},
@@ -495,7 +495,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
             return;
         }
 
-        const Colin::Actions toD = viewPortSettings::instance().toDraw();
+        const Colin::Action toD = viewPortSettings::instance().toDraw();
 
         if(!filelist::instance().currentFile()->isSelectionEmpty())
         {
@@ -672,7 +672,7 @@ void MainWindow::actionSelected(QAction *a)
         filelist::instance().file(i)->setlastObjectBeam(-1);
         filelist::instance().file(i)->setlastObjectNode(-1);
     }
-    Colin::Actions cA = static_cast<Colin::Actions>(a->data().toUInt(&hasEnum));
+    const Colin::Action cA = static_cast<Colin::Action>(a->data().toInt(&hasEnum));
     if(hasEnum)
     {
         viewPortSettings::instance().setCurrentAction(cA);

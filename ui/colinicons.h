@@ -67,14 +67,13 @@ public:
     //! Shows pixmap() in label, again whenever the artwork changes.
     static void showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap);
 
-    const QIcon &icon(const Colin::Actions &a) const;
+    const QIcon &icon(const Colin::Action &a) const;
     const QIcon &icon(const catcher::CatchCases &c) const;
     const QIcon &icon(const Colin::otherAction &a) const;
     const QIcon &icon(const wgv_load::form &f) const;
     const QIcon &icon(const wgv_bearing::bearings &b) const;
     QIcon icon(const Colin::Color &c) const;
 
-    inline const QIcon &icon(const Colin::Action &a) const { return icon(Colin::Actions(a)); }
     inline const QIcon &icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
 
     QPixmap icon(QString keyS) const;

@@ -238,14 +238,14 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
 
     if(l.isDistributed())
         form->addButtons(tr("form"), menuForm::PickOne,
-                         {{wgv_load::increasingLinearLoad, icons.icon(Colin::drawILoad)},
-                          {wgv_load::uniformlyDistibutedLoad, icons.icon(Colin::drawULoad)},
-                          {wgv_load::decreasingLinearLoad, icons.icon(Colin::drawDLoad)}},
+                         {{int(wgv_load::increasingLinearLoad), icons.icon(Colin::drawILoad)},
+                          {int(wgv_load::uniformlyDistibutedLoad), icons.icon(Colin::drawULoad)},
+                          {int(wgv_load::decreasingLinearLoad), icons.icon(Colin::drawDLoad)}},
                          typ, setTyp);
     else if(l.isDouble())
         form->addButtons(tr("end of beam"), menuForm::PickOne,
-                         {{wgv_load::doubleLoadLeft, icons.icon(Colin::drawJoint)},
-                          {wgv_load::doubleLoadRight, icons.icon(Colin::RightJoint)}},
+                         {{int(wgv_load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
+                          {int(wgv_load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
                          typ, setTyp);
     else if(l.isTemperature())
     {
@@ -258,8 +258,8 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
             tw->editLoad(i, temp);
         };
         form->addButtons(tr("type"), menuForm::PickOne,
-                         {{wgv_load::tempChange, icons.icon(wgv_load::tempChange)},
-                          {wgv_load::tempDiffrence, icons.icon(wgv_load::tempDiffrence)}},
+                         {{int(wgv_load::tempChange), icons.icon(wgv_load::tempChange)},
+                          {int(wgv_load::tempDiffrence), icons.icon(wgv_load::tempDiffrence)}},
                          typ, setTempTyp);
     }
 

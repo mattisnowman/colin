@@ -204,7 +204,7 @@ void colinIcons::load()
     placeholder = svgIcon("placeholder");
 }
 
-const QIcon &colinIcons::icon(const Colin::Actions &a) const
+const QIcon &colinIcons::icon(const Colin::Action &a) const
 {
     using namespace Colin;
     switch(a)
@@ -446,7 +446,7 @@ const QIcon &colinIcons::icon(const wgv_bearing::bearings &b) const
         a |= Colin::drawBearingV;
     if((b & wgv_bearing::Phi) == wgv_bearing::Phi)
         a |= Colin::drawBearingM;
-    return icon(a);
+    return icon(Colin::Action(a.toInt()));
 }
 
 QPixmap colinIcons::icon(const QKeySequence &s) const

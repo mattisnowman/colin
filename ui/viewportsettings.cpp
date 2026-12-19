@@ -65,8 +65,8 @@ static QColor defaultColor(int c, bool dark)
 // Colin used to save all the colors, also the ones nobody has changed
 static bool isOldDefault(int c, const QColor &color)
 {
-    return (c == Colin::C_Background && color == QColor(230, 230, 220)) ||
-           (c == Colin::C_Grid && color == QColor(140, 140, 140));
+    return (c == int(Colin::C_Background) && color == QColor(230, 230, 220)) ||
+           (c == int(Colin::C_Grid) && color == QColor(140, 140, 140));
 }
 
 void viewPortSettings::loadSettings()
@@ -168,7 +168,7 @@ void viewPortSettings::saveSettings()
     settings.setValue("drawing/exportHeight", exportS.height());
 }
 
-void viewPortSettings::setCurrentAction(Colin::Actions a)
+void viewPortSettings::setCurrentAction(Colin::Action a)
 {
     toDraw_ = a;
     emit currentActionChanged(toDraw_);
@@ -182,7 +182,7 @@ void viewPortSettings::setClipBoard(Colin::clipboardAction a)
 
 void viewPortSettings::setColor(Colin::Color c, const QColor &color)
 {
-    colors[appearance::isDark()][c] = color;
+    colors[appearance::isDark()][int(c)] = color;
 }
 
 Colin::Elements viewPortSettings::wheelMod(const Qt::KeyboardModifiers &mod)

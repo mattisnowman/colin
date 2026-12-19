@@ -28,7 +28,7 @@ wgv_bearing::wgv_bearing()
 {
 }
 
-wgv_bearing::wgv_bearing(Colin::Actions a)
+wgv_bearing::wgv_bearing(Colin::Action a)
 {
     if((a & Colin::drawBearingH) == Colin::drawBearingH)
         b |= wgv_bearing::X;

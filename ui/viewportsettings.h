@@ -45,11 +45,11 @@ public:
         return *instance_;
     }
 
-    inline const Colin::Actions &toDraw() const { return toDraw_; }
+    inline const Colin::Action &toDraw() const { return toDraw_; }
     inline const Colin::clipboardAction &toClip() const { return toClip_; }
     // the light and the dark mode have their own colors
     const QColor &color(Colin::Color c) const { return color(c, appearance::isDark()); }
-    const QColor &color(Colin::Color c, bool dark) const { return colors[dark].at(c); }
+    const QColor &color(Colin::Color c, bool dark) const { return colors[dark].at(int(c)); }
     // for lines and text right on the background
     QColor ink() const { return color(Colin::C_Background).lightness() < 128 ? QColor(235, 235, 235) : QColor(0, 0, 0); }
     const Colin::Elements &elements(const int &i) const { return drawList.at(i); }
@@ -82,11 +82,11 @@ public:
 signals:
     void settingschanged();
     void countchanged(int i);
-    void currentActionChanged(Colin::Actions a);
+    void currentActionChanged(Colin::Action a);
     void clipBoardActionChanged(Colin::clipboardAction a);
 
 public slots:
-    void setCurrentAction(Colin::Actions a);
+    void setCurrentAction(Colin::Action a);
     void setClipBoard(Colin::clipboardAction a);
     void setCtrlMod(const Colin::Elements &e);
     void setShiftMod(const Colin::Elements &e);
@@ -111,7 +111,7 @@ private:
     static viewPortSettings *instance_;
     QList<Colin::Elements> drawList;
     QList<QColor> colors[2]; // light, dark
-    Colin::Actions toDraw_;
+    Colin::Action toDraw_;
     Colin::clipboardAction toClip_;
     Colin::Elements CtrlMod;
     Colin::Elements ShiftMod;

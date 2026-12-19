@@ -45,11 +45,12 @@ public:
     typedef std::function<int()> getInt;
     typedef std::function<void(int)> setInt;
 
-    enum Mode
+    enum class Mode
     {
         PickOne, // the value is the id of the button that is on
         Switches // the value is the sum of the ids of all buttons that are on
     };
+    using enum Mode;
 
     explicit menuForm(QWidget *parent = 0);
 

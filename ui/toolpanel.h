@@ -36,11 +36,12 @@ class toolPanel : public dropDown
 {
     Q_OBJECT
 public:
-    enum Mode
+    enum class Mode
     {
         PickOne, // one of the buttons is on, the panel closes after a click
         Switches // every button can be on or off, the panel stays open
     };
+    using enum Mode;
 
     explicit toolPanel(const Mode &m, QWidget *parent = 0);
 

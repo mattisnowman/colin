@@ -74,7 +74,7 @@ public:
     }
 
     wgv_bearing();
-    wgv_bearing(Colin::Actions a);
+    wgv_bearing(Colin::Action a);
 
     // the directions are 0 for x, 1 for z and 2 for phi
     bool fixed(const int &direction) const { return b.testFlag(bearing(X << direction)); }

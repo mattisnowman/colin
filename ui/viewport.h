@@ -79,7 +79,7 @@ public slots:
     void emit_maximizeMe() { emit maximizeMe(); }
     void emit_hideMe() { emit hideMe(); }
     void emit_showAll() { emit showAll(); }
-    void setDrawCursor(Colin::Actions a);
+    void setDrawCursor(Colin::Action a);
     void setClipCursor(Colin::clipboardAction a);
     void renewCursor(); // its icon follows the light and dark mode
     void newTemp(double val, int type);

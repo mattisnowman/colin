@@ -34,7 +34,7 @@
 class wgv_load : public wgv_element
 {
 public:
-    enum form
+    enum class form
     {
         nodeLoad = 0,
         moment = 1,
@@ -46,6 +46,7 @@ public:
         doubleLoadLeft = 7,
         doubleLoadRight = 8,
     };
+    using enum form;
     enum component
     {
         X,

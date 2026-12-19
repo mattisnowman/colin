@@ -93,8 +93,8 @@ viewport::viewport(QWidget *parent) :
     connect(allshower, SIGNAL(clicked()),
                               this, SLOT(emit_showAll()));
 
-    connect(&viewPortSettings::instance(), SIGNAL(currentActionChanged(Colin::Actions)),
-                                                  this, SLOT(setDrawCursor(Colin::Actions)));
+    connect(&viewPortSettings::instance(), SIGNAL(currentActionChanged(Colin::Action)),
+                                                  this, SLOT(setDrawCursor(Colin::Action)));
 
     connect(&viewPortSettings::instance(), SIGNAL(clipBoardActionChanged(Colin::clipboardAction)),
                                                   this, SLOT(setClipCursor(Colin::clipboardAction)));
@@ -436,7 +436,7 @@ void viewport::drawCursorAxes(QPainter *p)
                          "");
         }
     }
-    else if((vS->toDraw() == Colin::drawULoad || vS->toDraw() == Colin::drawILoad || Colin::drawULoad) && tw->lastObjectBeam() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
+    else if(Colin::testForBLoad(vS->toDraw()) && tw->lastObjectBeam() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
     {
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
         local /= tw->scaleP();
@@ -576,7 +576,7 @@ void viewport::drawCursorAxes(QPainter *p)
             }
             break;
         case catcher::CatchedBeamEnd:
-            if(vS->toDraw().testFlag(Colin::drawJoint))
+            if((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint)
             {
                 tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                              tr("add joint @ ") +
@@ -1155,7 +1155,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
         }
     }
 
-    if(!vS->toDraw() == Colin::drawSelec && this->lastMouseButtons == Qt::LeftButton)
+    if(vS->toDraw() == Colin::drawMove && this->lastMouseButtons == Qt::LeftButton)
         lastMousePosition = e->pos();
     update();
 }
@@ -1166,7 +1166,7 @@ void viewport::translate(const QPoint &p)
     update();
 }
 
-void viewport::setDrawCursor(Colin::Actions a)
+void viewport::setDrawCursor(Colin::Action a)
 {
     if(a == Colin::drawMove)
     {
@@ -1215,7 +1215,7 @@ void viewport::setDrawCursor(Colin::Actions a)
     {
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoomOut).pixmap(QSize(32, 32)), 22, 10));
     }
-    else if(a.testFlag(Colin::drawZoom))
+    else if((a & Colin::drawZoom) == Colin::drawZoom)
     {
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoom).pixmap(QSize(32, 32)), 22, 10));
     }
@@ -1223,7 +1223,7 @@ void viewport::setDrawCursor(Colin::Actions a)
     else
     {
         QTextStream debugS(stdout);
-        debugS << "cursorChange! enumeration not handled: " << a << Qt::endl;
+        debugS << "cursorChange! enumeration not handled: " << int(a) << Qt::endl;
     }
 #endif
     maximizer->setCursor(Qt::ArrowCursor);

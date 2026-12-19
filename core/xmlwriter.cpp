@@ -222,7 +222,7 @@ void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
 
 void XmlWriter::writeLoadAttributes(const wgv_load &l, const wgv_tw &tw)
 {
-    writeNumber("type", l.typ());
+    writeNumber("type", int(l.typ()));
     writeNumber("position", l.at());
     writeNumber("Px", l.Px());
     writeNumber("Pz", l.Pz());

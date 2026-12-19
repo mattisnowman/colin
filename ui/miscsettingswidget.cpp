@@ -48,7 +48,7 @@ miscSettingsWidget::miscSettingsWidget(QWidget *parent) :
         addPixmap(row, 2, [=]()
                   { return colinIcons::instance().icon(key); });
         addSign(row, 3, "=");
-        layout->addWidget(list({{tr("zoom deformation"), Colin::u}, {tr("zoom force"), Colin::N}, {tr("zoom moment"), Colin::M}}, current, set), row, 4);
+        layout->addWidget(list({{tr("zoom deformation"), int(Colin::u)}, {tr("zoom force"), int(Colin::N)}, {tr("zoom moment"), int(Colin::M)}}, current, set), row, 4);
     };
     addModifier(1, tr("Ctrl", "mousewheel modificator | Control"), vS.wheelMod(Qt::ControlModifier), [&vS](int e)
                 { vS.setCtrlMod(static_cast<Colin::Elements>(e)); });

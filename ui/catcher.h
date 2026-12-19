@@ -141,7 +141,7 @@ public:
 
     const inline catcher::CatchCases &whatsOn() const { return isOn; }
 
-    catcher::CatchCases CasesForAction(const Colin::Actions &a) const;
+    catcher::CatchCases CasesForAction(const Colin::Action &a) const;
 
     int doYourWork(QPointF *mouse, CatchCases *c,
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);

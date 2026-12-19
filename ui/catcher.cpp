@@ -58,7 +58,7 @@ const int &catcher::catchRange() const
     return catchRange_;
 }
 
-catcher::CatchCases catcher::CasesForAction(const Colin::Actions &a) const
+catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
 {
     if((a & Colin::drawBearing) == Colin::drawBearing)
         return catcher::CatchStdBearing;
