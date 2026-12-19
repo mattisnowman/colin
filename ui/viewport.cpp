@@ -397,23 +397,17 @@ void viewport::drawCursorAxes(QPainter *p)
     }
     else if((vS->toDraw() == Colin::drawDoubleLoad) && tw->lastObjectBeam() > -1)
     {
-        QString eh;
         if(qApp->keyboardModifiers().testFlag(Qt::ControlModifier) ||
            qApp->keyboardModifiers().testFlag(Qt::ShiftModifier))
         {
-            QPointF local = tw->node(tw->lastObjectNode()).toQPointF() - globalMatrix().inverted().map(cursorpos);
-            eh = unitSettings::instance().Meh();
-            double M = sqrt(pow(local.x(), 2) + pow(local.y(), 2)) / tw->scaleM();
-            if(local.x() < 0)
-                M = -M;
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         unitSettings::instance().text(M * MPREFIX) + eh,
+                         drawnMoment(cursorpos),
                          tr("press Shift to draw moments!"));
         }
         else
         {
             QPointF local = globalMatrix().inverted().map(cursorpos);
-            eh = unitSettings::instance().Peh();
+            const QString eh = unitSettings::instance().Peh();
             local = tw->beam(tw->lastObjectBeam()).transform().inverted().map(local);
             if(tw->lastObjectNode() == tw->beam(tw->lastObjectBeam()).rightNodeI())
                 local -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
@@ -426,12 +420,10 @@ void viewport::drawCursorAxes(QPainter *p)
     }
     else if((vS->toDraw() == Colin::drawNLoad || vS->toDraw() == Colin::drawMoment) && tw->lastObjectNode() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
     {
-        QPointF local = tw->node(tw->lastObjectNode()).toQPointF() - globalMatrix().inverted().map(cursorpos);
-        QString eh;
         if(vS->toDraw() == Colin::drawNLoad)
         {
-            eh = unitSettings::instance().Peh();
-            local /= tw->scaleP();
+            const QPointF local = (tw->node(tw->lastObjectNode()).toQPointF() - globalMatrix().inverted().map(cursorpos)) / tw->scaleP();
+            const QString eh = unitSettings::instance().Peh();
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
                          unitSettings::instance().text(local.x() * PPREFIX) + eh + ", " +
                              unitSettings::instance().text(local.y() * PPREFIX) + eh,
@@ -439,14 +431,8 @@ void viewport::drawCursorAxes(QPainter *p)
         }
         else
         {
-            eh = unitSettings::instance().Meh();
-            local /= tw->scaleM();
-
             tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         unitSettings::instance().text(sqrt(pow(local.x() * PPREFIX, 2) +
-                                                            pow(local.y() * PPREFIX, 2)) *
-                                                       (local.x() > 0 ? 1 : -1)) +
-                             eh,
+                         drawnMoment(cursorpos),
                          "");
         }
     }
@@ -818,6 +804,11 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
         l.setTyp(wgv_load::uniformlyDistibutedLoad);
     }
     return l;
+}
+
+QString viewport::drawnMoment(const QPointF &cursorpos)
+{
+    return unitSettings::instance().text(drawnLoad(globalMatrix().inverted().map(cursorpos)).M() * MPREFIX) + unitSettings::instance().Meh();
 }
 
 void viewport::addDrawnLoad(const QPointF &p)

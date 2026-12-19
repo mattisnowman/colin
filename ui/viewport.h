@@ -99,6 +99,7 @@ private:
     void addDoubleLoad(QPointF p);
 
     wgv_load drawnLoad(const QPointF &pos) const;
+    QString drawnMoment(const QPointF &cursorpos);
     void addDrawnLoad(const QPointF &p);
 
     catcher::CatchCases moveSnap() const;
