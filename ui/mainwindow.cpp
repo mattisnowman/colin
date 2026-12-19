@@ -28,7 +28,6 @@
 #include "savefile.h"
 #include "colinversion.h"
 
-#include <QMimeData>
 #include <QTimer>
 #include <QPrintDialog>
 #include <QPrinter>
@@ -964,11 +963,9 @@ void MainWindow::cut()
 
 void MainWindow::paste()
 {
-    QClipboard *clipboard = QApplication::clipboard();
-
     wgv_tw *tw = new wgv_tw();
     XmlReader reader(tw);
-    reader.read(clipboard->mimeData()->data("text/colinfile"));
+    reader.read(QApplication::clipboard()->text().toUtf8());
 
 #ifndef QT_NO_DEBUG
     QTextStream debugS(stdout);

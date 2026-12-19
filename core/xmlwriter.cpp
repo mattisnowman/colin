@@ -27,7 +27,6 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QLocale>
-#include <QMimeData>
 
 XmlWriter::XmlWriter(QIODevice *device) :
     QXmlStreamWriter(device)
@@ -44,9 +43,8 @@ void XmlWriter::toClipboard(const std::function<void(XmlWriter &)> &write)
     QByteArray data;
     XmlWriter writer(&data);
     write(writer);
-    QMimeData *mimeData = new QMimeData();
-    mimeData->setData("text/colinfile", data);
-    QGuiApplication::clipboard()->setMimeData(mimeData);
+    // as text, because a browser does not pass on other formats with Ctrl+V
+    QGuiApplication::clipboard()->setText(QString::fromUtf8(data));
 }
 
 // with all digits, so it is the same number when it is read again
