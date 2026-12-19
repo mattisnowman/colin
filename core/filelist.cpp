@@ -54,7 +54,7 @@ QString filelist::filepath(const int &i) const
 void filelist::append(wgv_tw *f, QString name, QString path)
 {
     if(name == "")
-        name = QString(tr("untitled") + "_%1.cxs").arg(newfilecount++);
+        name = QString(tr("untitled") + "_%1.xcs").arg(newfilecount++);
 
     cfile c = {f, name, path};
     files.append(c);
