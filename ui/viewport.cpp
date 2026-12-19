@@ -41,11 +41,19 @@ const double minZoomfactor = 0.1;
 
 const int edge = 10; // the space around the controls, as for the scale of the grid
 
+static QString linkKey(int id)
+{
+    return QString("linked/viewport%1").arg(id + 1);
+}
+
 viewport::viewport(QWidget *parent) :
     QWidget(parent)
 {
     mouseIsOverChild = false;
     id_ = viewCounter++;
+    linker = new selectorButton(colinIcons::instance().icon(Colin::Link), this);
+    linker->setCheckable(true);
+    linker->setChecked(QSettings("clazzes.org", "Colin").value(linkKey(id()), true).toBool());
     maximizer = new selectorButton(colinIcons::instance().icon(Colin::Window), this);
     hider = new selectorButton(colinIcons::instance().icon(Colin::Close), this);
     allshower = new selectorButton(colinIcons::instance().icon(Colin::Windows), this);
@@ -56,7 +64,7 @@ viewport::viewport(QWidget *parent) :
     buttons->setContentsMargins(0, margin, margin, 0);
     buttons->setSpacing(0);
     buttons->addStretch();
-    for(selectorButton *b : {maximizer, hider, allshower})
+    for(selectorButton *b : {linker, maximizer, hider, allshower})
         buttons->addWidget(b, 0, Qt::AlignTop);
 
     setMouseTracking(true);
@@ -76,6 +84,7 @@ viewport::viewport(QWidget *parent) :
     tooltip = new viewPortToolTip(this);
 
     installEventFilter(tooltip);
+    linker->installEventFilter(tooltip);
     maximizer->installEventFilter(tooltip);
     hider->installEventFilter(tooltip);
     allshower->installEventFilter(tooltip);
@@ -87,6 +96,8 @@ viewport::viewport(QWidget *parent) :
 
     connect(filelist::instance().undoGroup(), SIGNAL(indexChanged(int)),
                                                      this, SLOT(update()));
+
+    connect(linker, &selectorButton::clicked, this, &viewport::link);
 
     connect(maximizer, SIGNAL(clicked()),
                               this, SLOT(emit_maximizeMe()));
@@ -142,9 +153,17 @@ void viewport::setTw(wgv_tw *t)
 
 void viewport::setFullyArea(bool doI)
 {
+    linker->setHidden(doI);
     maximizer->setHidden(doI);
     hider->setHidden(doI);
     allshower->setHidden(!doI);
+}
+
+void viewport::link(bool on)
+{
+    QSettings("clazzes.org", "Colin").setValue(linkKey(id()), on);
+    if(on)
+        emit linked();
 }
 
 void viewport::paintEvent(QPaintEvent *)
@@ -846,7 +865,7 @@ void viewport::wheelEvent(QWheelEvent *e)
     po = globalMatrix().inverted().map(e->position()) - po;
     globalMatrix().translate(po.x(), po.y());
 
-    update();
+    emit viewMoved();
 }
 
 bool viewport::isTopLeft() const
@@ -1075,7 +1094,7 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
         r.setRight(qMax(lastMousePosition.x(), e->pos().x()));
         r.setTop(qMin(lastMousePosition.y(), e->pos().y()));
         r.setBottom(qMax(lastMousePosition.y(), e->pos().y()));
-        zoomRect(r);
+        zoomRect(globalMatrix().inverted().mapRect(QRectF(r)), size());
     default:
         return;
     }
@@ -1128,7 +1147,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
 void viewport::translate(const QPoint &p)
 {
     globalMatrix().translate(p.x() / globalMatrix().m11(), p.y() / globalMatrix().m22());
-    update();
+    emit viewMoved();
 }
 
 void viewport::setDrawCursor(Colin::Action a)
@@ -1495,21 +1514,20 @@ void viewport::selectRect(const QRect &r)
     tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), ctrl);
 }
 
-void viewport::zoomRect(const QRectF &r, bool keepSpace)
+void viewport::zoomRect(const QRectF &r, const QSize &size, bool keepSpace)
 {
     // the symbols of supports, moments and temperatures are up to 100 pixels large
-    const int margin = keepSpace ? qMin(100, qMin(width(), height()) / 4) : 0;
-    const QRectF globR = globalMatrix().inverted().mapRect(r);
-    const double zoom = qMin((width() - 2 * margin) / globR.width(),
-                             (height() - 2 * margin) / globR.height());
+    const int margin = keepSpace ? qMin(100, qMin(size.width(), size.height()) / 4) : 0;
+    const double zoom = qMin((size.width() - 2 * margin) / r.width(),
+                             (size.height() - 2 * margin) / r.height());
     if(zoom > minZoomfactor && zoom < maxZoomfactor)
     {
-        const QPointF dP = QRectF(rect()).center() - globR.center() * zoom;
+        const QPointF dP = QRectF(QPoint(), size).center() - r.center() * zoom;
         globalMatrix() = QTransform(zoom, 0, 0,
                                     0, zoom, 0,
                                     dP.x(), dP.y(), 1);
     }
-    update();
+    emit viewMoved();
 }
 
 void viewport::newTemp(double val, int type)

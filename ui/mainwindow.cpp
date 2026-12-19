@@ -865,10 +865,7 @@ void MainWindow::zoomAll()
 {
     if(filelist::instance().currentFile() == NULL)
         return;
-    QRectF bR = filelist::instance().currentFile()->boundingRect();
-
-    for(int i = 0; i < centralWidget->viewCount(); i++)
-        centralWidget->zoomRect(i, bR);
+    centralWidget->zoomAll(filelist::instance().currentFile()->boundingRect());
 }
 
 void MainWindow::deleteSelection()

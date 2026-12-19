@@ -57,7 +57,8 @@ public:
     void mouseReleaseEvent(QMouseEvent *e);
     void mouseMoveEvent(QMouseEvent *e);
 
-    void zoomRect(const QRectF &r, bool keepSpace = false);
+    void zoomRect(const QRectF &r, const QSize &size, bool keepSpace = false); // meters into pixels
+    bool isLinked() const { return linker->isChecked(); }
     static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
@@ -71,6 +72,8 @@ signals:
     void maximizeMe();
     void hideMe();
     void showAll();
+    void viewMoved();
+    void linked();
     void basePoint(QPointF);
 public slots:
     void setTw(wgv_tw *t);
@@ -85,6 +88,8 @@ public slots:
     void newTemp(double val, int type);
 
 private:
+    void link(bool on);
+
     const int &id() const;
     int id_;
 
@@ -119,7 +124,8 @@ private:
     QPoint lastMousePosition;
     Qt::MouseButtons lastMouseButtons;
 
-    selectorButton *maximizer,
+    selectorButton *linker,
+        *maximizer,
         *hider,
         *allshower;
 

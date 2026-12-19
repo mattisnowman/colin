@@ -48,6 +48,7 @@ void selectorButton::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     const QRect box = rect().adjusted(offset / 2, offset / 2, -offset / 2, -offset / 2);
-    selectorBox::drawBox(&p, box, palette(), false, underMouse(), isDown());
-    icon().paint(&p, box.adjusted(offset, offset, -offset, -offset));
+    selectorBox::drawBox(&p, box, palette(), isChecked(), underMouse(), isDown());
+    icon().paint(&p, box.adjusted(offset, offset, -offset, -offset), Qt::AlignCenter,
+                 isCheckable() && !isChecked() ? QIcon::Disabled : QIcon::Normal);
 }

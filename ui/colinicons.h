@@ -125,6 +125,7 @@ private:
         calc,
         window,
         windows,
+        link,
         zoom,
         zoomall,
         zoomin,

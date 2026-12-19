@@ -191,7 +191,8 @@ namespace Colin
         Profile = 0x40023,
         Delete = 0x40024,
         Ok = 0x40025,
-        ScaleForces = 0x40026
+        ScaleForces = 0x40026,
+        Link = 0x40027
     };
     using enum otherAction;
 

@@ -38,12 +38,7 @@ class cWidget : public QWidget
 public:
     explicit cWidget(QWidget *parent = 0);
     void repaintyourChildren();
-
-    inline void zoomRect(const int &i, const QRectF &r)
-    {
-        if(views.at(i)->isVisible())
-            views[i]->zoomRect(filelist::instance().currentFile()->view(i).mapRect(r), true);
-    }
+    void zoomAll(const QRectF &r);
 
 signals:
     void viewChanged();
@@ -64,6 +59,9 @@ public slots:
     inline bool isVisible(const int &i) const { return views.at(i)->isVisible(); }
 
 private:
+    void link(viewport *v);
+    void follow(viewport *v);
+
     QHBoxLayout *layout;
     QList<viewport *> views;
     int rowmax_;

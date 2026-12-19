@@ -34,6 +34,7 @@
         <file>dark/jointQ.svg</file>
         <file>dark/joint_r.svg</file>
         <file>dark/key.svg</file>
+        <file>dark/link.svg</file>
         <file>dark/load.svg</file>
         <file>dark/load_plus.svg</file>
         <file>dark/load_scale.svg</file>
@@ -110,6 +111,7 @@
         <file>dark/small/jointQ.svg</file>
         <file>dark/small/joint_r.svg</file>
         <file>dark/small/key.svg</file>
+        <file>dark/small/link.svg</file>
         <file>dark/small/load.svg</file>
         <file>dark/small/load_plus.svg</file>
         <file>dark/small/load_scale.svg</file>
@@ -186,6 +188,7 @@
         <file>light/jointQ.svg</file>
         <file>light/joint_r.svg</file>
         <file>light/key.svg</file>
+        <file>light/link.svg</file>
         <file>light/load.svg</file>
         <file>light/load_plus.svg</file>
         <file>light/load_scale.svg</file>
@@ -262,6 +265,7 @@
         <file>light/small/jointQ.svg</file>
         <file>light/small/joint_r.svg</file>
         <file>light/small/key.svg</file>
+        <file>light/small/link.svg</file>
         <file>light/small/load.svg</file>
         <file>light/small/load_plus.svg</file>
         <file>light/small/load_scale.svg</file>

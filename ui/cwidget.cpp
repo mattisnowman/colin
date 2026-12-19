@@ -71,6 +71,12 @@ void cWidget::setViewCount(int i)
             connect(v, SIGNAL(showAll()),
                               this, SLOT(showAll()));
 
+            connect(v, &viewport::viewMoved, this, [=, this]()
+                    { follow(v); });
+
+            connect(v, &viewport::linked, this, [=, this]()
+                    { link(v); });
+
             connect(v, SIGNAL(basePoint(QPointF)),
                               this, SLOT(emitBasePoint(QPointF)));
         }
@@ -190,10 +196,55 @@ void cWidget::showAll()
     emit viewChanged();
 }
 
+// v gets the view of the other linked viewports. without one it keeps its own
+void cWidget::link(viewport *v)
+{
+    viewport *leader = v;
+    foreach(viewport *other, views)
+    {
+        if(other != v && other->isLinked() && other->isVisible())
+            leader = other;
+    }
+    follow(leader);
+}
+
+// v has moved: if it is linked, the other linked viewports get its view, in every file
+void cWidget::follow(viewport *v)
+{
+    repaintyourChildren();
+    if(!v->isLinked())
+        return;
+    for(int f = 0; f < filelist::instance().filecount(); f++)
+    {
+        wgv_tw *file = filelist::instance().file(f);
+        const QTransform view = file->view(views.indexOf(v));
+        for(int i = 0; i < views.size(); i++)
+        {
+            if(views.at(i)->isLinked())
+                file->view(i) = view;
+        }
+    }
+}
+
+void cWidget::zoomAll(const QRectF &r)
+{
+    QSize smallest = size(); // of the linked viewports, they have the same zoom
+    foreach(viewport *v, views)
+    {
+        if(v->isVisible() && v->isLinked())
+            smallest = smallest.boundedTo(v->size());
+    }
+    foreach(viewport *v, views)
+    {
+        if(v->isVisible())
+            v->zoomRect(r, v->isLinked() ? smallest : v->size(), true);
+    }
+}
+
 void cWidget::repaintyourChildren()
 {
     foreach(QWidget *w, views)
     {
-        w->repaint();
+        w->update();
     }
 }

@@ -2410,6 +2410,16 @@ def _windows(x=1.6, y=1.6, w=19.85, h=19.85, d=4.7, bar=3.5, k=0.75):
             Layer(window(x, y, x + w, y + h, bar, k=k))]
 
 
+@icon('link')
+def _link(end=5.6, r=5.3, gap=3.1, bar=5.0, w=2.6):
+    """A chain from the bottom left to the top right: two links, cut open
+    for the one between them, which is seen from its edge."""
+    half = Geo([('M', (16 - gap, 16 - r)), ('L', (16 - gap - end, 16 - r)),
+                ('A', r, r, 0, 0, (16 - gap - end, 16 + r)), ('L', (16 - gap, 16 + r))])
+    left = [stroke_geo(half, w=w)]
+    return rotate(left + mirror(left) + [stroke((16 - bar, 16), (16 + bar, 16), w=w)], -45)
+
+
 # files and misc --------------------------------------------------------
 
 @icon('open')
