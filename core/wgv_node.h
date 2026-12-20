@@ -28,7 +28,7 @@
 #include <QPointF>
 #include "wgv_bearing.h"
 
-class wgv_node : public wgv_element
+class wgv_node final : public wgv_element
 {
 public:
     wgv_node();

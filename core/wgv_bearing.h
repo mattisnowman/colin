@@ -28,7 +28,7 @@
 #include "colin_namespace.h"
 #include "wgv_element.h"
 
-class wgv_bearing : public wgv_element
+class wgv_bearing final : public wgv_element
 {
 public:
     enum bearing

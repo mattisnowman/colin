@@ -31,7 +31,7 @@
 #include <QPolygonF>
 #include "wgv_element.h"
 
-class wgv_load : public wgv_element
+class wgv_load final : public wgv_element
 {
 public:
     enum class form

@@ -33,7 +33,7 @@
 
 class wgv_tw;
 
-class wgv_beam : public wgv_element
+class wgv_beam final : public wgv_element
 {
     friend class wgv;
 

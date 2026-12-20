@@ -31,7 +31,7 @@
 #include "wgv_element.h"
 
 /* basic load set: a named group of loads, every load belongs to at most one */
-class wgv_bls : public wgv_element
+class wgv_bls final : public wgv_element
 {
 public:
     wgv_bls() {}

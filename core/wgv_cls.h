@@ -31,7 +31,7 @@
 #include "wgv_element.h"
 
 /* combined load set: a load combination, sum of basic load sets times factor */
-class wgv_cls : public wgv_element
+class wgv_cls final : public wgv_element
 {
 public:
     wgv_cls() {}
