@@ -25,6 +25,8 @@
 #include "treeview.h"
 #include "loadvalue.h"
 #include "unitsettings.h"
+#include "filelist.h"
+#include "colinicons.h"
 
 #include "loadsetmenu.h"
 #include "objectmenu.h"
@@ -695,7 +697,7 @@ void treeView::actualSelection()
     selectionisUpToDate = false;
 }
 
-void treeView::selectionChanged()
+void treeView::selectedStructChanged()
 {
     if(tw == 0)
         return;

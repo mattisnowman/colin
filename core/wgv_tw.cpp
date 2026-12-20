@@ -824,7 +824,7 @@ int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) cons
 
 void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, int *second, QPointF *n) const
 {
-    QList<int> c;
+    QVarLengthArray<int, 16> c;
     for(int i = 0; i < beam_n(); i++)
     {
         QRectF rect = beam(i).boundingRect().normalized();
@@ -832,8 +832,10 @@ void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, i
         if(rect.contains(p))
             c.append(i);
     }
-    double m[c.size()];
-    double b[c.size()];
+    QVarLengthArray<double, 16> m;
+    QVarLengthArray<double, 16> b;
+    m.resize(c.size());
+    b.resize(c.size());
 
     for(int i = 0; i < c.size(); i++)
     {
@@ -924,7 +926,7 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
             rect.setTopLeft(node(load(i).at()).toQPointF());
             rect.setWidth(-load(i).Px());
             rect.setHeight(-load(i).Pz());
-            rect.normalized();
+            rect = rect.normalized();
             rect.adjust(-maxabs, -maxabs, maxabs, maxabs);
             if(rect.contains(p))
             {

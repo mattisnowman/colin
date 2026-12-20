@@ -29,8 +29,6 @@
 #include <QTreeWidgetItem>
 #include <QKeyEvent>
 
-#include "filelist.h"
-#include "colinicons.h"
 #include "treedelegate.h"
 
 class treeView : public QTreeWidget
@@ -52,7 +50,7 @@ public slots:
     void setTw(wgv_tw *t);
     void actualSelection();
     void actualEH();
-    void selectionChanged();
+    void selectedStructChanged();
 
     void popupEditor(const QModelIndex &index);
     void editSelection();

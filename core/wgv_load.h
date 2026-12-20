@@ -71,7 +71,6 @@ public:
         _M = Mn;
         _set = setn;
     }
-    wgv_load(const wgv_load &other);
 
     const form &typ() const { return _typ; }
     const double &Px() const { return _Px; }
