@@ -32,12 +32,10 @@
 #include <QObject>
 #include <QList>
 #include <QUndoGroup>
+#include <QUndoStack>
 #include <QPair>
 
 #include "wgv_tw.h"
-#include "undocommandmaker.h"
-#include "xmlwriter.h" // save
-#include "xmlreader.h" // open
 
 struct cfile
 {

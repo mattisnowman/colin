@@ -23,6 +23,9 @@
  ***********************************************************/
 
 #include "filelist.h"
+#include "undocommandmaker.h"
+#include "xmlreader.h"
+#include "xmlwriter.h"
 
 #include <QFile>
 #include <QFileInfo>

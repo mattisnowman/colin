@@ -27,6 +27,8 @@
 #include "closedialog.h"
 #include "savefile.h"
 #include "colinversion.h"
+#include "xmlreader.h"
+#include "xmlwriter.h"
 
 #include <QTimer>
 #include <QPrintDialog>
