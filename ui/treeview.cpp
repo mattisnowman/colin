@@ -102,7 +102,7 @@ treeView::treeView(QWidget *parent) :
                                           this, SLOT(setTw(wgv_tw*)));
 
     connect(this, SIGNAL(itemSelectionChanged()),
-                         this, SLOT(selectionChanged()));
+                         this, SLOT(selectedStructChanged()));
 
     connect(this, SIGNAL(clicked(QModelIndex)),
                          this, SLOT(popupEditor(QModelIndex)));
