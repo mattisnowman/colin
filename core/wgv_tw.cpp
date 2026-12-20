@@ -25,7 +25,7 @@
 #include "wgv_tw.h"
 
 wgv_tw::wgv_tw() :
-    wgv_abstract_tw()
+    QObject()
 {
     isCalc = false;
     currentBls = -1;

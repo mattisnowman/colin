@@ -21,7 +21,6 @@ add_library(colin_core STATIC
     unitsettings.h
     wgv.cpp
     wgv.h
-    wgv_abstract_tw.h
     wgv_beam.cpp
     wgv_beam.h
     wgv_bearing.cpp

@@ -27,9 +27,11 @@
 
 #include <cmath>
 #include <QRectF>
-#include "wgv_abstract_tw.h"
-#include "wgv_load.h"
+#include "wgv_node.h"
+#include "wgv_lib.h"
 #include "polynom.h"
+
+class wgv_tw;
 
 class wgv_beam : public wgv_element
 {
@@ -47,9 +49,9 @@ public:
     };
 
     wgv_beam() { dirty = true; }
-    wgv_beam(wgv_abstract_tw *parent);
-    wgv_beam(wgv_abstract_tw *parent, int leftN, int rightN, int Mat, int qS);
-    wgv_beam(wgv_abstract_tw *parent, int leftN, int rightN, QString Mat, QString qS);
+    wgv_beam(wgv_tw *parent);
+    wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS);
+    wgv_beam(wgv_tw *parent, int leftN, int rightN, QString Mat, QString qS);
     wgv_beam(const wgv_beam &other);
     wgv_beam &operator=(const wgv_beam &other);
 
@@ -57,8 +59,8 @@ public:
     inline QPointF middleP() const { return leftNode().toQPointF() / 2 + rightNode().toQPointF() / 2; }
     const inline int &leftNodeI() const { return node_l; }
     const inline int &rightNodeI() const { return node_r; }
-    const inline wgv_node &leftNode() const { return (par->node(node_l)); }
-    const inline wgv_node &rightNode() const { return (par->node(node_r)); }
+    const wgv_node &leftNode() const;
+    const wgv_node &rightNode() const;
 
     const inline QRectF boundingRect() const { return QRectF(leftNode().toQPointF(),
                                                              rightNode().toQPointF()); }
@@ -150,7 +152,7 @@ public:
     double k36() const { return (2 * E() * I() / l()); }
 
     void inline setDirty() const { dirty = true; }
-    void inline setParent(wgv_abstract_tw *tw) { par = tw; }
+    void inline setParent(wgv_tw *tw) { par = tw; }
 
 private:
     void calcLen() const;
@@ -175,7 +177,7 @@ private:
     polynom<4> _p;
     polynom<5> _w;
 
-    wgv_abstract_tw *par;
+    wgv_tw *par;
 };
 
 #endif // WGV_BEAM_H

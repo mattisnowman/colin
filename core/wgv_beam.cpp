@@ -23,8 +23,9 @@
  ***********************************************************/
 
 #include "wgv_beam.h"
+#include "wgv_tw.h"
 
-wgv_beam::wgv_beam(wgv_abstract_tw *parent)
+wgv_beam::wgv_beam(wgv_tw *parent)
 {
     par = parent;
     for(int i = 0; i < 6; i++)
@@ -37,7 +38,7 @@ wgv_beam::wgv_beam(wgv_abstract_tw *parent)
     dirty = true;
 }
 
-wgv_beam::wgv_beam(wgv_abstract_tw *parent, int leftN, int rightN, int Mat, int qS)
+wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS)
 {
     par = parent;
     for(int i = 0; i < 6; i++)
@@ -52,7 +53,7 @@ wgv_beam::wgv_beam(wgv_abstract_tw *parent, int leftN, int rightN, int Mat, int 
     dirty = true;
 }
 
-wgv_beam::wgv_beam(wgv_abstract_tw *parent, int leftN, int rightN, QString Mat, QString qS)
+wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, QString Mat, QString qS)
 {
     par = parent;
     for(int i = 0; i < 6; i++)
@@ -108,6 +109,16 @@ QTransform wgv_beam::transform() const
     t.translate(leftNode().x(), leftNode().z());
     t.rotate(angle() * 180 / M_PI);
     return t;
+}
+
+const wgv_node &wgv_beam::leftNode() const
+{
+    return (par->node(node_l));
+}
+
+const wgv_node &wgv_beam::rightNode() const
+{
+    return (par->node(node_r));
 }
 
 void wgv_beam::calcLen() const

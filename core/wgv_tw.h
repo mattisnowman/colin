@@ -33,15 +33,13 @@
 #include <cstdio>
 #endif
 
-#include "wgv_abstract_tw.h"
-
 #include "wgv_beam.h"
 #include "wgv_load.h"
 #include "wgv_bls.h"
 #include "wgv_cls.h"
 #include "wgv_results.h"
 
-class wgv_tw : public wgv_abstract_tw
+class wgv_tw : public QObject
 {
     template <typename T>
     friend class editCommand;
@@ -97,6 +95,8 @@ public:
     bool needsCalculation() const { return calculationThread == 0; } // it was not tried since the last change
 
     // nodes
+
+    const wgv_node &node(const int &i) const { return nodes.at(i); }
 
     int addNode(const wgv_node &n);
     void editNode(const int &k, const wgv_node &n);
@@ -186,6 +186,7 @@ public:
     int bestimmt();
     int bestimmt(int *aa, int *ss, int *kk, int *gg, int *ff);
 
+    inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }
     inline int load_n() const { return (loads.size()); }
 
@@ -299,6 +300,7 @@ private:
     void applyResults();
     void setScale(double *scale, const double &max, const double &s);
 
+    QList<wgv_node> nodes;
     QList<wgv_beam> beams;
     QList<wgv_load> loads;
     QList<wgv_bls> basicloadsets;
