@@ -4,8 +4,7 @@
 #     ctest --test-dir ~/colin-build --output-on-failure
 #
 # The tests link the same library as Colin, built with the same flags. Only a
-# debug build checks the assertions in core/. It also prints all the matrices of
-# the solver, ctest hides them as long as the tests pass.
+# debug build checks the assertions in core/.
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
