@@ -320,13 +320,18 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     return -1;
 }
 
-// of the load that is drawn or moved at the moment
-const double &catcher::loadScale() const
+// the load that is drawn or moved at the moment
+bool catcher::isLineLoad() const
 {
     const wgv_tw &tw = *filelist::instance().currentFile();
     const Colin::Action a = viewPortSettings::instance().toDraw();
-    const bool isLineLoad = a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
-    return isLineLoad ? tw.scaleLineLoad() : tw.scaleP();
+    return a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
+}
+
+const double &catcher::loadScale() const
+{
+    const wgv_tw &tw = *filelist::instance().currentFile();
+    return isLineLoad() ? tw.scaleLineLoad() : tw.scaleP();
 }
 
 int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c)

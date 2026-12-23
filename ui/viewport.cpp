@@ -332,11 +332,7 @@ void viewport::drawCursorAxes(QPainter *p)
     {
         QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
         local /= catcher::instance().loadScale();
-        QString eh;
-        if(tw->load(tw->lastObjectLoad()).isDistributed())
-            eh = unitSettings::instance().Peh() + "/m";
-        else
-            eh = unitSettings::instance().Peh();
+        const QString eh = unitSettings::instance().Peh() + (catcher::instance().isLineLoad() ? "/m" : "");
         tooltip->set(colinIcons::instance().icon(tw->load(tw->lastObjectLoad()).typ()),
                      unitSettings::instance().text(local.x() * PPREFIX) + eh + " , " +
                          unitSettings::instance().text(local.y() * PPREFIX) + eh,
@@ -485,44 +481,18 @@ void viewport::drawCursorAxes(QPainter *p)
                          extend);
             break;
         case catcher::CatchedOrthoGlob:
-            if(vS->toDraw() == Colin::drawBeam)
-            {
-                tooltip->set(colinIcons::instance().icon(cC),
-                             tr("orthogonal! lenght = ") +
-                                 unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalMatrix().inverted().map(cursorpos)).length()),
-                             "");
-            }
-            else
-            {
-                tooltip->set(colinIcons::instance().icon(cC),
-                             tr("orthogonal! ") +
-                                 unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
-                                                                    pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) *
-                                                               PPREFIX / catcher::instance().loadScale()) +
-                                 unitSettings::instance().Peh(),
-                             "");
-            }
-            break;
         case catcher::CatchedOrthoLokal:
+        {
+            const QPointF pos = globalMatrix().inverted().map(cursorpos);
+            QString size;
             if(vS->toDraw() == Colin::drawBeam)
-            {
-                tooltip->set(colinIcons::instance().icon(cC),
-                             tr("orthogonal! ") +
-                                 unitSettings::instance().text(QLineF(tw->lastObjectClick(), globalMatrix().inverted().map(cursorpos)).length()) +
-                                 "m",
-                             "");
-            }
+                size = unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), pos).length()) + " m";
             else
-            {
-                tooltip->set(colinIcons::instance().icon(cC),
-                             tr("orthogonal! ") +
-                                 unitSettings::instance().text(sqrt(pow(globalMatrix().inverted().map(cursorpos).x() - tw->lastObjectClick().x(), 2) +
-                                                                    pow(globalMatrix().inverted().map(cursorpos).y() - tw->lastObjectClick().y(), 2)) /
-                                                               catcher::instance().loadScale() * PPREFIX) +
-                                 " " + unitSettings::instance().Peh() + "/m",
-                             "");
-            }
+                size = unitSettings::instance().text(QLineF(tw->lastObjectClick(), pos).length() * PPREFIX / catcher::instance().loadScale()) +
+                       " " + unitSettings::instance().Peh() + (catcher::instance().isLineLoad() ? "/m" : "");
+            tooltip->set(colinIcons::instance().icon(cC), tr("orthogonal! ") + size, "");
             break;
+        }
         case catcher::CatchedBeamEnd:
             if((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint)
             {
