@@ -31,26 +31,21 @@ wgv::wgv(wgv_tw *parent) :
 
     tw = parent;
 
-    nodes = new wgv_node[tw->node_n()];
-    beams = new wgv_beam[tw->beam_n()];
-    loads = new wgv_load[tw->load_n()];
-    givenLoads = new wgv_load[tw->load_n()];
-
     node_n = tw->node_n();
     beam_n = tw->beam_n();
     load_n = tw->load_n();
 
     for(int i = 0; i < tw->node_n(); i++)
-        nodes[i] = tw->nodes[i];
+        nodes.push_back(tw->node(i));
 
     for(int i = 0; i < tw->beam_n(); i++)
     {
-        beams[i] = tw->beam(i);
+        beams.push_back(tw->beam(i));
         // the copy already knows its length and angle, so it needs no parent
         beams[i].setParent(0);
     }
     for(int i = 0; i < tw->load_n(); i++)
-        givenLoads[i] = tw->load(i);
+        givenLoads.push_back(tw->load(i));
 
     // load factors of every combination, see setCombination()
     if(tw->cls_n() == 0)
@@ -77,10 +72,6 @@ wgv::wgv(wgv_tw *parent) :
     globalPMax = 0;
     globalUMax = 0;
 
-    dT = 0;
-    dTz = 0;
-    px = 0;
-    pz = 0;
     success = true;
 }
 
@@ -88,18 +79,6 @@ wgv::~wgv()
 {
     requestInterruption(); // the file can be closed while it is calculated
     wait();
-    delete[] nodes;
-    delete[] beams;
-    delete[] loads;
-    delete[] givenLoads;
-    if(dT)
-        delete[] dT;
-    if(dTz)
-        delete[] dTz;
-    if(px)
-        delete[] px;
-    if(pz)
-        delete[] pz;
 }
 
 void wgv::run()
@@ -110,8 +89,7 @@ void wgv::run()
 
     // one load vector for each combination, solved all at once
     const int comb_n = factors.size();
-    quadvector<double> *P = new quadvector<double>[comb_n];
-    quadvector<double> *U = new quadvector<double>[comb_n];
+    std::vector<std::vector<double>> P(comb_n), U;
     for(int c = 0; c < comb_n; c++)
     {
         setCombination(c);
@@ -120,17 +98,11 @@ void wgv::run()
         P[c] = p;
     }
 
-    success = solve(K, P, U, comb_n);
+    success = solve(K, P, U);
     if(!success)
-    {
-        delete[] P;
-        delete[] U;
         return;
-    }
 
-    // the locked rows of K are not touched by solve()
-    submatrix<double> Ka(K, 1, 0);
-    ua = quadvector<double>(a_n); // no prescribed displacements (yet)
+    ua.assign(a_n, 0); // no prescribed displacements (yet)
 
     for(int c = 0; c < comb_n; c++)
     {
@@ -138,24 +110,25 @@ void wgv::run()
         make_s0();
         p = P[c]; // only the locked part is used, it is unchanged
         u = U[c];
-        pa = u * Ka;
+        // the locked rows of K are not touched by solve()
+        pa.assign(a_n, 0);
+        for(int i = 0; i < a_n; i++)
+            for(int j = 0; j < f_n - a_n; j++)
+                pa[i] += K[f_n - a_n + i][j] * u[j];
 
         writeResultsNodes();
         writeResultsBeams();
         storeResults();
     }
-
-    delete[] P;
-    delete[] U;
 }
 
 void wgv::setCombination(const int &c)
 {
     // the loads of combination c: every load times its factor
+    loads = givenLoads;
     for(int i = 0; i < load_n; i++)
     {
         const double f = factors.at(c).at(i);
-        loads[i] = givenLoads[i];
         loads[i].setPx(f * givenLoads[i].Px());
         loads[i].setPz(f * givenLoads[i].Pz());
         loads[i].setM(f * givenLoads[i].M());
@@ -425,7 +398,7 @@ void wgv::u_formal()
         }
     }
 
-    u_indexed = quadvector<int>(beam_n * 6);
+    u_indexed.assign(beam_n * 6, 0);
 
     for(int j = 0; j < beam_n; j++)
     {
@@ -433,7 +406,7 @@ void wgv::u_formal()
             u_indexed[6 * j + n] = (beam(j).joint(n) ? f_n++ : 0); // number of the additional DOF of the joint, 0 if there is none
     }
 
-    k_index = quadvector<int>(f_n); // element i is the position of DOF #i in the K-matrix
+    k_index.assign(f_n, 0); // element i is the position of DOF #i in the K-matrix
 
     int j = f_n - a_n; // position of the next locked DOF
     int i;
@@ -651,23 +624,12 @@ void wgv::make_s0()
     // fixed-end forces s0 of every beam in its own coordinate system
     // mapping to the global system in make_p()
 
-    s0 = quadvector<double>(beam_n * 6);
+    s0.assign(beam_n * 6, 0);
 
-    delete[] px;
-    delete[] pz;
-    delete[] dT;
-    delete[] dTz;
-    px = new polynom<1>[beam_n];
-    pz = new polynom<1>[beam_n];
-    dT = new double[beam_n];
-    dTz = new double[beam_n];
-    for(int i = 0; i < beam_n; i++)
-    {
-        px[i] = polynom<1>(0, 0);
-        pz[i] = polynom<1>(0, 0);
-        dT[i] = 0;
-        dTz[i] = 0;
-    }
+    px.assign(beam_n, polynom<1>(0, 0));
+    pz.assign(beam_n, polynom<1>(0, 0));
+    dT.assign(beam_n, 0);
+    dTz.assign(beam_n, 0);
 
     for(int n = 0; n < load_n; n++)
     {
@@ -751,7 +713,7 @@ void wgv::make_s0()
 
 void wgv::make_p()
 {
-    p = quadvector<double>(f_n);
+    p.assign(f_n, 0);
 
     for(int n = 0; n < load_n; n++)
     {

@@ -319,14 +319,11 @@ void tst_wgv::solveSwapsRows()
                              4, 1, 0};
     quadmatrix<double> a(3);
     fill(a, values);
-    quadvector<double> b(3), x;
-    b[0] = 7; // x = 1, 2, 3
-    b[1] = 10;
-    b[2] = 6;
-    QVERIFY(solve(a, &b, &x, 1));
-    QCOMPARE(x.size(), 3);
+    std::vector<std::vector<double>> b = {{7, 10, 6}}, x; // x = 1, 2, 3
+    QVERIFY(solve(a, b, x));
+    QCOMPARE(int(x[0].size()), 3);
     for(int i = 0; i < 3; i++)
-        NEAR(x[i], i + 1, 1e-4);
+        NEAR(x[0][i], i + 1, 1e-4);
 }
 
 void tst_wgv::solveSeveralRightSides()
@@ -336,15 +333,12 @@ void tst_wgv::solveSeveralRightSides()
                              0, 3, 4};
     quadmatrix<double> a(3);
     fill(a, values);
-    quadvector<double> b[4], x[4];
+    std::vector<std::vector<double>> b(4, std::vector<double>(3)), x;
     for(int c = 0; c < 4; c++)
-    {
-        b[c] = quadvector<double>(3);
         for(int i = 0; i < 3; i++)
             for(int j = 0; j < 3; j++)
                 b[c][i] += a[i][j] * (c == 3 ? 0 : (j + 1) * (c + 1) - c * c);
-    }
-    QVERIFY(solve(a, b, x, 4));
+    QVERIFY(solve(a, b, x));
     for(int c = 0; c < 4; c++)
         for(int j = 0; j < 3; j++)
             NEAR(x[c][j], (c == 3 ? 0 : (j + 1) * (c + 1) - c * c), 1e-4);
@@ -357,8 +351,8 @@ void tst_wgv::solveRejectsSingularMatrix()
                              1, 0, 1};
     quadmatrix<double> a(3);
     fill(a, values);
-    quadvector<double> b(3), x;
-    QVERIFY(!solve(a, &b, &x, 1));
+    std::vector<std::vector<double>> b(1, std::vector<double>(3)), x;
+    QVERIFY(!solve(a, b, x));
 }
 
 /****************
@@ -1702,8 +1696,8 @@ void tst_wgv::newCalculationStopsTheOldOne()
             QThread::yieldCurrentThread();
         quadmatrix<double> a(2);
         a[0][0] = a[1][1] = 1;
-        quadvector<double> b(2), x;
-        solved = solve(a, &b, &x, 1); }));
+        std::vector<std::vector<double>> b(1, std::vector<double>(2)), x;
+        solved = solve(a, b, x); }));
     thread->start();
     thread->requestInterruption();
     QVERIFY(thread->wait(10000));

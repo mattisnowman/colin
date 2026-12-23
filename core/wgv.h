@@ -26,6 +26,7 @@
 #define WGV_H
 
 #include <QThread>
+#include <vector>
 #include "wgv_tw.h"
 #include "matrix.h"
 
@@ -89,28 +90,28 @@ private:
     int f_n;
     int a_n;
 
-    quadvector<double> s0;
-    quadvector<double> p;
-    quadvector<double> u;
-    quadvector<double> ua;
-    quadvector<double> pa;
+    std::vector<double> s0;
+    std::vector<double> p;
+    std::vector<double> u;
+    std::vector<double> ua;
+    std::vector<double> pa;
 
-    quadvector<int> u_indexed;
-    quadvector<int> k_index;
+    std::vector<int> u_indexed;
+    std::vector<int> k_index;
 
     quadmatrix<double> K;
 
     wgv_tw *tw;
-    wgv_node *nodes;
-    wgv_beam *beams;
-    wgv_load *loads;                // the loads of the current combination
-    wgv_load *givenLoads;           // the loads as given by the user
+    std::vector<wgv_node> nodes;
+    std::vector<wgv_beam> beams;
+    std::vector<wgv_load> loads;    // the loads of the current combination
+    std::vector<wgv_load> givenLoads; // the loads as given by the user
     QList<QVector<double>> factors; // load factors of every combination
     QList<wgv_result> results;      // results of every combination
-    polynom<1> *px;
-    polynom<1> *pz;
-    double *dT;
-    double *dTz;
+    std::vector<polynom<1>> px;
+    std::vector<polynom<1>> pz;
+    std::vector<double> dT;
+    std::vector<double> dTz;
 
     double globalMMax;
     double globalPMax;

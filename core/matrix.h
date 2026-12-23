@@ -27,215 +27,42 @@
 
 #include <cmath>
 #include <QThread>
+#include <vector>
 
+/* A square matrix. cutAt() makes it smaller for solve(), the other elements are
+ * still there. */
 template <class T>
 class quadmatrix
 {
-protected:
-    T **array;
-
-    int rowcount;
-    int cutedAt_;
-
-    void init__()
-    {
-        array = new T *[rowcount];
-        for(int i = 0; i < rowcount; i++)
-        {
-            array[i] = new T[rowcount];
-            for(int j = 0; j < rowcount; j++)
-                array[i][j] = 0;
-        }
-        cutedAt_ = rowcount;
-    }
-
-    void delete__()
-    {
-        for(int i = 0; i < rowcount; i++)
-            delete[] array[i];
-        delete[] array;
-    }
-
 public:
-    explicit quadmatrix(int n = 0)
-    {
-        rowcount = n;
-        init__();
-    }
+    explicit quadmatrix(int n = 0) { setSize(n); }
 
-    ~quadmatrix()
+    void setSize(int n) // all elements are 0
     {
-        delete__();
+        rows.assign(n, std::vector<T>(n));
+        cutAt(n);
     }
+    void cutAt(int before) { cutAt_ = before; }
 
-    T *operator[](int i)
-    {
-        return array[i];
-    }
-
-    int fullSize() const
-    {
-        return rowcount;
-    }
-
-    int size() const
-    {
-        return cutedAt_;
-    }
-
-    void setSize(int n)
-    {
-        delete__();
-        rowcount = n;
-        init__();
-    }
-
-    void cutAt(int before)
-    {
-        cutedAt_ = before;
-    }
-
-    void swap(int a, int b)
-    {
-        T *t(array[a]);
-        array[a] = array[b];
-        array[b] = t;
-    }
-
-    T **getArray() const { return array; }
+    T *operator[](int i) { return rows[i].data(); }
+    int fullSize() const { return rows.size(); }
+    int size() const { return cutAt_; }
+    void swap(int a, int b) { rows[a].swap(rows[b]); }
 
 private:
-    quadmatrix(const quadmatrix &);
-    quadmatrix &operator=(const quadmatrix &);
+    std::vector<std::vector<T>> rows;
+    int cutAt_;
 };
 
-template <class T>
-class submatrix
-{
-public:
-    submatrix(quadmatrix<T> &a, const int &r_, const int &c_)
-    {
-        r = r_;
-        c = c_;
-        parent = &a;
-    }
-
-    T *operator[](int i)
-    {
-        return parent->getArray()[(r == 1 ? parent->size() : 0) + i] + (c == 1 ? parent->size() : 0);
-    }
-
-    int rowSize() const
-    {
-        if(r == 1)
-            return parent->fullSize() - parent->size();
-        else
-            return parent->size();
-    }
-    int columnSize() const
-    {
-        if(c == 1)
-            return parent->fullSize() - parent->size();
-        else
-            return parent->size();
-    }
-
-private:
-    quadmatrix<T> *parent;
-    int r;
-    int c;
-};
-
-template <class T>
-class quadvector
-{
-public:
-    quadvector()
-    {
-        rowcount = 0;
-        init__();
-    }
-
-    explicit quadvector(int n)
-    {
-        rowcount = n;
-        init__();
-    }
-
-    quadvector(quadvector &o)
-    {
-        rowcount = o.rowcount;
-        array = new T[rowcount];
-        for(int i = 0; i < rowcount; i++)
-            array[i] = o[i];
-    }
-
-    quadvector &operator=(const quadvector &o)
-    {
-        delete[] array;
-        rowcount = o.rowcount;
-        array = new T[rowcount];
-        for(int i = 0; i < rowcount; i++)
-            array[i] = o.array[i];
-        return *this;
-    }
-
-    ~quadvector()
-    {
-        delete[] array;
-    }
-
-    T &operator[](int i)
-    {
-        return array[i];
-    }
-
-    quadvector<T> operator*(submatrix<T> &a)
-    {
-        Q_ASSERT(a.columnSize() == size());
-        quadvector<T> temp(a.rowSize());
-        for(int j = 0; j < a.rowSize(); j++)
-        {
-            for(int i = 0; i < a.columnSize(); i++)
-            {
-                temp[j] += a[j][i] * (*this)[i];
-            }
-        }
-        return temp;
-    }
-
-    int size() const
-    {
-        return rowcount;
-    }
-
-    void swap(int a, int b)
-    {
-        T t(array[a]);
-        array[a] = array[b];
-        array[b] = t;
-    }
-
-private:
-    T *array;
-
-    int rowcount;
-
-    void init__()
-    {
-        array = new T[rowcount];
-        for(int i = 0; i < rowcount; i++)
-            array[i] = 0;
-    }
-};
-
-/* Solves a * x[i] = b[i] for count right hand sides at once. a and the b[i] are
+/* Solves a * x[i] = b[i] for all right hand sides at once. a and the b[i] are
  * overwritten, the solutions are written to x[i]. Returns false if there are
  * none: it is no exception, they end the program in the browser. Also if the
  * thread is asked to stop. */
 template <class T>
-bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &count)
+bool solve(quadmatrix<T> &a, std::vector<std::vector<T>> &b, std::vector<std::vector<T>> &x)
 {
+    const int count = b.size();
+    x.resize(count);
     T fak;
     for(int n = 0; n < a.size() - 1; n++)
     {
@@ -247,7 +74,7 @@ bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
             {
                 a.swap(m, n);
                 for(int i = 0; i < count; i++)
-                    b[i].swap(m, n);
+                    std::swap(b[i][m], b[i][n]);
             }
             if(m == a.size() - 1 && !(fabs(a[n][n]) >= 1e-05)) // also for nan
                 return false;
@@ -266,7 +93,7 @@ bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
     }
     for(int i = 0; i < count; i++)
     {
-        x[i] = quadvector<T>(a.size());
+        x[i].resize(a.size());
         for(int n = a.size() - 1; n > -1; n--)
         {
             if(!(fabs(a[n][n]) >= 1e-05))
