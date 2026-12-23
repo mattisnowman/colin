@@ -988,28 +988,23 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
     hold.stop();
     lastMouseButtons = Qt::NoButton;
 
-    QRect r;
+    const QRect r = QRect(lastMousePosition, e->pos()).normalized();
+    const bool isClick = (e->pos() - lastMousePosition).manhattanLength() < QApplication::startDragDistance();
     switch(vS->toDraw())
     {
     case Colin::drawMove:
         endMove();
         return;
     case Colin::drawSelec:
-        r.setLeft(qMin(lastMousePosition.x(), e->pos().x()));
-        r.setRight(qMax(lastMousePosition.x(), e->pos().x()));
-        r.setTop(qMin(lastMousePosition.y(), e->pos().y()));
-        r.setBottom(qMax(lastMousePosition.y(), e->pos().y()));
-        if(r.height() < 3 && r.width() < 3)
+        if(isClick)
             selectNearest(e->position());
         else
             selectRect(r);
         return;
     case Colin::drawZoomRect:
-        r.setLeft(qMin(lastMousePosition.x(), e->pos().x()));
-        r.setRight(qMax(lastMousePosition.x(), e->pos().x()));
-        r.setTop(qMin(lastMousePosition.y(), e->pos().y()));
-        r.setBottom(qMax(lastMousePosition.y(), e->pos().y()));
-        zoomRect(globalMatrix().inverted().mapRect(QRectF(r)), size());
+        if(!isClick)
+            zoomRect(globalMatrix().inverted().mapRect(QRectF(r)), size());
+        return;
     default:
         return;
     }
