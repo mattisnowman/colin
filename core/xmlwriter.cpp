@@ -271,6 +271,7 @@ void XmlWriter::writeMat(const wgv_mat &m)
     writeAttribute("name", m.name());
     writeNumber("E", m.E());
     writeNumber("alphaT", m.alphaT());
+    writeNumber("rho", m.rho());
     writeEndElement(); // material
 }
 

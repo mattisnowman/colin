@@ -198,17 +198,18 @@ protected:
     {
         const unitSettings &units = unitSettings::instance();
         return {{"E", units.Eeh(), units.Eprefix()},
-                {QChar(0x03B1), "1/K", 1}};
+                {QChar(0x03B1), "1/K", 1},
+                {QChar(0x03C1), "kg/m\u00b3", 1}};
     }
     QStringList names() const override { return LIB.matNames(); }
     QList<double> numbers(const int &i) const override
     {
         const wgv_mat &m = LIB.mat(i);
-        return {m.E(), m.alphaT()};
+        return {m.E(), m.alphaT(), m.rho()};
     }
     void write(const int &i, const QString &name, const QList<double> &n) override
     {
-        const wgv_mat m(n.at(0), n.at(1), name);
+        const wgv_mat m(n.at(0), n.at(1), n.at(2), name);
         if(i < LIB.mats_n())
             LIB.editMat(i, m);
         else

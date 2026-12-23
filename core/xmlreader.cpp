@@ -202,7 +202,11 @@ wgv_bearing XmlReader::readBearing()
 
 void XmlReader::readMat()
 {
-    const wgv_mat m(number("E"), number("alphaT"), attributes().value("name").toString());
+    const QString name = attributes().value("name").toString();
+    const int known = LIB.IndexFromMatByName(name);
+    // older files have no density, they get the one of the library
+    const double rho = known >= 0 && !attributes().hasAttribute("rho") ? LIB.mat(known).rho() : number("rho");
+    const wgv_mat m(number("E"), number("alphaT"), rho, name);
     materialMap.insert(m.name(), LIB.addMissing(m));
     skipCurrentElement();
 }

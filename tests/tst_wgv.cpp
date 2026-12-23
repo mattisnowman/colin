@@ -51,7 +51,7 @@
 #include "xmlreader.h"
 #include "xmlwriter.h"
 
-static const double E = 2.1e11, A = 5e-3, I = 8e-5, aT = 1.2e-5;
+static const double E = 2.1e11, A = 5e-3, I = 8e-5, aT = 1.2e-5, rho = 7850;
 static const double EA = E * A, EI = E * I;
 
 static const double l = 5;   // m
@@ -259,6 +259,7 @@ private slots:
     // library and files
     void editLibrary();
     void openWithOtherLibrary();
+    void openWithoutDensity();
     void openGivesTheSameNumbers();
     void copySelection();
     void deleteSelection();
@@ -289,6 +290,7 @@ void tst_wgv::initTestCase()
     settings.setValue("lib/mat0_name", "steel");
     settings.setValue("lib/mat0_E", E);
     settings.setValue("lib/mat0_alphaT", aT);
+    settings.setValue("lib/mat0_rho", rho);
     settings.setValue("lib/profileCount", 2);
     settings.setValue("lib/profile0_name", "other");
     settings.setValue("lib/profile1_name", "profile");
@@ -1439,8 +1441,8 @@ void tst_wgv::editLibrary()
     // more materials than profiles
     const int old = LIB.mats_n();
     while(LIB.mats_n() <= LIB.profiles_n())
-        LIB.addMat(wgv_mat(E, aT, "new"));
-    LIB.editMat(LIB.mats_n() - 1, wgv_mat(E, aT, "edited"));
+        LIB.addMat(wgv_mat(E, aT, rho, "new"));
+    LIB.editMat(LIB.mats_n() - 1, wgv_mat(E, aT, rho, "edited"));
     QCOMPARE(LIB.mat(LIB.mats_n() - 1).name(), QString("edited"));
     LIB.setCurrentMaterial(LIB.mats_n() - 1);
     while(LIB.mats_n() > old)
@@ -1455,7 +1457,7 @@ void tst_wgv::openWithOtherLibrary()
     s.beam(s.node(0, 0), s.node(1, 0));
     const QByteArray file = save(s.tw);
     const int m = LIB.IndexFromMatByName("steel"), p = LIB.IndexFromProfileByName("profile");
-    LIB.editMat(m, wgv_mat(1, 2, "steel"));
+    LIB.editMat(m, wgv_mat(1, 2, 3, "steel"));
     LIB.editProfile(p, wgv_profile(1, 2, 3, "profile"));
 
     wgv_tw opened;
@@ -1465,8 +1467,23 @@ void tst_wgv::openWithOtherLibrary()
     QCOMPARE(opened.beam(0).Mat().name(), QString("steel(1)"));
     QCOMPARE(opened.beam(0).Profile().name(), QString("profile(1)"));
 
-    LIB.editMat(m, wgv_mat(E, aT, "steel"));
+    LIB.editMat(m, wgv_mat(E, aT, rho, "steel"));
     LIB.editProfile(p, wgv_profile(A, I, 0.2, "profile"));
+}
+
+void tst_wgv::openWithoutDensity()
+{
+    // files of older versions: the material of the library is used, not a second one
+    structure s;
+    s.beam(s.node(0, 0), s.node(1, 0));
+    QByteArray file = save(s.tw);
+    file.replace(" rho=\"7850\"", "");
+    QVERIFY(!file.contains("rho"));
+
+    wgv_tw opened;
+    QVERIFY(open(&opened, file));
+    QCOMPARE(opened.beam(0).Mat().name(), QString("steel"));
+    QCOMPARE(opened.beam(0).Mat().rho(), rho);
 }
 
 void tst_wgv::openGivesTheSameNumbers()

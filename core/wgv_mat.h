@@ -32,25 +32,28 @@ class wgv_mat
 {
 public:
     wgv_mat() {}
-    wgv_mat(const double &_E, const double &_alphaT, const QString &_name)
+    wgv_mat(const double &_E, const double &_alphaT, const double &_rho, const QString &_name)
     {
         e = _E;
         at = _alphaT;
+        r = _rho;
         n = _name;
     }
 
     const double &E() const { return e; }
     const double &alphaT() const { return at; }
+    const double &rho() const { return r; } // density
     const QString &name() const { return n; }
 
     void setName(const QString &_name) { n = _name; }
 
     // everything but the name
-    bool operator==(const wgv_mat &other) const { return e == other.e && at == other.at; }
+    bool operator==(const wgv_mat &other) const { return e == other.e && at == other.at && r == other.r; }
 
 private:
     double e;
     double at;
+    double r;
     QString n;
 };
 

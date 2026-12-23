@@ -38,6 +38,7 @@ wgv_lib::wgv_lib()
         const QString key = QString("lib/mat%1_").arg(i);
         mats.append(wgv_mat(settings.value(key + "E").toDouble(),
                             settings.value(key + "alphaT").toDouble(),
+                            settings.value(key + "rho").toDouble(),
                             settings.value(key + "name").toString()));
     }
 
@@ -134,6 +135,7 @@ void wgv_lib::dump()
         settings.setValue(key + "name", mat(i).name());
         settings.setValue(key + "E", mat(i).E());
         settings.setValue(key + "alphaT", mat(i).alphaT());
+        settings.setValue(key + "rho", mat(i).rho());
     }
 
     for(int i = 0; i < profiles_n(); i++)
@@ -151,5 +153,5 @@ void wgv_lib::setUp()
     if(profiles_n() < 1)
         addProfile(wgv_profile(1.06e-2, 1.126e-4, 0.24, "HEB 240"));
     if(mats_n() < 1)
-        addMat(wgv_mat(2.1e11, 1.2e-5, "steel"));
+        addMat(wgv_mat(2.1e11, 1.2e-5, 7850, "steel"));
 }

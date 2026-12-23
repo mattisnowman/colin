@@ -209,11 +209,12 @@ void structPrinter::writeMats(QPainter *p)
             profiles.append(tw->beam(i).ProfileI());
     }
 
-    startTable(p, tr("materials"), {"", "E[" + units.Eeh() + "]", QString(QChar(0x03B1)) + "T[1/K]"}, {300, 200, 200});
+    startTable(p, tr("materials"), {"", "E[" + units.Eeh() + "]", QString(QChar(0x03B1)) + "T[1/K]", QString(QChar(0x03C1)) + "[kg/m\u00b3]"}, {300, 200, 200, 200});
     for(const int &i : mats)
         writeRow(p, {LIB.mat(i).name(),
                      QString::number(LIB.mat(i).E() * EPREFIX, 'g', PRECISON),
-                     QString::number(LIB.mat(i).alphaT(), 'g', PRECISON)});
+                     QString::number(LIB.mat(i).alphaT(), 'g', PRECISON),
+                     units.shortText(LIB.mat(i).rho())});
     usedSpace(40, p);
 
     startTable(p, tr("cross sections"), {"", "A[" + units.Aeh() + "]", "I[" + units.Ieh() + "]", "h[" + units.heh() + "]"}, {300, 200, 200, 200});
