@@ -80,19 +80,17 @@ void filelist::removeAt(int i)
     if(i < 0)
     {
         pages.removeOne(i);
-        changeCurrentTo(files.size() - 1); // without a file this is the start page
-    }
-    else if(filecount() == 1)
-    {
-        showNew();
-        delete files.takeAt(i).tw;
-        g->removeStack(stacks.takeAt(i));
+        changeCurrentTo(files.size() - 1);
     }
     else
     {
-        changeCurrentTo(i - 1);
-        delete files.takeAt(i).tw;
-        g->removeStack(stacks.takeAt(i));
+        if(filecount() == 1)
+            newFile();
+        wgv_tw *tw = files.takeAt(i).tw;
+        QUndoStack *stack = stacks.takeAt(i);
+        changeCurrentTo(qMax(i - 1, 0));
+        delete tw;
+        g->removeStack(stack);
     }
 
     emit fileClosed();
@@ -101,6 +99,16 @@ void filelist::removeAt(int i)
 int filelist::filecount() const
 {
     return files.size();
+}
+
+bool filelist::onlyNewFiles() const
+{
+    for(int i = 0; i < files.size(); i++)
+    {
+        if(!files.at(i).filepath.isEmpty() || stacks.at(i)->count() > 0)
+            return false;
+    }
+    return true;
 }
 
 void filelist::changeCurrentTo(wgv_tw *f)
@@ -145,8 +153,6 @@ QList<int> filelist::tabs() const
     for(int i = 0; i < files.size(); i++)
         all.append(i);
     all.append(pages);
-    if(current_ == StartPage)
-        all.append(StartPage);
     return all;
 }
 
@@ -195,7 +201,10 @@ bool filelist::openT(const QString &url)
 
     if(Xr.read(&f))
     {
+        const bool replace = filecount() == 1 && onlyNewFiles(); // e.g. the file of the program start
         this->append(tw, QFileInfo(url).fileName(), url);
+        if(replace)
+            removeAt(0);
     }
     else
     {
@@ -267,21 +276,6 @@ void filelist::appendtoRecUsed(const QString &url)
     recUsed.prepend(url);
     while(recUsed.size() > 20)
         recUsed.removeLast();
-    emit recUsedCanged();
-}
-
-QString filelist::recUsedFileName(const int &i) const
-{
-    if(i < recUsed.size())
-        return recUsed.at(i);
-    else
-        return QString("");
-}
-
-void filelist::removeRecUsedFile(const int &i)
-{
-    if(i < recUsed.size())
-        recUsed.removeAt(i);
     emit recUsedCanged();
 }
 

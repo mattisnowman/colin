@@ -127,7 +127,7 @@ void libTable::contextMenuEvent(QContextMenuEvent *e)
     QMenu menu(this);
     QAction *a = menu.addAction(tr("delete"), this, &libTable::removeSelected);
     // the beams of the open files know their material and cross section by the index
-    a->setEnabled(filelist::instance().filecount() == 0);
+    a->setEnabled(filelist::instance().onlyNewFiles());
     menu.exec(e->globalPos());
 }
 
@@ -234,7 +234,7 @@ libWidget::libWidget(QWidget *parent) :
     addList(0, tr("cross sections"), new profileTable(this));
     addList(1, tr("materials"), new matTable(this));
 
-    QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while no file is open."), this);
+    QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);
     layout->addWidget(hint, 2, 0, 1, -1);
 }

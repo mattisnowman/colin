@@ -150,13 +150,10 @@ void cTabBar::paintEvent(QPaintEvent *)
     for(int i = 0; i < tabs.size(); i++)
     {
         const int t = tabs.at(i);
-        if(t != filelist::StartPage)
-        {
-            crossrect = closeRect(i);
-            containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-            cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
-                        containing ? QIcon::On : QIcon::Off);
-        }
+        crossrect = closeRect(i);
+        containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
+        cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
+                    containing ? QIcon::On : QIcon::Off);
         if(t >= 0)
             node.paint(&p, QRect(dwtab() * i + tabw, 9,
                                  height() - 18, height() - 18));
@@ -166,7 +163,7 @@ void cTabBar::paintEvent(QPaintEvent *)
                    tabName(t));
     }
 
-    // plus icon for a new tab
+    // plus icon for a new file
     crossrect = plusRect();
     containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
     const QIcon &pi = colinIcons::instance().icon(Colin::New);
@@ -178,8 +175,6 @@ QString cTabBar::tabName(const int &tab) const
 {
     switch(tab)
     {
-    case filelist::StartPage:
-        return tr("start here!");
     case filelist::SettingsPage:
         return tr("settings");
     case filelist::LibraryPage:
@@ -198,7 +193,7 @@ void cTabBar::mousePressEvent(QMouseEvent *e)
     const QList<int> tabs = files.tabs();
     for(int i = 0; i < tabs.size(); i++)
     {
-        if(tabs.at(i) != filelist::StartPage && closeRect(i).contains(e->pos()))
+        if(closeRect(i).contains(e->pos()))
         {
             closeFile(tabs.at(i), this);
             return;
@@ -210,7 +205,7 @@ void cTabBar::mousePressEvent(QMouseEvent *e)
         }
     }
     if(plusRect().contains(e->pos()))
-        files.showNew();
+        files.newFile();
 }
 
 QRect cTabBar::closeRect(int i)

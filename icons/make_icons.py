@@ -13,7 +13,7 @@ and once more of each in dark/small/ and light/small/ for drawing at
 (see SMALL_GAIN), as the original bitmaps drew every line a full pixel
 wide.
 
-icons.qrc lists them all, and the files in EXTRA_FILES, as Qt resources;
+icons.qrc lists them all as Qt resources;
 it is compiled into the program, which finds them under :/icons/.
 
 The drawings follow the original bitmap icons.
@@ -2769,9 +2769,6 @@ def small(svg):
     return re.sub(r'stroke-width="([0-9.]+)"', widen, svg)
 
 
-EXTRA_FILES = ['clazzes-logo-alpha_64x64.png']     # not drawn here, but also a resource
-
-
 def resources(files):
     """The Qt resource file that makes the icons available as :/icons/..."""
     return '\n'.join(['<!-- written by make_icons.py -->', '<RCC>', '    <qresource prefix="/icons">']
@@ -2792,8 +2789,8 @@ def main():
             with open(os.path.join(out, variant, 'small', name + '.svg'), 'w') as f:
                 f.write(small(svg))
     with open(os.path.join(out, 'icons.qrc'), 'w') as f:
-        f.write(resources(EXTRA_FILES + ['%s/%s%s.svg' % (variant, sub, name) for variant in VARIANTS
-                                         for sub in ('', 'small/') for name in sorted(ICONS)]))
+        f.write(resources(['%s/%s%s.svg' % (variant, sub, name) for variant in VARIANTS
+                           for sub in ('', 'small/') for name in sorted(ICONS)]))
     print('%d icons x %d variants (and small) written to %s' % (len(ICONS), len(VARIANTS), out))
 
 

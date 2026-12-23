@@ -1,7 +1,6 @@
 <!-- written by make_icons.py -->
 <RCC>
     <qresource prefix="/icons">
-        <file>clazzes-logo-alpha_64x64.png</file>
         <file>dark/beam.svg</file>
         <file>dark/beam_plus.svg</file>
         <file>dark/bearing.svg</file>

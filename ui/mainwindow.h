@@ -39,7 +39,6 @@
 #include <QUndoView>
 #include <QClipboard>
 
-#include "nwidget.h"    // start page
 #include "swidget.h"    // settings
 #include "libwidget.h"  // materials and cross sections
 #include "ctabbar.h"    // tabs of the open files
@@ -91,8 +90,6 @@ private:
 
 public slots:
     void setTw(wgv_tw *tw); // changes the current file
-    void newT();            // creates a new file
-    void newTab();          // shows the start page in a new tab
     void closeTab();        // closes the current tab
     void setCWidget(int i); // selects the page of cStack
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
@@ -140,7 +137,6 @@ private:
     cTabBar *tab;           // the tab bar, displays the open files
 
     cWidget *centralWidget;   // page with the viewports
-    nWidget *newWidget;       // start page
     sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page
 
@@ -168,9 +164,9 @@ private:
     QRect geometryBeforeFullScreen;
     bool wasMaximized;
 
-    bool treeShown;
+    bool treeShown = false; // when a file is shown again after a page
     bool propertysShown;
-    bool historyShown;
+    bool historyShown = false;
 
     bool removeSelectionAfterCopy;
 };

@@ -38,16 +38,10 @@ qt_add_executable(Colin
     loadsetmenu.h
     mainwindow.cpp
     mainwindow.h
-    nwidget.cpp
-    nwidget.h
     objectmenu.cpp
     objectmenu.h
     page.cpp
     page.h
-    previewrenderer.cpp
-    previewrenderer.h
-    previewwidget.cpp
-    previewwidget.h
     resultvisualwidget.cpp
     resultvisualwidget.h
     savefile.cpp

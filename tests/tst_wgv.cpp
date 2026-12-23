@@ -1453,33 +1453,36 @@ void tst_wgv::copySelection()
 void tst_wgv::tabs()
 {
     filelist &files = filelist::instance();
-    files.append(new wgv_tw());
-    files.showNew();
-    files.nextTab(); // leaves the start page with only one file, too
-    QCOMPARE(files.currentIndex(), 0);
-
-    files.append(new wgv_tw());
+    files.newFile();
+    files.newFile();
     files.showSettings();
-    files.showNew();
-    QCOMPARE(files.tabs(), QList<int>({0, 1, filelist::SettingsPage, filelist::StartPage}));
+    QCOMPARE(files.tabs(), QList<int>({0, 1, filelist::SettingsPage}));
+    files.nextTab();
+    QCOMPARE(files.currentIndex(), 0);
     files.previousTab();
     QCOMPARE(files.currentIndex(), int(filelist::SettingsPage));
-    files.nextTab(); // the start page is gone
-    QCOMPARE(files.currentIndex(), 0);
 
     files.removeAt(filelist::SettingsPage);
     QCOMPARE(files.tabs(), QList<int>({0, 1}));
-    files.removeAt(1);
+    wgv_tw *second = files.file(1);
     files.removeAt(0);
-    QCOMPARE(files.tabs(), QList<int>({filelist::StartPage}));
+    QCOMPARE(files.currentFile(), second);
+    files.currentFile()->addNode(wgv_node(1, 2));
+    QVERIFY(!files.onlyNewFiles());
+    files.removeAt(0); // an empty file takes its place
+    QCOMPARE(files.tabs(), QList<int>({0}));
+    QCOMPARE(files.currentIndex(), 0);
+    QVERIFY(files.onlyNewFiles());
 }
 
 void tst_wgv::savedFileIsUnchanged()
 {
     QTemporaryDir dir;
     filelist &files = filelist::instance();
-    wgv_tw *tw = new wgv_tw();
-    files.append(tw);
+    files.newFile();
+    while(files.filecount() > 1)
+        files.removeAt(0);
+    wgv_tw *tw = files.currentFile();
     QVERIFY(!files.isChanged(0));
     tw->addNode(wgv_node(1, 2));
     QVERIFY(files.isChanged(0));
@@ -1489,6 +1492,12 @@ void tst_wgv::savedFileIsUnchanged()
     QVERIFY(!files.isChanged(0));
     files.undoGroup()->undo();
     QVERIFY(files.isChanged(0));
+    files.removeAt(0);
+
+    // an opened file replaces the empty one
+    QVERIFY(files.openT(dir.filePath("test.xcs")));
+    QCOMPARE(files.filecount(), 1);
+    QCOMPARE(files.currentFile()->node_n(), 1);
     files.removeAt(0);
 }
 

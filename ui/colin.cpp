@@ -44,7 +44,5 @@ int main(int argc, char *argv[])
 #endif
     w.showMaximized();
 
-    // start the preview thread and the event loop
-    previewWidget::renderer->start();
     return a.exec();
 }

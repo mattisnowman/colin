@@ -52,7 +52,6 @@ public:
     // tabs without a file, also values of currentIndex()
     enum Page
     {
-        StartPage = -1, // only visible while it is the current one
         SettingsPage = -2,
         LibraryPage = -3
     };
@@ -79,9 +78,9 @@ public:
 
     QUndoGroup *undoGroup() { return g; }
     bool isChanged(const int &i) const { return !stacks.at(i)->isClean(); } // since it was saved
+    bool onlyNewFiles() const;                                              // nothing was opened, saved or drawn
 
-    QString recUsedFileName(const int &i) const;
-    void removeRecUsedFile(const int &i);
+    const QStringList &recentFiles() const { return recUsed; }
 
 signals:
     void currentChanged(wgv_tw *);
@@ -93,7 +92,7 @@ public slots:
     void changeCurrentTo(wgv_tw *f);
     void changeCurrentTo(int i);
 
-    void showNew() { changeCurrentTo(StartPage); }
+    void newFile() { append(new wgv_tw()); }
     void showSettings() { showPage(SettingsPage); }
     void showLibrary() { showPage(LibraryPage); }
 
@@ -115,7 +114,7 @@ private:
     filelist() :
         QObject()
     {
-        current_ = StartPage;
+        current_ = -1; // until the first file is appended, after that there is always one
         newfilecount = 0;
         g = new QUndoGroup(this);
         loadRecUsed();
@@ -129,7 +128,7 @@ private:
     QList<QUndoStack *> stacks;
     QStringList recUsed;
     QUndoGroup *g;
-    QList<int> pages; // without the start page
+    QList<int> pages;
     int current_;
     int newfilecount;
 

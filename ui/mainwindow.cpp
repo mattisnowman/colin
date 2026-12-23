@@ -51,10 +51,8 @@ MainWindow::MainWindow(QWidget *parent) :
     {
         tV->setColumnWidth(i, settings.value(QString("tree/columnwidth%1").arg(i), 60).toInt());
     }
-    wgv_tw dummy;
-    currentTw = &dummy;
 
-    setTw(NULL);
+    filelist::instance().newFile();
     autoOpen();
 }
 
@@ -76,11 +74,9 @@ void MainWindow::init()
     cStack = new QStackedWidget(this);
     setCentralWidget(cStack);
 
-    newWidget = new nWidget(this);
     centralWidget = new cWidget(this);
     libraryWidget = new libWidget(this);
 
-    cStack->addWidget(newWidget);
     cStack->addWidget(centralWidget);
     cStack->addWidget(libraryWidget);
 
@@ -116,18 +112,6 @@ void MainWindow::init()
 
     connect(&filelist::instance(), SIGNAL(currentChanged(int)),
                                           this, SLOT(hideSideBars(int)));
-
-    connect(newWidget->newB, SIGNAL(clicked()),
-                                    this, SLOT(newT()));
-
-    connect(newWidget->openB, SIGNAL(clicked()),
-                                     this, SLOT(openT()));
-
-    connect(newWidget->libB, SIGNAL(clicked()),
-                                    &filelist::instance(), SLOT(showLibrary()));
-
-    connect(newWidget->settingsB, SIGNAL(clicked()),
-                                         &filelist::instance(), SLOT(showSettings()));
 
     connect(centralWidget, SIGNAL(basePoint(QPointF)),
                                   this, SLOT(copyBase(QPointF)));
@@ -181,8 +165,8 @@ void MainWindow::initActions()
     QAction *a;
 
     // files and tabs
-    newAction("newtab", tr("new tab"), none, QKeySequence::AddTab, false, this, SLOT(newTab()));
-    newAction("new", tr("new"), none, QKeySequence::New, false, this, SLOT(newT()));
+    newAction("new", tr("new"), none, QKeySequence::New, false,
+              &filelist::instance(), SLOT(newFile()));
     newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, SLOT(openT()));
     newAction("print", tr("print"), none, QKeySequence::Print, true, this, SLOT(print()));
     newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, SLOT(saveCurrent()));
@@ -326,7 +310,16 @@ static void showActions(QWidget *w, const QStringList &ids)
 void MainWindow::initMenu()
 {
     QMenu *filem = new QMenu(tr("&file", "menu | filemenu(don't remve the \"&\""), this);
-    showActions(filem, {"newtab", "new", "open", "", "print", "", "save", "saveas", "", "closetab", "quit"});
+    showActions(filem, {"new", "open"});
+    QMenu *recentm = filem->addMenu(tr("open recent"));
+    connect(filem, &QMenu::aboutToShow, recentm, [=]
+            {
+                recentm->clear();
+                for(const QString &file : filelist::instance().recentFiles())
+                    recentm->addAction(QString(file).replace("&", "&&"), &filelist::instance(),
+                                       [=] { filelist::instance().openT(file); });
+                recentm->setEnabled(!recentm->isEmpty()); });
+    showActions(filem, {"", "print", "", "save", "saveas", "", "closetab", "quit"});
     menuBar()->addMenu(filem);
 
     QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
@@ -600,7 +593,6 @@ void MainWindow::setTw(wgv_tw *tw)
     }
     else
     {
-        cStack->setCurrentIndex(1);
         if(historyShown)
             historySideBar->show();
         if(treeShown)
@@ -618,17 +610,6 @@ void MainWindow::setTw(wgv_tw *tw)
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
 }
 
-void MainWindow::newT()
-{
-    wgv_tw *tw = new wgv_tw();
-    filelist::instance().append(tw);
-}
-
-void MainWindow::newTab()
-{
-    filelist::instance().showNew();
-}
-
 void MainWindow::closeTab()
 {
     closeFile(filelist::instance().currentIndex(), this);
@@ -636,11 +617,7 @@ void MainWindow::closeTab()
 
 void MainWindow::setCWidget(int i)
 {
-    if(i == filelist::StartPage)
-    {
-        cStack->setCurrentWidget(newWidget);
-    }
-    else if(i == filelist::SettingsPage)
+    if(i == filelist::SettingsPage)
     {
         cStack->setCurrentWidget(settingsWidget);
     }
