@@ -24,6 +24,8 @@
 
 #include "cwidget.h"
 
+#include <algorithm>
+
 cWidget::cWidget(wgv_tw *tw, QWidget *parent) :
     QWidget(parent)
 {
@@ -63,83 +65,43 @@ cWidget::cWidget(wgv_tw *tw, QWidget *parent) :
 
     for(int i = 1; i < views.size(); i++)
         views.at(i)->hide();
-    views.at(0)->setFullyArea(true);
-    hasFullArea = 0;
-    shown = 1;
+    updateButtons();
 }
 
-void cWidget::setVisibleViews(const QByteArray &vis)
+void cWidget::setVisibleViews(const QList<int> &visible)
 {
-    if(vis.size() < views.size())
+    if(visible.isEmpty())
         return;
-    if(vis == QByteArray(12, false))
-        return;
-
-    if(hasFullArea != -1)
-        views.at(hasFullArea)->setFullyArea(false);
-    int j = 0;
     for(int i = 0; i < views.size(); i++)
-    {
-        views.at(i)->setVisible(vis.at(i));
-        if(vis.at(i))
-        {
-            j++;
-            hasFullArea = i;
-        }
-    }
-    shown = j;
-    if(shown != 1)
-        hasFullArea = -1;
-    else
-        views.at(hasFullArea)->setFullyArea(true);
+        views.at(i)->setVisible(visible.contains(i));
+    updateButtons();
 }
 
 void cWidget::maximizeView()
 {
-    for(int i = 0; i < views.size(); i++)
-    {
-        if(views.at(i) != sender())
-        {
-            views.at(i)->hide();
-        }
-        else
-        {
-            hasFullArea = i;
-            views.at(i)->setFullyArea(true);
-        }
-    }
-    static_cast<QWidget *>(sender())->show();
-    shown = 1;
+    setVisibleViews({int(views.indexOf(static_cast<viewport *>(sender())))});
 }
 
 void cWidget::hideView()
 {
     static_cast<QWidget *>(sender())->hide();
-    shown--;
-    if(shown == 1)
-    {
-        for(int i = 0; i < views.size(); i++)
-        {
-            if(!views.at(i)->isHidden())
-            {
-                hasFullArea = i;
-                views.at(i)->setFullyArea(true);
-                break;
-            }
-        }
-    }
+    updateButtons();
 }
 
 void cWidget::showAll()
 {
     foreach(viewport *v, views)
-    {
         v->show();
-    }
-    shown = views.size();
-    if(hasFullArea > -1 && hasFullArea < views.size())
-        views.at(hasFullArea)->setFullyArea(false);
-    hasFullArea = -1;
+    updateButtons();
+}
+
+// a viewport without others has a different button
+void cWidget::updateButtons()
+{
+    const int shown = std::count_if(views.begin(), views.end(), [](viewport *v)
+                                    { return !v->isHidden(); });
+    foreach(viewport *v, views)
+        v->setFullyArea(shown == 1);
 }
 
 // viewport i gets the view of the other linked viewports. without one it keeps its own

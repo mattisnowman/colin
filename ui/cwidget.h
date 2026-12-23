@@ -28,7 +28,6 @@
 #include <QWidget>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
-#include <QByteArray>
 
 #include "viewport.h"
 
@@ -45,7 +44,7 @@ signals:
     void basePoint(QPointF p);
 
 public slots:
-    void setVisibleViews(const QByteArray &vis);
+    void setVisibleViews(const QList<int> &visible);
     void maximizeView();
     void hideView();
     void showAll();
@@ -56,13 +55,12 @@ public slots:
     inline bool isVisible(const int &i) const { return views.at(i)->isVisible(); }
 
 private:
+    void updateButtons();
     void link(int i);
     void follow(viewport *v);
 
     QList<viewport *> views;
     int rowmax_;
-    int hasFullArea;
-    int shown;
 };
 
 #endif // CWIDGET_H

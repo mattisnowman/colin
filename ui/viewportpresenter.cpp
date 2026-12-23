@@ -125,10 +125,11 @@ void viewPortPresenter::mouseReleaseEvent(QMouseEvent *)
     if(mouseRect.x() < 0) // the button was pressed somewhere else
         return;
 
-    QByteArray vis(12, false);
+    QList<int> visible;
     for(int i = 0; i < central->viewCount(); i++)
-        vis[i] = field(i).intersects(mouseRect);
-    central->setVisibleViews(vis);
+        if(field(i).intersects(mouseRect))
+            visible.append(i);
+    central->setVisibleViews(visible);
     mouseRect = QRect(-1, -1, 0, 0);
     emit picked();
 }
