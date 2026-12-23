@@ -737,34 +737,9 @@ void treeView::selectedStructChanged()
 
 void treeView::keyPressEvent(QKeyEvent *e)
 {
-    if(e->key() == Qt::Key_Down)
-    {
-        if(selectedItems().count() == 1)
-        {
-            if(indexBelow(indexFromItem(selectedItems().at(0), 0)).isValid())
-            {
-                QTreeWidgetItem *sel = selectedItems().at(0);
-                sel->setSelected(false);
-                itemBelow(sel)->setSelected(true);
-            }
-        }
-        e->accept();
-        return;
-    }
-    else if(e->key() == Qt::Key_Up)
-    {
-        if(selectedItems().count() == 1)
-        {
-            if(indexAbove(indexFromItem(selectedItems().at(0), 0)).isValid())
-            {
-                QTreeWidgetItem *sel = selectedItems().at(0);
-                sel->setSelected(false);
-                itemAbove(sel)->setSelected(true);
-            }
-        }
-        e->accept();
-        return;
-    }
+    // the keys start at the selected row, it can be selected in the drawing
+    if(selectedItems().count() == 1)
+        setCurrentItem(selectedItems().at(0), currentColumn(), QItemSelectionModel::NoUpdate);
     QTreeWidget::keyPressEvent(e);
 }
 
