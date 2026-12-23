@@ -36,7 +36,8 @@ public:
         QLabel(parent)
     {
         // the mouse must never hit the tooltip, only what is below it
-        setWindowFlags(Qt::ToolTip | Qt::WindowTransparentForInput);
+        setWindowFlags(Qt::ToolTip | Qt::WindowTransparentForInput |
+                       Qt::FramelessWindowHint); // the browser has a gray background without it
 
         setAttribute(Qt::WA_TranslucentBackground); // round corners
 
