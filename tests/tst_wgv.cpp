@@ -261,6 +261,7 @@ private slots:
     void openWithOtherLibrary();
     void openGivesTheSameNumbers();
     void copySelection();
+    void deleteSelection();
     void tabs();
     void savedFileIsUnchanged();
     void units();
@@ -1525,6 +1526,45 @@ void tst_wgv::copySelection()
     QCOMPARE(load.load(0).Pz(), 2e3);
     QCOMPARE(load.load(0).set(), 0);
     QCOMPARE(load.bls(0).name(), QString("set"));
+}
+
+void tst_wgv::deleteSelection()
+{
+    // four beams from the node in the middle, the rectangle only touches one of them
+    structure s;
+    s.node(0, 0);
+    s.node(1, 0);
+    s.node(0, 1);
+    s.node(-1, 0);
+    s.node(0, -1);
+    for(int i = 1; i < 5; i++)
+        s.beam(0, i);
+    s.tw.selectRect(QRectF(-0.1, 0.4, 0.2, 0.2));
+    for(int i = 0; i < 5; i++)
+        QVERIFY(!s.tw.node(i).isSelected());
+    for(int i = 0; i < 4; i++)
+        QCOMPARE(s.tw.beam(i).isSelected(), i == 1);
+
+    s.tw.deleteSelection();
+    QCOMPARE(s.tw.node_n(), 5);
+    QCOMPARE(s.tw.beam_n(), 3);
+    QVERIFY(s.tw.isSelectionEmpty());
+
+    for(int i = 0; i < 4; i++)
+        s.load(wgv_load::nodeLoad, 0, vec(i, 0));
+    s.tw.selectLoad(1, true);
+    s.tw.deleteSelection();
+    QCOMPARE(s.tw.load_n(), 3);
+    QCOMPARE(s.tw.load(1).Px(), 2.);
+    QVERIFY(s.tw.isSelectionEmpty());
+
+    // a node takes along only its own beam
+    s.tw.selectNode(2, true);
+    s.tw.selectNode(3, true);
+    s.tw.deleteSelection();
+    QCOMPARE(s.tw.node_n(), 3);
+    QCOMPARE(s.tw.beam_n(), 2);
+    QVERIFY(s.tw.isSelectionEmpty());
 }
 
 void tst_wgv::tabs()

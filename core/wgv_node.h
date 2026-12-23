@@ -34,6 +34,8 @@ public:
     wgv_node();
     wgv_node(double _x, double _z);
     wgv_node(const wgv_node &n);
+    // copies are not selected, but nodes that move up in the list stay selected
+    wgv_node(wgv_node &&n) : wgv_node(n) { selec = n.selec; }
     ~wgv_node();
 
     void select(bool s = true)
@@ -94,6 +96,12 @@ public:
     inline QPointF toQPointF() const { return QPointF(X, Z); }
 
     wgv_node &operator=(const wgv_node &other);
+    wgv_node &operator=(wgv_node &&other)
+    {
+        *this = other; // copies, a named object is not moved
+        selec = other.selec;
+        return *this;
+    }
 
 private:
     double X;

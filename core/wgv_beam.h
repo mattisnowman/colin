@@ -53,6 +53,9 @@ public:
     wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS);
     wgv_beam(const wgv_beam &other);
     wgv_beam &operator=(const wgv_beam &other);
+    // copies are not selected, but beams that move up in the list stay selected
+    wgv_beam(wgv_beam &&other) = default;
+    wgv_beam &operator=(wgv_beam &&other) = default;
 
     QTransform transform() const;
     inline QPointF middleP() const { return leftNode().toQPointF() / 2 + rightNode().toQPointF() / 2; }
