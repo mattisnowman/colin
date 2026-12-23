@@ -33,6 +33,7 @@
 #include <QTimer>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QScreen>
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent)
@@ -251,7 +252,8 @@ void MainWindow::initActions()
 
     treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
     treeA->setCheckable(true);
-    treeA->setChecked(QSettings("clazzes.org", "Colin").value("MainWindow/tree", true).toBool());
+    const bool hasSpace = screen()->availableSize().width() > 600; // no phone
+    treeA->setChecked(QSettings("clazzes.org", "Colin").value("MainWindow/tree", hasSpace).toBool());
     treeA->setWhatsThis(tr("show or hide the list of all nodes, beams and loads."));
     connect(treeA, &QAction::toggled, this, [this](bool on)
             { page->tree()->setVisible(on); });
