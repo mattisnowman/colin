@@ -159,6 +159,16 @@ public:
 
     void inline calcMax() {}
 
+    // the biggest absolute value between 0 and l, needs calcMax()
+    double maxAbs(const double &l) const
+    {
+        double m = qMax(fabs((*this)(0)), fabs((*this)(l)));
+        for(const double &x : max_)
+            if(x > 0 && x < l)
+                m = qMax(m, fabs((*this)(x)));
+        return m;
+    }
+
     QString toString(const double &prefix, const char &f, const int &precison) const
     {
         QString s;

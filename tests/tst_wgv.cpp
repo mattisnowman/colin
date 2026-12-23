@@ -243,6 +243,7 @@ private slots:
     void inclinedRoller_data();
     void inclinedRoller();
     void largestForce();
+    void largestMoment();
 
     // a structure with everything in it
     void equilibriumOfNodes();
@@ -900,6 +901,19 @@ void tst_wgv::largestForce()
     NEAR(s.reaction(1).z, -1.25 * q * l, FORCE);
     NEAR(s.tw.pMax(), 1.25 * q * l, FORCE);
     QCOMPARE(s.tw.lineLoadMax(), q);
+}
+
+void tst_wgv::largestMoment()
+{
+    // the parabola of the moment has its vertex far away from the beam
+    const double small = 1; // N/m
+    structure s;
+    s.clamp(s.node(0, 0));
+    s.node(l, 0);
+    s.load(wgv_load::uniformlyDistibutedLoad, s.beam(0, 1), vec(0, small));
+    s.load(wgv_load::nodeLoad, 1, vec(0, P));
+    QVERIFY(s.solve());
+    NEAR(s.tw.mMax(), P * l + small * l * l / 2, FORCE);
 }
 
 /*************************************

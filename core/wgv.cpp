@@ -361,17 +361,10 @@ void wgv::writeResultsBeams()
         beams[n].Q().calcMax();
         beams[n].M().calcMax();
 
-        globalMMax = qMax(globalMMax, fabs(beams[n].M(beams[n].M().max(0))));
-        globalMMax = qMax(globalMMax, fabs(beams[n].M(beams[n].M().max(1))));
-        globalMMax = qMax(globalMMax, fabs(beams[n].M(0)));
-        globalMMax = qMax(globalMMax, fabs(beams[n].M(beams[n].l())));
-
-        globalPMax = qMax(globalPMax, fabs(beams[n].Q(beams[n].Q().max(0))));
-        globalPMax = qMax(globalPMax, fabs(beams[n].N(beams[n].N().max(0))));
-        globalPMax = qMax(globalPMax, fabs(beams[n].N(0)));
-        globalPMax = qMax(globalPMax, fabs(beams[n].N(beams[n].l())));
-        globalPMax = qMax(globalPMax, fabs(beams[n].Q(0)));
-        globalPMax = qMax(globalPMax, fabs(beams[n].Q(beams[n].l())));
+        const double l = beams[n].l();
+        globalMMax = qMax(globalMMax, beams[n].M().maxAbs(l));
+        globalPMax = qMax(globalPMax, beams[n].N().maxAbs(l));
+        globalPMax = qMax(globalPMax, beams[n].Q().maxAbs(l));
 
         globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l() / 4.)));
         globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l() / 2.)));
