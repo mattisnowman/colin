@@ -1278,17 +1278,16 @@ void viewport::addNLoad(QPointF p)
 
 void viewport::addSLoad(QPointF p)
 {
-    catcher::CatchCases cC = catcher::CatchStdSLoad;
-    int nextObject = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
     if(tw->lastObjectBeam() < 0)
     {
-        if(cC == catcher::CatchedBeam)
-            tw->setlastObjectBeam(nextObject);
-
+        catcher::CatchCases cC = catcher::CatchedBeam;
+        tw->setlastObjectBeam(catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true));
         tw->setlastObjectClick(globalMatrix().inverted().map(p));
     }
     else
     {
+        catcher::CatchCases cC = catcher::CatchCases(catcher::CatchStdSLoad) & ~catcher::CatchedBeam;
+        catcher::instance().doYourWork(&p, &cC, globalMatrix());
         addDrawnLoad(p);
     }
 }
