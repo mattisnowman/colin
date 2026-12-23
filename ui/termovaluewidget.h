@@ -59,6 +59,7 @@ private slots:
     void typChanged();
 
 private:
+    void changeValue(const double &step);
     void adjustLimites();
     QPushButton *formBut;
     double value;

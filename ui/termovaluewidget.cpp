@@ -89,31 +89,20 @@ void termoValueWidget::mousePressEvent(QMouseEvent *e)
     mouseMoveEvent(e);
 }
 
+// whole degrees, the tens attract the value
+static double snapped(const double &value)
+{
+    const double ten = 10 * qRound(value / 10);
+    return fabs(value - ten) < 2 ? ten : static_cast<int>(value);
+}
+
 void termoValueWidget::mouseMoveEvent(QMouseEvent *e)
 {
     if(!mousePressed)
         return;
 
-    double yVal;
-    if(e->position().y() < maxP)
-        yVal = maxP;
-    else if(e->position().y() > minP)
-        yVal = minP;
-    else
-        yVal = e->position().y();
-
-    double val = max - (yVal - maxP) * (max - min) / (minP - maxP);
-    double rounded = static_cast<int>(val) / 10;
-    rounded *= 10;
-    if(fabs(val - rounded) < 2)
-        val = rounded;
-    else if(fabs(val - (rounded + 10)) < 2)
-        val = rounded + 10;
-    else
-        val = static_cast<int>(val);
-
-    value = val;
-
+    const double y = qBound(maxP, e->position().y(), minP);
+    value = snapped(max - (y - maxP) * (max - min) / (minP - maxP));
     repaint();
 }
 
@@ -125,44 +114,22 @@ void termoValueWidget::mouseReleaseEvent(QMouseEvent *)
     repaint();
 }
 
-void termoValueWidget::wheelEvent(QWheelEvent *e)
+void termoValueWidget::changeValue(const double &step)
 {
-    double val;
-    if(e->angleDelta().y() > 0)
-        val = value + 10;
-    else
-        val = value - 10;
-
-    double rounded = static_cast<int>(val) / 10;
-    rounded *= 10;
-    if(fabs(val - rounded) < 2)
-        val = rounded;
-    else if(fabs(val - (rounded + 10)) < 2)
-        val = rounded + 10;
-    else
-        val = static_cast<int>(val);
-
-    value = val;
-
+    value = snapped(value + step);
     adjustLimites();
     repaint();
 }
 
+void termoValueWidget::wheelEvent(QWheelEvent *e)
+{
+    changeValue(e->angleDelta().y() > 0 ? 10 : -10);
+}
+
 void termoValueWidget::adjustLimites()
 {
-    if(value > 0)
-        max = value * 2;
-    else
-        max = -value / 2;
-
-    max = qMax(max, 10.);
-
-    if(value > 0)
-        min = -value / 2;
-    else
-        min = value * 2;
-
-    min = qMin(min, -10.);
+    max = qMax(value > 0 ? value * 2 : -value / 2, 10.);
+    min = qMin(value > 0 ? -value / 2 : value * 2, -10.);
 }
 
 void termoValueWidget::hideEvent(QHideEvent *)
@@ -173,49 +140,28 @@ void termoValueWidget::hideEvent(QHideEvent *)
 
 void termoValueWidget::keyPressEvent(QKeyEvent *e)
 {
-    double val;
-    if(e->key() == Qt::Key_Up)
-        val = value + 10;
-    else if(e->key() == Qt::Key_Down)
-        val = value - 10;
-
-    if(e->key() == Qt::Key_Left ||
-       e->key() == Qt::Key_Right)
+    switch(e->key())
     {
+    case Qt::Key_Up:
+        changeValue(10);
+        break;
+    case Qt::Key_Down:
+        changeValue(-10);
+        break;
+    case Qt::Key_Left:
+    case Qt::Key_Right:
         typChanged();
-        e->setAccepted(true);
-        return;
-    }
-    if(e->key() == Qt::Key_Up ||
-       e->key() == Qt::Key_Down)
-    {
-        double rounded = static_cast<int>(val) / 10;
-        rounded *= 10;
-        if(fabs(val - rounded) < 2)
-            val = rounded;
-        else if(fabs(val - (rounded + 10)) < 2)
-            val = rounded + 10;
-        else
-            val = static_cast<int>(val);
-
-        value = val;
-
-        e->setAccepted(true);
-        adjustLimites();
-        repaint();
-    }
-    else if(e->key() == Qt::Key_Enter ||
-            e->key() == Qt::Key_Backspace ||
-            e->key() == Qt::Key_Return)
-    {
+        break;
+    case Qt::Key_Enter:
+    case Qt::Key_Backspace:
+    case Qt::Key_Return:
         emit chosen(value, form);
         deleteLater();
-        e->setAccepted(true);
-    }
-    else if(e->key() == Qt::Key_Escape)
-    {
+        break;
+    case Qt::Key_Escape:
         deleteLater();
+        break;
+    default:
+        e->ignore();
     }
-    else
-        e->setAccepted(false);
 }
