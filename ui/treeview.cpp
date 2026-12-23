@@ -56,11 +56,9 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     loadParent->setIcon(0, colinIcons::instance().icon(Colin::drawNLoad));
 
     blsParent = new QTreeWidgetItem(this);
-    blsParent->setExpanded(true); // the long lists start closed, so these two are visible
     blsParent->setIcon(0, loadSetMenu::setsIcon(false));
 
     clsParent = new QTreeWidgetItem(this);
-    clsParent->setExpanded(true);
     clsParent->setIcon(0, loadSetMenu::setsIcon(true));
 
     setHeader();
@@ -70,6 +68,9 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     this->addTopLevelItem(loadParent);
     this->addTopLevelItem(blsParent);
     this->addTopLevelItem(clsParent);
+
+    for(int i = 0; i < topLevelItemCount(); i++)
+        topLevelItem(i)->setExpanded(true);
 
     this->setSelectionBehavior(QAbstractItemView::SelectRows);
     this->setSelectionMode(QAbstractItemView::ExtendedSelection);
