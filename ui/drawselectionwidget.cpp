@@ -37,6 +37,8 @@ drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
 {
     id = _id;
     actualize();
+    // every open file has such a box for the same settings
+    connect(&viewPortSettings::instance(), &viewPortSettings::settingschanged, this, &selector::actualize);
 }
 
 QList<drawSelectionWidget::cell> drawSelectionWidget::cells() const

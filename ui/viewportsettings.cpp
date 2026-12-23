@@ -106,6 +106,7 @@ void viewPortSettings::loadSettings()
     AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
 
     AAOn = (settings.value("drawing/anitAliasing", 1).toInt() == 1);
+    emit settingschanged();
 }
 
 void viewPortSettings::saveSettings()
