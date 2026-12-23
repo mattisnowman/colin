@@ -55,6 +55,21 @@ bool wgv_tw::isCalculated() const
     return isCalc;
 }
 
+// the object that is drawn or moved keeps its number when another one is removed or inserted
+static void followRemove(int *last, const int &removed)
+{
+    if(*last == removed)
+        *last = -1;
+    else if(*last > removed)
+        (*last)--;
+}
+
+static void followInsert(int *last, const int &inserted)
+{
+    if(*last >= inserted)
+        (*last)++;
+}
+
 void wgv_tw::commandEdit(const int &k, const wgv_node &n)
 {
     resetCals();
@@ -99,10 +114,7 @@ void wgv_tw::commandRemove(const int &k, const wgv_node &)
         i++;
     }
     nodes.removeAt(k);
-    if(lONode == k)
-        lONode = -1;
-    else if(lONode > k)
-        lONode--;
+    followRemove(&lONode, k);
     emit erasedNode(k);
 }
 
@@ -110,6 +122,7 @@ void wgv_tw::commandInsert(const int &o, const wgv_node &n)
 {
     resetCals();
     nodes.insert(o, n);
+    followInsert(&lONode, o);
     if(o != node_n() - 1)
     {
         for(int i = beam_n() - 1; i >= 0; i--)
@@ -156,10 +169,7 @@ void wgv_tw::commandRemove(const int &o, const wgv_beam &)
     }
 
     beams.removeAt(o);
-    if(lOBeam == o)
-        lOBeam = -1;
-    else if(lOBeam > o)
-        lOBeam--;
+    followRemove(&lOBeam, o);
     emit erasedBeam(o);
 }
 
@@ -178,7 +188,7 @@ void wgv_tw::commandInsert(const int &o, const wgv_beam &n)
         i++;
     }
     beams.insert(o, n);
-
+    followInsert(&lOBeam, o);
     emit addedBeam(o);
 }
 
@@ -200,6 +210,7 @@ void wgv_tw::commandInsert(const int &o, const wgv_load &n)
 {
     resetCals();
     loads.insert(o, n);
+    followInsert(&lOLoad, o);
     emit addedLoad(o);
 }
 

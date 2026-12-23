@@ -272,6 +272,7 @@ private slots:
     void crossingBeams();
     void nearestLoad();
     void removeWhileDrawing();
+    void undoWhileDrawing();
 
     // library and files
     void editLibrary();
@@ -1507,6 +1508,30 @@ void tst_wgv::removeWhileDrawing()
     QCOMPARE(s.tw.lastObjectBeam(), 0);
     s.tw.removeBeam(0);
     QCOMPARE(s.tw.lastObjectBeam(), -1);
+}
+
+void tst_wgv::undoWhileDrawing()
+{
+    structure s;
+    for(int i = 0; i < 4; i++)
+        s.node(i, 0);
+    for(int i = 0; i < 3; i++)
+        s.beam(i, i + 1);
+
+    s.tw.addLoad(wgv_load(wgv_load::nodeLoad, 0, 0, 1, 0));
+    s.tw.addLoad(wgv_load(wgv_load::nodeLoad, 3, 0, 1, 0));
+
+    s.tw.removeNode(0); // with beam 0 and load 0
+    s.tw.setlastObjectNode(1);
+    s.tw.setlastObjectBeam(0);
+    s.tw.setlastObjectLoad(0);
+    while(s.tw.load_n() < 2) // the node, the beam and the load
+        s.stack.undo();
+    QCOMPARE(s.tw.lastObjectNode(), 2);
+    QCOMPARE(s.tw.lastObjectBeam(), 1);
+    QCOMPARE(s.tw.lastObjectLoad(), 1);
+    s.tw.addNode(wgv_node(9, 0)); // behind it
+    QCOMPARE(s.tw.lastObjectNode(), 2);
 }
 
 void tst_wgv::editLibrary()
