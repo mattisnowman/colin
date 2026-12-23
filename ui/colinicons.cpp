@@ -222,70 +222,40 @@ QIcon colinIcons::icon(const catcher::CatchCases &c) const
     return svgIcon(names.value(c.toInt(), "placeholder"));
 }
 
-QPixmap colinIcons::icon(QString keyS) const
+// for the text on the keys
+static QPen keyPen()
 {
     const bool dark = !appearance::isDark(); // artwork
-    QPixmap keypix;
+    QLinearGradient grad(0, 0, 0, 32);
+    grad.setColorAt(0, dark ? QColor(30, 30, 30) : QColor(230, 230, 230));
+    grad.setColorAt(1, dark ? QColor(90, 90, 90) : QColor(178, 178, 178));
+    return QPen(QBrush(grad), 1);
+}
 
-    const QPixmap Key = render("key", dark, 32);
+QPixmap colinIcons::icon(const QString &key) const
+{
+    // some keys are wider than the others
+    static const QMap<QString, int> widths = {
+        {QObject::tr("Ctrl", "shortcuts | Control-Key"), 48},
+        {QObject::tr("Tab", "shortcuts | Tab-Key"), 48},
+        {QObject::tr("Backtab", "shortcuts | Backtab(Shift-Key+Tab-Key)"), 48},
+        {QObject::tr("Shift", "shortcuts | Shift-Key"), 64},
+        {QObject::tr("Space", "shortcuts | Space-Key"), 64}};
+    const QPixmap normal = render("key", !appearance::isDark(), 32);
+    QPixmap wide(widths.value(key, 32), 32);
+    wide.fill(Qt::transparent);
 
-    if(keyS == QObject::tr("Ctrl", "shortcuts | Control-Key") ||
-       keyS == QObject::tr("Tab", "shortcuts | Tab-Key") ||
-       keyS == QObject::tr("Backtab", "shortcuts | Backtab(Shift-Key+Tab-Key)"))
-    {
-        keypix = QPixmap(32 + 16, 32);
-        keypix.fill(QColor(0, 0, 0, 0));
-        QPainter p(&keypix);
+    // both ends of the normal key, with its middle repeated in between
+    QPainter p(&wide);
+    for(int x = 0; x < wide.width(); x += 16)
+        p.drawPixmap(x, 0, normal, x == 0 ? 0 : (x == wide.width() - 16 ? 16 : 8), 0, 16, 32);
 
-        p.setClipRect(0, 0, 16, 32);
-        p.drawPixmap(0, 0, 32, 32, Key);
-
-        p.setClipRect(32 + 16 - 16, 0, 16, 32);
-        p.drawPixmap(32 + 16 - 32, 0, 32, 32, Key);
-
-        p.setClipRect(16, 0, 16, 32);
-        p.drawPixmap(8, 0, 32, 32, Key);
-    }
-    else if(keyS == QObject::tr("Shift", "shortcuts | Shift-Key") ||
-            keyS == QObject::tr("Space", "shortcuts | Space-Key"))
-    {
-        keypix = QPixmap(32 + 32, 32);
-        keypix.fill(QColor(0, 0, 0, 0));
-        QPainter p(&keypix);
-
-        p.setClipRect(0, 0, 16, 32);
-        p.drawPixmap(0, 0, 32, 32, Key);
-
-        p.setClipRect(32 + 32 - 16, 0, 16, 32);
-        p.drawPixmap(32 + 32 - 32, 0, 32, 32, Key);
-
-        p.setClipRect(16, 0, 16, 32);
-        p.drawPixmap(8, 0, 32, 32, Key);
-
-        p.setClipRect(32, 0, 16, 32);
-        p.drawPixmap(8 + 16, 0, 32, 32, Key);
-    }
-    else
-    {
-        keypix = Key;
-    }
-
-    QPainter p(&keypix);
-
-    QLinearGradient grad(0, 0, 0, keypix.height());
-    if(dark)
-        p.setPen(QPen(darkBrush(grad), 1));
-    else
-        p.setPen(QPen(lightBrush(grad), 1));
+    p.setPen(keyPen());
     QFont f = p.font();
     f.setPixelSize(9);
     p.setFont(f);
-    p.drawText(QRect(8, 4, keypix.width() - 8, keypix.height() - 8),
-               keyS,
-               Qt::AlignLeft | Qt::AlignTop);
-    p.end();
-
-    return keypix;
+    p.drawText(QRect(8, 4, wide.width() - 8, 24), key, Qt::AlignLeft | Qt::AlignTop);
+    return wide;
 }
 
 QIcon colinIcons::icon(const wgv_load::form &f) const
@@ -317,86 +287,39 @@ QIcon colinIcons::icon(const wgv_bearing::bearings &b) const
 
 QPixmap colinIcons::icon(const QKeySequence &s) const
 {
-    const bool dark = !appearance::isDark(); // artwork
     const int dx = 10;
 
-    // the shortcut as text
-    QString sec = s.toString(QKeySequence::NativeText);
+    // only the first sequence, with "+" as a key like in "Ctrl++" (zoom in)
+    const QString text = QKeySequence(s[0]).toString(QKeySequence::NativeText);
+    QStringList names = text.split("+", Qt::SkipEmptyParts);
+    if(text.endsWith("+"))
+        names.append("+");
+    if(names.isEmpty())
+        return QPixmap();
 
-    // only the first sequence
-    QStringList keylist = sec.split(",");
+    QList<QPixmap> keys;
+    int width = -dx;
+    for(const QString &name : names)
+    {
+        keys.append(icon(name));
+        width += keys.last().width() + dx;
+    }
 
-    // check for "++" like in "ctrl++" (zoom in)
-    bool plus = false;
-    if(keylist[0].contains("++"))
-        plus = true;
-
-    // split into single keys
-    keylist = keylist[0].split("+");
-
-    if(plus)
-        keylist.append("+");
-
-    keylist.removeAll("");
-
-    // calculate the width
-    int pixwidth = keylist.size() * 32 + (keylist.size() - 1) * dx;
-
-    // some keys are wider than the others
-    if(keylist.contains(QObject::tr("Shift", "shortcuts | Shift-Key")))
-        pixwidth += 32;
-    if(keylist.contains(QObject::tr("Space", "shortcuts | Space-Key")))
-        pixwidth += 32;
-    if(keylist.contains(QObject::tr("Ctrl", "shortcuts | Control-Key")))
-        pixwidth += 16;
-    if(keylist.contains(QObject::tr("Tab", "shortcuts | Tab-Key")))
-        pixwidth += 16;
-    if(keylist.contains(QObject::tr("Backtab", "shortcuts | Backtab(Shift-Key+Tab-Key)")))
-        pixwidth += 16;
-
-    QPixmap sequence(pixwidth, 32);
-
-    // the key sequence is empty
-    if(keylist.isEmpty())
-        return sequence;
-
-    // transparent background
-    sequence.fill(QColor(0, 0, 0, 0));
-
+    QPixmap sequence(width, 32);
+    sequence.fill(Qt::transparent);
     QPainter p(&sequence);
-
-    // gradient for dark or light keys
-    QLinearGradient grad(0, 0, 0, 32);
-    if(dark)
-        p.setPen(QPen(darkBrush(grad), 1));
-    else
-        p.setPen(QPen(lightBrush(grad), 1));
-
-    // font size
+    p.setPen(keyPen());
     QFont f = p.font();
     f.setPixelSize(dx * 2);
     p.setFont(f);
-
-    // position of the next key
-    int wc = 0;
-
-    // draw the single keys
-    for(int i = 0; i < keylist.size(); i++)
+    int x = 0; // position of the next key
+    for(const QPixmap &key : keys)
     {
-        QPixmap px = icon(keylist[i]);
-        p.drawPixmap(wc, 0, px.width(), px.height(), px);
-
-        // draw the "+"
-        if(i != 0)
-        {
-            p.drawText(QRect(wc - dx, 0, dx, 32),
-                       Qt::AlignCenter,
-                       "+");
-        }
-
-        wc += px.width() + dx;
+        p.drawPixmap(x, 0, key);
+        if(x > 0)
+            p.drawText(QRect(x - dx, 0, dx, 32), Qt::AlignCenter, "+");
+        x += key.width() + dx;
     }
-
     return sequence;
 }
 
@@ -405,17 +328,4 @@ QIcon colinIcons::icon(const Colin::Color &c) const
     QPixmap pix(32, 32);
     pix.fill(viewPortSettings::instance().color(c));
     return QIcon(pix);
-}
-
-QBrush colinIcons::lightBrush(QLinearGradient &grad) const
-{
-    grad.setColorAt(0, QColor(230, 230, 230));
-    grad.setColorAt(1, QColor(178, 178, 178));
-    return QBrush(grad);
-}
-QBrush colinIcons::darkBrush(QLinearGradient &grad) const
-{
-    grad.setColorAt(0, QColor(30, 30, 30));
-    grad.setColorAt(1, QColor(90, 90, 90));
-    return QBrush(grad);
 }

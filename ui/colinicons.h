@@ -28,9 +28,7 @@
 #include <QIcon>
 #include <QLabel>
 #include <QPainter>
-#include <QLinearGradient>
 #include <QKeySequence>
-#include <QStringList>
 #include <functional>
 
 #include "appearance.h"
@@ -74,7 +72,7 @@ public:
 
     inline QIcon icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
 
-    QPixmap icon(QString keyS) const;
+    QPixmap icon(const QString &key) const;
     QPixmap icon(const QKeySequence &s) const;
 
     static inline QSize iconSize() { return QSize(24, 24); }
@@ -82,8 +80,6 @@ public:
 private:
     colinIcons() {}
 
-    QBrush lightBrush(QLinearGradient &grad) const;
-    QBrush darkBrush(QLinearGradient &grad) const;
     static colinIcons *instance_;
 };
 
