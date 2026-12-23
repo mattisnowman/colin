@@ -91,7 +91,7 @@ void closeDialog::saveAll()
 {
     for(int i = 0; i < checker.count(); i++)
     {
-        if(!saveFile(i, this))
+        if(filelist::instance().isChanged(i) && !saveFile(i, this))
             return;
     }
     accept();
