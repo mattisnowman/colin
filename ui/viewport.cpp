@@ -986,7 +986,10 @@ void viewport::endMove()
 void viewport::mouseReleaseEvent(QMouseEvent *e)
 {
     hold.stop();
+    const bool wasPressed = lastMouseButtons == Qt::LeftButton; // not by the click that pastes or sets a base point
     lastMouseButtons = Qt::NoButton;
+    if(!wasPressed)
+        return;
 
     const QRect r = QRect(lastMousePosition, e->pos()).normalized();
     const bool isClick = (e->pos() - lastMousePosition).manhattanLength() < QApplication::startDragDistance();
