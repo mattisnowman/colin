@@ -61,6 +61,7 @@ public:
 
     void keyPressEvent(QKeyEvent *e);
     void closeEvent(QCloseEvent *e);
+    void resizeEvent(QResizeEvent *e);
 
     void autoOpen();
 
@@ -76,8 +77,11 @@ private:
     QAction *newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
                      const QString &description, const QString &oldName = QString());
 
-    // drop-down panels of the toolbar
+    void newToolBar(const QString &id, const QString &title, const QStringList &actions);
     QToolButton *toolButton(const QString &id) const;
+    QToolButton *toolButton(QAction *a) const;
+
+    // drop-down panels of the toolbars
     void addPanel(const QString &id, dropDown *panel, const QToolButton::ToolButtonPopupMode &mode);
     void newToolPanel(const QString &id, const toolPanel::Mode &mode,
                       const QList<QPair<Colin::Action, QString>> &members, const int &family = 0);
@@ -132,8 +136,8 @@ public slots:
 
 private:
     QStackedWidget *cStack; // the central widget, contains the pages below
-    cToolBar *toolbar;      // the only toolbar, with all actions and menus
     cTabBar *tab;           // the tab bar, displays the open files
+    QList<cToolBar *> toolbars; // in one row if there is enough space
 
     sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page

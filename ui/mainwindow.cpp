@@ -310,7 +310,17 @@ void MainWindow::initMenu()
 
 QToolButton *MainWindow::toolButton(const QString &id) const
 {
-    return static_cast<QToolButton *>(toolbar->widgetForAction(shortcutSettings::instance().action(id)));
+    return toolButton(shortcutSettings::instance().action(id));
+}
+
+QToolButton *MainWindow::toolButton(QAction *a) const
+{
+    for(cToolBar *bar : toolbars)
+    {
+        if(QWidget *button = bar->widgetForAction(a))
+            return static_cast<QToolButton *>(button);
+    }
+    return NULL;
 }
 
 // The panel belongs to the button and not to the action,
@@ -372,24 +382,64 @@ void MainWindow::newSnapPanel()
                 panel->setToolsEnabled(on); });
 }
 
+void MainWindow::newToolBar(const QString &id, const QString &title, const QStringList &actions)
+{
+    cToolBar *bar = new cToolBar(title, this);
+    bar->setObjectName(id);
+    bar->setIconSize(colinIcons::iconSize());
+    bar->setMovable(false);
+    showActions(bar, actions);
+    addToolBar(bar);
+    toolbars.append(bar);
+
+    // Colin shows its own tooltips
+
+    foreach(QAction *a, bar->actions())
+    {
+        connect(a, SIGNAL(hovered()),
+                          this, SLOT(launchToolTip()));
+    }
+
+    connect(bar, SIGNAL(actionTriggered(QAction*)),
+                        toolBarTip, SLOT(hide()));
+
+    connect(bar, SIGNAL(mouseLeft()),
+                        toolBarTip, SLOT(hide()));
+}
+
+// a toolbar that does not fit next to the one before starts a new row
+void MainWindow::resizeEvent(QResizeEvent *e)
+{
+    QMainWindow::resizeEvent(e);
+    int right = 0;
+    for(cToolBar *bar : toolbars)
+    {
+        const int w = bar->sizeHint().width();
+        const bool newRow = right > 0 && right + w > width();
+        right = newRow ? w : right + w;
+        if(newRow && !toolBarBreak(bar))
+            insertToolBarBreak(bar);
+        else if(!newRow && toolBarBreak(bar))
+            removeToolBarBreak(bar);
+    }
+}
+
 void MainWindow::initToolBar()
 {
     const shortcutSettings &scS = shortcutSettings::instance();
 
     toolBarTip = new colinToolTip(this);
 
-    toolbar = new cToolBar(tr("toolbar"), this);
-    toolbar->setIconSize(colinIcons::iconSize());
-    showActions(toolbar, {"tree", "", "nodes", "beams", "supports", "hinges", "loads", "",
-                          "undo", "redo", "", "copy", "cut", "paste", "",
-                          "move", "select", "", "zoomall", "zoom", "scaleforces"});
+    newToolBar("drawbar", tr("draw"), {"tree", "", "nodes", "beams", "supports", "hinges", "loads", ""});
+    newToolBar("undobar", tr("undo"), {"undo", "redo", ""});
+    newToolBar("clipboardbar", tr("clipboard"), {"copy", "cut", "paste", ""});
+    newToolBar("viewbar", tr("view"), {"move", "select", "", "zoomall", "zoom", "scaleforces"});
+    newToolBar("calculatebar", tr("calculate"), {"calculate", "autocalculate", "", "snap", "view"});
 
-    // spacer, moves the following actions to the right
-    QWidget *dummy = new QWidget(toolbar);
+    // spacer, moves the last toolbar to the right
+    QWidget *dummy = new QWidget(this);
     dummy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    toolbar->addWidget(dummy);
-
-    showActions(toolbar, {"calculate", "autocalculate", "", "snap", "view"});
+    toolbars.last()->insertWidget(scS.action("calculate"), dummy);
 
     newToolPanel("supports", toolPanel::Switches,
                  {{Colin::drawBearingH, tr("horizontal")},
@@ -420,9 +470,6 @@ void MainWindow::initToolBar()
     views = new viewPanel({scS.action("allviews"), scS.action("fullscreen")}, this);
     addPanel("view", views, QToolButton::InstantPopup);
 
-    toolbar->setMovable(false);
-    addToolBar(toolbar);
-
     // tabs of the open files
     tab = new cTabBar(this);
     tab->setMovable(false);
@@ -430,21 +477,6 @@ void MainWindow::initToolBar()
     addToolBar(Qt::BottomToolBarArea, tab);
 
     tab->setObjectName("tabbar");
-    toolbar->setObjectName("toolbar");
-
-    // Colin shows its own tooltips
-
-    foreach(QAction *a, toolbar->actions())
-    {
-        connect(a, SIGNAL(hovered()),
-                          this, SLOT(launchToolTip()));
-    }
-
-    connect(toolbar, SIGNAL(actionTriggered(QAction*)),
-                            toolBarTip, SLOT(hide()));
-
-    connect(toolbar, SIGNAL(mouseLeft()),
-                            toolBarTip, SLOT(hide()));
 }
 
 void MainWindow::keyPressEvent(QKeyEvent *e)
@@ -677,10 +709,10 @@ void MainWindow::closeEvent(QCloseEvent *e)
 void MainWindow::showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
                              const QKeySequence &shortcut)
 {
-    const QRect button = toolbar->actionGeometry(a);
+    const QToolButton *button = toolButton(a);
     tip->popup(title, description, a->icon(), shortcut,
-               toolbar->mapToGlobal(QPoint(button.left(), toolbar->height())),
-               button.center().x() > toolbar->width() / 2);
+               button->mapToGlobal(QPoint(0, button->height())),
+               button->mapTo(this, button->rect().center()).x() > width() / 2);
 }
 
 void MainWindow::launchToolTip()
