@@ -1440,15 +1440,14 @@ void viewport::zoomRect(const QRectF &r, const QSize &size, bool keepSpace)
 {
     // the symbols of supports, moments and temperatures are up to 100 pixels large
     const int margin = keepSpace ? qMin(100, qMin(size.width(), size.height()) / 4) : 0;
-    const double zoom = qMin((size.width() - 2 * margin) / r.width(),
-                             (size.height() - 2 * margin) / r.height());
-    if(zoom > minZoomfactor && zoom < maxZoomfactor)
-    {
-        const QPointF dP = QRectF(QPoint(), size).center() - r.center() * zoom;
-        globalMatrix() = QTransform(zoom, 0, 0,
-                                    0, zoom, 0,
-                                    dP.x(), dP.y(), 1);
-    }
+    double zoom = qMin((size.width() - 2 * margin) / r.width(),
+                       (size.height() - 2 * margin) / r.height());
+    if(!(zoom > minZoomfactor && zoom < maxZoomfactor)) // e.g. a single node has no size
+        zoom = globalMatrix().m11();
+    const QPointF dP = QRectF(QPoint(), size).center() - r.center() * zoom;
+    globalMatrix() = QTransform(zoom, 0, 0,
+                                0, zoom, 0,
+                                dP.x(), dP.y(), 1);
     emit viewMoved();
 }
 
