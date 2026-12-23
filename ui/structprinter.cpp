@@ -77,7 +77,7 @@ void structPrinter::print()
         p.setBrush(Qt::NoBrush);
         p.drawRect(frame);
         drawElementInfo(&p, elements, frame.topLeft());
-        sP.drawStruct(*tw, &p, &t, elements);
+        sP.drawStruct(*tw, &p, t, elements);
     }
 
     p.setBrush(Qt::NoBrush);

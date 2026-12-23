@@ -36,7 +36,7 @@ class structPainter
 {
 public:
     structPainter();
-    void drawStruct(const wgv_tw &t, QPainter *painter, QTransform *trans, const Colin::Elements &toDraw_);
+    void drawStruct(const wgv_tw &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
     void drawNode(const wgv_node &n, const int &i);
     void drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf = false);
     void drawBeam(const wgv_beam &s, const int &i);
@@ -51,7 +51,7 @@ public:
     static void drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head);
     static void drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus = false, double *max = 0, double *min = 0);
 
-    QTransform *trm;
+    QTransform trm;
 
     static void drawHSpring(QPainter *p, const QPointF &po);
     inline static void drawVSpring(QPainter *p, const QPointF &po)

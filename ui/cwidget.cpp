@@ -125,22 +125,22 @@ void cWidget::follow(viewport *v)
     foreach(viewport *other, views)
     {
         if(other->isLinked())
-            other->globalMatrix() = v->globalMatrix();
+            other->setView(v->view());
     }
 }
 
 void cWidget::zoomAll(const QRectF &r)
 {
-    QSize smallest = size(); // of the linked viewports, they have the same zoom
+    QSizeF smallest = size(); // of the linked viewports in their sizeUnit(), they have the same view
     foreach(viewport *v, views)
     {
         if(v->isVisible() && v->isLinked())
-            smallest = smallest.boundedTo(v->size());
+            smallest = smallest.boundedTo(QSizeF(v->size()) / v->sizeUnit());
     }
     foreach(viewport *v, views)
     {
         if(v->isVisible())
-            v->zoomRect(r, v->isLinked() ? smallest : v->size(), true);
+            v->zoomRect(r, v->isLinked() ? smallest * v->sizeUnit() : v->size(), true);
     }
 }
 

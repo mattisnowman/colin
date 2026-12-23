@@ -57,10 +57,14 @@ public:
     void mouseMoveEvent(QMouseEvent *e);
     void timerEvent(QTimerEvent *);
 
-    void zoomRect(const QRectF &r, const QSize &size, bool keepSpace = false); // meters into pixels
+    void zoomRect(const QRectF &r, const QSizeF &size, bool keepSpace = false); // meters into pixels
     void zoomAt(const QPointF &p, const double &factor);
     bool isLinked() const { return vS->isLinked(id()); }
-    QTransform &globalMatrix() { return globalMatrix_; } // meters into pixels
+    // what is seen, whatever the size: meters from the middle of the viewport, in units of sizeUnit()
+    const QTransform &view() const { return view_; }
+    void setView(const QTransform &v) { view_ = v; }
+    double sizeUnit() const { return sqrt(double(width()) * height()); } // pixels
+    QTransform globalMatrix() const { return view_ * viewToPixels(); } // meters into pixels
     static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
@@ -91,7 +95,9 @@ private:
 
     wgv_tw *tw;
     int id_;
-    QTransform globalMatrix_;
+    QTransform view_;
+    QTransform viewToPixels() const;
+    void setGlobalMatrix(const QTransform &m);
 
     int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
     void addNode(QPointF p);

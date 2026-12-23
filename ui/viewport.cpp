@@ -39,13 +39,15 @@ const double zoomfactor = 1.2;
 const double maxZoomfactor = 100000.0;
 const double minZoomfactor = 0.1;
 
+const QTransform startView(0.08, 0, 0, 0.08, -0.3, -0.3); // the origin is in the upper left
+
 const int edge = 10; // the space around the controls, as for the scale of the grid
 
 viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
     QWidget(parent),
     tw(tw),
     id_(id),
-    globalMatrix_(100, 0, 0, 100, 70, 70)
+    view_(startView)
 {
     mouseIsOverChild = false;
     linker = new selectorButton(colinIcons::instance().icon(Colin::Link), this);
@@ -142,12 +144,11 @@ void viewport::paintEvent(QPaintEvent *)
 
     QPainter p(this);
 
-    QTransform &globM = globalMatrix();
-
     // a zoom of 0, inf or nan can never be undone by zooming, start over
-    if(!(globM.m11() > 0) || !qIsFinite(globM.m11()) ||
-       !qIsFinite(globM.dx()) || !qIsFinite(globM.dy()))
-        globM = QTransform();
+    if(!(view_.m11() > 0) || !qIsFinite(view_.m11()) ||
+       !qIsFinite(view_.dx()) || !qIsFinite(view_.dy()))
+        view_ = startView;
+    const QTransform globM = globalMatrix();
 
     // background and grid, its lines are sharp without antialiasing
 
@@ -187,7 +188,7 @@ void viewport::paintEvent(QPaintEvent *)
 
 void viewport::drawStruct(QPainter *p)
 {
-    sPainter.drawStruct(*tw, p, &globalMatrix(), viewPortSettings::instance().elements(id()));
+    sPainter.drawStruct(*tw, p, globalMatrix(), viewPortSettings::instance().elements(id()));
 }
 
 static QString coordinates(const QPointF &p)
@@ -565,7 +566,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         toPaste_->setScaleP(tw->scaleP());
         toPaste_->setScaleLineLoad(tw->scaleLineLoad());
 
-        sPainter.drawStruct(*toPaste_, p, &t,
+        sPainter.drawStruct(*toPaste_, p, t,
                             Colin::beam |
                                 Colin::node |
                                 Colin::nload |
@@ -753,13 +754,18 @@ void viewport::zoomAt(const QPointF &p, const double &factor)
        (globalMatrix().m11() > maxZoomfactor && factor > 1))
         return;
 
-    QPointF po = globalMatrix().inverted().map(p);
+    setGlobalMatrix(globalMatrix() * QTransform(factor, 0, 0, factor,
+                                                p.x() * (1 - factor), p.y() * (1 - factor)));
+}
 
-    globalMatrix().scale(factor, factor);
+QTransform viewport::viewToPixels() const
+{
+    return QTransform(sizeUnit(), 0, 0, sizeUnit(), width() / 2., height() / 2.);
+}
 
-    po = globalMatrix().inverted().map(p) - po;
-    globalMatrix().translate(po.x(), po.y());
-
+void viewport::setGlobalMatrix(const QTransform &m)
+{
+    view_ = m * viewToPixels().inverted();
     emit viewMoved();
 }
 
@@ -1073,8 +1079,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
 
 void viewport::translate(const QPoint &p)
 {
-    globalMatrix().translate(p.x() / globalMatrix().m11(), p.y() / globalMatrix().m22());
-    emit viewMoved();
+    setGlobalMatrix(globalMatrix() * QTransform::fromTranslate(p.x(), p.y()));
 }
 
 void viewport::setDrawCursor(Colin::Action a)
@@ -1436,19 +1441,16 @@ void viewport::selectRect(const QRect &r)
     tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), keepsSelection());
 }
 
-void viewport::zoomRect(const QRectF &r, const QSize &size, bool keepSpace)
+void viewport::zoomRect(const QRectF &r, const QSizeF &size, bool keepSpace)
 {
     // the symbols of supports, moments and temperatures are up to 100 pixels large
-    const int margin = keepSpace ? qMin(100, qMin(size.width(), size.height()) / 4) : 0;
+    const double margin = keepSpace ? qMin(100., qMin(size.width(), size.height()) / 4) : 0;
     double zoom = qMin((size.width() - 2 * margin) / r.width(),
                        (size.height() - 2 * margin) / r.height());
     if(!(zoom > minZoomfactor && zoom < maxZoomfactor)) // e.g. a single node has no size
         zoom = globalMatrix().m11();
-    const QPointF dP = QRectF(QPoint(), size).center() - r.center() * zoom;
-    globalMatrix() = QTransform(zoom, 0, 0,
-                                0, zoom, 0,
-                                dP.x(), dP.y(), 1);
-    emit viewMoved();
+    const QPointF dP = QRectF(rect()).center() - r.center() * zoom;
+    setGlobalMatrix(QTransform(zoom, 0, 0, zoom, dP.x(), dP.y()));
 }
 
 void viewport::newTemp(double val, int type)
