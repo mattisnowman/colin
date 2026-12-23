@@ -39,24 +39,28 @@ void grid::saveSettings()
     settings.setValue("grid/maxabs", maxabs);
 }
 
+// The size of a cell in pixels, it is 10^exponent meters long. The zoom has to be finite and more than 0
+double grid::cellSize(double zoom, int *exponent) const
+{
+    int e = 0;
+    for(; zoom > maxabs; e--)
+        zoom /= 10;
+    for(; zoom < minabs; e++)
+        zoom *= 10;
+    if(exponent)
+        *exponent = e;
+    return zoom;
+}
+
 void grid::drawGrid(QPainter *p, const QTransform &t, const QRect &rect)
 {
-    double z = t.m11();
-    forever
-    {
-        if(z > maxabs)
-            z /= 10;
-        else if(z < minabs)
-            z *= 10;
-        else
-            break;
-    }
+    const double z = cellSize(t.m11());
 
     const auto drawLines = [&](double distance)
     {
-        for(double x = mod(t.dx(), distance); x < rect.width(); x += distance)
+        for(double x = std::fmod(t.dx(), distance); x < rect.width(); x += distance)
             p->drawLine(QLineF(x, 0, x, rect.height()));
-        for(double y = mod(t.dy(), distance); y < rect.height(); y += distance)
+        for(double y = std::fmod(t.dy(), distance); y < rect.height(); y += distance)
             p->drawLine(QLineF(0, y, rect.width(), y));
     };
 
@@ -120,159 +124,38 @@ static QString lengthText(const int &exponent)
     return QString("1e%1 m").arg(exponent);
 }
 
-void grid::drawScale(QPainter *p, double scale)
+void grid::drawScale(QPainter *p, double zoom)
 {
-    if(!(scale > 0) || !qIsFinite(scale)) // 0, inf and nan never reach [minabs, maxabs] below
-        return;
-    int unitPrefix = 0;
-    forever
-    {
-        if(scale > maxabs)
-        {
-            scale /= 10;
-            unitPrefix--;
-        }
-        else if(scale < minabs)
-        {
-            scale *= 10;
-            unitPrefix++;
-        }
-        else
-            break;
-    }
+    int exponent;
     // a bracket as long as one cell of the grid, its length is to the right
     const int x = 10;
-    const int w = qRound(scale);
+    const int w = qRound(cellSize(zoom, &exponent));
     const QPoint bracket[] = {QPoint(x, 12), QPoint(x, 18), QPoint(x + w, 18), QPoint(x + w, 12)};
     p->setRenderHint(QPainter::Antialiasing, false);
     p->setPen(QPen(viewPortSettings::instance().ink(), 2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
     p->setBrush(Qt::NoBrush);
     p->drawPolyline(bracket, 4);
-    p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(unitPrefix));
+    p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(exponent));
 }
 
-bool grid::gridCatch(double *length, double z, const int &catchRange_)
+// moves the length in pixels to the nearest line of the grid if it is in the range
+bool grid::gridCatch(double *length, double zoom, const int &range)
 {
-    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
+    if(!(zoom > 0) || !qIsFinite(zoom)) // there is no grid with 0, inf and nan
         return false;
-
-    int maxabs_ = maxabs;
-    int minabs_ = maxabs_ / 10 - 1;
-    forever
-    {
-        if(z > maxabs_)
-            z /= 10;
-        else if(z < minabs_)
-            z *= 10;
-        else
-            break;
-    }
-    double dl = mod(*length, z);
-    if(abs(dl) < (catchRange_))
-    {
-        *length -= dl;
-        return true;
-    }
-    else if(abs(dl + z) < (catchRange_))
-    {
-        *length -= (dl + z);
-        return true;
-    }
-    return false;
-}
-
-bool grid::gridCatch(QPointF *point, const QTransform &t, const int &catchRange_)
-{
-    double z = t.m11();
-    if(!(z > 0) || !qIsFinite(z)) // 0, inf and nan never reach [minabs, maxabs] below
+    const double distance = std::remainder(*length, cellSize(zoom));
+    if(fabs(distance) >= range)
         return false;
-    forever
-    {
-        if(z > maxabs)
-            z /= 10;
-        else if(z < minabs)
-            z *= 10;
-        else
-            break;
-    }
-
-    double dx = mod(point->x() - t.dx(), z);
-    double dy = mod(point->y() - t.dy(), z);
-
-    // distance in pixels between the input point and a main line of the grid
-
-    // is it within the range in which we catch?
-
-    if(abs(dx) < (catchRange_))
-    {
-        if(abs(dy) < (catchRange_))
-        {
-            // move the input point to the grid
-            point->rx() -= dx;
-            point->ry() -= dy;
-            return true;
-        }
-        else if(abs(dy + z) < (catchRange_))
-        {
-            point->rx() -= dx;
-            point->ry() -= (dy + z);
-            return true;
-        }
-        else if(abs(dy - z) < (catchRange_))
-        {
-            point->rx() -= dx;
-            point->ry() -= (dy - z);
-            return true;
-        }
-    }
-    else if(abs(dx - z) < (catchRange_))
-    {
-        if(abs(dy) < (catchRange_))
-        {
-            point->rx() -= (dx - z);
-            point->ry() -= dy;
-            return true;
-        }
-        else if(abs(dy + z) < (catchRange_))
-        {
-            point->rx() -= (dx - z);
-            point->ry() -= (dy + z);
-            return true;
-        }
-        else if(abs(dy - z) < (catchRange_))
-        {
-            point->rx() -= (dx - z);
-            point->ry() -= (dy - z);
-            return true;
-        }
-    }
-    else if(abs(dx + z) < (catchRange_))
-    {
-        if(abs(dy) < (catchRange_))
-        {
-            point->rx() -= (dx + z);
-            point->ry() -= dy;
-            return true;
-        }
-        else if(abs(dy + z) < (catchRange_))
-        {
-            point->rx() -= (dx + z);
-            point->ry() -= (dy + z);
-            return true;
-        }
-        else if(abs(dy - z) < (catchRange_))
-        {
-            point->rx() -= (dx + z);
-            point->ry() -= (dy - z);
-            return true;
-        }
-    }
-    return false;
+    *length -= distance;
+    return true;
 }
 
-double grid::mod(double dend, double visor)
+bool grid::gridCatch(QPointF *point, const QTransform &t, const int &range)
 {
-    int result = dend / visor;
-
-    return (dend - result * visor);
+    const QPointF origin(t.dx(), t.dy());
+    QPointF p = *point - origin;
+    if(!gridCatch(&p.rx(), t.m11(), range) || !gridCatch(&p.ry(), t.m11(), range))
+        return false;
+    *point = p + origin;
+    return true;
 }

@@ -43,10 +43,9 @@ public:
     }
     void drawGrid(QPainter *p, const QTransform &t, const QRect &rect);
     void drawCordsys(QPainter *p);
-    void drawScale(QPainter *p, double scale);
-    bool gridCatch(QPointF *point, const QTransform &t, const int &gridRange_);
-    bool gridCatch(double *length, double z, const int &gridRange_);
-    double mod(double dend, double visor);
+    void drawScale(QPainter *p, double zoom);
+    bool gridCatch(QPointF *point, const QTransform &t, const int &range);
+    bool gridCatch(double *length, double zoom, const int &range);
 
     const QColor &backgroundColor() const { return viewPortSettings::instance().color(Colin::C_Background); }
     const QColor &gridColor() const { return viewPortSettings::instance().color(Colin::C_Grid); }
@@ -59,6 +58,7 @@ private:
     grid() :
         QObject() { loadSettings(); }
     ~grid() { saveSettings(); }
+    double cellSize(double zoom, int *exponent = 0) const;
     static grid *instance_;
     int maxabs;
     int minabs;
