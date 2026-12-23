@@ -794,16 +794,16 @@ int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
     return -1;
 }
 
-// the point of the line next to p, false if it is further away than maxabs
+// the point of the line next to p, false if it is beyond the ends or further away than maxabs
 static bool isNear(const QPointF &p, const QLineF &line, const double &maxabs, QPointF *nearest = 0)
 {
-    const QRectF rect = QRectF(line.p1(), line.p2()).normalized().adjusted(-maxabs, -maxabs, maxabs, maxabs);
-    if(!rect.contains(p))
-        return false;
     // not with the slope: rounding errors in x make it useless for vertical lines
     const QPointF d = line.p2() - line.p1();
-    const QPointF n = line.pointAt(QPointF::dotProduct(p - line.p1(), d) / QPointF::dotProduct(d, d));
-    if(!((n - p).manhattanLength() < maxabs)) // also for nan, the line can be a point
+    const double at = QPointF::dotProduct(p - line.p1(), d) / QPointF::dotProduct(d, d);
+    if(!(at > 0 && at < 1)) // also for nan, the line can be a point
+        return false;
+    const QPointF n = line.pointAt(at);
+    if((n - p).manhattanLength() >= maxabs)
         return false;
     if(nearest)
         *nearest = n;

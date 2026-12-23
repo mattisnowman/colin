@@ -1414,6 +1414,7 @@ void tst_wgv::nearestBeam()
         QCOMPARE(n, QPointF(3, 1));
         QCOMPARE(s.tw.nearestBeam(QPointF(3.2, 1), 0.15), -1);
         QCOMPARE(s.tw.nearestBeam(QPointF(3, 4.2), 0.15), -1);
+        QCOMPARE(s.tw.nearestBeam(QPointF(3.1, 4.1), 0.15), -1);
     }
 }
 
