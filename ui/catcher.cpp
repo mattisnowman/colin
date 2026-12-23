@@ -53,7 +53,7 @@ catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
     if((a & Colin::drawJoint) == Colin::drawJoint)
         return catcher::CatchStdJoint;
 
-    if(a == Colin::drawNLoad)
+    if(Colin::testForNLoad(a))
         return catcher::CatchStdLoad;
 
     if(a == Colin::drawULoad ||
