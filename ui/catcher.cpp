@@ -435,7 +435,7 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
         }
         else if(viewPortSettings::instance().toDraw() == Colin::drawBeam)
         {
-            if(tw.lastObjectNode() > 0)
+            if(tw.lastObjectNode() > -1)
             {
                 double length = sqrt(pow(oldPos.x() - newPos->x(), 2) + pow(oldPos.y() - newPos->y(), 2));
                 double angleRange = atan2(catchRange_, length); // ]0, Pi/2[
