@@ -175,29 +175,23 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
             double dangle = M_PI * 2;
             int nearestbeamend = -1;
             bool left = true;
+            const auto compare = [&](const int &beam, const bool &isLeft)
+            {
+                const double beamangle = tw.beam(beam).angle() + (isLeft ? 0 : M_PI);
+                const double difference = fabs(std::remainder(beamangle - angle, 2 * M_PI));
+                if(difference < dangle)
+                {
+                    dangle = difference;
+                    nearestbeamend = beam;
+                    left = isLeft;
+                }
+            };
             for(int j = 0; j < tw.beam_n(); j++)
             {
                 if(tw.beam(j).leftNodeI() == i)
-                {
-                    if(fabs((tw.beam(j).angle() - angle)) < dangle)
-                    {
-                        dangle = fabs(tw.beam(j).angle() - angle);
-                        nearestbeamend = j;
-                        left = true;
-                    }
-                }
+                    compare(j, true);
                 if(tw.beam(j).rightNodeI() == i)
-                {
-                    double angle_ = tw.beam(j).angle() + M_PI;
-                    if(angle_ > 2 * M_PI)
-                        angle -= 2 * M_PI;
-                    if(fabs(angle_ - angle) < dangle)
-                    {
-                        dangle = fabs(angle_ - angle);
-                        nearestbeamend = j;
-                        left = false;
-                    }
-                }
+                    compare(j, false);
             }
             if(nearestbeamend > -1)
             {
