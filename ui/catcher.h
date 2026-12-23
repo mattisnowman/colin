@@ -65,7 +65,8 @@ public:
                        CatchedLoadHotSpot +
                        CatchedTemp,
 
-        CatchStdNode = CatchedGrid +
+        CatchStdNode = CatchedNode +
+                       CatchedGrid +
                        CatchedCrossing +
                        CatchedMiddle +
                        CatchedBeam,
