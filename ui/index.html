@@ -21,6 +21,9 @@
       const message = document.querySelector("#message");
       const screen_ = document.querySelector("#screen");
 
+      // Qt draws without the graphics card, the full resolution of a phone is too slow
+      Object.defineProperty(window, "devicePixelRatio", { value: Math.min(window.devicePixelRatio, 2) });
+
       qtLoad({
         qt: {
           entryFunction: Colin_entry,
