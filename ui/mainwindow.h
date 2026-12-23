@@ -36,7 +36,6 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QDockWidget>
-#include <QUndoView>
 #include <QClipboard>
 
 #include "swidget.h"    // settings
@@ -155,7 +154,6 @@ private:
     QTimer *calcPause;
     scalePanel *scales;
     QDockWidget *treeSideBar;
-    QDockWidget *historySideBar;
 
     treeView *tV;
 
@@ -165,8 +163,6 @@ private:
     bool wasMaximized;
 
     bool treeShown = false; // when a file is shown again after a page
-    bool propertysShown;
-    bool historyShown = false;
 
     bool removeSelectionAfterCopy;
 };

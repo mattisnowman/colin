@@ -87,12 +87,6 @@ void MainWindow::init()
     treeSideBar->setObjectName("tree model");
     addDockWidget(Qt::LeftDockWidgetArea, treeSideBar);
 
-    historySideBar = new QDockWidget(tr("history"), this);
-    historySideBar->setWidget(new QUndoView(filelist::instance().undoGroup(), this));
-    historySideBar->setObjectName("history");
-    addDockWidget(Qt::RightDockWidgetArea, historySideBar);
-    historySideBar->hide();
-
     calcInfo = new colinToolTip(this);
     calcInfoHider = new QTimer(this);
     calcPause = new QTimer(this);
@@ -279,7 +273,6 @@ void MainWindow::initActions()
 
     // side bars
     newDockAction("tree", tr("tree structure"), treeSideBar);
-    newDockAction("history", tr("history"), historySideBar);
 
     settingsWidget = new sWidget(this); // it shows all the actions
     cStack->addWidget(settingsWidget);
@@ -328,7 +321,7 @@ void MainWindow::initMenu()
     menuBar()->addMenu(viewm);
 
     QMenu *windowm = new QMenu(tr("&windows", "menu | windowmenu(don't remve the \"&\""), this);
-    showActions(windowm, {"tree", "history"});
+    showActions(windowm, {"tree"});
     menuBar()->addMenu(windowm);
 
     QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu(don't remve the \"&\""), this);
@@ -579,18 +572,11 @@ void MainWindow::setTw(wgv_tw *tw)
                 treeShown = false;
             else
                 treeShown = true;
-            if(historySideBar->isHidden())
-                historyShown = false;
-            else
-                historyShown = true;
         }
         treeSideBar->hide();
-        historySideBar->hide();
     }
     else
     {
-        if(historyShown)
-            historySideBar->show();
         if(treeShown)
             treeSideBar->show();
     }
@@ -814,7 +800,6 @@ void MainWindow::hideSideBars(const int &i)
     if(i < 0)
     {
         treeSideBar->hide();
-        historySideBar->hide();
     }
 }
 
