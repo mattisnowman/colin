@@ -1125,8 +1125,7 @@ void viewport::setDrawCursor(Colin::Action a)
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoom).pixmap(QSize(32, 32)), 22, 10));
     }
 
-    if(a != Colin::drawTemp)
-        termoValueWidget::deleteInstance();
+    termoValueWidget::deleteInstance(); // also if the temperature is chosen again
 
     update();
 }
@@ -1446,7 +1445,8 @@ void viewport::zoomRect(const QRectF &r, const QSize &size, bool keepSpace)
 
 void viewport::newTemp(double val, int type)
 {
-    Q_ASSERT(tw->lastObjectBeam() > -1);
+    if(tw->lastObjectBeam() < 0) // undo has removed the beam
+        return;
 
     wgv_load temp;
     if(type == 1)
