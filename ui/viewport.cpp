@@ -1278,8 +1278,8 @@ void viewport::addBeam(QPointF p)
 
 void viewport::addBearing(QPointF p)
 {
-    p = globalMatrix().inverted().map(p);
-    int i = tw->nearestNode(p, 20 / globalMatrix().m11());
+    catcher::CatchCases cC = catcher::CatchStdBearing;
+    const int i = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
 
     if(i != -1)
     {
