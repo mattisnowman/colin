@@ -259,6 +259,8 @@ private slots:
     void emptyCombination();
     void gravity();
     void severalActiveCombinations();
+    void steps();
+    void springMatrix();
     void activeCombinationsFollowTheList();
 
     // editing
@@ -700,7 +702,7 @@ void tst_wgv::doubleLoadWithoutJoint()
 
 void tst_wgv::jointsAndBearings_data()
 {
-    // everything that can act on a beam, see make_s0() and make_p()
+    // everything that can act on a beam, see make_s0() and make_loads()
     QTest::addColumn<int>("typ");
     QTest::addColumn<vec>("load");
 
@@ -1177,6 +1179,137 @@ void tst_wgv::gravity()
     opened.tw.setActiveCLS(1);
     QVERIFY(difference(loads, QVector<double>(loads.size(), 0)) > 1e-3);
     QVERIFY(difference(loads, opened.results()) < 1e-8);
+}
+
+// the numbers of the calculation page fulfil the equations written there
+void tst_wgv::steps()
+{
+    for(int test = 0; test < 2 * int(std::size(rotations)); test++)
+    {
+        structure s(rotations[test / 2]);
+        frame(s);
+        const bool inHinges = test % 2 == 0;
+        everyLoad(s, -1, -1, -1, inHinges ? -1 : 0);
+        QVERIFY(s.solve());
+        const wgv_steps &steps = s.tw.steps();
+        const wgv_result &res = *s.tw.activeResults().at(0);
+
+        // K * u = p + r
+        const int size = steps.dofs.size();
+        QCOMPARE(int(steps.K.size()), size);
+        for(int i = 0; i < size; i++)
+        {
+            double sum = 0;
+            for(int j = 0; j < size; j++)
+            {
+                NEAR(steps.K[i].value(j), steps.K[j].value(i), FORCE / LENGTH);
+                sum += steps.K[i].value(j) * res.u[j];
+            }
+            NEAR(sum, res.p[i] + res.r[i], FORCE);
+            QCOMPARE(i < steps.free_n ? res.r[i] : res.u[i], 0.);
+
+            const wgv_dof &d = steps.dofs[i];
+            if(d.beam < 0 && d.direction == 2)
+                NEAR(res.u[i], s.tw.node(d.node).phi(), LENGTH);
+        }
+
+        // p is the sum of all loads, and the ones on beams are -A^T * s0
+        std::vector<double> p(size, 0), onBeams(size, 0);
+        const QList<wgv_load> loads = s.tw.loadsAndWeight();
+        QCOMPARE(int(steps.loads.size()), loads.size());
+        for(int n = 0; n < loads.size(); n++)
+        {
+            for(const auto &[row, value] : steps.loads[n].asKeyValueRange())
+            {
+                p[row] += value;
+                if(loads.at(n).isOnBeam() && !loads.at(n).isDouble())
+                    onBeams[row] += value;
+            }
+        }
+        for(int n = 0; n < s.tw.beam_n(); n++)
+            for(int a = 0; a < 12; a++)
+                for(int j = 0; j < 6 && steps.beams[n].dof[a] >= 0; j++)
+                    onBeams[steps.beams[n].dof[a]] += steps.beams[n].A[j][a] * res.beams.at(n).s0[j];
+        for(int i = 0; i < size; i++)
+            NEAR(onBeams[i], 0, FORCE);
+        for(int i = 0; i < size; i++)
+            NEAR(p[i], res.p[i], FORCE);
+
+        // s is in balance with the section forces at both ends
+        for(int n = 0; n < s.tw.beam_n(); n++)
+        {
+            const wgv_beam &b = s.tw.beam(n);
+            const wgv_beam_result &r = res.beams.at(n);
+            const double ends[] = {-b.N(0), -b.Q(0), -b.M(0), b.N(b.l()), b.Q(b.l()), b.M(b.l())};
+            const double displacements[] = {r.u(0), r.w(0), -r.phi(0), r.u(b.l()), r.w(b.l()), -r.phi(b.l())}; // it is the slope of w
+            for(int i = 0; i < 6; i++)
+            {
+                NEAR(r.s[i], ends[i], FORCE);
+                NEAR(r.v[i], displacements[i], LENGTH);
+                double sum = r.s0[i];
+                for(int j = 0; j < 6; j++)
+                    sum += steps.beams[n].k[i][j] * r.v[j];
+                NEAR(sum, r.s[i], FORCE);
+            }
+
+            // the loads one by one
+            double sum[6] = {};
+            for(const wgv_load &ld : s.tw.loadsAndWeight())
+                if(ld.isOnBeam() && ld.at() == n)
+                    addClampedForces(b, ld, sum);
+            for(int i = 0; i < 6; i++)
+                NEAR(sum[i], r.s0[i], FORCE);
+        }
+    }
+}
+
+// Ks = As^T * ks * As, and the force of a spring is c * (node - end of the beam)
+void tst_wgv::springMatrix()
+{
+    const double angle = 0.3;
+    structure s(0.6);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a, angle);
+    s.beam(a, b);
+    s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(P / l, q));
+    s.load(wgv_load::nodeLoad, b, vec(P, P));
+    s.load(wgv_load::moment, b, vec(0, 0, M));
+    for(int j = 0; j < 6; j++)
+    {
+        s.tw.setJoint(0, j, true);
+        s.tw.setSpring(0, j, (j + 1) * 1e6);
+    }
+    QVERIFY(s.solve());
+
+    const wgv_beam &beam = s.tw.beam(0);
+    const wgv_beam_steps &e = s.tw.steps().beams[0];
+    const wgv_beam_result &r = s.tw.activeResults().at(0)->beams.at(0);
+    double Ks[12][12] = {};
+    for(int j = 0; j < 6; j++)
+    {
+        const wgv_node &n = s.tw.node(j < 3 ? a : b);
+        const double alpha = beam.angle() - (n.hasbearing() ? n.angle() : 0);
+        const double turn[3][3] = {{cos(alpha), sin(alpha), 0}, {-sin(alpha), cos(alpha), 0}, {0, 0, 1}};
+        double As[2][12] = {}; // the node and the end of the beam
+        for(int i = 0; i < 3; i++)
+            As[0][j / 3 * 3 + i] = turn[j % 3][i];
+        As[1][6 + j] = 1;
+        const double c = beam.spring(j), ks[2][2] = {{c, -c}, {-c, c}};
+        for(int x = 0; x < 12; x++)
+            for(int y = 0; y < 12; y++)
+                for(int m = 0; m < 2; m++)
+                    for(int o = 0; o < 2; o++)
+                        Ks[x][y] += As[m][x] * ks[m][o] * As[o][y];
+
+        // straight from the global displacements
+        const double sn = sin(beam.angle()), cs = cos(beam.angle());
+        const double ofNode[] = {cs * n.u() + sn * n.w(), -sn * n.u() + cs * n.w(), n.phi()};
+        NEAR(r.s[j], c * (ofNode[j % 3] - r.v[j]), FORCE);
+        QVERIFY(fabs(r.s[j]) > 1);
+    }
+    for(int x = 0; x < 12; x++)
+        for(int y = 0; y < 12; y++)
+            NEAR(e.Ks[x][y], Ks[x][y], FORCE / LENGTH);
 }
 
 void tst_wgv::severalActiveCombinations()
@@ -1809,6 +1942,16 @@ void tst_wgv::mechanism()
     s.beam(a, b);
     s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, q));
     QVERIFY(!s.solve());
+
+    // the solver knows what can move, until the structure is changed
+    const wgv_steps &steps = s.tw.steps();
+    QVERIFY(steps.movable >= 0);
+    const wgv_dof u = {b, -1, 0};
+    QCOMPARE(steps.dofs[steps.movable], u);
+    s.support(a, true, true, false);
+    QCOMPARE(steps.movable, -1);
+    QVERIFY(s.solve());
+    QCOMPARE(steps.movable, -1);
 }
 
 void tst_wgv::beamWithoutLength()

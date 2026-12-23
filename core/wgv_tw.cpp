@@ -737,26 +737,49 @@ void wgv_tw::changeActiveCLS(const QList<bool> &active)
     emit selectionChanged(); // repaints the viewports
 }
 
+QStringList wgv_tw::activeCLSNames() const
+{
+    QStringList names;
+    for(int i = 0; i < cls_n(); i++)
+        if(isActiveCLS(i))
+            names << cls(i).name();
+    return names;
+}
+
 bool wgv_tw::actsInActiveCLS(const wgv_load &l) const
 {
     // without combinations all loads act, see wgv::wgv()
     if(activeCLS_n() == 0)
         return true;
     for(int i = 0; i < cls_n(); i++)
-        if(isActiveCLS(i) && l.set() >= 0 && cls(i).facOfBLS(l.set()) != 0)
+        if(isActiveCLS(i) && l.set() != -1 && cls(i).facOfBLS(l.set()) != 0)
             return true;
     return false;
+}
+
+QList<wgv_load> wgv_tw::loadsAndWeight() const
+{
+    const double g = 9.81; // m/s^2
+    QList<wgv_load> all = loads;
+    // its factor is 0 in combinations without gravity
+    for(int i = 0; i < beam_n() && cls_n() > 0; i++)
+        all.append(wgv_load(wgv_load::uniformlyDistibutedLoad, i, 0, beam(i).Mat().rho() * beam(i).A() * g, 0, wgv_bls::gravity));
+    return all;
+}
+
+const wgv_result *wgv_tw::result(const int &i) const
+{
+    if(!isCalc || i >= results.size() || results.at(i).nodes.size() != node_n() || results.at(i).beams.size() != beam_n())
+        return nullptr;
+    return &results.at(i);
 }
 
 QList<const wgv_result *> wgv_tw::activeResults() const
 {
     QList<const wgv_result *> active;
-    if(!isCalc)
-        return active;
     for(int i = 0; i < results.size(); i++)
-        if((cls_n() == 0 || isActiveCLS(i)) &&
-           results.at(i).nodes.size() == node_n() && results.at(i).beams.size() == beam_n())
-            active.append(&results.at(i));
+        if(result(i) && (cls_n() == 0 || isActiveCLS(i)))
+            active.append(result(i));
     return active;
 }
 
@@ -772,11 +795,9 @@ void wgv_tw::setCurrentBLS(const int &i)
 void wgv_tw::applyResults()
 {
     // copy the results of the active combination to the nodes and beams
-    if(!isCalc || activeCLS() >= results.size())
+    if(!result(activeCLS()))
         return;
-    const wgv_result &r = results.at(activeCLS());
-    if(r.nodes.size() != node_n() || r.beams.size() != beam_n())
-        return;
+    const wgv_result &r = *result(activeCLS());
     for(int i = 0; i < node_n(); i++)
     {
         const wgv_node_result &nr = r.nodes.at(i);
@@ -886,29 +907,39 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
     return -1;
 }
 
-int wgv_tw::bestimmt()
+std::vector<wgv_dof> wgv_tw::dofs(int *free_n) const
 {
-    int aa = 0;
-    int gg = 0;
-    for(int u = 0; u < node_n(); u++)
+    std::vector<wgv_dof> all, locked;
+    for(int i = 0; i < 3 * node_n(); i++)
     {
-        if(node(u).hasbearing())
-        {
-            if(node(u).bearing().x() || node(u).bearing().c_x() != 0)
-                aa++;
-            if(node(u).bearing().z() || node(u).bearing().c_z() != 0)
-                aa++;
-            if(node(u).bearing().phi() || node(u).bearing().c_phi() != 0)
-                aa++;
-        }
+        const wgv_node &n = node(i / 3);
+        const bool isLocked = n.hasbearing() && n.bearing().fixed(i % 3);
+        (isLocked ? locked : all).push_back({i / 3, -1, i % 3});
     }
-    for(int u = 0; u < beam_n(); u++)
-    {
+    for(int i = 0; i < 6 * beam_n(); i++)
+        if(beam(i / 6).joint(i % 6))
+            all.push_back({-1, i / 6, i % 6});
+    *free_n = all.size();
+    all.insert(all.end(), locked.begin(), locked.end());
+    return all;
+}
+
+int wgv_tw::reaction_n() const
+{
+    int count = 0;
+    for(const wgv_node &n : nodes)
+        for(int i = 0; i < 3 && n.hasbearing(); i++)
+            count += n.bearing().fixed(i) || n.bearing().c(i) != 0;
+    return count;
+}
+
+int wgv_tw::hinge_n() const
+{
+    int count = 0;
+    for(const wgv_beam &b : beams)
         for(int i = 0; i < 6; i++)
-            if(beam(u).joint(i) && beam(u).spring(i) == 0)
-                gg++;
-    }
-    return ((aa + beam_n() * 3) - (node_n() * 3 + gg));
+            count += b.joint(i) && b.spring(i) == 0;
+    return count;
 }
 
 void wgv_tw::selectAll()

@@ -174,13 +174,22 @@ public:
     int activeCLS() const { return qMax(0, int(activeCls.indexOf(true))); }
     bool isActiveCLS(const int &i) const { return activeCls.at(i); }
     int activeCLS_n() const { return activeCls.count(true); }
+    QStringList activeCLSNames() const;
     void setActiveCLS(const int &i); // only this one
     void setActiveCLS(const int &i, const bool &active);
     int result_n() const { return results.size(); }
+    const wgv_result *result(const int &i) const; // of combination i, 0 if it is not calculated
     QList<const wgv_result *> activeResults() const;
+    const wgv_steps &steps() const { return steps_; } // only valid with results
     bool actsInActiveCLS(const wgv_load &l) const;
+    QList<wgv_load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
-    int bestimmt();
+    // all degrees of freedom in the order of K: free ones of the nodes, hinges, then the ones locked by supports
+    std::vector<wgv_dof> dofs(int *free_n) const;
+
+    int reaction_n() const; // of the supports, also with springs
+    int hinge_n() const;    // without springs
+    int bestimmt() const { return reaction_n() + 3 * beam_n() - 3 * node_n() - hinge_n(); }
 
     inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }
@@ -272,6 +281,7 @@ public slots:
     {
         isCalc = false;
         calculationThread = 0;
+        steps_.movable = -1;
         emit outdated();
     }
 
@@ -306,6 +316,7 @@ private:
     QList<wgv_cls> combinedloadsets;
 
     QList<wgv_result> results;
+    wgv_steps steps_;
     QList<bool> activeCls; // one for every combined load set
     int currentBls;
 

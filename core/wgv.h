@@ -30,6 +30,11 @@
 #include "wgv_tw.h"
 #include "matrix.h"
 
+// a distributed load in the beam's coordinate system
+QPointF loadAlongBeam(const wgv_beam &b, const wgv_load &ld);
+// adds the forces at both ends of the clamped beam: N, Q and M
+void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6]);
+
 class wgv : public QThread
 {
     Q_OBJECT
@@ -72,20 +77,21 @@ private:
     void localStiffness(const int &n, double k[6][6]) const;
     void nodeToBeam(const int &n, const int &j, double row[12]) const;
     void elementTransform(const int &n, double A[6][12]) const;
-    void elementDofs(const int &n, int dof[12]);
-    double dofValue(const int &formal);
+    void elementDofs(const int &n, int dof[12]) const;
 
     void u_formal();
     void make_k();
+    void keepK();
 
-    void make_p();
+    void make_loads();
+    void make_p(const int &c);
     void make_s0();
 
     void writeResultsNodes();
-    void writeResultsBeams();
+    void writeResultsBeams(wgv_result *r);
 
     void setCombination(const int &c);
-    void storeResults();
+    void storeResults(wgv_result *r);
 
     int f_n;
     int a_n;
@@ -96,8 +102,8 @@ private:
     std::vector<double> ua;
     std::vector<double> pa;
 
-    std::vector<int> u_indexed;
-    std::vector<int> k_index;
+    std::vector<int> k_index;     // position in K of 3 DOFs for each node
+    std::vector<int> joint_index; // and of 6 joints for each beam, -1 if there is none
 
     quadmatrix<double> K;
 
@@ -108,6 +114,7 @@ private:
     std::vector<wgv_load> givenLoads; // the loads as given by the user
     QList<QVector<double>> factors; // load factors of every combination
     QList<wgv_result> results;      // results of every combination
+    wgv_steps steps;
     std::vector<polynom<1>> px;
     std::vector<polynom<1>> pz;
     std::vector<double> dT;
