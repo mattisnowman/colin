@@ -100,6 +100,8 @@ void wgv_tw::commandRemove(const int &k, const wgv_node &)
     }
     nodes.removeAt(k);
     if(lONode == k)
+        lONode = -1;
+    else if(lONode > k)
         lONode--;
     emit erasedNode(k);
 }
@@ -155,6 +157,8 @@ void wgv_tw::commandRemove(const int &o, const wgv_beam &)
 
     beams.removeAt(o);
     if(lOBeam == o)
+        lOBeam = -1;
+    else if(lOBeam > o)
         lOBeam--;
     emit erasedBeam(o);
 }

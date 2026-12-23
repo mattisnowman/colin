@@ -254,6 +254,7 @@ private slots:
     void typeOfLoad();
     void nearestBeam();
     void nearestLoad();
+    void removeWhileDrawing();
 
     // library and files
     void editLibrary();
@@ -1410,6 +1411,26 @@ void tst_wgv::nearestLoad()
         QCOMPARE(find(-1.5, 0), -1);
         QCOMPARE(find(0.5, 0), -1);
     }
+}
+
+void tst_wgv::removeWhileDrawing()
+{
+    structure s;
+    for(int i = 0; i < 4; i++)
+        s.node(i, 0);
+    for(int i = 0; i < 3; i++)
+        s.beam(i, i + 1);
+
+    s.tw.setlastObjectNode(3);
+    s.tw.setlastObjectBeam(1);
+    s.tw.removeNode(0); // with beam 0
+    QCOMPARE(s.tw.lastObjectNode(), 2);
+    QCOMPARE(s.tw.lastObjectBeam(), 0);
+    s.tw.removeNode(2); // with beam 1
+    QCOMPARE(s.tw.lastObjectNode(), -1);
+    QCOMPARE(s.tw.lastObjectBeam(), 0);
+    s.tw.removeBeam(0);
+    QCOMPARE(s.tw.lastObjectBeam(), -1);
 }
 
 void tst_wgv::editLibrary()
