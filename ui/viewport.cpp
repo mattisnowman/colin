@@ -838,8 +838,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
                 l.setSet(set);
             }
             tw->addLoad(l);
-            vS->setClipBoard(Colin::noRequest);
-            delete toPaste_;
+            removeToPaste();
         }
         return;
     }

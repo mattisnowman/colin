@@ -491,15 +491,9 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
 
     if(e->key() == Qt::Key_Escape)
     {
-        if(viewPortSettings::instance().toClip() == Colin::pasteRequest)
+        if(viewPortSettings::instance().toClip() != Colin::noRequest)
         {
             viewport::removeToPaste();
-            return;
-        }
-        if(viewPortSettings::instance().toClip() == Colin::copybasePointRequest ||
-           viewPortSettings::instance().toClip() == Colin::cutbasePointRequest)
-        {
-            viewPortSettings::instance().setClipBoard(Colin::noRequest);
             return;
         }
 
