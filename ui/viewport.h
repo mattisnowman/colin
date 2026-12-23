@@ -106,6 +106,7 @@ private:
     QString drawnMoment(const QPointF &cursorpos);
     void addDrawnLoad(const QPointF &p);
 
+    catcher::CatchCases visibleOnly(const catcher::CatchCases &c) const;
     catcher::CatchCases moveSnap() const;
     void findMoveObject(QPointF p);
     void endMove();

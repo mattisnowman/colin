@@ -284,11 +284,7 @@ void viewport::drawCursorAxes(QPainter *p)
         cC = catcher::instance().CasesForAction(vS->toDraw());
     }
 
-    if(!vS->elements(id()).testFlag(Colin::nload))
-    {
-        cC = cC & ~catcher::CatchedLoad;
-        cC = cC & ~catcher::CatchedLoadHotSpot;
-    }
+    cC = visibleOnly(cC);
 
     // the second click of a load only gives its size and direction
     if(Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1)
@@ -952,7 +948,7 @@ void viewport::timerEvent(QTimerEvent *)
 
 void viewport::openMenu(const QPoint &at)
 {
-    catcher::CatchCases cC = catcher::CatchStdSelect;
+    catcher::CatchCases cC = visibleOnly(catcher::CatchStdSelect);
     QPointF p = at;
     int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
     const QPoint pos = mapToGlobal(at);
@@ -1150,6 +1146,14 @@ void viewport::renewCursor()
     setClipCursor(vS->toClip());
 }
 
+// without the loads if this viewport does not show them
+catcher::CatchCases viewport::visibleOnly(const catcher::CatchCases &c) const
+{
+    if(vS->elements(id()).testFlag(Colin::nload))
+        return c;
+    return c & ~(catcher::CatchedLoad | catcher::CatchedLoadHotSpot | catcher::CatchedTemp);
+}
+
 // What the moved object snaps to, nothing if the view is moved
 catcher::CatchCases viewport::moveSnap() const
 {
@@ -1171,13 +1175,7 @@ catcher::CatchCases viewport::moveSnap() const
 
 void viewport::findMoveObject(QPointF p)
 {
-    catcher::CatchCases cC(catcher::CatchStdMove);
-    if((vS->elements(id()) & Colin::nload) != Colin::nload) // don't move loads that are not visible
-    {
-        cC = cC & (~catcher::CatchedLoad);
-        cC = cC & (~catcher::CatchedLoadHotSpot);
-        cC = cC & (~catcher::CatchedTemp);
-    }
+    catcher::CatchCases cC = visibleOnly(catcher::CatchStdMove);
     int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
     if(cC != catcher::CatchedNothing)
         tw->setlastObjectClick(globalMatrix().inverted().map(p));
@@ -1391,7 +1389,7 @@ static bool keepsSelection()
 
 void viewport::selectNearest(QPointF p)
 {
-    catcher::CatchCases cC = catcher::CatchStdSelect;
+    catcher::CatchCases cC = visibleOnly(catcher::CatchStdSelect);
     int toSelect = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
     if(!keepsSelection())
     {
