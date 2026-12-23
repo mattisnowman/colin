@@ -81,7 +81,7 @@ void filelist::removeAt(int i)
     if(i < 0)
     {
         pages.removeOne(i);
-        changeCurrentTo(files.size() - 1);
+        changeCurrentTo(current_ == i ? files.size() - 1 : current_);
     }
     else
     {
@@ -89,7 +89,8 @@ void filelist::removeAt(int i)
             newFile();
         wgv_tw *tw = files.takeAt(i).tw;
         QUndoStack *stack = stacks.takeAt(i);
-        changeCurrentTo(qMax(i - 1, 0));
+        // the current tab stays, its index can change. The one before follows if it is closed itself
+        changeCurrentTo(current_ > i || (current_ == i && i > 0) ? current_ - 1 : current_);
         delete tw;
         g->removeStack(stack);
     }

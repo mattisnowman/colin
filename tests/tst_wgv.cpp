@@ -1659,9 +1659,15 @@ void tst_wgv::tabs()
     files.previousTab();
     QCOMPARE(files.currentIndex(), int(filelist::SettingsPage));
 
+    // closing another tab does not change the current one
+    files.newFile();
+    files.changeCurrentTo(1);
+    wgv_tw *second = files.currentFile();
     files.removeAt(filelist::SettingsPage);
+    QCOMPARE(files.currentFile(), second);
+    files.removeAt(2);
+    QCOMPARE(files.currentFile(), second);
     QCOMPARE(files.tabs(), QList<int>({0, 1}));
-    wgv_tw *second = files.file(1);
     files.removeAt(0);
     QCOMPARE(files.currentFile(), second);
     files.currentFile()->addNode(wgv_node(1, 2));
