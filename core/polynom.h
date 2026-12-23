@@ -122,14 +122,6 @@ public:
             a[i] += p.a[i];
     }
 
-    polynom<T> operator-(const polynom<T> &p) const
-    {
-        polynom<T> diff;
-        for(int i = 0; i < T + 1; i++)
-            diff.a[i] = a[i] - p.a[i];
-        return diff;
-    }
-
     polynom<T> operator+(const double &P) const
     {
         polynom<T> sum = *this;
@@ -158,31 +150,6 @@ public:
         for(int i = 0; i < T + 1; i++)
             div.a[i] = a[i] / P;
         return div;
-    }
-
-    polynom<2 * T> operator*(const polynom<T> &p) const
-    {
-        polynom<2 * T> multi;
-        for(int i = 0; i < 2 * T + 1; i++)
-            multi.a[i] = 0;
-        for(int i = 0; i < T + 1; i++)
-        {
-            for(int j = 0; j < T + 1; j++)
-                multi.a[i + j] += a[i] * p.a[j];
-        }
-        return multi;
-    }
-
-    void operator*=(const double &d)
-    {
-        for(int i = 0; i < T + 1; i++)
-            a[i] *= d;
-    }
-
-    void operator/=(const double &d)
-    {
-        for(int i = 0; i < T + 1; i++)
-            a[i] /= d;
     }
 
     const double &max(const int &i) const
@@ -250,18 +217,10 @@ public:
         return true;
     }
 
-    int order() const { return T; }
-
-    const double &an(int i) { return a[i]; }
-
     double a[T + 1];
     double max_[T < 2 ? 0 : T - 1];
 };
 
-template <>
-inline void polynom<0>::calcMax() {}
-template <>
-inline void polynom<1>::calcMax() {}
 template <>
 inline void polynom<2>::calcMax()
 {

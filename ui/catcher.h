@@ -107,15 +107,6 @@ public:
                        CatchedOrthoLokal +
                        CatchedGrid,
 
-        CatchStdMoveLoad = CatchedNode +
-                           CatchedBeam,
-
-        CatchStdMoveLoadHotSpot = CatchedOrthoGlob +
-                                  CatchedOrthoLokal +
-                                  CatchedGrid,
-
-        CatchStdMoveNode = CatchedGrid,
-
         CatchPreSettings = CatchedNode +
                            CatchedGrid +
                            CatchedBeam +
@@ -130,14 +121,11 @@ public:
         return *instance_;
     }
 
-    void setCatchOn(const catcher::CatchCases &c, const bool &on);
     void setCatchOn(const catcher::CatchCases &c) { isOn = c; }
     void inline setCatchOn(const bool on) { allOff = !on; }
     void setCatchRange(const int &r);
 
     const int &catchRange() const;
-    bool isCatchOn(const catcher::CatchCases &c) const;
-    const inline bool &isAllOf() { return allOff; }
 
     const inline catcher::CatchCases &whatsOn() const { return isOn; }
 
@@ -158,8 +146,6 @@ private:
     int catchRange_;
     CatchCases isOn;
     bool allOff;
-    int lastCatch;
-    CatchCases lastCase;
     static catcher *instance_;
 };
 Q_DECLARE_OPERATORS_FOR_FLAGS(catcher::CatchCases);

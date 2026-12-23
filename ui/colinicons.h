@@ -40,8 +40,6 @@
 #include "catcher.h"
 #include "wgv_load.h"
 
-#define icondir colinIcons::icondir_
-
 class colinIcons
 {
 public:

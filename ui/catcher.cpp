@@ -35,22 +35,9 @@ catcher::catcher()
     allOff = false;
 }
 
-void catcher::setCatchOn(const catcher::CatchCases &c, const bool &on)
-{
-    if(on)
-        isOn |= c;
-    else
-        isOn = isOn & (~c);
-}
-
 void catcher::setCatchRange(const int &r)
 {
     catchRange_ = r;
-}
-
-bool catcher::isCatchOn(const catcher::CatchCases &c) const
-{
-    return ((isOn & c) == c) ? true : false;
 }
 
 const int &catcher::catchRange() const

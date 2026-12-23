@@ -32,8 +32,6 @@
 #include "appearance.h"
 #include "colin_namespace.h"
 
-#define VIEWSETTINGS viewPortSettings::instance()
-
 class viewPortSettings : public QObject
 {
     Q_OBJECT
@@ -65,15 +63,11 @@ public:
         emit linkedChanged(i);
     }
     void setColor(Colin::Color, const QColor &color); // only for the visible mode
-    int bearingSize() const { return 32; }
 
     Colin::Elements wheelMod(const Qt::KeyboardModifiers &mod);
 
     const bool &antialiasing() const { return AAOn; }
     void setAntiAliasing(const bool &isOn) { AAOn = isOn; }
-
-    const QSize &exportSize() const { return exportS; }
-    void setExportSize(const QSize &size) { exportS = size; }
 
     void loadSettings();
     void saveSettings();
@@ -112,7 +106,6 @@ private:
     Colin::Elements ShiftMod;
     Colin::Elements AltMod;
     bool AAOn;
-    QSize exportS;
 };
 
 #endif // VIEWPORTSETTINGS_H

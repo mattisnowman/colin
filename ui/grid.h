@@ -50,14 +50,9 @@ public:
 
     const QColor &backgroundColor() const { return viewPortSettings::instance().color(Colin::C_Background); }
     const QColor &gridColor() const { return viewPortSettings::instance().color(Colin::C_Grid); }
-    const int &mAbs() const;
 
     void loadSettings();
     void saveSettings();
-    void setAbs(const int &i);
-
-signals:
-    void settingschanged();
 
 private:
     Q_DISABLE_COPY(grid)
@@ -67,7 +62,6 @@ private:
     static grid *instance_;
     int maxabs;
     int minabs;
-    double pFac;
 };
 
 #endif // COLINGRID_H

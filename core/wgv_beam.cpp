@@ -53,21 +53,6 @@ wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS)
     dirty = true;
 }
 
-wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, QString Mat, QString qS)
-{
-    par = parent;
-    for(int i = 0; i < 6; i++)
-    {
-        gel[i] = 0;
-        spr[i] = 0;
-    }
-    node_l = leftN;
-    node_r = rightN;
-    mt = LIB.IndexFromMatByName(Mat);
-    qs = LIB.IndexFromProfileByName(qS);
-    dirty = true;
-}
-
 wgv_beam::wgv_beam(const wgv_beam &other)
 {
     par = other.par;
@@ -163,58 +148,3 @@ void wgv_beam::setSpring(const int &pos, const double &c_f)
     gel[pos] = true;
 }
 
-void wgv_beam::joints(bool *bool_array_6)
-{
-    for(int o = 0; o < 6; o++)
-        bool_array_6[o] = gel[o];
-}
-
-void wgv_beam::springs(double *double_array_6)
-{
-    for(int o = 0; o < 6; o++)
-        double_array_6[o] = spr[o];
-}
-
-double wgv_beam::s(const int &pos) const
-{
-    switch(pos)
-    {
-    case 0:
-        return _N(0);
-    case 1:
-        return _Q(0);
-    case 2:
-        return _M(0);
-    case 3:
-        return _N(1);
-    case 4:
-        return _Q(1);
-    case 5:
-        return _M(1);
-    default:
-        Q_ASSERT(true);
-        return (0);
-    }
-}
-
-double wgv_beam::v(const int &pos) const
-{
-    switch(pos)
-    {
-    case 0:
-        return _u(0);
-    case 1:
-        return _w(0);
-    case 2:
-        return _p(0);
-    case 3:
-        return _u(1);
-    case 4:
-        return _w(1);
-    case 5:
-        return _p(1);
-    default:
-        Q_ASSERT(true);
-        return (0);
-    }
-}

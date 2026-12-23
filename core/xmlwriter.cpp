@@ -197,18 +197,15 @@ void XmlWriter::writeBeam(const wgv_beam &s)
     writeAttribute("material", s.Mat().name());
     writeAttribute("profile", s.Profile().name());
 
-    if(s.hasJoints())
-    {
-        writeStartElement("joints");
-        for(int i = 0; i < 6; i++)
-            writeNumber(QString("j%1").arg(i), s.joint(i));
-        writeEndElement(); // joints
+    writeStartElement("joints");
+    for(int i = 0; i < 6; i++)
+        writeNumber(QString("j%1").arg(i), s.joint(i));
+    writeEndElement(); // joints
 
-        writeStartElement("springs");
-        for(int i = 0; i < 6; i++)
-            writeNumber(QString("s%1").arg(i), s.spring(i));
-        writeEndElement(); // springs
-    }
+    writeStartElement("springs");
+    for(int i = 0; i < 6; i++)
+        writeNumber(QString("s%1").arg(i), s.spring(i));
+    writeEndElement(); // springs
 
     writeEndElement(); // beam
 }

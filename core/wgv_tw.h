@@ -113,7 +113,6 @@ public:
     // beams
 
     const wgv_beam &beam(const int &i) const { return beams.at(i); }
-    wgv_beam lastbeam() const { return beams.last(); }
 
     int addBeam(const wgv_beam &n);
     void editBeam(const int &o, const wgv_beam &n);
@@ -127,8 +126,6 @@ public:
     void setMat(const int &o, const QString &matName);
     void setProfile(const int &o, const QString &QsName);
     int splitBeams(const QList<int> &which, const QPointF &p);
-
-    int f_n;
 
     // loads
 
@@ -151,7 +148,6 @@ public:
     inline int bls_n() const { return basicloadsets.size(); }
 
     int addBLS(const wgv_bls &n);
-    void editBLS(const int &i, const wgv_bls &n);
     void removeBLS(const int &i);
     void setBLSName(const int &i, const QString &name);
     void setBLSColor(const int &i, const QColor &color);
@@ -167,7 +163,6 @@ public:
     inline int cls_n() const { return combinedloadsets.size(); }
 
     int addCLS(const wgv_cls &n);
-    void editCLS(const int &i, const wgv_cls &n);
     void removeCLS(const int &i);
     void setCLSName(const int &i, const QString &name);
     void addBLStoCLS(const int &clsi, const int &blsi, const double &fac);
@@ -189,7 +184,6 @@ public:
     bool actsInActiveCLS(const wgv_load &l) const;
 
     int bestimmt();
-    int bestimmt(int *aa, int *ss, int *kk, int *gg, int *ff);
 
     inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }

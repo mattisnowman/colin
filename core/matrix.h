@@ -102,15 +102,6 @@ public:
         array[b] = t;
     }
 
-    void mirror()
-    {
-        for(int i = 0; i < fullSize(); i++)
-        {
-            for(int j = i + 1; j < fullSize(); j++)
-                array[j][i] = array[i][j];
-        }
-    }
-
     T **getArray() const { return array; }
 
 private:
@@ -199,29 +190,6 @@ public:
         return array[i];
     }
 
-    quadvector<T> operator+(quadvector &v)
-    {
-        quadvector<T> sum((size() > v.size()) ? size() : v.size());
-        for(int i = 0; i < size(); i++)
-            sum[i] = array[i];
-        for(int i = 0; i < v.size(); i++)
-            sum[i] += v[i];
-        return sum;
-    }
-
-    quadvector<T> operator*(quadmatrix<T> &a)
-    {
-        quadvector<T> temp(a.size());
-        for(int i = 0; i < a.size(); i++)
-            temp[i] = 0;
-        for(int i = 0; i < a.size(); i++)
-        {
-            for(int j = 0; j < a.size(); j++)
-                temp[i] += array[j] * a[i][j];
-        }
-        return temp;
-    }
-
     quadvector<T> operator*(submatrix<T> &a)
     {
         Q_ASSERT(a.columnSize() == size());
@@ -239,13 +207,6 @@ public:
     int size() const
     {
         return rowcount;
-    }
-
-    void setSize(int n)
-    {
-        delete[] array;
-        rowcount = n;
-        init__();
     }
 
     void swap(int a, int b)
@@ -318,11 +279,5 @@ bool solve(quadmatrix<T> &a, quadvector<T> *b, quadvector<T> *x, const int &coun
     }
     return true;
 }
-
-typedef quadvector<double> lfvector;
-typedef quadvector<int> devector;
-
-typedef quadmatrix<double> lfquadmatrix;
-typedef quadmatrix<int> dquadmatrix;
 
 #endif // MATRIX_H

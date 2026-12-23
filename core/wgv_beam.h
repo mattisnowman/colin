@@ -51,7 +51,6 @@ public:
     wgv_beam() { dirty = true; }
     wgv_beam(wgv_tw *parent);
     wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS);
-    wgv_beam(wgv_tw *parent, int leftN, int rightN, QString Mat, QString qS);
     wgv_beam(const wgv_beam &other);
     wgv_beam &operator=(const wgv_beam &other);
 
@@ -80,18 +79,9 @@ public:
     const double &angle() const;
     const double &l() const;
 
-    const inline bool &joint(const position &pos) const { return gel[pos]; }
     const inline bool &joint(const int &pos) const { return gel[pos]; }
-    void joints(bool *bool_array_6);
-    const inline double &spring(const position &pos) const { return spr[pos]; }
     const inline double &spring(const int &pos) const { return spr[pos]; }
     inline bool hasSpring(const int &pos) const { return spr[pos] != 0 ? true : false; }
-    void springs(double *double_array_6);
-
-    double s(const int &pos) const;
-    double v(const int &pos) const;
-
-    bool wLinear() const;
 
     void setLeftNode(const int &ln)
     {
@@ -106,17 +96,8 @@ public:
     void setQs(const int &nr) { qs = nr; }
     void setMat(const int &nr) { mt = nr; }
 
-    inline bool hasJoints() const { return true; }
-
     void setJoint(const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &pos, const double &c_f);
-
-    inline void setN(const polynom<2> &fun) { _N = fun; }
-    inline void setQ(const polynom<2> &fun) { _Q = fun; }
-    inline void setM(const polynom<3> &fun) { _M = fun; }
-    inline void setU(const polynom<3> &fun) { _u = fun; }
-    inline void setPhi(const polynom<4> &fun) { _p = fun; }
-    inline void setW(const polynom<5> &fun) { _w = fun; }
 
     inline double N(const double &x) const { return _N(x); }
     inline double Q(const double &x) const { return _Q(x); }
@@ -124,10 +105,6 @@ public:
     inline double u(const double &x) const { return _u(x); }
     inline double phi(const double &x) const { return _p(x); }
     inline double w(const double &x) const { return _w(x); }
-
-    inline double Nmax(const int &i) const { return _N.max(i); }
-    inline double Qmax(const int &i) const { return _Q.max(i); }
-    inline double Mmax(const int &i) const { return _M.max(i); }
 
     inline polynom<2> &N() { return _N; }
     inline polynom<2> &Q() { return _Q; }

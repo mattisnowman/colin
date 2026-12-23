@@ -28,7 +28,6 @@
 #include <QWidget>
 #include <QPushButton>
 #include "structpainter.h"
-#include <QLineEdit>
 #include <QMouseEvent>
 
 #ifndef QT_NO_DEBUG
@@ -42,12 +41,6 @@ public:
     explicit termoValueWidget(QWidget *parent = 0);
     ~termoValueWidget();
 
-    const static termoValueWidget &instance()
-    {
-        if(!instance_)
-            instance_ = new termoValueWidget();
-        return *instance_;
-    }
     static void deleteInstance()
     {
         if(instance_)
@@ -68,8 +61,6 @@ signals:
 
 private slots:
     void typChanged();
-    void valChanged(const QString &s);
-    void valChanged(const double &d);
 
 private:
     void adjustLimites();

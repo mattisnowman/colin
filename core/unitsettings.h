@@ -29,8 +29,6 @@
 #include <cmath>
 
 #define EPREFIX unitSettings::instance().Eprefix()
-#define FPREFIX unitSettings::instance().Fprefix()
-#define FMPREFIX unitSettings::instance().FMprefix()
 #define APREFIX unitSettings::instance().Aprefix()
 #define IPREFIX unitSettings::instance().Iprefix()
 #define HPREFIX unitSettings::instance().hprefix()

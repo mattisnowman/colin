@@ -43,8 +43,6 @@ public:
     const double &alphaT() const { return at; }
     const QString &name() const { return n; }
 
-    void setE(const double &_E) { e = _E; }
-    void setAlphaT(const double &_alphaT) { at = _alphaT; }
     void setName(const QString &_name) { n = _name; }
 
     // everything but the name

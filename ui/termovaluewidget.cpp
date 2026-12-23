@@ -72,19 +72,6 @@ void termoValueWidget::typChanged()
     }
 }
 
-void termoValueWidget::valChanged(const QString &s)
-{
-    bool ok;
-    double d = s.toDouble(&ok);
-    if(ok)
-        valChanged(d);
-}
-
-void termoValueWidget::valChanged(const double &d)
-{
-    value = d;
-}
-
 void termoValueWidget::paintEvent(QPaintEvent *)
 {
     QPainter p(this);

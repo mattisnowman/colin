@@ -586,12 +586,6 @@ int wgv_tw::addBLS(const wgv_bls &n)
     return bls_n() - 1;
 }
 
-void wgv_tw::editBLS(const int &i, const wgv_bls &n)
-{
-    Q_ASSERT(!(i < 0 || i >= bls_n()));
-    emit edited(i, n);
-}
-
 void wgv_tw::removeBLS(const int &i)
 {
     Q_ASSERT(!(i < 0 || i >= bls_n()));
@@ -632,12 +626,6 @@ int wgv_tw::addCLS(const wgv_cls &n)
     c.setName(uniqueName(n.name(), true));
     emit appended(c);
     return cls_n() - 1;
-}
-
-void wgv_tw::editCLS(const int &i, const wgv_cls &n)
-{
-    Q_ASSERT(!(i < 0 || i >= cls_n()));
-    emit edited(i, n);
 }
 
 void wgv_tw::removeCLS(const int &i)
@@ -974,37 +962,6 @@ int wgv_tw::bestimmt()
                 gg++;
     }
     return ((aa + beam_n() * 3) - (node_n() * 3 + gg));
-}
-
-int wgv_tw::bestimmt(int *aa, int *ss, int *kk, int *gg, int *ff)
-{
-    (*aa) = 0;
-    (*gg) = 0;
-    (*ff) = 0;
-    (*ss) = beam_n();
-    (*kk) = node_n();
-    for(int u = 0; u < node_n(); u++)
-    {
-        if(node(u).bearing().x() || node(u).bearing().c_x() != 0)
-            (*aa)++;
-        if(node(u).bearing().z() || node(u).bearing().c_z() != 0)
-            (*aa)++;
-        if(node(u).bearing().phi() || node(u).bearing().c_phi() != 0)
-            (*aa)++;
-    }
-    for(int u = 0; u < beam_n() * 6; u++)
-    {
-        for(int m = 0; m < 6; m++)
-        {
-            if(beam(u).joint(m))
-                (*gg)++;
-            if(beam(u).spring(m) != 0)
-            {
-                (*ff)++;
-            }
-        }
-    }
-    return (((*aa) + (*ff) + (*ss) * 3) - ((*kk) * 3 + (*gg)));
 }
 
 void wgv_tw::selectAll()

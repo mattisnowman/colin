@@ -43,9 +43,7 @@ namespace Colin
         bearing = 0x40,
         joint = 0x80,
         nload = 0x100,
-        sload = 0x200,
         temp = 0x400,
-        deform = 0x800,
         thI = 0x1000, // reserved for other theories, not used yet
         thIQ = 0x2000,
         thII = 0x4000
@@ -169,7 +167,6 @@ namespace Colin
 
     enum class otherAction
     {
-        startsAt = 0x40000,
         Open = 0x40011,
         Save = 0x40012,
         Close = 0x40013,
@@ -235,10 +232,6 @@ namespace Colin
             return false;
     };
 
-    inline bool testForLoad(const Action &a)
-    {
-        return (testForNLoad(a) || testForBLoad(a));
-    };
 }; // namespace Colin
 
 #endif // COLIN_NAMESPACE_H

@@ -30,7 +30,6 @@ void grid::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
     maxabs = settings.value("grid/maxabs", 200).toInt();
-    pFac = settings.value("grid/loadFactor", 4).toDouble();
     minabs = maxabs / 10 - 1;
 }
 
@@ -38,7 +37,6 @@ void grid::saveSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
     settings.setValue("grid/maxabs", maxabs);
-    settings.setValue("grid/loadFactor", pFac);
 }
 
 void grid::drawGrid(QPainter *p, const QTransform &t, const QRect &rect)
@@ -277,14 +275,4 @@ double grid::mod(double dend, double visor)
     int result = dend / visor;
 
     return (dend - result * visor);
-}
-
-void grid::setAbs(const int &i)
-{
-    maxabs = i;
-}
-
-const int &grid::mAbs() const
-{
-    return maxabs;
 }

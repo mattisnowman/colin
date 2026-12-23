@@ -26,7 +26,6 @@
 #define WGV_PROFILE_H
 
 #include <QString>
-#include <QPolygon>
 #include <QPixmap>
 #include <QIcon>
 #include <QPointF>
@@ -50,9 +49,6 @@ public:
     const inline QString &name() const { return n; }
 
     inline void setName(const QString &name_) { n = name_; }
-    inline void setA(const double &A_) { a = A_; }
-    inline void setI(const double &I_) { i = I_; }
-    inline void setH(const double &h_) { height = h_; }
 
     // everything but the name
     bool operator==(const wgv_profile &other) const { return a == other.a && i == other.i && height == other.height; }
