@@ -56,23 +56,23 @@ public:
     //! The file of an SVG icon: dark artwork for light backgrounds or
     //! light artwork for dark backgrounds.
     static QString svg(const QString &name, bool darkArt = true);
-    //! An SVG icon, with onName (if given) for its On state. The artwork
+    //! An SVG icon, its On state is in the file name_on if there is one. The artwork
     //! follows the light and dark mode. Below 40 device pixels it is drawn
     //! from the heavier drawing in small/.
-    static QIcon svgIcon(const QString &name, const QString &onName = QString());
+    static QIcon svgIcon(const QString &name);
     //! An SVG icon rendered for a size x size area of the screen.
     static QPixmap pixmap(const QString &name, bool darkArt = !appearance::isDark(), int size = 64);
     //! Shows pixmap() in label, again whenever the artwork changes.
     static void showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap);
 
-    const QIcon &icon(const Colin::Action &a) const;
-    const QIcon &icon(const catcher::CatchCases &c) const;
-    const QIcon &icon(const Colin::otherAction &a) const;
-    const QIcon &icon(const wgv_load::form &f) const;
-    const QIcon &icon(const wgv_bearing::bearings &b) const;
+    QIcon icon(const Colin::Action &a) const;
+    QIcon icon(const catcher::CatchCases &c) const;
+    QIcon icon(const Colin::otherAction &a) const;
+    QIcon icon(const wgv_load::form &f) const;
+    QIcon icon(const wgv_bearing::bearings &b) const;
     QIcon icon(const Colin::Color &c) const;
 
-    inline const QIcon &icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
+    inline QIcon icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
 
     QPixmap icon(QString keyS) const;
     QPixmap icon(const QKeySequence &s) const;
@@ -80,73 +80,11 @@ public:
     static inline QSize iconSize() { return QSize(24, 24); }
 
 private:
-    colinIcons() { load(); }
+    colinIcons() {}
 
     QBrush lightBrush(QLinearGradient &grad) const;
     QBrush darkBrush(QLinearGradient &grad) const;
-    void load();
     static colinIcons *instance_;
-    QIcon node,
-        beam,
-        bearingH,
-        bearingV,
-        bearingM,
-        bearingHV,
-        bearingHM,
-        bearingVM,
-        bearingHVM,
-        jointM,
-        jointN,
-        jointQ,
-        jointR,
-        loadN,
-        moment,
-        loadU,
-        loadD,
-        loadI,
-        loadScale,
-        temp,
-        tempDiff,
-        tempChange,
-        doubleL,
-        cross,
-        plus,
-        gridI,
-        catcher,
-        undo,
-        redo,
-        copy,
-        paste,
-        cut,
-        select,
-        move,
-        calc,
-        window,
-        windows,
-        link,
-        sideBar,
-        zoom,
-        zoomall,
-        zoomin,
-        zoomout,
-        zoomrect,
-        zoomsel,
-        open,
-        save,
-        settings,
-        crossing,
-        middle,
-        ortho_g,
-        ortho_l,
-        spring,
-        mat,
-        prof,
-        ok;
-
-    QPixmap key,
-        key_dark;
-
-    QIcon placeholder;
 };
 
 #endif // COLINICONS_H

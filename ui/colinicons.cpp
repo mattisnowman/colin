@@ -76,8 +76,8 @@ namespace
     class svgIconEngine : public QIconEngine
     {
     public:
-        svgIconEngine(const QString &off, const QString &on) :
-            off_(off), on_(on.isEmpty() ? off : on) {}
+        explicit svgIconEngine(const QString &name) :
+            off_(name), on_(QFile::exists(colinIcons::svg(name + "_on")) ? name + "_on" : name) {}
 
         void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
         {
@@ -122,9 +122,9 @@ QString colinIcons::svg(const QString &name, bool darkArt)
     return icondir_ + (darkArt ? "dark/" : "light/") + name + ".svg";
 }
 
-QIcon colinIcons::svgIcon(const QString &name, const QString &onName)
+QIcon colinIcons::svgIcon(const QString &name)
 {
-    return QIcon(new svgIconEngine(name, onName));
+    return QIcon(new svgIconEngine(name));
 }
 
 QPixmap colinIcons::pixmap(const QString &name, bool darkArt, int size)
@@ -143,215 +143,83 @@ void colinIcons::showPixmap(QLabel *label, const std::function<QPixmap()> &pixma
                      { label->setPixmap(pixmap()); });
 }
 
-void colinIcons::load()
-{
-    node = svgIcon("node");
-    beam = svgIcon("beam");
-    bearingH = svgIcon("bearingH");
-    bearingV = svgIcon("bearingV");
-    bearingM = svgIcon("bearingM");
-    bearingHV = svgIcon("bearingHV");
-    bearingHM = svgIcon("bearingHM");
-    bearingVM = svgIcon("bearingVM");
-    bearingHVM = svgIcon("bearingHVM");
-    jointM = svgIcon("joint");
-    jointN = svgIcon("jointN");
-    jointQ = svgIcon("jointQ");
-    jointR = svgIcon("joint_r");
-    loadN = svgIcon("load");
-    moment = svgIcon("moment");
-    loadU = svgIcon("ustload");
-    loadD = svgIcon("dstload");
-    loadI = svgIcon("istload");
-    loadScale = svgIcon("load_scale");
-    temp = svgIcon("temp");
-    tempDiff = svgIcon("tempDiff");
-    tempChange = svgIcon("tempChange");
-    doubleL = svgIcon("doubleL");
-    cross = svgIcon("close", "close_on");
-    plus = svgIcon("plus", "plus_on");
-    gridI = svgIcon("grid");
-    catcher = svgIcon("magnet");
-    undo = svgIcon("undo");
-    redo = svgIcon("redo");
-    copy = svgIcon("copy");
-    paste = svgIcon("paste");
-    cut = svgIcon("cut");
-    select = svgIcon("select");
-    move = svgIcon("move");
-    calc = svgIcon("calc");
-    window = svgIcon("window");
-    windows = svgIcon("windows");
-    link = svgIcon("link");
-    sideBar = svgIcon("sidebar");
-    zoom = svgIcon("zoom");
-    zoomall = svgIcon("zoom_all");
-    zoomin = svgIcon("zoom_in");
-    zoomout = svgIcon("zoom_out");
-    zoomrect = svgIcon("zoom_rect");
-    zoomsel = svgIcon("zoom_sel");
-    open = svgIcon("open");
-    save = svgIcon("save");
-    settings = svgIcon("settings");
-    crossing = svgIcon("crossing");
-    middle = svgIcon("middle");
-    ortho_g = svgIcon("ortho_g");
-    ortho_l = svgIcon("ortho_l");
-    spring = svgIcon("spring");
-    mat = svgIcon("mat");
-    prof = svgIcon("prof");
-    ok = svgIcon("ok");
-    // the shortcut keys are painted at 32 x 32 pixels
-    key_dark = render("key", true, 32);
-    key = render("key", false, 32);
-    placeholder = svgIcon("placeholder");
-}
-
-const QIcon &colinIcons::icon(const Colin::Action &a) const
+QIcon colinIcons::icon(const Colin::Action &a) const
 {
     using namespace Colin;
-    switch(a)
-    {
-    case drawNode:
-        return node;
-    case drawBeam:
-        return beam;
-    case drawBearing:
-        return bearingV;
-    case drawBearingH:
-        return bearingH;
-    case drawBearingV:
-        return bearingV;
-    case drawBearingM:
-        return bearingM;
-    case drawBearingHV:
-        return bearingHV;
-    case drawBearingHM:
-        return bearingHM;
-    case drawBearingVM:
-        return bearingVM;
-    case drawBearingHVM:
-        return bearingHVM;
-    case drawJoint:
-        return jointM;
-    case drawJointN:
-        return jointN;
-    case drawJointQ:
-        return jointQ;
-    case drawJointM:
-        return jointM;
-    case drawNLoad:
-        return loadN;
-    case drawMoment:
-        return moment;
-    case drawULoad:
-        return loadU;
-    case drawDLoad:
-        return loadD;
-    case drawILoad:
-        return loadI;
-    case drawTemp:
-        return temp;
-    case drawDoubleLoad:
-        return doubleL;
-    case drawSelec:
-        return select;
-    case drawMove:
-        return move;
-    case drawZoom:
-        return zoom;
-    case drawZoomIn:
-        return zoomin;
-    case drawZoomOut:
-        return zoomout;
-    case drawZoomAll:
-        return zoomall;
-    case drawZoomRect:
-        return zoomrect;
-    default:
-        return placeholder;
-    }
+    static const QMap<Colin::Action, QString> names = {
+        {drawNode, "node"},
+        {drawBeam, "beam"},
+        {drawBearing, "bearingV"},
+        {drawBearingH, "bearingH"},
+        {drawBearingV, "bearingV"},
+        {drawBearingM, "bearingM"},
+        {drawBearingHV, "bearingHV"},
+        {drawBearingHM, "bearingHM"},
+        {drawBearingVM, "bearingVM"},
+        {drawBearingHVM, "bearingHVM"},
+        {drawJoint, "joint"},
+        {drawJointN, "jointN"},
+        {drawJointQ, "jointQ"},
+        {drawJointM, "joint"},
+        {drawNLoad, "load"},
+        {drawMoment, "moment"},
+        {drawULoad, "ustload"},
+        {drawDLoad, "dstload"},
+        {drawILoad, "istload"},
+        {drawTemp, "temp"},
+        {drawDoubleLoad, "doubleL"},
+        {drawSelec, "select"},
+        {drawMove, "move"},
+        {drawZoom, "zoom"},
+        {drawZoomIn, "zoom_in"},
+        {drawZoomOut, "zoom_out"},
+        {drawZoomAll, "zoom_all"},
+        {drawZoomRect, "zoom_rect"}};
+    return svgIcon(names.value(a, "placeholder"));
 }
 
-const QIcon &colinIcons::icon(const Colin::otherAction &a) const
+QIcon colinIcons::icon(const Colin::otherAction &a) const
 {
     using namespace Colin;
-    switch(a)
-    {
-    case Open:
-        return open;
-    case Save:
-        return save;
-    case Close:
-        return cross;
-    case Settings:
-        return settings;
-    case Grid:
-        return gridI;
-    case Snap:
-        return catcher;
-    case Undo:
-        return undo;
-    case Redo:
-        return redo;
-    case New:
-        return plus;
-    case Copy:
-        return copy;
-    case Cut:
-        return cut;
-    case Paste:
-        return paste;
-    case Calculate:
-        return calc;
-    case Window:
-        return window;
-    case Windows:
-        return windows;
-    case Link:
-        return link;
-    case SideBar:
-        return sideBar;
-    case Spring:
-        return spring;
-    case RightJoint:
-        return jointR;
-    case Material:
-        return mat;
-    case Profile:
-        return prof;
-    case Ok:
-        return ok;
-    case ScaleForces:
-        return loadScale;
-    default:
-        return placeholder;
-    }
+    static const QMap<Colin::otherAction, QString> names = {
+        {Open, "open"},
+        {Save, "save"},
+        {Close, "close"},
+        {Settings, "settings"},
+        {Grid, "grid"},
+        {Snap, "magnet"},
+        {Undo, "undo"},
+        {Redo, "redo"},
+        {New, "plus"},
+        {Copy, "copy"},
+        {Cut, "cut"},
+        {Paste, "paste"},
+        {Calculate, "calc"},
+        {Window, "window"},
+        {Windows, "windows"},
+        {Link, "link"},
+        {SideBar, "sidebar"},
+        {Spring, "spring"},
+        {RightJoint, "joint_r"},
+        {Material, "mat"},
+        {Profile, "prof"},
+        {Ok, "ok"},
+        {ScaleForces, "load_scale"}};
+    return svgIcon(names.value(a, "placeholder"));
 }
 
-const QIcon &colinIcons::icon(const catcher::CatchCases &c) const
+QIcon colinIcons::icon(const catcher::CatchCases &c) const
 {
-    switch(c)
-    {
-    case catcher::CatchedNode:
-        return node;
-    case catcher::CatchedBeam:
-        return beam;
-    case catcher::CatchedGrid:
-        return gridI;
-    case catcher::CatchedCrossing:
-        return crossing;
-    case catcher::CatchedMiddle:
-        return middle;
-    case catcher::CatchedOrthoGlob:
-        return ortho_g;
-    case catcher::CatchedOrthoLokal:
-        return ortho_l;
-    case catcher::CatchedTemp:
-        return temp;
-    default:
-        return placeholder;
-    }
+    static const QMap<int, QString> names = {
+        {catcher::CatchedNode, "node"},
+        {catcher::CatchedBeam, "beam"},
+        {catcher::CatchedGrid, "grid"},
+        {catcher::CatchedCrossing, "crossing"},
+        {catcher::CatchedMiddle, "middle"},
+        {catcher::CatchedOrthoGlob, "ortho_g"},
+        {catcher::CatchedOrthoLokal, "ortho_l"},
+        {catcher::CatchedTemp, "temp"}};
+    return svgIcon(names.value(c.toInt(), "placeholder"));
 }
 
 QPixmap colinIcons::icon(QString keyS) const
@@ -359,7 +227,7 @@ QPixmap colinIcons::icon(QString keyS) const
     const bool dark = !appearance::isDark(); // artwork
     QPixmap keypix;
 
-    const QPixmap &Key = (dark ? key_dark : key);
+    const QPixmap Key = render("key", dark, 32);
 
     if(keyS == QObject::tr("Ctrl", "shortcuts | Control-Key") ||
        keyS == QObject::tr("Tab", "shortcuts | Tab-Key") ||
@@ -420,33 +288,22 @@ QPixmap colinIcons::icon(QString keyS) const
     return keypix;
 }
 
-const QIcon &colinIcons::icon(const wgv_load::form &f) const
+QIcon colinIcons::icon(const wgv_load::form &f) const
 {
-    switch(f)
-    {
-    case wgv_load::decreasingLinearLoad:
-        return loadD;
-    case wgv_load::increasingLinearLoad:
-        return loadI;
-    case wgv_load::tempChange:
-        return tempChange;
-    case wgv_load::tempDiffrence:
-        return tempDiff;
-    case wgv_load::uniformlyDistibutedLoad:
-        return loadU;
-    case wgv_load::nodeLoad:
-        return loadN;
-    case wgv_load::moment:
-        return moment;
-    case wgv_load::doubleLoadLeft:
-    case wgv_load::doubleLoadRight:
-        return doubleL;
-    default:
-        return placeholder;
-    }
+    static const QMap<wgv_load::form, QString> names = {
+        {wgv_load::decreasingLinearLoad, "dstload"},
+        {wgv_load::increasingLinearLoad, "istload"},
+        {wgv_load::tempChange, "tempChange"},
+        {wgv_load::tempDiffrence, "tempDiff"},
+        {wgv_load::uniformlyDistibutedLoad, "ustload"},
+        {wgv_load::nodeLoad, "load"},
+        {wgv_load::moment, "moment"},
+        {wgv_load::doubleLoadLeft, "doubleL"},
+        {wgv_load::doubleLoadRight, "doubleL"}};
+    return svgIcon(names.value(f, "placeholder"));
 }
 
-const QIcon &colinIcons::icon(const wgv_bearing::bearings &b) const
+QIcon colinIcons::icon(const wgv_bearing::bearings &b) const
 {
     Colin::Actions a = Colin::drawBearing;
     if((b & wgv_bearing::X) == wgv_bearing::X)
