@@ -90,6 +90,9 @@ public slots:
     void renewCursor(); // its icon follows the light and dark mode
     void newTemp(double val, int type);
 
+private slots:
+    void endMoveOfErased();
+
 private:
     const int &id() const { return id_; }
 

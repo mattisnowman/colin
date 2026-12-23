@@ -203,6 +203,7 @@ void wgv_tw::commandRemove(const int &o, const wgv_load &)
 {
     resetCals();
     loads.removeAt(o);
+    followRemove(&lOLoad, o);
     emit erasedLoad(o);
 }
 

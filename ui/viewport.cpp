@@ -94,6 +94,12 @@ viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
     connect(tw, SIGNAL(selectionChanged()),
                        this, SLOT(update()));
 
+    connect(tw, SIGNAL(erasedNode(int)),
+                       this, SLOT(endMoveOfErased()));
+
+    connect(tw, SIGNAL(erasedLoad(int)),
+                       this, SLOT(endMoveOfErased()));
+
     connect(tw, SIGNAL(changedScale()),
                        this, SLOT(update()));
 
@@ -995,6 +1001,17 @@ void viewport::endMove()
     tw->setlastObjectLoad(-1);
     movingObject = catcher::CatchedNothing;
     setCursor(Qt::OpenHandCursor);
+}
+
+// the moved object can be deleted or undone while the mouse button is pressed
+void viewport::endMoveOfErased()
+{
+    if(movingObject == catcher::CatchedNothing || lastMouseButtons != Qt::LeftButton)
+        return;
+    if((movingObject == catcher::CatchedNode ? tw->lastObjectNode() : tw->lastObjectLoad()) >= 0)
+        return;
+    lastMouseButtons = Qt::NoButton;
+    endMove();
 }
 
 void viewport::mouseReleaseEvent(QMouseEvent *e)

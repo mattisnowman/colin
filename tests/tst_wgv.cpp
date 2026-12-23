@@ -1508,6 +1508,14 @@ void tst_wgv::removeWhileDrawing()
     QCOMPARE(s.tw.lastObjectBeam(), 0);
     s.tw.removeBeam(0);
     QCOMPARE(s.tw.lastObjectBeam(), -1);
+
+    s.tw.addLoad(wgv_load(wgv_load::nodeLoad, 0, 0, 1, 0));
+    s.tw.addLoad(wgv_load(wgv_load::nodeLoad, 0, 0, 2, 0));
+    s.tw.setlastObjectLoad(1);
+    s.tw.removeLoad(0);
+    QCOMPARE(s.tw.lastObjectLoad(), 0);
+    s.tw.removeLoad(0);
+    QCOMPARE(s.tw.lastObjectLoad(), -1);
 }
 
 void tst_wgv::undoWhileDrawing()
