@@ -253,6 +253,7 @@ private slots:
     void loadShapes();
     void typeOfLoad();
     void nearestBeam();
+    void nearestLoad();
 
     // library and files
     void editLibrary();
@@ -1390,6 +1391,30 @@ void tst_wgv::nearestBeam()
         QCOMPARE(n, QPointF(3, 1));
         QCOMPARE(s.tw.nearestBeam(QPointF(3.2, 1), 0.15), -1);
         QCOMPARE(s.tw.nearestBeam(QPointF(3, 4.2), 0.15), -1);
+    }
+}
+
+void tst_wgv::nearestLoad()
+{
+    // forces to the right, downwards and in between, each 1 m long
+    for(const double angle : {0., M_PI / 2, 0.5})
+    {
+        structure s(angle);
+        s.node(0, 0);
+        s.tw.setScaleP(1e-4);
+        s.load(wgv_load::nodeLoad, 0, vec(1e4, 0));
+        s.tw.calculateShapes();
+        const auto find = [&](double x, double z)
+        {
+            const vec p = vec(x, z).from(angle);
+            return s.tw.nearestLoad(QPointF(p.x, p.z), 0.1);
+        };
+        QCOMPARE(find(-0.5, 0.05), 0);
+        QCOMPARE(find(-0.5, -0.05), 0);
+        QCOMPARE(find(-0.5, 0.2), -1);
+        QCOMPARE(find(-0.5, -5), -1);
+        QCOMPARE(find(-1.5, 0), -1);
+        QCOMPARE(find(0.5, 0), -1);
     }
 }
 

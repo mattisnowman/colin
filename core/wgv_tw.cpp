@@ -784,27 +784,28 @@ int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
     return -1;
 }
 
+// the point of the line next to p, false if it is further away than maxabs
+static bool isNear(const QPointF &p, const QLineF &line, const double &maxabs, QPointF *nearest = 0)
+{
+    const QRectF rect = QRectF(line.p1(), line.p2()).normalized().adjusted(-maxabs, -maxabs, maxabs, maxabs);
+    if(!rect.contains(p))
+        return false;
+    // not with the slope: rounding errors in x make it useless for vertical lines
+    const QPointF d = line.p2() - line.p1();
+    const QPointF n = line.pointAt(QPointF::dotProduct(p - line.p1(), d) / QPointF::dotProduct(d, d));
+    if(!((n - p).manhattanLength() < maxabs)) // also for nan, the line can be a point
+        return false;
+    if(nearest)
+        *nearest = n;
+    return true;
+}
+
 int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) const
 {
     for(int i = 0; i < beam_n(); i++)
     {
-        QRectF rect = beam(i).boundingRect().normalized();
-        rect.adjust(-maxabs, -maxabs, maxabs, maxabs);
-        if(rect.contains(p))
-        {
-            // not with the slope: rounding errors in x make it useless for vertical beams
-            const QLineF line = beam(i).toQLineF();
-            const QPointF d = line.p2() - line.p1();
-            const QPointF nearest = line.pointAt(QPointF::dotProduct(p - line.p1(), d) / QPointF::dotProduct(d, d));
-            if((nearest - p).manhattanLength() < maxabs)
-            {
-                if(n != 0)
-                {
-                    *n = nearest;
-                }
-                return i;
-            }
-        }
+        if(isNear(p, beam(i).toQLineF(), maxabs, n))
+            return i;
     }
     return -1;
 }
@@ -890,52 +891,12 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
 {
     for(int i = 0; i < load_n(); i++)
     {
-        if(load(i).typ() == wgv_load::nodeLoad)
-        {
-            if(load(i).Px() == 0)
-            {
-                if(fabs(p.x() - node(load(i).at()).x()) < maxabs)
-                {
-                    if(p.y() > load(i).shape()[0].y() && p.y() < load(i).shape()[1].y())
-                        return i;
-                    if(p.y() < load(i).shape()[0].y() && p.y() > load(i).shape()[1].y())
-                        return i;
-                }
-            }
-            if(load(i).Pz() == 0)
-            {
-                if(p.x() > load(i).shape()[0].x() && p.x() < load(i).shape()[1].x())
-                    return i;
-                if(p.x() < load(i).shape()[0].x() && p.x() > load(i).shape()[1].x())
-                    return i;
-            }
-            QRectF rect;
-            rect.setTopLeft(node(load(i).at()).toQPointF());
-            rect.setWidth(-load(i).Px());
-            rect.setHeight(-load(i).Pz());
-            rect = rect.normalized();
-            rect.adjust(-maxabs, -maxabs, maxabs, maxabs);
-            if(rect.contains(p))
-            {
-                double m = (load(i).Pz()) /
-                           (load(i).Px());
-                QPointF nearest;
-                nearest.setX((p.y() + p.x() / m - node(load(i).at()).z() + m * node(load(i).at()).x()) /
-                             (1 / m + m));
-                nearest.setY(m * nearest.x() + node(load(i).at()).z() - m * node(load(i).at()).x());
-                if((nearest - p).manhattanLength() < maxabs)
-                {
-                    return i;
-                }
-            }
-        }
-        else if(load(i).isDistributed())
-        {
-            if(load(i).shape().containsPoint(p, Qt::OddEvenFill))
-                return i;
-        }
+        const wgv_load &l = load(i);
+        if(l.typ() == wgv_load::nodeLoad && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), maxabs))
+            return i;
+        if(l.isDistributed() && l.shape().containsPoint(p, Qt::OddEvenFill))
+            return i;
     }
-
     return -1;
 }
 
