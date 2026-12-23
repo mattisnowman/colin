@@ -241,10 +241,13 @@ void MainWindow::initActions()
     calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
                       this, SLOT(calculate()));
     calcA->setWhatsThis(tr("ben thinks this is self-explanatory!"));
-    autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true,
-                          this, SLOT(autoCalculate()));
+    autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true);
     autoCalcA->setCheckable(true);
-    autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure."));
+    connect(autoCalcA, &QAction::triggered, this, [this](bool on)
+            {
+                page->autoCalculate = on;
+                autoCalculate(); });
+    autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure. Each file has its own setting."));
 
     treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
     treeA->setCheckable(true);
@@ -556,7 +559,7 @@ void MainWindow::showFile(wgv_tw *tw)
     page = pages.value(tw);
     if(!page)
     {
-        page = new filePage(tw, this);
+        page = new filePage(tw, autoCalcA->isChecked(), this); // like the file before
         pages.insert(tw, page);
         cStack->addWidget(page);
         connect(page->viewports(), SIGNAL(basePoint(QPointF)),
@@ -566,6 +569,7 @@ void MainWindow::showFile(wgv_tw *tw)
     }
     page->loadLayout();
     page->tree()->setVisible(treeA->isChecked());
+    autoCalcA->setChecked(page->autoCalculate);
     views->setViewports(page->viewports());
     cStack->setCurrentWidget(page);
 }

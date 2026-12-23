@@ -36,13 +36,15 @@ class filePage : public QSplitter
 {
     Q_OBJECT
 public:
-    explicit filePage(wgv_tw *tw, QWidget *parent = 0);
+    filePage(wgv_tw *tw, bool autoCalc, QWidget *parent = 0);
 
     treeView *tree() const { return tree_; }
     cWidget *viewports() const { return viewports_; }
 
     void loadLayout();
     void saveLayout() const;
+
+    bool autoCalculate; // after every change
 
 private:
     treeView *tree_;
