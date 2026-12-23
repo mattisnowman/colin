@@ -830,66 +830,19 @@ void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, i
         if(rect.contains(p))
             c.append(i);
     }
-    QVarLengthArray<double, 16> m;
-    QVarLengthArray<double, 16> b;
-    m.resize(c.size());
-    b.resize(c.size());
-
-    for(int i = 0; i < c.size(); i++)
-    {
-        m[i] = (beam(c.at(i)).rightNode().z() - beam(c.at(i)).leftNode().z()) /
-               (beam(c.at(i)).rightNode().x() - beam(c.at(i)).leftNode().x());
-
-        b[i] = beam(c.at(i)).leftNode().z() - beam(c.at(i)).leftNode().x() * m[i];
-    }
     for(int i = 0; i < c.size(); i++)
     {
         for(int j = i + 1; j < c.size(); j++)
         {
-            if(qFuzzyCompare(m[i], m[j]))
-                continue;
-
-            double x_min = qMin(beam(c.at(i)).leftNode().x(),
-                                qMin(beam(c.at(i)).rightNode().x(),
-                                     qMin(beam(c.at(j)).leftNode().x(),
-                                          beam(c.at(j)).rightNode().x())));
-
-            double x_max = qMax(beam(c.at(i)).leftNode().x(),
-                                qMax(beam(c.at(i)).rightNode().x(),
-                                     qMax(beam(c.at(j)).leftNode().x(),
-                                          beam(c.at(j)).rightNode().x())));
-
             QPointF cross;
-
-            // vertical beams have no finite slope
-            if(qFuzzyCompare(beam(c.at(i)).leftNode().x(), beam(c.at(i)).rightNode().x()))
+            if(beam(c.at(i)).toQLineF().intersects(beam(c.at(j)).toQLineF(), &cross) == QLineF::BoundedIntersection &&
+               (p - cross).manhattanLength() < maxabs)
             {
-                double x = beam(c.at(i)).leftNode().x();
-                cross = QPointF(x, m[j] * x + b[j]);
-            }
-            else if(qFuzzyCompare(beam(c.at(j)).leftNode().x(), beam(c.at(j)).rightNode().x()))
-            {
-                double x = beam(c.at(j)).leftNode().x();
-                cross = QPointF(x, m[i] * x + b[i]);
-            }
-            else
-            {
-                double x = (b[j] - b[i]) / (m[i] - m[j]); // neither beam is vertical
-                cross = QPointF(x, m[i] * x + b[i]);
-            }
-
-            if(cross.x() > x_min && cross.x() < x_max)
-            {
-                if((p - cross).manhattanLength() < maxabs)
-                {
-                    *first = c.at(i);
-                    *second = c.at(j);
-                    if(n != 0)
-                    {
-                        *n = cross;
-                    }
-                    return;
-                }
+                *first = c.at(i);
+                *second = c.at(j);
+                if(n != 0)
+                    *n = cross;
+                return;
             }
         }
     }

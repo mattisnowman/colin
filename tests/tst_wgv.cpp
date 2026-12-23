@@ -268,6 +268,7 @@ private slots:
     void loadShapes();
     void typeOfLoad();
     void nearestBeam();
+    void crossingBeams();
     void nearestLoad();
     void removeWhileDrawing();
 
@@ -1416,6 +1417,23 @@ void tst_wgv::nearestBeam()
         QCOMPARE(s.tw.nearestBeam(QPointF(3, 4.2), 0.15), -1);
         QCOMPARE(s.tw.nearestBeam(QPointF(3.1, 4.1), 0.15), -1);
     }
+}
+
+void tst_wgv::crossingBeams()
+{
+    structure s;
+    s.beam(s.node(0, 0), s.node(4, 0));
+    s.beam(s.node(1, -1), s.node(1, 1));
+    s.beam(s.node(3, 0.1), s.node(3, 1)); // ends just before the first one
+
+    int first, second;
+    QPointF n;
+    s.tw.crossingBeams(QPointF(1.05, 0.05), 0.15, &first, &second, &n);
+    QCOMPARE(first, 0);
+    QCOMPARE(second, 1);
+    QCOMPARE(n, QPointF(1, 0));
+    s.tw.crossingBeams(QPointF(3, 0.05), 0.15, &first, &second);
+    QCOMPARE(first, -1);
 }
 
 void tst_wgv::nearestLoad()
