@@ -417,8 +417,12 @@ QTreeWidgetItem *treeView::newRow(const int &kind, const QStringList &hints, con
 
 void treeView::closeOpenEditor()
 {
-    if(openitem)
+    QWidget *editor = openitem ? itemWidget(openitem, opencolumn) : 0;
+    if(editor)
+    {
+        editor->removeEventFilter(delegate); // it would write the value, maybe to the row behind a deleted one
         closePersistentEditor(openitem, opencolumn);
+    }
     openitem = 0;
 }
 
@@ -830,6 +834,7 @@ void treeView::editSelection()
 {
     if(selectedItems().isEmpty())
         return;
+    setFocus(); // an open editor writes its value
     closeOpenEditor();
     setCurrentItem(selectedItems().at(0), 0, QItemSelectionModel::NoUpdate);
     scrollToItem(currentItem()); // also opens its list
