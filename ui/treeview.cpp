@@ -961,13 +961,13 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
          *     BEAMS    *
          ****************/
     case wgv_tw::leftNode:
-        if(node >= 0)
+        if(node >= 0 && node != tw->beam(row).rightNodeI())
             tw->setLeft(row, node);
         else
             setBeam(row);
         break;
     case wgv_tw::rightNode:
-        if(node >= 0)
+        if(node >= 0 && node != tw->beam(row).leftNodeI())
             tw->setRight(row, node);
         else
             setBeam(row);
