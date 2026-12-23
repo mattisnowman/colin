@@ -866,6 +866,9 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
     // no copy or paste is pending, do the normal actions
 
+    if(e->button() != Qt::LeftButton && e->button() != Qt::RightButton)
+        return;
+
     lastMousePosition = e->pos();
     lastMouseButtons = e->button();
     if(e->deviceType() == QInputDevice::DeviceType::TouchScreen)
