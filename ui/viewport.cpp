@@ -288,16 +288,11 @@ void viewport::drawCursorAxes(QPainter *p)
         cC = cC & ~catcher::CatchedLoadHotSpot;
     }
 
-    if((vS->toDraw() & (Colin::drawNLoad | Colin::drawMoment)) != Colin::drawMove)
-    {
-        if(tw->lastObjectNode() > 0)
-            cC = cC & ~(catcher::CatchedNode | catcher::CatchedBeam | catcher::CatchedMiddle);
-    }
-    if((vS->toDraw() & (Colin::drawULoad | Colin::drawILoad | Colin::drawDLoad | Colin::drawDoubleLoad)) != Colin::drawMove)
-    {
-        if(tw->lastObjectBeam() > 0)
-            cC = cC & ~(catcher::CatchedBeam | catcher::CatchedBeamEnd);
-    }
+    // the second click of a load only gives its size and direction
+    if(Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1)
+        cC = cC & ~(catcher::CatchedNode | catcher::CatchedBeam | catcher::CatchedMiddle);
+    if(vS->toDraw() != Colin::drawMove && tw->lastObjectBeam() > -1)
+        cC = cC & ~(catcher::CatchedBeam | catcher::CatchedBeamEnd);
     int first = catcher::instance().doYourWork(&cursorpos, &cC, globalMatrix(), &aditional, unignoreableSnap);
 
     // set the tooltip
