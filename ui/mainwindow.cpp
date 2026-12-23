@@ -46,7 +46,6 @@ MainWindow::MainWindow(QWidget *parent) :
     QSettings settings("clazzes.org", "Colin");
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
-    autoCalcA->setChecked(settings.value("MainWindow/autoCalculate").toBool());
 
     filelist::instance().newFile();
     autoOpen();
@@ -587,7 +586,7 @@ void MainWindow::showFile(wgv_tw *tw)
     page = pages.value(tw);
     if(!page)
     {
-        page = new filePage(tw, autoCalcA->isChecked(), this); // like the file before
+        page = new filePage(tw, this);
         pages.insert(tw, page);
         cStack->addWidget(page);
         connect(page->viewports(), SIGNAL(basePoint(QPointF)),
@@ -699,7 +698,6 @@ void MainWindow::closeEvent(QCloseEvent *e)
     settings.setValue("MainWindow/windowState", saveState());
     page->saveLayout();
     settings.setValue("MainWindow/tree", treeA->isChecked());
-    settings.setValue("MainWindow/autoCalculate", autoCalcA->isChecked());
 }
 
 // below a button of the toolbar

@@ -26,9 +26,8 @@
 
 #include <QSettings>
 
-filePage::filePage(wgv_tw *tw, bool autoCalc, QWidget *parent) :
-    QSplitter(parent),
-    autoCalculate(autoCalc)
+filePage::filePage(wgv_tw *tw, QWidget *parent) :
+    QSplitter(parent)
 {
     tree_ = new treeView(tw, this);
     viewports_ = new cWidget(tw, this);
