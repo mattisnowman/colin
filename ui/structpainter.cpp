@@ -755,22 +755,10 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
     const double w = 24;
     const double h = 130;
 
-    double dMin;
-    double dMax;
-
-    if(max != 0)
-        dMax = *max;
-    else if(value > 0)
-        dMax = value * 1.5;
-    else
-        dMax = -value / 2;
-
-    if(min != 0)
-        dMin = *min;
-    else if(value > 0)
-        dMin = -value / 2;
-    else
-        dMin = value * 1.5;
+    // without limits it is filled to 3/4 above 0 and to 1/4 below it
+    const double range = value == 0 ? 1 : fabs(value);
+    const double dMax = max ? *max : range * (value > 0 ? 1.5 : 0.5);
+    const double dMin = min ? *min : range * (value > 0 ? -0.5 : -1.5);
 
     const auto height = [&](const double &d)
     { return rad + (d - dMin) * (h - rad - w / 2) / (dMax - dMin); };
