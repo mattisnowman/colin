@@ -1633,6 +1633,11 @@ void tst_wgv::deleteSelection()
     QCOMPARE(s.tw.load(1).Px(), 2.);
     QVERIFY(s.tw.isSelectionEmpty());
 
+    // without a selection there is nothing to undo
+    const int steps = s.stack.count();
+    s.tw.deleteSelection();
+    QCOMPARE(s.stack.count(), steps);
+
     // a node takes along only its own beam
     s.tw.selectNode(2, true);
     s.tw.selectNode(3, true);

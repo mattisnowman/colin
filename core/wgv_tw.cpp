@@ -1173,6 +1173,8 @@ bool wgv_tw::isSelectionEmpty()
 
 void wgv_tw::deleteSelection()
 {
+    if(isSelectionEmpty())
+        return;
     beginS(tr("delete"));
     for(int i = 0; i < load_n();)
     {
