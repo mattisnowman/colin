@@ -36,6 +36,7 @@ drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
     selector(parent)
 {
     id = _id;
+    actualize();
 }
 
 QList<drawSelectionWidget::cell> drawSelectionWidget::cells() const
