@@ -26,6 +26,7 @@
 #define VIEWPORT_H
 
 #include <QWheelEvent>
+#include <QBasicTimer>
 #include <QStyle>
 #include <QTime>
 #include <QBitmap>
@@ -54,6 +55,7 @@ public:
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
     void mouseMoveEvent(QMouseEvent *e);
+    void timerEvent(QTimerEvent *);
 
     void zoomRect(const QRectF &r, const QSize &size, bool keepSpace = false); // meters into pixels
     bool isLinked() const { return vS->isLinked(id()); }
@@ -106,6 +108,8 @@ private:
 
     catcher::CatchCases moveSnap() const;
     void findMoveObject(QPointF p);
+    void endMove();
+    void openMenu(const QPoint &at);
 
     void drawStruct(QPainter *p);
     void drawCursorAxes(QPainter *p);
@@ -116,6 +120,7 @@ private:
     void selectNearest(QPointF p);
     void zoomClick(const QPointF &p);
 
+    QBasicTimer hold; // runs until the touch is a long press
     QPoint lastMousePosition;
     Qt::MouseButtons lastMouseButtons;
 

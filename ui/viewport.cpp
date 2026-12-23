@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include <QElapsedTimer>
+#include <QStyleHints>
 #include "viewport.h"
 
 #include "objectmenu.h"
@@ -869,30 +870,14 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
     lastMousePosition = e->pos();
     lastMouseButtons = e->button();
+    if(e->deviceType() == QInputDevice::DeviceType::TouchScreen)
+        hold.start(QApplication::styleHints()->mousePressAndHoldInterval(), this);
 
     // right click: open the menus
     if(e->buttons().testFlag(Qt::RightButton))
     {
-        catcher::CatchCases cC = catcher::CatchStdSelect;
-        QPointF p = e->position();
-        int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-        const QPoint pos = e->globalPosition().toPoint();
-        switch(cC)
-        {
-        case catcher::CatchedNode:
-            objectMenu::openNode(tw, catched, pos, this);
-            return;
-        case catcher::CatchedBeam:
-            objectMenu::openBeam(tw, catched, pos, this);
-            return;
-        case catcher::CatchedTemp:
-        case catcher::CatchedLoad:
-            objectMenu::openLoad(tw, catched, pos, this);
-            return;
-        default:
-            objectMenu::openEmpty(pos, this);
-            return;
-        }
+        openMenu(e->pos());
+        return;
     }
 
     // left click: draw and move objects
@@ -955,19 +940,59 @@ void viewport::mousePressEvent(QMouseEvent *e)
     }
 }
 
+// a finger that does not move is the right mouse button
+void viewport::timerEvent(QTimerEvent *)
+{
+    hold.stop();
+    lastMouseButtons = Qt::NoButton;
+    if(vS->toDraw() == Colin::drawMove)
+        endMove();
+    openMenu(lastMousePosition);
+}
+
+void viewport::openMenu(const QPoint &at)
+{
+    catcher::CatchCases cC = catcher::CatchStdSelect;
+    QPointF p = at;
+    int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
+    const QPoint pos = mapToGlobal(at);
+    switch(cC)
+    {
+    case catcher::CatchedNode:
+        objectMenu::openNode(tw, catched, pos, this);
+        return;
+    case catcher::CatchedBeam:
+        objectMenu::openBeam(tw, catched, pos, this);
+        return;
+    case catcher::CatchedTemp:
+    case catcher::CatchedLoad:
+        objectMenu::openLoad(tw, catched, pos, this);
+        return;
+    default:
+        objectMenu::openEmpty(pos, this);
+        return;
+    }
+}
+
+void viewport::endMove()
+{
+    tw->setlastObjectBeam(-1);
+    tw->setlastObjectNode(-1);
+    tw->setlastObjectLoad(-1);
+    movingObject = catcher::CatchedNothing;
+    setCursor(Qt::OpenHandCursor);
+}
+
 void viewport::mouseReleaseEvent(QMouseEvent *e)
 {
+    hold.stop();
     lastMouseButtons = Qt::NoButton;
 
     QRect r;
     switch(vS->toDraw())
     {
     case Colin::drawMove:
-        tw->setlastObjectBeam(-1);
-        tw->setlastObjectNode(-1);
-        tw->setlastObjectLoad(-1);
-        movingObject = catcher::CatchedNothing;
-        setCursor(Qt::OpenHandCursor);
+        endMove();
         return;
     case Colin::drawSelec:
         r.setLeft(qMin(lastMousePosition.x(), e->pos().x()));
@@ -992,6 +1017,12 @@ void viewport::mouseReleaseEvent(QMouseEvent *e)
 
 void viewport::mouseMoveEvent(QMouseEvent *e)
 {
+    if(hold.isActive())
+    {
+        if((e->pos() - lastMousePosition).manhattanLength() < QApplication::startDragDistance())
+            return;
+        hold.stop();
+    }
     if(lastMouseButtons == Qt::LeftButton)
     {
         if(vS->toDraw() == Colin::drawMove)
