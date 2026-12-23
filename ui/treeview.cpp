@@ -203,6 +203,7 @@ void treeView::addNode(const int &i)
     nodeParent->insertChild(i, node);
     setNode(i);
     recount(nodeParent, i);
+    actualizePositions();
 }
 
 void treeView::addBeam(const int &i)
@@ -232,6 +233,7 @@ void treeView::addBeam(const int &i)
     beamParent->insertChild(i, beam); // with its hinges, changes of a shown row are taken as an input
     setBeam(i);
     recount(beamParent, i);
+    actualizePositions();
 }
 
 void treeView::addLoad(const int &i)
@@ -251,6 +253,7 @@ void treeView::removeNode(const int &i)
     closeOpenEditor();
     delete nodeParent->child(i);
     recount(nodeParent, i);
+    actualizePositions();
 }
 
 void treeView::removeBeam(const int &i)
@@ -258,6 +261,7 @@ void treeView::removeBeam(const int &i)
     closeOpenEditor();
     delete beamParent->child(i);
     recount(beamParent, i);
+    actualizePositions();
 }
 
 void treeView::removeLoad(const int &i)
@@ -313,12 +317,27 @@ void treeView::setNode(const int &i, const wgv_node &n)
     blockSignals(false);
 }
 
+void treeView::showEnds(QTreeWidgetItem *item, const wgv_beam &b)
+{
+    item->setText(1, QString::number(b.leftNodeI()));
+    item->setText(2, QString::number(b.rightNodeI()));
+}
+
+// a new or a deleted node or beam changes the numbers of the ones behind it
+void treeView::actualizePositions()
+{
+    const QSignalBlocker blocker(this);
+    for(int i = 0; i < rowCount(beamParent); i++)
+        showEnds(beamParent->child(i), tw->beam(i));
+    for(int i = 0; i < rowCount(loadParent); i++)
+        loadParent->child(i)->setText(1, QString::number(tw->load(i).at()));
+}
+
 void treeView::setBeam(const int &i, const wgv_beam &b)
 {
     blockSignals(true);
     QTreeWidgetItem *beam = beamParent->child(i);
-    beam->setText(1, QString("%1").arg(b.leftNodeI()));
-    beam->setText(2, QString("%1").arg(b.rightNodeI()));
+    showEnds(beam, b);
     beam->setText(3, QString("%1").arg(b.Mat().name()));
     beam->setText(4, QString("%1").arg(b.Profile().name()));
 

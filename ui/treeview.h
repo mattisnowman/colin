@@ -116,6 +116,8 @@ private:
     void closeOpenEditor();
     void showHint(QTreeWidgetItem *item, const int &column);
     static QString springText(const bool &locked, const double &c);
+    static void showEnds(QTreeWidgetItem *item, const wgv_beam &b);
+    void actualizePositions();
     static QString loadTitle(const int &i, const wgv_load &l);
     void showPlace(QTreeWidgetItem *item, const wgv_load &l);
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
