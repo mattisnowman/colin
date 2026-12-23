@@ -134,29 +134,14 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     // load hotspot
     if((*c & CatchedLoadHotSpot) == CatchedLoadHotSpot)
     {
-        QPointF dp;
         for(int m = 0; m < tw.load_n(); m++)
         {
-            if(tw.load(m).typ() == wgv_load::nodeLoad)
+            if(tw.load(m).shape().isEmpty()) // only forces have one
+                continue;
+            const QPointF hotSpot = t.map(tw.load(m).hotSpot());
+            if((hotSpot - *mouse).manhattanLength() < catchRange_)
             {
-                dp = tw.node(tw.load(m).at()).toQPointF() - QPointF(tw.load(m).Px(), tw.load(m).Pz()) * tw.scaleP();
-            }
-            else if(tw.load(m).typ() == wgv_load::decreasingLinearLoad)
-            {
-                dp = tw.load(m).shape().at(1);
-            }
-            else if(tw.load(m).typ() == wgv_load::uniformlyDistibutedLoad)
-            {
-                dp = tw.load(m).shape().at(1) / 2 + tw.load(m).shape().at(2) / 2;
-            }
-            else if(tw.load(m).typ() == wgv_load::increasingLinearLoad)
-            {
-                dp = tw.load(m).shape().at(2);
-            }
-
-            if(fabs((dp - t.inverted().map(*mouse)).manhattanLength()) < catchRange_ / t.m11())
-            {
-                *mouse = dp;
+                *mouse = hotSpot;
                 *c = CatchedLoadHotSpot;
                 return m;
             }

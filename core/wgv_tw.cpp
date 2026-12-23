@@ -1265,6 +1265,8 @@ void wgv_tw::calculateShapes() const
             const QPointF p = node(l.at()).toQPointF();
             t->loads[i].setShape(QPolygonF({p, p - QPointF(l.Px(), l.Pz()) * scaleP()}));
         }
+        else // it can have been a force before
+            t->loads[i].setShape(QPolygonF());
     }
 }
 
