@@ -29,6 +29,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 
 filelist *filelist::instance_ = NULL;
 
@@ -199,26 +200,25 @@ bool filelist::openT(const QString &url)
 
 bool filelist::save(const int &i)
 {
-    QFile f(files[i].filepath);
-    if(!f.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate))
-        return false;
-
-    f.flush();
-    XmlWriter Xw(&f);
-    Xw.writeTw(*files.at(i).tw);
-
-    f.close();
-    stacks.at(i)->setClean();
-    appendtoRecUsed(files[i].filepath);
-    return true;
+    return saveAs(i, files.at(i).filepath);
 }
 
 bool filelist::saveAs(const int &i, const QString &url)
 {
+    QSaveFile f(url); // the old file stays if this fails
+    f.setDirectWriteFallback(true); // for folders where no new file is allowed
+    if(!f.open(QIODevice::WriteOnly | QIODevice::Text))
+        return false;
+    XmlWriter Xw(&f);
+    Xw.writeTw(*files.at(i).tw);
+    if(!f.commit())
+        return false;
+
     files[i].filepath = url;
     files[i].filename = QFileInfo(url).fileName();
-    emit recUsedCanged();
-    return save(i);
+    stacks.at(i)->setClean();
+    appendtoRecUsed(url);
+    return true;
 }
 
 void filelist::loadRecUsed()

@@ -1679,6 +1679,7 @@ void tst_wgv::savedFileIsUnchanged()
     tw->addNode(wgv_node(1, 2));
     QVERIFY(files.isChanged(0));
     QVERIFY(!files.saveAs(0, dir.filePath("missing/test.xcs")));
+    QVERIFY(files.filepath(0).isEmpty());
     QVERIFY(files.isChanged(0));
     QVERIFY(files.saveAs(0, dir.filePath("test.xcs")));
     QVERIFY(!files.isChanged(0));
