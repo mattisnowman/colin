@@ -1391,12 +1391,17 @@ void viewport::addDoubleLoad(QPointF p)
     }
 }
 
+// Ctrl or Shift: objects are added to the selection
+static bool keepsSelection()
+{
+    return QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+}
+
 void viewport::selectNearest(QPointF p)
 {
     catcher::CatchCases cC = catcher::CatchStdSelect;
     int toSelect = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-    if((QApplication::keyboardModifiers() & Qt::ControlModifier) != Qt::ControlModifier ||
-       (QApplication::keyboardModifiers() & Qt::ShiftModifier) != Qt::ShiftModifier)
+    if(!keepsSelection())
     {
         blockSignals(true);
         tw->deselectAll();
@@ -1425,11 +1430,7 @@ void viewport::selectNearest(QPointF p)
 
 void viewport::selectRect(const QRect &r)
 {
-    bool ctrl = false;
-    if((QApplication::keyboardModifiers() & Qt::ControlModifier) == Qt::ControlModifier ||
-       (QApplication::keyboardModifiers() & Qt::ShiftModifier) == Qt::ShiftModifier)
-        ctrl = true;
-    tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), ctrl);
+    tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), keepsSelection());
 }
 
 void viewport::zoomRect(const QRectF &r, const QSize &size, bool keepSpace)
