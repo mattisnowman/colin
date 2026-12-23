@@ -535,8 +535,18 @@ void wgv_tw::setLoadValue(const int &o, const wgv_load::component &c, const doub
 void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    wgv_load l(load(o));
+    const wgv_load &old = load(o);
+    wgv_load l(old);
     l.setTyp(Typn);
+    if(l.typ() == old.typ() || l.at() >= placeCount(l))
+        return;
+    if(l.isTemperature() && old.isTemperature())
+        l.setP(QPointF(old.Pz(), old.Px())); // the change is saved in Px and the difference in Pz
+    else if(l.isTemperature() || old.isTemperature())
+        l.setP(QPointF()); // a force is no temperature
+    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+        if(!l.has(c))
+            l.setValue(c, 0); // it would still act on a node
     emit edited(o, l);
 }
 

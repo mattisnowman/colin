@@ -248,20 +248,10 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
                           {int(wgv_load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
                          typ, setTyp);
     else if(l.isTemperature())
-    {
-        // the change is saved in Px and the difference in Pz
-        const auto setTempTyp = [=](int t)
-        {
-            wgv_load temp(tw->load(i));
-            temp.setTyp(wgv_load::form(t));
-            temp.setP(QPointF(temp.Pz(), temp.Px()));
-            tw->editLoad(i, temp);
-        };
         form->addButtons(tr("type"), menuForm::PickOne,
                          {{int(wgv_load::tempChange), icons.icon(wgv_load::tempChange)},
                           {int(wgv_load::tempDiffrence), icons.icon(wgv_load::tempDiffrence)}},
-                         typ, setTempTyp);
-    }
+                         typ, setTyp);
 
     loadSetMenu *sets = new loadSetMenu(menu);
     sets->set(i);

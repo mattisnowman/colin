@@ -60,7 +60,7 @@ public:
         uneditable,
         ID_node,
         ID_beam,
-        ID_load,
+        ID_load,      // and load(i).typ()
         Bearing_h,    // node(i).bearing().x()
         Bearing_v,    // node(i).bearing().z()
         Bearing_m,    // node(i).bearing().phi()
@@ -86,6 +86,8 @@ public:
         CLSactive, // isActiveCLS(i)
         newNode,   // the last rows of the tree: their values create a new one
         newBeam,
+        newLoad,
+        newLoadTyp,
         newBLS,
         newCLS,
         newCLSBLS
@@ -136,6 +138,9 @@ public:
     void editLoad(const int &o, const wgv_load &n);
     void removeLoad(const int &i);
     void setLoadValue(const int &o, const wgv_load::component &c, const double &v);
+    // the number of nodes or beams, whatever this load is on
+    int placeCount(const wgv_load &l) const { return l.isOnBeam() ? beam_n() : node_n(); }
+    // keeps the old type if there is no node or beam with the number of the load
     void setLoadTyp(const int &o, const wgv_load::form &Typn);
     void setPos(const int &o, const int &Pos);
     void setLoadSet(const int &o, const int &bls);

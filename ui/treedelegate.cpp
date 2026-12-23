@@ -24,6 +24,9 @@
 
 #include "treedelegate.h"
 
+#include "colinicons.h"
+#include "loadvalue.h"
+
 #include <QLineEdit>
 
 treeDelegate::treeDelegate(QObject *parent) :
@@ -50,6 +53,10 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
         items << tr("free") << tr("locked");
         if(!items.contains(index.data(0).toString())) // the spring
             items << index.data(0).toString();
+        break;
+    case wgv_tw::ID_load:
+    case wgv_tw::newLoadTyp:
+        items = loadNames();
         break;
     case wgv_tw::LoadSet:
         items << tr("none");
@@ -79,6 +86,9 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
 
     QComboBox *combo = new QComboBox(parent);
     combo->addItems(items);
+    if(kind == wgv_tw::ID_load || kind == wgv_tw::newLoadTyp)
+        for(int i = 0; i < combo->count(); i++)
+            combo->setItemIcon(i, colinIcons::instance().icon(wgv_load::form(i)));
     combo->setEditable(kind == wgv_tw::Spring || kind == wgv_tw::Bearing_h ||
                        kind == wgv_tw::Bearing_v || kind == wgv_tw::Bearing_m);
     connect(combo, SIGNAL(activated(int)),
@@ -91,7 +101,12 @@ void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) cons
 {
     QComboBox *combo = qobject_cast<QComboBox *>(editor);
     if(combo)
-        combo->setCurrentIndex(combo->findText(index.data().toString(), Qt::MatchExactly));
+    {
+        QString text = index.data().toString();
+        if(index.data(32) == wgv_tw::ID_load)
+            text = text.section(' ', 1); // without the number
+        combo->setCurrentIndex(combo->findText(text, Qt::MatchExactly));
+    }
     else if(index.data() != index.data(hintRole)) // the editor starts empty instead of with the hint
         QItemDelegate::setEditorData(editor, index);
 }

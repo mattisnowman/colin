@@ -25,6 +25,7 @@
 #ifndef LOADVALUE_H
 #define LOADVALUE_H
 
+#include <QStringList>
 #include "wgv_load.h"
 
 /* How one number of a load is shown */
@@ -36,6 +37,6 @@ struct loadValue
     double factor; // from the saved number to the unit
 };
 
-QString loadName(const wgv_load &l);
+QStringList loadNames(); // in the order of wgv_load::form
 
 #endif // LOADVALUE_H

@@ -103,11 +103,11 @@ private:
     QTreeWidgetItem *blsParent;
     QTreeWidgetItem *clsParent;
 
-    // the last row of all lists but the loads and of every combination adds a new one
+    // the last row of every list and of every combination adds a new one
     QTreeWidgetItem *newRow(const int &kind, const QStringList &hints, const QIcon &icon);
     int rowCount(const QTreeWidgetItem *parent) const
     {
-        return parent == loadParent ? parent->childCount() : qMax(parent->childCount() - 1, 0);
+        return qMax(parent->childCount() - 1, 0);
     }
 
     static bool isEditable(const QTreeWidgetItem *item, const int &column);
@@ -116,6 +116,8 @@ private:
     void closeOpenEditor();
     void showHint(QTreeWidgetItem *item, const int &column);
     static QString springText(const bool &locked, const double &c);
+    static QString loadTitle(const int &i, const wgv_load &l);
+    void showPlace(QTreeWidgetItem *item, const wgv_load &l);
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
     void chooseColor(const int &bls);
     void popupBLSMenu(const QPoint &p, const int &bls);

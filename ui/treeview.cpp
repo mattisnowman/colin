@@ -236,14 +236,7 @@ void treeView::addBeam(const int &i)
 
 void treeView::addLoad(const int &i)
 {
-    const wgv_load &l = tw->load(i);
     QTreeWidgetItem *load = new QTreeWidgetItem();
-    load->setIcon(0, colinIcons::instance().icon(l.typ()));
-    if(!l.isOnBeam())
-        load->setIcon(1, colinIcons::instance().icon(Colin::drawNode));
-    else
-        load->setIcon(1, colinIcons::instance().icon(Colin::drawBeam));
-
     load->setData(0, 32, wgv_tw::ID_load);
     load->setData(1, 32, wgv_tw::theLoadsBeam);
     load->setData(5, 32, wgv_tw::LoadSet);
@@ -344,11 +337,18 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
     blockSignals(false);
 }
 
+QString treeView::loadTitle(const int &i, const wgv_load &l)
+{
+    return QString("#%1 %2").arg(i).arg(loadNames().value(int(l.typ())));
+}
+
 void treeView::setLoad(const int &i, const wgv_load &l)
 {
     blockSignals(true);
     QTreeWidgetItem *load = loadParent->child(i);
     load->setIcon(0, colinIcons::instance().icon(l.typ()));
+    load->setText(0, loadTitle(i, l));
+    showPlace(load, l);
     load->setText(1, QString::number(l.at()));
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
     {
@@ -357,6 +357,13 @@ void treeView::setLoad(const int &i, const wgv_load &l)
     }
     showSet(load, l);
     blockSignals(false);
+}
+
+// if the position is the number of a node or of a beam
+void treeView::showPlace(QTreeWidgetItem *item, const wgv_load &l)
+{
+    const QSignalBlocker blocker(this);
+    item->setIcon(1, colinIcons::instance().icon(l.isOnBeam() ? Colin::drawBeam : Colin::drawNode));
 }
 
 /**************************************
@@ -435,7 +442,7 @@ void treeView::actualizeBLS()
         f.setBold(i == tw->currentBLS()); // new loads get this set
         set->setFont(1, f);
     }
-    for(int i = 0; i < loadParent->childCount(); i++)
+    for(int i = 0; i < rowCount(loadParent); i++)
         showSet(loadParent->child(i), tw->load(i));
     actualizeCLS();
 }
@@ -585,9 +592,10 @@ void treeView::popupCLSMenu(const QPoint &p, const int &cls, const int &part)
 
 void treeView::recount(QTreeWidgetItem *parent, const int &i)
 {
+    const QSignalBlocker blocker(this);
     for(int j = i; j < rowCount(parent); j++)
     {
-        parent->child(j)->setText(0, QString("#%1").arg(j));
+        parent->child(j)->setText(0, parent == loadParent ? loadTitle(j, tw->load(j)) : QString("#%1").arg(j));
     }
 }
 
@@ -644,6 +652,11 @@ void treeView::fill()
 
     nodeParent->addChild(newRow(wgv_tw::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
     beamParent->addChild(newRow(wgv_tw::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
+    QTreeWidgetItem *newLoad = newRow(wgv_tw::newLoad, {tr("node or beam")}, colinIcons::svgIcon("load_plus"));
+    newLoad->setData(0, 32, wgv_tw::newLoadTyp);
+    newLoad->setData(0, treeDelegate::hintRole, tr("type"));
+    showHint(newLoad, 0);
+    loadParent->addChild(newLoad);
     blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add BLS")}, loadSetMenu::setsIcon(false, true)));
     clsParent->addChild(newRow(wgv_tw::newCLS, {tr("add CLS")}, loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->node_n(); i++)
@@ -792,7 +805,9 @@ void treeView::popupEditor(const QModelIndex &index)
 bool treeView::isEditable(const QTreeWidgetItem *item, const int &column)
 {
     const int kind = item->data(column, 32).toInt();
-    return column != 0 && kind != wgv_tw::uneditable && kind != wgv_tw::CLSactive;
+    if(column == 0) // the numbers, but the loads also have their type there
+        return kind == wgv_tw::ID_load || kind == wgv_tw::newLoadTyp;
+    return kind != wgv_tw::uneditable && kind != wgv_tw::CLSactive;
 }
 
 void treeView::openEditor(QTreeWidgetItem *item, const int &column)
@@ -971,9 +986,13 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         /****************
          *     LOADS    *
          ****************/
+    case wgv_tw::ID_load:
+        tw->setLoadTyp(row, wgv_load::form(loadNames().indexOf(text)));
+        setLoad(row); // the old type if the new one is not possible
+        break;
     case wgv_tw::theLoadsBeam:
     {
-        const int at = toIndex(text, tw->load(row).isOnBeam() ? tw->beam_n() : tw->node_n());
+        const int at = toIndex(text, tw->placeCount(tw->load(row)));
         if(at >= 0)
             tw->setPos(row, at);
         else
@@ -998,6 +1017,28 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             tw->setLoadSet(row, set);
         else
             setLoad(row);
+        break;
+    }
+    case wgv_tw::newLoad:
+    case wgv_tw::newLoadTyp:
+    {
+        const int typ = loadNames().indexOf(item->text(0));
+        if(typ < 0)
+        {
+            if(!isNumber)
+                showHint(item, column);
+            break;
+        }
+        wgv_load l(wgv_load::form(typ), -1, 0, 0, 0, tw->currentBLS());
+        l.setBeam(toIndex(item->text(1), tw->placeCount(l)));
+        showHint(item, 1); // also if there is no such node or beam
+        if(l.at() >= 0)
+        {
+            showHint(item, 0);
+            tw->addLoad(l);
+        }
+        else
+            showPlace(item, l);
         break;
     }
         /****************
@@ -1056,4 +1097,6 @@ void treeView::showHint(QTreeWidgetItem *item, const int &column)
 {
     const QSignalBlocker blocker(this);
     item->setText(column, item->data(column, treeDelegate::hintRole).toString());
+    if(column != 0) // that is the icon of the row
+        item->setIcon(column, QIcon());
 }

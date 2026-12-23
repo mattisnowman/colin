@@ -54,28 +54,15 @@ static QString tr(const char *text)
     return QCoreApplication::translate("load", text);
 }
 
-QString loadName(const wgv_load &l)
+QStringList loadNames()
 {
-    switch(l.typ())
-    {
-    case wgv_load::nodeLoad:
-        return tr("load on node");
-    case wgv_load::moment:
-        return tr("moment");
-    case wgv_load::uniformlyDistibutedLoad:
-        return tr("uniform load");
-    case wgv_load::increasingLinearLoad:
-        return tr("increasing, linear load");
-    case wgv_load::decreasingLinearLoad:
-        return tr("decreasing, linear load");
-    case wgv_load::tempChange:
-        return tr("temperature change");
-    case wgv_load::tempDiffrence:
-        return tr("temperature difference");
-    case wgv_load::doubleLoadLeft:
-        return tr("double load, left");
-    case wgv_load::doubleLoadRight:
-        return tr("double load, right");
-    }
-    return QString();
+    return {tr("load on node"),
+            tr("moment"),
+            tr("uniform load"),
+            tr("increasing, linear load"),
+            tr("decreasing, linear load"),
+            tr("temperature change"),
+            tr("temperature difference"),
+            tr("double load, left"),
+            tr("double load, right")};
 }

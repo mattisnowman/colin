@@ -251,6 +251,7 @@ private slots:
     void pasteSupportOnSupport();
     void splitBeams();
     void loadShapes();
+    void typeOfLoad();
     void nearestBeam();
 
     // library and files
@@ -1338,6 +1339,42 @@ void tst_wgv::loadShapes()
     QCOMPARE(s.tw.load(1).hotSpot(), QPointF(4, -3));
     QCOMPARE(s.tw.load(2).hotSpot(), QPointF(-1, -1));
     QCOMPARE(s.tw.load(3).hotSpot(), QPointF(4, -2));
+}
+
+void tst_wgv::typeOfLoad()
+{
+    structure s;
+    s.node(0, 0);
+    s.node(4, 0);
+    for(int i = 0; i < 3; i++)
+        s.beam(0, 1);
+    s.load(wgv_load::uniformlyDistibutedLoad, 2, vec(1, 2));
+    s.load(wgv_load::uniformlyDistibutedLoad, 1, vec(1, 2));
+    const auto check = [&](int i, wgv_load::form typ, double Px, double Pz)
+    {
+        const wgv_load &l = s.tw.load(i);
+        return l.typ() == typ && l.Px() == Px && l.Pz() == Pz && l.M() == 0;
+    };
+
+    // there is no node 2
+    s.tw.setLoadTyp(0, wgv_load::nodeLoad);
+    QVERIFY(check(0, wgv_load::uniformlyDistibutedLoad, 1, 2));
+
+    s.tw.setLoadTyp(1, wgv_load::nodeLoad);
+    QVERIFY(check(1, wgv_load::nodeLoad, 1, 2));
+
+    // the values the new type does not have are lost, they would still act
+    s.tw.setLoadTyp(1, wgv_load::moment);
+    QVERIFY(check(1, wgv_load::moment, 0, 0));
+    s.stack.undo();
+    QVERIFY(check(1, wgv_load::nodeLoad, 1, 2));
+
+    // a force is no temperature, but the two temperatures keep their value
+    s.tw.setLoadTyp(1, wgv_load::tempChange);
+    QVERIFY(check(1, wgv_load::tempChange, 0, 0));
+    s.tw.setLoadValue(1, wgv_load::X, 30);
+    s.tw.setLoadTyp(1, wgv_load::tempDiffrence);
+    QVERIFY(check(1, wgv_load::tempDiffrence, 0, 30));
 }
 
 void tst_wgv::nearestBeam()

@@ -326,7 +326,7 @@ void structPrinter::writeLoadTable(QPainter *p, const QString &caption, const st
     for(const int &i : loads)
     {
         const wgv_load &l = tw->load(i);
-        QStringList cells = {"<" + QString::number(i) + ">", loadName(l), QString::number(l.at())};
+        QStringList cells = {"<" + QString::number(i) + ">", loadNames().value(int(l.typ())), QString::number(l.at())};
         for(const wgv_load::component &c : components)
             cells << (l.has(c) ? QString::number(l.value(c) * loadValue(l, c).factor, 'f', PRECISON) : "");
         if(l.set() >= 0)
