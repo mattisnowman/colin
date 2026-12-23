@@ -23,7 +23,6 @@
  ***********************************************************/
 
 #include "viewportpresenter.h"
-#include "colinicons.h"
 #include "viewportsettings.h"
 
 viewPortPresenter::viewPortPresenter(QWidget *parent) :
@@ -41,9 +40,7 @@ void viewPortPresenter::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
 
-    const int rowmax = central->rowmax();
-    const int rw = width() / rowmax;
-    const int wcount = central->viewCount();
+    const int rw = width() / central->rowmax();
 
     QColor cg1 = palette().color(QPalette::Light);
     QColor cg2 = palette().color(QPalette::Dark);
@@ -68,78 +65,27 @@ void viewPortPresenter::paintEvent(QPaintEvent *)
     QFont f = font();
     f.setPointSize(f.pointSize() * 2);
     p.setFont(f);
-    for(int i = 0; i < wcount;)
+    for(int i = 0; i < central->viewCount(); i++)
     {
-        for(int j = 0; j < rowmax; j++)
+        const QRect box(7, 7, rw - 14, rw - 14);
+        p.save();
+        p.translate(field(i).topLeft() - box.topLeft());
+        if(field(i).intersects(mouseRect))
+            style()->drawControl(QStyle::CE_MenuItem, &opt, &p, this);
+        p.setBrush(QBrush(central->isVisible(i) ? grad : grad2));
+        p.drawRect(box);
+
+        QList<Colin::resultInfo> results;
+        for(const Colin::resultInfo &r : Colin::results)
+            if(viewPortSettings::instance().elements(i).testFlag(r.element))
+                results.append(r);
+        for(int j = 0; j < results.size(); j++)
         {
-            if(p.transform().mapRect(QRect(7, 7, rw - 14, rw - 14)).intersects(mouseRect))
-            {
-                style()->drawControl(QStyle::CE_MenuItem, &opt, &p, this);
-            }
-            if(central->isVisible(i))
-            {
-                p.setBrush(QBrush(grad));
-            }
-            else
-            {
-                p.setBrush(QBrush(grad2));
-            }
-
-            p.drawRect(QRect(7, 7, rw - 14, rw - 14));
-            p.save();
-            int count(0);
-            if(viewPortSettings::instance().elements(i).testFlag(Colin::u))
-                count++;
-            if(viewPortSettings::instance().elements(i).testFlag(Colin::N))
-                count++;
-            if(viewPortSettings::instance().elements(i).testFlag(Colin::Q))
-                count++;
-            if(viewPortSettings::instance().elements(i).testFlag(Colin::M))
-                count++;
-            if(count)
-            {
-                int symbolWidth = (rw - 14 - 4) / count;
-                if(viewPortSettings::instance().elements(i).testFlag(Colin::u))
-                {
-                    p.setPen(viewPortSettings::instance().color(Colin::C_Beam));
-                    p.drawText(QRectF(7, rw / 2 - f.pointSize() - 2, symbolWidth, f.pointSize() + 4),
-                               "u",
-                               Qt::AlignHCenter | Qt::AlignVCenter);
-                    p.translate(symbolWidth, 0);
-                }
-                if(viewPortSettings::instance().elements(i).testFlag(Colin::N))
-                {
-                    p.setPen(viewPortSettings::instance().color(Colin::C_Np));
-                    p.drawText(QRectF(7, rw / 2 - f.pointSize() - 2, symbolWidth, f.pointSize() + 4),
-                               "N",
-                               Qt::AlignHCenter | Qt::AlignVCenter);
-                    p.translate(symbolWidth, 0);
-                }
-                if(viewPortSettings::instance().elements(i).testFlag(Colin::Q))
-                {
-                    p.setPen(viewPortSettings::instance().color(Colin::C_Qp));
-                    p.drawText(QRectF(7, rw / 2 - f.pointSize() - 2, symbolWidth, f.pointSize() + 4),
-                               "Q",
-                               Qt::AlignHCenter | Qt::AlignVCenter);
-                    p.translate(symbolWidth, 0);
-                }
-                if(viewPortSettings::instance().elements(i).testFlag(Colin::M))
-                {
-                    p.setPen(viewPortSettings::instance().color(Colin::C_Mp));
-                    p.drawText(QRectF(7, rw / 2 - f.pointSize() - 2, symbolWidth, f.pointSize() + 4),
-                               "M",
-                               Qt::AlignHCenter | Qt::AlignVCenter);
-                    p.translate(symbolWidth, 0);
-                }
-            }
-            p.restore();
-            p.translate(rw, 0);
-            i++;
-
-            if(i >= wcount)
-                break;
+            const int w = (rw - 14 - 4) / results.size();
+            p.setPen(viewPortSettings::instance().color(results.at(j).color));
+            p.drawText(QRectF(7 + j * w, rw / 2 - f.pointSize() - 2, w, f.pointSize() + 4), Qt::AlignCenter, results.at(j).name);
         }
-        p.translate(-rw * (rowmax), rw);
+        p.restore();
     }
 
     QLinearGradient gradm(mouseRect.topLeft(), mouseRect.bottomRight());
@@ -147,14 +93,15 @@ void viewPortPresenter::paintEvent(QPaintEvent *)
     gradm.setColorAt(1, QColor(120, 52, 75, 100));
     p.setPen(QColor(255, 138, 0));
     p.setBrush(QBrush(gradm));
-    p.resetTransform();
     p.drawRect(mouseRect);
+}
 
-    if(rowmax * rowmax > wcount)
-    {
-        QIcon node = colinIcons::svgIcon("node");
-        node.paint(&p, QRect(width() - rw + 7, height() - rw + 7, rw - 14, rw - 14));
-    }
+// the square of a viewport
+QRect viewPortPresenter::field(const int &i) const
+{
+    const int rowmax = central->rowmax();
+    const int rw = width() / rowmax;
+    return QRect(i % rowmax * rw + 7, i / rowmax * rw + 7, rw - 14, rw - 14);
 }
 
 void viewPortPresenter::mousePressEvent(QMouseEvent *e)
@@ -178,26 +125,9 @@ void viewPortPresenter::mouseReleaseEvent(QMouseEvent *)
     if(mouseRect.x() < 0) // the button was pressed somewhere else
         return;
 
-    const int rowmax = central->rowmax();
-    const int rw = width() / rowmax;
-    const int wcount = central->viewCount();
-    QTransform t;
     QByteArray vis(12, false);
-    for(int i = 0; i < wcount;)
-    {
-        for(int j = 0; j < rowmax; j++)
-        {
-            if(t.mapRect(QRect(7, 7, rw - 14, rw - 14)).intersects(mouseRect))
-            {
-                vis[i] = true;
-            }
-            t.translate(rw, 0);
-            i++;
-            if(i >= wcount)
-                break;
-        }
-        t.translate(-rw * (rowmax), rw);
-    }
+    for(int i = 0; i < central->viewCount(); i++)
+        vis[i] = field(i).intersects(mouseRect);
     central->setVisibleViews(vis);
     mouseRect = QRect(-1, -1, 0, 0);
     emit picked();

@@ -47,6 +47,8 @@ signals:
     void picked();
 
 private:
+    QRect field(const int &i) const;
+
     cWidget *central;
     QRect mouseRect;
 };

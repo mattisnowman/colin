@@ -393,19 +393,9 @@ void structPrinter::usedSpace(int h, QPainter *p)
 
 void structPrinter::drawElementInfo(QPainter *p, const Colin::Elements &e, const QPointF &dp_)
 {
-    const struct
-    {
-        Colin::Element element;
-        Colin::Color color;
-        const char *name;
-    } infos[] = {{Colin::u, Colin::C_Beam, "u"},
-                 {Colin::N, Colin::C_Np, "N"},
-                 {Colin::Q, Colin::C_Qp, "Q"},
-                 {Colin::M, Colin::C_Mp, "M"}};
-
     QRectF box(dp_ + QPointF(10, 10), QSizeF(p->font().pointSizeF() * 2.5, p->font().pointSizeF() * 4));
     p->save();
-    for(const auto &info : infos)
+    for(const Colin::resultInfo &info : Colin::results)
     {
         if(!e.testFlag(info.element))
             continue;

@@ -118,6 +118,15 @@ namespace Colin
         }
     }
 
+    // the results that can be shown, with the color and the letter of their diagram
+    struct resultInfo
+    {
+        Element element;
+        Color color;
+        const char *name;
+    };
+    inline const resultInfo results[] = {{u, C_Beam, "u"}, {N, C_Np, "N"}, {Q, C_Qp, "Q"}, {M, C_Mp, "M"}};
+
     Q_DECLARE_FLAGS(Elements, Element)
 
     enum class Action
