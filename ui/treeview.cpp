@@ -537,6 +537,7 @@ void treeView::actualEH()
 
 void treeView::setHeader()
 {
+    const QSignalBlocker blocker(this); // nothing of this is a change by the user
     nodeParent->setText(1, "X[m]");
     nodeParent->setText(2, "Z[m]");
     nodeParent->setText(3, QString(QChar(0x03B1)) + "[grad]");
