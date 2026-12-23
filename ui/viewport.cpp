@@ -724,7 +724,9 @@ static double wheelFactor(int angleDelta)
 
 void viewport::wheelEvent(QWheelEvent *e)
 {
-    const double factor = wheelFactor(e->angleDelta().y());
+    // Qt turns the wheel sideways while Alt is pressed, except on the Mac
+    const QPoint angle = e->angleDelta();
+    const double factor = wheelFactor(e->modifiers().testFlag(Qt::AltModifier) ? angle.x() + angle.y() : angle.y());
 
     switch(Colin::Element(viewPortSettings::instance().wheelMod(e->modifiers()).toInt()))
     {
