@@ -146,11 +146,14 @@ void cWidget::zoomAll(const QRectF &r)
 
 void cWidget::zoom(const double &factor)
 {
+    bool linkedDone = false; // the other linked viewports follow the first one
     foreach(viewport *v, views)
     {
-        v->globalMatrix().scale(factor, factor);
+        if(!v->isVisible() || (v->isLinked() && linkedDone))
+            continue;
+        v->zoomAt(QRectF(v->rect()).center(), factor);
+        linkedDone = linkedDone || v->isLinked();
     }
-    repaintyourChildren();
 }
 
 void cWidget::repaintyourChildren()

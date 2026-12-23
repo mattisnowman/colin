@@ -743,15 +743,21 @@ void viewport::wheelEvent(QWheelEvent *e)
     default:
         break;
     }
-    if((globalMatrix().m11() < minZoomfactor && e->angleDelta().y() < 0) ||
-       (globalMatrix().m11() > maxZoomfactor && e->angleDelta().y() > 0))
+    zoomAt(e->position(), factor);
+}
+
+// the point p of the viewport stays where it is
+void viewport::zoomAt(const QPointF &p, const double &factor)
+{
+    if((globalMatrix().m11() < minZoomfactor && factor < 1) ||
+       (globalMatrix().m11() > maxZoomfactor && factor > 1))
         return;
 
-    QPointF po = globalMatrix().inverted().map(e->position());
+    QPointF po = globalMatrix().inverted().map(p);
 
     globalMatrix().scale(factor, factor);
 
-    po = globalMatrix().inverted().map(e->position()) - po;
+    po = globalMatrix().inverted().map(p) - po;
     globalMatrix().translate(po.x(), po.y());
 
     emit viewMoved();

@@ -58,6 +58,7 @@ public:
     void timerEvent(QTimerEvent *);
 
     void zoomRect(const QRectF &r, const QSize &size, bool keepSpace = false); // meters into pixels
+    void zoomAt(const QPointF &p, const double &factor);
     bool isLinked() const { return vS->isLinked(id()); }
     QTransform &globalMatrix() { return globalMatrix_; } // meters into pixels
     static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
