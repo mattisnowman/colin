@@ -1151,11 +1151,12 @@ double wgv_tw::uMax() const
     return globalUMax;
 }
 
-bool wgv_tw::isSelectionEmpty()
+bool wgv_tw::isSelectionEmpty() const
 {
     for(int i = 0; i < node_n(); i++)
     {
-        if(node(i).isSelected())
+        // a support can be selected alone in the tree
+        if(node(i).isSelected() || (node(i).hasbearing() && node(i).bearing().isSelected()))
             return false;
     }
     for(int i = 0; i < beam_n(); i++)

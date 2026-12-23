@@ -199,7 +199,7 @@ public:
     double uMax() const;
 
     void deleteSelection();
-    bool isSelectionEmpty();
+    bool isSelectionEmpty() const;
 
     void selectNode(const int &i, const bool &sel)
     {

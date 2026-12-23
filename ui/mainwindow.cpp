@@ -938,10 +938,17 @@ void MainWindow::calcFinished()
     calcInfoHider->start(4000);
 }
 
+static void copySelection(const QPointF &base)
+{
+    const wgv_tw &tw = *filelist::instance().currentFile();
+    if(!tw.isSelectionEmpty())
+        XmlWriter::toClipboard([&](XmlWriter &w)
+                               { w.writeSelection(tw, base); });
+}
+
 void MainWindow::copy()
 {
-    XmlWriter::toClipboard([](XmlWriter &w)
-                           { w.writeSelection(*filelist::instance().currentFile()); });
+    copySelection(QPointF());
 }
 
 void MainWindow::cut()
@@ -990,8 +997,7 @@ void MainWindow::cutBase()
 
 void MainWindow::copyBase(const QPointF &p)
 {
-    XmlWriter::toClipboard([=](XmlWriter &w)
-                           { w.writeSelection(*filelist::instance().currentFile(), p); });
+    copySelection(p);
     if(removeSelectionAfterCopy)
         deleteSelection();
 }
