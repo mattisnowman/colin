@@ -25,13 +25,13 @@
 #ifndef DRAWSELECTIONWIDGET_H
 #define DRAWSELECTIONWIDGET_H
 
-#include <QWidget>
+#include "selector.h"
 #include "colin_namespace.h"
 
 /* the box with the visible results (u, N, Q, M) in the top left corner of the
  * viewport, looks like clsSelector. under the mouse it lists all of them and
  * the visible parts of the structure: a click shows or hides them */
-class drawSelectionWidget : public QWidget
+class drawSelectionWidget : public selector
 {
     Q_OBJECT
 public:
@@ -41,11 +41,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *);
-    void mouseMoveEvent(QMouseEvent *);
-    void mousePressEvent(QMouseEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-    void enterEvent(QEnterEvent *);
-    void leaveEvent(QEvent *);
+    void clicked(const QPoint &pos);
 
 private:
     class cell
@@ -60,8 +56,6 @@ private:
     void drawLetter(QPainter *p, const QRect &rect, const QString &letter, const Colin::Color &c, bool active);
 
     int id;
-    bool mouseOver;
-    bool mousePressed;
 };
 
 #endif // DRAWSELECTIONWIDGET_H

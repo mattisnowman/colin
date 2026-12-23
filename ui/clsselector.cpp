@@ -24,7 +24,6 @@
 
 #include "clsselector.h"
 
-#include <QMouseEvent>
 #include <QPainter>
 
 #include "loadsetmenu.h"
@@ -34,13 +33,10 @@ using selectorBox::offset;
 static const int maxCases = 3; // without the mouse
 
 clsSelector::clsSelector(wgv_tw *tw, QWidget *parent) :
-    QWidget(parent),
+    selector(parent),
     tw(tw)
 {
     allowed = true;
-    mouseOver = false;
-    mousePressed = false;
-    setMouseTracking(true);
 
     connect(tw, SIGNAL(addedCLS(int)), this, SLOT(actualize()));
     connect(tw, SIGNAL(changedCLS(int)), this, SLOT(actualize()));
@@ -60,9 +56,8 @@ void clsSelector::allowToShow(bool allow)
 
 void clsSelector::actualize()
 {
-    setFixedSize(sizeHint());
+    selector::actualize();
     setVisible(allowed && tw->cls_n() > 0);
-    update();
     emit resized();
 }
 
@@ -124,49 +119,15 @@ void clsSelector::paintEvent(QPaintEvent *)
     }
 }
 
-void clsSelector::mouseMoveEvent(QMouseEvent *)
+void clsSelector::clicked(const QPoint &pos)
 {
-    update();
-}
-
-void clsSelector::mousePressEvent(QMouseEvent *e)
-{
-    if(e->button() == Qt::LeftButton)
-        mousePressed = true;
-    update();
-}
-
-void clsSelector::mouseReleaseEvent(QMouseEvent *e)
-{
-    if(e->button() != Qt::LeftButton || !mousePressed)
-        return;
-    mousePressed = false;
-    update();
     const QList<row> r = rows();
     for(int i = 0; i < r.size(); i++)
     {
-        if(r.at(i).cls >= 0 && rowRect(i).contains(e->pos()))
+        if(r.at(i).cls >= 0 && rowRect(i).contains(pos))
         {
             tw->setActiveCLS(r.at(i).cls, !tw->isActiveCLS(r.at(i).cls));
             return;
         }
     }
-}
-
-void clsSelector::enterEvent(QEnterEvent *)
-{
-    // Qt 6 resends Enter while the mouse is still inside, see drawSelectionWidget
-    if(mouseOver)
-        return;
-    mouseOver = true;
-    actualize();
-}
-
-void clsSelector::leaveEvent(QEvent *)
-{
-    if(!mouseOver)
-        return;
-    mouseOver = false;
-    mousePressed = false;
-    actualize();
 }

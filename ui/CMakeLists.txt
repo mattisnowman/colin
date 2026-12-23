@@ -52,6 +52,8 @@ qt_add_executable(Colin
     scalepanel.h
     scalewidget.cpp
     scalewidget.h
+    selector.cpp
+    selector.h
     selectorbox.h
     selectorbutton.cpp
     selectorbutton.h

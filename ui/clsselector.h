@@ -25,13 +25,13 @@
 #ifndef CLSSELECTOR_H
 #define CLSSELECTOR_H
 
-#include <QWidget>
+#include "selector.h"
 #include "wgv_tw.h"
 
 /* the box with the active combinations in the top left corner of the viewport,
  * all of them are listed under the mouse: a click shows or hides the results.
  * hidden as long as the file has no combinations */
-class clsSelector : public QWidget
+class clsSelector : public selector
 {
     Q_OBJECT
 public:
@@ -48,11 +48,7 @@ public slots:
 
 protected:
     void paintEvent(QPaintEvent *);
-    void mouseMoveEvent(QMouseEvent *);
-    void mousePressEvent(QMouseEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-    void enterEvent(QEnterEvent *);
-    void leaveEvent(QEvent *);
+    void clicked(const QPoint &pos);
 
 private:
     class row
@@ -68,8 +64,6 @@ private:
 
     wgv_tw *tw;
     bool allowed;
-    bool mouseOver;
-    bool mousePressed;
 };
 
 #endif // CLSSELECTOR_H

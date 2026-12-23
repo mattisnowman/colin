@@ -24,7 +24,6 @@
 
 #include "drawselectionwidget.h"
 
-#include <QMouseEvent>
 #include <QPainter>
 
 #include "colinicons.h"
@@ -34,12 +33,9 @@
 using selectorBox::offset;
 
 drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
-    QWidget(parent)
+    selector(parent)
 {
     id = _id;
-    mouseOver = false;
-    mousePressed = false;
-    setMouseTracking(true);
 }
 
 QList<drawSelectionWidget::cell> drawSelectionWidget::cells() const
@@ -138,27 +134,11 @@ void drawSelectionWidget::paintEvent(QPaintEvent *)
     }
 }
 
-void drawSelectionWidget::mouseMoveEvent(QMouseEvent *)
+void drawSelectionWidget::clicked(const QPoint &pos)
 {
-    update();
-}
-
-void drawSelectionWidget::mousePressEvent(QMouseEvent *e)
-{
-    if(e->button() == Qt::LeftButton)
-        mousePressed = true;
-    update();
-}
-
-void drawSelectionWidget::mouseReleaseEvent(QMouseEvent *e)
-{
-    if(e->button() != Qt::LeftButton || !mousePressed)
-        return;
-    mousePressed = false;
-    update();
     for(const cell &c : cells())
     {
-        if(c.rect.contains(e->pos()))
+        if(c.rect.contains(pos))
         {
             Colin::Elements shown = viewPortSettings::instance().elements(id);
             shown ^= c.element;
@@ -166,25 +146,4 @@ void drawSelectionWidget::mouseReleaseEvent(QMouseEvent *e)
             return;
         }
     }
-}
-
-void drawSelectionWidget::enterEvent(QEnterEvent *)
-{
-    // Qt 6 resends Enter while the mouse is still inside (e.g. when a
-    // tooltip window appears or disappears), only react to real changes
-    if(mouseOver)
-        return;
-    mouseOver = true;
-    setFixedSize(sizeHint());
-    update();
-}
-
-void drawSelectionWidget::leaveEvent(QEvent *)
-{
-    if(!mouseOver)
-        return;
-    mouseOver = false;
-    mousePressed = false;
-    setFixedSize(sizeHint());
-    update();
 }
