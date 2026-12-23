@@ -238,7 +238,7 @@ public:
     const double &scaleU() const { return scale_u; }
     void setScaleU(const double &s) { setScale(&scale_u, uMax(), s); }
 
-    // of the arrows in the results window, with 1 the biggest one just fits
+    // of the arrows in the tooltip with the results, with 1 the biggest one just fits
     const double &scaleResults() const { return scale_results; }
     void setScaleResults(const double &s) { setScale(&scale_results, 1, s); }
 
@@ -380,7 +380,7 @@ signals:
     void changedActiveCLS();
     void changedCurrentBLS();
 
-    // signals for viewport, scalePanel and resultVisualWidget
+    // signals for viewport and scalePanel
     void changedScale();
 };
 

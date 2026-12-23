@@ -35,7 +35,7 @@ class viewPortToolTip : public abstractColinToolTip
 {
 public:
     viewPortToolTip(QWidget *parent = 0);
-    void set(const QIcon &i, const QString &s, const QString &more);
+    void set(const QIcon &i, const QString &s, const QString &more, const QPixmap &results = QPixmap());
 
 protected:
     bool allowed() const;
@@ -44,7 +44,10 @@ protected:
 private:
     QLabel *icon_,
         *text_,
-        *extend_;
+        *extend_,
+        *results_;
+
+    void place();
 };
 
 #endif // VIEWPORTTOOLTIP_H

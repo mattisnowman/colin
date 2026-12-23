@@ -115,10 +115,6 @@ void MainWindow::init()
 
     connect(centralWidget, SIGNAL(basePoint(QPointF)),
                                   this, SLOT(copyBase(QPointF)));
-
-    QWidget *r = new resultVisualWidget(this);
-    this->installEventFilter(r);
-    r->hide();
 }
 
 QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
@@ -255,7 +251,7 @@ void MainWindow::initActions()
     a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
     a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
     a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
-                       "and of the arrows in the results window."));
+                       "and of the arrows in the results at the mouse."));
     newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));

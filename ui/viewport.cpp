@@ -26,6 +26,7 @@
 #include "viewport.h"
 
 #include "objectmenu.h"
+#include "resultpixmap.h"
 #include "selectorbox.h"
 #include "unitsettings.h"
 
@@ -447,6 +448,7 @@ void viewport::drawCursorAxes(QPainter *p)
     else
     {
         QString extend;
+        QPixmap results;
 
         // tooltips for moving, with a text that explains how to move objects
         if(vS->toDraw() == Colin::drawMove)
@@ -457,6 +459,13 @@ void viewport::drawCursorAxes(QPainter *p)
                 {
                 case catcher::CatchedNode:
                     extend = tr("press and move mouse to move node!");
+                    if(tw->isCalculated())
+                        results = nodeResults(this, tw, first);
+                    break;
+                case catcher::CatchedBeam:
+                    if(tw->isCalculated())
+                        results = beamResults(this, tw, first,
+                                              tw->beam(first).transform().inverted().map(globalMatrix().inverted().map(cursorpos)).x());
                     break;
                 case catcher::CatchedLoadHotSpot:
                     extend = tr("press and move mouse to change load!");
@@ -495,12 +504,12 @@ void viewport::drawCursorAxes(QPainter *p)
         case catcher::CatchedNode:
             tooltip->set(colinIcons::instance().icon(cC),
                          tr("node # ") + QString::number(first),
-                         extend);
+                         extend, results);
             break;
         case catcher::CatchedBeam:
             tooltip->set(colinIcons::instance().icon(cC),
                          tr("beam # ") + QString::number(first),
-                         extend);
+                         extend, results);
             break;
         case catcher::CatchedLoadHotSpot:
             tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
@@ -587,33 +596,6 @@ void viewport::drawCursorAxes(QPainter *p)
                              tr("press Shift to draw moments!"));
             }
             break;
-        }
-        // update the result widget
-
-        if(lastMousePosition != mapFromGlobal(QCursor::pos()))
-        {
-            switch(cC)
-            {
-            case catcher::CatchedBeam:
-            case catcher::CatchedBeamEnd:
-            case catcher::CatchedCrossing:
-            case catcher::CatchedMiddle:
-                resultVisualWidget::instance().setElement(catcher::CatchedBeam, first,
-                                                          tw->beam(first).transform().inverted().map(globalMatrix().inverted().map(cursorpos)).x());
-                break;
-            case catcher::CatchedNode:
-                resultVisualWidget::instance().setElement(catcher::CatchedNode, first);
-                break;
-            case catcher::CatchedTemp:
-                resultVisualWidget::instance().setElement(catcher::CatchedTemp, first);
-            case catcher::CatchedLoad:
-            case catcher::CatchedLoadHotSpot:
-                resultVisualWidget::instance().setElement(catcher::CatchedLoad, first);
-                break;
-            default:
-                resultVisualWidget::instance().setElement(catcher::CatchedNothing, -1);
-                break;
-            }
         }
     }
 

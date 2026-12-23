@@ -41,7 +41,6 @@
 #include "drawselectionwidget.h"
 #include "selectorbutton.h"
 #include "viewporttooltip.h"
-#include "resultvisualwidget.h"
 
 class viewport : public QWidget
 {

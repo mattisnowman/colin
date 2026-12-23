@@ -192,26 +192,6 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, QTransform *t
     struct_ = 0;
 }
 
-QTransform structPainter::overview(const QRectF &source, const QSize &size)
-{
-    const QRectF target = QRectF(0, 0, 2 * size.width(), 2 * size.height()).adjusted(30, 30, -30, -30);
-    const double scale = qMin(target.width() / source.width(), target.height() / source.height());
-    QTransform t;
-    t.translate(target.center().x(), target.center().y());
-    t.scale(scale, scale);
-    t.translate(-source.center().x(), -source.center().y());
-    return t;
-}
-
-void structPainter::drawOverview(const wgv_tw &t, QPainter *painter, const QSize &size)
-{
-    QTransform trans = overview(t.boundingRect(), size);
-    painter->save();
-    painter->scale(0.5, 0.5);
-    drawStruct(t, painter, &trans, Colin::nload | Colin::joint);
-    painter->restore();
-}
-
 // Upright text in the color of the pen. side tells where it is as seen from po:
 // -1, 0 or 1 in both directions. A number of a node or a beam has a frame.
 void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad)

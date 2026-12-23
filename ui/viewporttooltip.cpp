@@ -24,6 +24,8 @@
 
 #include "viewporttooltip.h"
 
+#include <QScreen>
+
 viewPortToolTip::viewPortToolTip(QWidget *parent) :
     abstractColinToolTip(parent)
 {
@@ -31,17 +33,19 @@ viewPortToolTip::viewPortToolTip(QWidget *parent) :
     icon_ = new QLabel(this);
     text_ = new QLabel(this);
     extend_ = new QLabel(this);
+    results_ = new QLabel(this);
     icon_->setFixedSize(24, 24);
     layout->addWidget(icon_, 0, 0, 1, 1);
     layout->addWidget(text_, 0, 1, 1, 1);
     layout->addWidget(extend_, 1, 0, 1, 2);
+    layout->addWidget(results_, 2, 0, 1, 2);
     layout->setColumnStretch(1, 1);
     layout->setContentsMargins(10, 8, 10, 8);
     layout->setSpacing(8);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
-void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
+void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more, const QPixmap &results)
 {
     if(i.isNull())
         icon_->hide();
@@ -57,10 +61,27 @@ void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more)
         extend_->show();
         extend_->setText(more);
     }
+    results_->setPixmap(results);
+    results_->setHidden(results.isNull());
     text_->setText(s);
-    setGeometry(QRect(pos(), sizeHint()));
+    resize(sizeHint());
+    place();
     if(this->isHidden())
         this->show();
+}
+
+// next to the mouse, on the other side of it if there is no room on the screen
+void viewPortToolTip::place()
+{
+    const QPoint distance(30, 30);
+    const QRect screen = parentWidget()->screen()->availableGeometry();
+    const QPoint mouse = QCursor::pos();
+    QPoint corner = mouse + distance;
+    if(corner.x() + width() > screen.right())
+        corner.setX(mouse.x() - distance.x() - width());
+    if(corner.y() + height() > screen.bottom())
+        corner.setY(mouse.y() - distance.y() - height());
+    move(corner);
 }
 
 bool viewPortToolTip::allowed() const
@@ -90,7 +111,7 @@ bool viewPortToolTip::eventFilter(QObject *obj, QEvent *event)
 
     if(obj == parent() && event->type() == QEvent::MouseMove)
     {
-        this->move(QCursor::pos() + QPoint(30, 30));
+        place();
     }
     return abstractColinToolTip::eventFilter(obj, event);
 }

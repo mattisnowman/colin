@@ -42,8 +42,8 @@ qt_add_executable(Colin
     objectmenu.h
     page.cpp
     page.h
-    resultvisualwidget.cpp
-    resultvisualwidget.h
+    resultpixmap.cpp
+    resultpixmap.h
     savefile.cpp
     savefile.h
     scalepanel.cpp
