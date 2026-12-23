@@ -49,6 +49,26 @@ static void addCommands(QMenu *menu, const std::function<void()> &copy, const st
     menu->addAction(tr("delete"), menu, remove);
 }
 
+// a submenu with a stiffness for each name, 0 for no spring
+static void addSprings(formMenu *menu, const QStringList &names, const std::function<double(int)> &get,
+                       const std::function<void(int, double)> &set, const std::function<bool(int)> &isLocked)
+{
+    formMenu *springs = new formMenu(tr("springs"), menu);
+    for(int j = 0; j < names.size(); j++)
+    {
+        const double factor = unitSettings::instance().springFactor(j);
+        const auto spring = [=]()
+        { return get(j) != 0 ? get(j) * factor : qQNaN(); };
+        const auto setSpring = [=](double c)
+        { set(j, qIsNaN(c) ? 0 : c / factor); };
+        const auto noSpring = [=]()
+        { return isLocked(j) ? tr("locked") : tr("free"); };
+        springs->form()->addNumber(names[j], unitSettings::instance().springUnit(j), spring, setSpring, noSpring, true);
+    }
+    QObject::connect(springs->form(), SIGNAL(changed()), menu->form(), SLOT(refresh()));
+    menu->addMenu(springs);
+}
+
 void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidget *parent)
 {
     const colinIcons &icons = colinIcons::instance();
@@ -65,15 +85,13 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
     const auto setZ = [=](double z)
     { tw->setZ(i, z); };
 
+    const auto bearing = [=]()
+    { return tw->node(i).hasbearing() ? tw->node(i).bearing() : wgv_bearing(); };
     const auto support = [=]()
-    {
-        return tw->node(i).hasbearing() ? int(tw->node(i).bearing().simpleform()) : 0;
-    };
+    { return int(bearing().simpleform()); };
     const auto setSupport = [=](int value)
     {
-        wgv_bearing b;
-        if(tw->node(i).hasbearing()) // keep the springs and the angle
-            b = tw->node(i).bearing();
+        wgv_bearing b = bearing(); // keep the springs and the angle
         for(int j = 0; j < 3; j++)
         {
             const bool on = value & (wgv_bearing::X << j);
@@ -100,6 +118,18 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
                       {wgv_bearing::Phi, icons.icon(Colin::drawBearingM)}},
                      support, setSupport);
     form->addNumber(QChar(0x03B1), QChar(0x00B0), angle, setAngle, noAngle);
+
+    const auto spring = [=](int j)
+    { return bearing().c(j); };
+    const auto setSpring = [=](int j, double c)
+    {
+        wgv_bearing b = bearing();
+        b.setC(j, c);
+        tw->setBearing(i, b);
+    };
+    const auto isLocked = [=](int j)
+    { return bearing().fixed(j); };
+    addSprings(menu, {"x", "z", QChar(0x03C6)}, spring, setSpring, isLocked);
 
     const auto copy = [=]()
     {
@@ -166,23 +196,14 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
 
     // a spring is a hinge with a stiffness, without a number the hinge is free
     const QString phi(QChar(0x03C6));
-    const QString names[6] = {tr("u left"), tr("w left"), tr("%1 left").arg(phi),
-                              tr("u right"), tr("w right"), tr("%1 right").arg(phi)};
-    formMenu *springs = new formMenu(tr("springs"), menu);
-    for(int j = 0; j < 6; j++)
-    {
-        const QString unit = unitSettings::instance().springUnit(j);
-        const double factor = unitSettings::instance().springFactor(j);
-        const auto spring = [=]()
-        { return tw->beam(i).hasSpring(j) ? tw->beam(i).spring(j) * factor : qQNaN(); };
-        const auto setSpring = [=](double c)
-        { tw->setSpring(i, j, qIsNaN(c) ? 0 : c / factor); };
-        const auto noSpring = [=]()
-        { return tw->beam(i).joint(j) ? tr("free") : tr("locked"); };
-        springs->form()->addNumber(names[j], unit, spring, setSpring, noSpring, true);
-    }
-    QObject::connect(springs->form(), SIGNAL(changed()), form, SLOT(refresh()));
-    menu->addMenu(springs);
+    const auto spring = [=](int j)
+    { return tw->beam(i).spring(j); };
+    const auto setSpring = [=](int j, double c)
+    { tw->setSpring(i, j, c); };
+    const auto isLocked = [=](int j)
+    { return !tw->beam(i).joint(j); };
+    addSprings(menu, {tr("u left"), tr("w left"), tr("%1 left").arg(phi), tr("u right"), tr("w right"), tr("%1 right").arg(phi)},
+               spring, setSpring, isLocked);
 
     const auto copy = [=]()
     {
