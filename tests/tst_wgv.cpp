@@ -1170,6 +1170,7 @@ void tst_wgv::gravity()
     structure opened;
     QVERIFY(open(&opened.tw, save(s.tw)));
     QCOMPARE(opened.tw.cls(1).bls(0), int(wgv_bls::gravity));
+    QCOMPARE(opened.tw.activeCLS_n(), 2);
     QVERIFY(opened.solve());
     const QVector<double> loads = opened.results();
     opened.tw.setActiveCLS(1);

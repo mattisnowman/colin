@@ -179,6 +179,7 @@ void XmlReader::readCLS()
         skipCurrentElement();
     }
     tw->commandInsert(tw->cls_n(), c);
+    tw->setActiveCLS(tw->cls_n() - 1, true);
 }
 
 wgv_bearing XmlReader::readBearing()
