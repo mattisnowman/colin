@@ -388,96 +388,34 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
     }
     if(isOn.testFlag(catcher::CatchedOrthoLokal))
     {
-        if(viewPortSettings::instance().toDraw() == Colin::drawNLoad)
+        // snaps to the direction of a beam and to the one across it
+        const auto snapsTo = [&](const int &beam)
         {
-            return -1;
-        }
-        else if(viewPortSettings::instance().toDraw() == Colin::drawILoad ||
-                viewPortSettings::instance().toDraw() == Colin::drawDLoad ||
-                viewPortSettings::instance().toDraw() == Colin::drawULoad ||
-                viewPortSettings::instance().toDraw() == Colin::drawDoubleLoad ||
-                viewPortSettings::instance().toDraw() == Colin::drawMove)
+            const QLineF line(oldPos, *newPos);
+            const double angle = atan2(line.dy(), line.dx());
+            const double difference = std::remainder(angle - tw.beam(beam).angle(), M_PI / 2);
+            double length = line.length();
+            if(fabs(difference) >= atan2(catchRange_, length))
+                return false;
+            if(testForGrid)
+                grid::instance().gridCatch(&length, scale, catchRange_);
+            *newPos = oldPos + QPointF(cos(angle - difference), sin(angle - difference)) * length;
+            *c = catcher::CatchedOrthoLokal;
+            return true;
+        };
+
+        const Colin::Action toDraw = viewPortSettings::instance().toDraw();
+        if(toDraw == Colin::drawBeam)
         {
-            if(tw.lastObjectBeam() > -1)
+            const int node = tw.lastObjectNode();
+            for(int i = 0; i < tw.beam_n(); i++)
             {
-                double length = sqrt(pow(oldPos.x() - newPos->x(), 2) + pow(oldPos.y() - newPos->y(), 2)); // length of the new load
-                double angleRange = atan2(catchRange_, length);                                            // ]0, Pi/2[
-                double angle = atan2(newPos->y() - oldPos.y(), newPos->x() - oldPos.x());                  // angle of the new load
-
-                if(angle < 0)
-                    angle += M_PI * 2.; // [0, 2Pi[
-
-                double beamangle = tw.beam(tw.lastObjectBeam()).angle();
-
-                forever
-                {
-                    if(beamangle < 0)
-                        beamangle += M_PI / 2.;
-                    else if(beamangle >= M_PI / 2.)
-                        beamangle -= M_PI / 2.;
-                    else
-                        break;
-                } // [0, Pi/2[
-
-                for(int m = 0; m < 4; m++)
-                {
-                    if(fabs(beamangle - angle) < angleRange)
-                    {
-                        if(testForGrid)
-                            grid::instance().gridCatch(&length, scale, catchRange_);
-                        *newPos = oldPos + QPointF(cos(beamangle) * length, sin(beamangle) * length);
-                        *c = catcher::CatchedOrthoLokal;
-                        return tw.lastObjectBeam();
-                    }
-                    beamangle += M_PI / 2.;
-                }
+                if((tw.beam(i).leftNodeI() == node || tw.beam(i).rightNodeI() == node) && snapsTo(i))
+                    return i;
             }
         }
-        else if(viewPortSettings::instance().toDraw() == Colin::drawBeam)
-        {
-            if(tw.lastObjectNode() > -1)
-            {
-                double length = sqrt(pow(oldPos.x() - newPos->x(), 2) + pow(oldPos.y() - newPos->y(), 2));
-                double angleRange = atan2(catchRange_, length); // ]0, Pi/2[
-                double angle = atan2(newPos->y() - oldPos.y(), newPos->x() - oldPos.x());
-                if(angle < 0)
-                    angle += M_PI * 2.; // [0, 2Pi[
-
-                for(int i = 0; i < tw.beam_n(); i++)
-                {
-                    if(tw.beam(i).leftNodeI() == tw.lastObjectNode() ||
-                       tw.beam(i).rightNodeI() == tw.lastObjectNode())
-                    {
-                        double beamangle = tw.beam(i).angle();
-
-                        forever
-                        {
-                            if(beamangle < 0)
-                                beamangle += M_PI / 2.;
-                            else if(beamangle >= M_PI / 2.)
-                                beamangle -= M_PI / 2.;
-                            else
-                                break;
-                        } // [0, Pi/2[
-
-                        for(int m = 0; m < 4; m++)
-                        {
-                            if(fabs(beamangle - angle) < angleRange)
-                            {
-                                if(testForGrid)
-                                    grid::instance().gridCatch(&length, scale, catchRange_);
-                                *newPos = oldPos + QPointF(cos(beamangle) * length, sin(beamangle) * length);
-
-                                *c = catcher::CatchedOrthoLokal;
-                                return i;
-                            }
-                            beamangle += M_PI / 2.;
-                        }
-                    }
-                }
-            }
-            return -1;
-        }
+        else if(toDraw != Colin::drawNLoad && tw.lastObjectBeam() > -1 && snapsTo(tw.lastObjectBeam()))
+            return tw.lastObjectBeam();
     }
     return -1;
 }
