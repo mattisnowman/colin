@@ -52,6 +52,15 @@ static const struct
     {"M_m", 0xe08600, 0xffaa00},
 };
 
+// of the four viewports
+static const Colin::Elements theories = Colin::thI | Colin::thIQ | Colin::thII;
+static const Colin::Elements defaultElements[] = {
+    Colin::u | Colin::nload | Colin::node | Colin::beam | Colin::bearing | Colin::joint | theories,
+    Colin::N | Colin::beam | theories,
+    Colin::Q | Colin::beam | theories,
+    Colin::M | Colin::beam | theories,
+};
+
 static QString colorKey(int c, bool dark)
 {
     return QString(dark ? "colorsDark/" : "colors/") + defaultColors[c].name;
@@ -84,53 +93,13 @@ void viewPortSettings::loadSettings()
     }
 
     drawList.clear();
-    drawList.append(static_cast<Colin::Element>(
-        settings.value("elements/viewport1",
-                       static_cast<int>(
-                           Colin::u |
-                           Colin::nload |
-                           Colin::node |
-                           Colin::beam |
-                           Colin::bearing |
-                           Colin::joint |
-                           Colin::thI |
-                           Colin::thIQ |
-                           Colin::thII))
-            .toInt()));
-
-    drawList.append(static_cast<Colin::Element>(
-        settings.value("elements/viewport2",
-                       static_cast<int>(
-                           Colin::N |
-                           Colin::beam |
-                           Colin::thI |
-                           Colin::thIQ |
-                           Colin::thII))
-            .toInt()));
-
-    drawList.append(static_cast<Colin::Element>(
-        settings.value("elements/viewport3",
-                       static_cast<int>(
-                           Colin::Q |
-                           Colin::beam |
-                           Colin::thI |
-                           Colin::thIQ |
-                           Colin::thII))
-            .toInt()));
-
-    drawList.append(static_cast<Colin::Element>(
-        settings.value("elements/viewport4",
-                       static_cast<int>(
-                           Colin::M |
-                           Colin::beam |
-                           Colin::thI |
-                           Colin::thIQ |
-                           Colin::thII))
-            .toInt()));
-
     links.clear();
     for(int i = 0; i < 4; i++)
+    {
+        const int elements = settings.value(QString("elements/viewport%1").arg(i + 1), int(defaultElements[i])).toInt();
+        drawList.append(static_cast<Colin::Element>(elements));
         links.append(settings.value(QString("linked/viewport%1").arg(i + 1), true).toBool());
+    }
 
     CtrlMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_ctrl", static_cast<int>(Colin::N)).toInt());
     ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_shift", static_cast<int>(Colin::u)).toInt());
