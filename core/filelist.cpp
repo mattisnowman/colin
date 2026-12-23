@@ -174,7 +174,7 @@ bool filelist::openT(const QString &url)
         if(file.filepath == url)
         {
             this->changeCurrentTo(file.tw);
-            return false;
+            return true;
         }
     }
 

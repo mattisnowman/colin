@@ -285,12 +285,12 @@ void MainWindow::initMenu()
     QMenu *filem = new QMenu(tr("&file", "menu | filemenu(don't remve the \"&\""), this);
     showActions(filem, {"new", "open"});
     QMenu *recentm = filem->addMenu(tr("open recent"));
-    connect(filem, &QMenu::aboutToShow, recentm, [=]
+    connect(filem, &QMenu::aboutToShow, recentm, [=, this]
             {
                 recentm->clear();
                 for(const QString &file : filelist::instance().recentFiles())
-                    recentm->addAction(QString(file).replace("&", "&&"), &filelist::instance(),
-                                       [=] { filelist::instance().openT(file); });
+                    recentm->addAction(QString(file).replace("&", "&&"), this,
+                                       [=, this] { openFile(file, this); });
                 recentm->setEnabled(!recentm->isEmpty()); });
     showActions(filem, {"", "print", "", "save", "saveas", "", "closetab", "quit"});
     menuBar()->addMenu(filem);
@@ -640,14 +640,15 @@ void MainWindow::openT()
         this, tr("open file"), QDir::homePath(),
         tr("colin structs (*.xcs)"));
     if(!fileName.isEmpty())
-        filelist::instance().openT(fileName);
+        openFile(fileName, this);
 }
 
 void MainWindow::autoOpen()
 {
-    foreach(QString s, qApp->arguments())
+    foreach(QString s, qApp->arguments().mid(1)) // the first one is the program
     {
-        filelist::instance().openT(QFileInfo(s).canonicalFilePath());
+        const QFileInfo file(s);
+        openFile(file.exists() ? file.canonicalFilePath() : s, this);
     }
 }
 

@@ -85,6 +85,12 @@ bool saveFileAs(const int &i, QWidget *parent)
 }
 #endif
 
+void openFile(const QString &path, QWidget *parent)
+{
+    if(!filelist::instance().openT(path))
+        QMessageBox::warning(parent, QObject::tr("open file"), QObject::tr("The file \"%1\" can't be opened.").arg(path));
+}
+
 void closeFile(const int &i, QWidget *parent)
 {
     filelist &files = filelist::instance();
