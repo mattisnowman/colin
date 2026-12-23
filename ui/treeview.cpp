@@ -600,21 +600,26 @@ void treeView::actualEH()
 void treeView::setHeader()
 {
     const QSignalBlocker blocker(this); // nothing of this is a change by the user
+    nodeParent->setText(0, tr("nodes"));
     nodeParent->setText(1, "X[m]");
     nodeParent->setText(2, "Z[m]");
     nodeParent->setText(3, QString(QChar(0x03B1)) + "[grad]");
+    beamParent->setText(0, tr("beams"));
     beamParent->setText(1, tr("left node"));
     beamParent->setText(2, tr("right node"));
     beamParent->setText(3, tr("material"));
     beamParent->setText(4, tr("cross section"));
+    loadParent->setText(0, tr("loads"));
     loadParent->setText(1, tr("position"));
     loadParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().Peh()));
     loadParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().Peh()));
     loadParent->setText(4, QString("M[%1]").arg(unitSettings::instance().Meh()));
     loadParent->setText(5, tr("load set"));
-    blsParent->setText(1, tr("load sets"));
+    blsParent->setText(0, tr("load sets"));
+    blsParent->setText(1, tr("name"));
     blsParent->setText(2, tr("color"));
-    clsParent->setText(1, tr("combined load sets"));
+    clsParent->setText(0, tr("combinations"));
+    clsParent->setText(1, tr("name"));
     clsParent->setText(2, tr("active"));
 }
 
