@@ -169,19 +169,10 @@ void viewport::paintEvent(QPaintEvent *)
     drawCursorAxes(&p);
 
     // frame
-    p.setPen(palette().color(QPalette::Dark));
-    p.setBrush(palette().brush(QPalette::Window));
+    p.setPen(Qt::darkGray); // seen on light and dark backgrounds
+    p.setBrush(Qt::NoBrush);
     p.setRenderHint(QPainter::Antialiasing, false);
-
-    p.drawLine(0, 0,
-               width(), 0);
-    p.drawLine(0, height() - 1,
-               width(), height() - 1);
-
-    p.drawLine(0, 0,
-               0, height());
-    p.drawLine(width() - 1, 0,
-               width() - 1, height());
+    p.drawRect(rect().adjusted(0, 0, -1, -1));
 
 #ifndef QT_NO_DEBUG
     p.resetTransform();
