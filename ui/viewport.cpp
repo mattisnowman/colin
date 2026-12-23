@@ -400,11 +400,11 @@ void viewport::drawCursorAxes(QPainter *p)
                 {
                 case catcher::CatchedNode:
                     extend = tr("press and move mouse to move node!");
-                    if(tw->isCalculated())
+                    if(!tw->activeResults().isEmpty())
                         results = nodeResults(this, tw, first);
                     break;
                 case catcher::CatchedBeam:
-                    if(tw->isCalculated())
+                    if(!tw->activeResults().isEmpty())
                         results = beamResults(this, tw, first,
                                               tw->beam(first).transform().inverted().map(globalMatrix().inverted().map(cursorpos)).x());
                     break;

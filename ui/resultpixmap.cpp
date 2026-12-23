@@ -25,6 +25,7 @@
 #include "resultpixmap.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <QPainter>
 #include <QWidget>
@@ -35,6 +36,7 @@
 
 const int border = 10;
 const int drawingSize = 200; // with a table to the right
+const int beamDrawingHeight = 130; // the biggest moment arrow fits
 const double penWidth = 1.5;
 const double headLength = 9;
 const QChar phi(0x03C6), degree(0x00B0);
@@ -109,19 +111,53 @@ static int columnWidth(const QFontMetrics &fm)
     return fm.horizontalAdvance("-00000.000") + 8;
 }
 
+static int nameWidth(const QFontMetrics &fm)
+{
+    return qMax(fm.horizontalAdvance("r000 max"), fm.horizontalAdvance(QObject::tr("beam end"))) + 8;
+}
+
 // a row of the table with its name and three cells, the next one is written below
 static void writeRow(QPainter *p, const QStringList &cells, const QList<QColor> &colors)
 {
-    const int w = columnWidth(p->fontMetrics()), h = p->fontMetrics().height();
-    p->drawText(QRect(0, 0, w / 3, h), Qt::AlignLeft | Qt::AlignVCenter, cells.first());
+    const int name = nameWidth(p->fontMetrics()), w = columnWidth(p->fontMetrics()), h = p->fontMetrics().height();
+    p->drawText(QRect(0, 0, name, h), Qt::AlignLeft | Qt::AlignVCenter, cells.first().trimmed());
     p->save();
     for(int i = 0; i < 3; i++)
     {
         p->setPen(colors.at(i));
-        p->drawText(QRect(w / 3 + i * w, 0, w, h), Qt::AlignRight | Qt::AlignVCenter, cells.at(i + 1));
+        p->drawText(QRect(name + i * w, 0, w, h), Qt::AlignRight | Qt::AlignVCenter, cells.at(i + 1));
     }
     p->restore();
     p->translate(0, h);
+}
+
+// how many rows writeValues() needs
+static int valueRows(const wgv_tw *tw)
+{
+    return tw->activeResults().size() > 1 ? 2 : 1;
+}
+
+// three values, or the smallest and biggest ones with several active combinations
+static void writeValues(QPainter *p, const wgv_tw *tw, const QString &name, const QList<QColor> &colors, const char &format,
+                        const std::function<std::array<double, 3>(const wgv_result &)> &values)
+{
+    QStringList min, max;
+    for(int i = 0; i < 3; i++)
+    {
+        QList<double> all;
+        for(const wgv_result *r : tw->activeResults())
+            all << values(*r)[i];
+        const auto range = std::minmax_element(all.cbegin(), all.cend());
+        min << unitSettings::instance().text(*range.first, format);
+        max << unitSettings::instance().text(*range.second, format);
+    }
+    if(valueRows(tw) == 1)
+        writeRow(p, QStringList(name) + min, colors);
+    else
+    {
+        writeRow(p, QStringList(name + " min") + min, colors);
+        writeRow(p, QStringList(name + " max") + max, colors);
+    }
 }
 
 static QList<QColor> forceColors()
@@ -129,51 +165,115 @@ static QList<QColor> forceColors()
     return {color(Colin::C_Np), color(Colin::C_Qp), color(Colin::C_Mp)};
 }
 
-static void writeForceNames(QPainter *p)
+static void writeForceNames(QPainter *p, const QString &where)
 {
     const unitSettings &units = unitSettings::instance();
-    writeRow(p, {"", "N [" + units.Peh() + "]", "Q [" + units.Peh() + "]", "M [" + units.Meh() + "]"}, forceColors());
+    writeRow(p, {where, "N [" + units.Peh() + "]", "Q [" + units.Peh() + "]", "M [" + units.Meh() + "]"}, forceColors());
 }
 
-static void writeForces(QPainter *p, const QString &where, const double &N, const double &Q, const double &M)
+static void writeForces(QPainter *p, const wgv_tw *tw, const QString &where, const int &beam, const double &x)
 {
-    const unitSettings &units = unitSettings::instance();
-    writeRow(p, {where, units.text(N * PPREFIX), units.text(Q * PPREFIX), units.text(M * MPREFIX)}, forceColors());
+    writeValues(p, tw, where, forceColors(), 'f', [=](const wgv_result &r) -> std::array<double, 3>
+                {
+                    const wgv_beam_result &b = r.beams.at(beam);
+                    return {b.N(x) * PPREFIX, b.Q(x) * PPREFIX, b.M(x) * MPREFIX}; });
 }
 
-static void writeReactions(QPainter *p, const wgv_bearing &b)
+static void writeReactions(QPainter *p, const wgv_tw *tw, const int &node)
 {
     const unitSettings &units = unitSettings::instance();
     const QList<QColor> colors(3, color(Colin::C_Reaction));
     p->translate(0, border);
     writeRow(p, {"", "Ax [" + units.Peh() + "]", "Az [" + units.Peh() + "]", QString("A") + phi + " [" + units.Meh() + "]"}, colors);
-    writeRow(p, {"", units.text(b.a_x() * PPREFIX), units.text(b.a_z() * PPREFIX), units.text(b.a_m() * MPREFIX)}, colors);
+    writeValues(p, tw, "", colors, 'f', [=](const wgv_result &r) -> std::array<double, 3>
+                {
+                    const wgv_node_result &n = r.nodes.at(node);
+                    return {n.ax * PPREFIX, n.az * PPREFIX, n.am * MPREFIX}; });
 }
 
-static void writeDeformation(QPainter *p, const double &u, const double &w, const double &angle)
+// u, w and phi in rad
+static void writeDeformation(QPainter *p, const wgv_tw *tw, const std::function<std::array<double, 3>(const wgv_result &)> &values)
 {
-    const unitSettings &units = unitSettings::instance();
     const QList<QColor> colors(3, p->pen().color());
     p->translate(0, border);
     writeRow(p, {"", "u [m]", "w [m]", QString(phi) + " [" + degree + "]"}, colors);
-    writeRow(p, {"", units.text(u, 'e'), units.text(w, 'e'), units.text(angle * ANGLEPREFIX, 'e')}, colors);
+    writeValues(p, tw, "", colors, 'e', [&](const wgv_result &r)
+                {
+                    std::array<double, 3> v = values(r);
+                    v[2] *= ANGLEPREFIX;
+                    return v; });
 }
 
-static QPixmap draw(const QWidget *w, const wgv_tw *tw, const int &height, const std::function<void(QPainter *)> &paint)
+// an empty pixmap with the size in the units of the widget
+static QPixmap emptyPixmap(const QWidget *w, const QSize &size)
 {
-    const QSize size(drawingSize + columnWidth(w->fontMetrics()) * 10 / 3, height);
     QPixmap pixmap(size * w->devicePixelRatio());
     pixmap.setDevicePixelRatio(w->devicePixelRatio());
     pixmap.fill(Qt::transparent);
+    return pixmap;
+}
 
-    QPainter p(&pixmap);
+static void paintOn(QPixmap *pixmap, const QWidget *w, const std::function<void(QPainter *)> &paint)
+{
+    QPainter p(pixmap);
     p.setRenderHint(QPainter::Antialiasing);
     p.setFont(w->font());
     p.setPen(w->palette().color(QPalette::WindowText));
-    // the values belong to the first active combination
-    if(tw->cls_n() > 0)
-        p.drawText(QRect(QPoint(), size), Qt::AlignLeft | Qt::AlignTop, tw->cls(tw->activeCLS()).name());
     paint(&p);
+}
+
+// a drawing with its center at 0, 0
+static QPixmap drawing(const QWidget *w, const int &height, const std::function<void(QPainter *)> &paint)
+{
+    QPixmap pixmap = emptyPixmap(w, QSize(drawingSize, height));
+    paintOn(&pixmap, w, [&](QPainter *p)
+            {
+                p->translate(drawingSize / 2, height / 2);
+                paint(p); });
+    return pixmap;
+}
+
+// the active combinations to the left, the place to the right
+static void writeHeading(QPainter *p, const wgv_tw *tw, const QString &place, const int &width)
+{
+    const QRect line(0, 0, width, p->fontMetrics().height());
+    p->drawText(line, Qt::AlignRight, place);
+
+    QStringList names;
+    for(int i = 0; i < tw->cls_n(); i++)
+        if(tw->isActiveCLS(i))
+            names << tw->cls(i).name();
+    if(names.isEmpty())
+        return;
+    const QString cls = QObject::tr("cls") + ": ";
+    const int start = p->fontMetrics().horizontalAdvance(cls);
+    const int end = width - p->fontMetrics().horizontalAdvance(place) - border;
+    p->drawText(line, Qt::AlignLeft, cls);
+    p->save();
+    QFont bold = p->font();
+    bold.setBold(true);
+    p->setFont(bold);
+    p->drawText(line.adjusted(start, 0, 0, 0), Qt::AlignLeft,
+                p->fontMetrics().elidedText(names.join(", "), Qt::ElideRight, end - start));
+    p->restore();
+}
+
+// the drawing and the table next to each other below the heading
+static QPixmap compose(const QWidget *w, const wgv_tw *tw, const QString &place, const QPixmap &drawing,
+                       const int &tableHeight, const std::function<void(QPainter *)> &paintTable)
+{
+    const QFontMetrics fm = w->fontMetrics();
+    const int top = tw->cls_n() > 0 || !place.isEmpty() ? fm.height() + border : 0;
+    const int drawingHeight = qCeil(drawing.deviceIndependentSize().height());
+    const int height = qMax(drawingHeight, tableHeight);
+    const int width = drawingSize + nameWidth(fm) + columnWidth(fm) * 3;
+    QPixmap pixmap = emptyPixmap(w, QSize(width, top + height));
+    paintOn(&pixmap, w, [&](QPainter *p)
+            {
+                writeHeading(p, tw, place, width);
+                p->drawPixmap(0, top + (height - drawingHeight) / 2, drawing);
+                p->translate(drawingSize, top + (height - tableHeight) / 2);
+                paintTable(p); });
     return pixmap;
 }
 
@@ -190,6 +290,12 @@ static QMap<int, double> beamsAt(const wgv_tw *tw, const int &node)
             beams.insert(i, validAngle(b.angle() + M_PI));
     }
     return beams;
+}
+
+// where a beam ends at this node
+static double endAt(const wgv_tw *tw, const int &beam, const int &node)
+{
+    return tw->beam(beam).leftNodeI() == node ? 0 : tw->beam(beam).l();
 }
 
 static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap<int, double> &beams)
@@ -225,8 +331,6 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     const double RpStart = 20;
 
     const QPen pen = structPainter::roundPen(p->pen().color(), penWidth);
-    p->save();
-    p->translate(drawingSize / 2, drawingSize / 2);
     p->setPen(pen);
 
     QPainterPath beam;
@@ -266,18 +370,17 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     p->setBrush(pen.color());
     p->drawEllipse(QPointF(), iRad, iRad);
 
-    // the forces at this end of the beam
-    const auto isLeft = [=](int beam)
-    { return tw->beam(beam).leftNodeI() == node; };
-    const auto end = [=](int beam)
-    { return isLeft(beam) ? 0 : tw->beam(beam).l(); };
-
     foreach(int nr, beams.keys())
     {
-        const wgv_beam &b = tw->beam(nr);
+        const bool isLeft = tw->beam(nr).leftNodeI() == node;
+        const double x = endAt(tw, nr, node);
         p->save();
         p->rotate(beams.value(nr) * 180 / M_PI);
-        drawForces(p, tw, b.N(end(nr)), b.Q(end(nr)), b.M(end(nr)) * (isLeft(nr) ? 1 : -1), NStart, QStart, 0, MStart);
+        for(const wgv_result *r : tw->activeResults())
+        {
+            const wgv_beam_result &b = r->beams.at(nr);
+            drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (isLeft ? 1 : -1), NStart, QStart, 0, MStart);
+        }
         p->restore();
     }
 
@@ -298,11 +401,10 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
             drawMoment(p, tw, QPointF(), MExStart, 90, l.M());
     }
 
-    const wgv_node &n = tw->node(node);
-    if(n.hasbearing())
+    p->setPen(structPainter::roundPen(color(Colin::C_Reaction), penWidth));
+    for(const wgv_result *r : tw->activeResults()) // 0 without a support
     {
-        const double Ax = n.bearing().a_x(), Az = n.bearing().a_z(), Am = n.bearing().a_m();
-        p->setPen(structPainter::roundPen(color(Colin::C_Reaction), penWidth));
+        const double Ax = r->nodes.at(node).ax, Az = r->nodes.at(node).az, Am = r->nodes.at(node).am;
         if(hasArrow(Ax * PPREFIX))
             drawForce(p, QPointF(-RStart, 0), QPointF(-arrowLength(tw, Ax), 0), Ax < 0);
         if(hasArrow(Az * PPREFIX))
@@ -310,18 +412,19 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
         if(hasArrow(Am * MPREFIX))
             drawMoment(p, tw, QPointF(), RpStart, -90, Am);
     }
-    p->restore();
+}
 
-    p->translate(drawingSize, 0);
-    writeForceNames(p);
-    foreach(int nr, beams.keys())
-    {
-        const wgv_beam &b = tw->beam(nr);
-        writeForces(p, (isLeft(nr) ? "l" : "r") + QString::number(nr), b.N(end(nr)), b.Q(end(nr)), b.M(end(nr)));
-    }
-    if(n.hasbearing())
-        writeReactions(p, n.bearing());
-    writeDeformation(p, n.u(), n.w(), n.phi());
+static void writeNode(QPainter *p, const wgv_tw *tw, const int &node, const QList<int> &beams)
+{
+    writeForceNames(p, QObject::tr("beam end"));
+    for(const int &nr : beams)
+        writeForces(p, tw, (tw->beam(nr).leftNodeI() == node ? "l" : "r") + QString::number(nr), nr, endAt(tw, nr, node));
+    if(tw->node(node).hasbearing())
+        writeReactions(p, tw, node);
+    writeDeformation(p, tw, [=](const wgv_result &r) -> std::array<double, 3>
+                     {
+                         const wgv_node_result &n = r.nodes.at(node);
+                         return {n.u, n.w, n.phi}; });
 }
 
 static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const double &x)
@@ -335,7 +438,6 @@ static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const doub
     const double MStart = -20;
     const double MRad = 55;
 
-    p->drawText(QPoint(0, p->fontMetrics().height() + p->fontMetrics().ascent()), QString("x = %1 m").arg(x, 0, 'f', PRECISON));
     QPainterPath cut(QPointF(-length, -d / 2));
     cut.lineTo(0, -d / 2);
     cut.cubicTo(pc, -d / 4, -pc, d / 6, 0, d / 2);
@@ -344,10 +446,7 @@ static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const doub
     cut.closeSubpath();
 
     // both sides of the cut
-    const wgv_beam &b = tw->beam(beam);
     const QPen pen = structPainter::roundPen(p->pen().color(), penWidth);
-    p->save();
-    p->translate(drawingSize / 2, drawingSize / 2);
     for(int i = 0; i < 2; i++)
     {
         p->save();
@@ -356,28 +455,47 @@ static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const doub
         p->setPen(pen);
         p->setBrush(Qt::NoBrush);
         p->drawPath(cut);
-        drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
+        for(const wgv_result *r : tw->activeResults())
+        {
+            const wgv_beam_result &b = r->beams.at(beam);
+            drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
+        }
         p->restore();
     }
-    p->restore();
+}
 
-    p->translate(drawingSize, 0);
-    writeForceNames(p);
-    writeForces(p, "", b.N(x), b.Q(x), b.M(x));
-    writeDeformation(p, b.u(x), b.w(x), b.phi(x));
+static void writeBeam(QPainter *p, const wgv_tw *tw, const int &beam, const double &x)
+{
+    writeForceNames(p, "");
+    writeForces(p, tw, "", beam, x);
+    writeDeformation(p, tw, [=](const wgv_result &r) -> std::array<double, 3>
+                     {
+                         const wgv_beam_result &b = r.beams.at(beam);
+                         return {b.u(x), b.w(x), b.phi(x)}; });
 }
 
 QPixmap nodeResults(const QWidget *w, const wgv_tw *tw, const int &node)
 {
     const QMap<int, double> beams = beamsAt(tw, node);
-    // a row for each beam and up to five others with two gaps
-    const int tableHeight = (beams.count() + 5) * w->fontMetrics().height() + 2 * border;
-    return draw(w, tw, qMax(drawingSize, tableHeight), [&](QPainter *p)
-                { paintNode(p, tw, node, beams); });
+    QPixmap picture = drawing(w, drawingSize, [&](QPainter *p)
+                              { paintNode(p, tw, node, beams); });
+    // without the empty space above and below
+    const QRect used = QRegion(picture.mask()).boundingRect();
+    picture = picture.copy(0, used.top(), picture.width(), used.height());
+
+    // a line with names and the values for the forces, the deformation and maybe the reactions
+    const int blocks = tw->node(node).hasbearing() ? 3 : 2;
+    const int rows = blocks + (beams.count() + blocks - 1) * valueRows(tw);
+    return compose(w, tw, "", picture, rows * w->fontMetrics().height() + (blocks - 1) * border, [&](QPainter *p)
+                   { writeNode(p, tw, node, beams.keys()); });
 }
 
 QPixmap beamResults(const QWidget *w, const wgv_tw *tw, const int &beam, const double &x)
 {
-    return draw(w, tw, drawingSize, [&](QPainter *p)
-                { paintBeam(p, tw, beam, x); });
+    const QPixmap picture = drawing(w, beamDrawingHeight, [&](QPainter *p)
+                                    { paintBeam(p, tw, beam, x); });
+    const int rows = 2 + 2 * valueRows(tw);
+    return compose(w, tw, QString("x = %1 m").arg(x, 0, 'f', PRECISON), picture, rows * w->fontMetrics().height() + border,
+                   [&](QPainter *p)
+                   { writeBeam(p, tw, beam, x); });
 }
