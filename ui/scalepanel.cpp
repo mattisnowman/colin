@@ -59,6 +59,7 @@ void scalePanel::addScale(const QString &name, scale s)
     s.widget->setFixedHeight(selectorBox::height(fontMetrics()));
     s.widget->slider->setRange(0, steps);
     s.widget->slider->setTracking(false);
+    s.widget->slider->setPageStep(steps / 10);
     s.widget->setEnabled(false); // until there is a file
     scales.append(s);
 
@@ -68,8 +69,10 @@ void scalePanel::addScale(const QString &name, scale s)
     row->addWidget(s.widget);
     box->addLayout(row);
 
-    connect(s.widget->slider, &QSlider::sliderMoved, this, [=, this](int v)
-            { if(tw) (tw->*s.setValue)(v * s.widget->end / steps); });
+    const auto apply = [=, this]()
+    { if(tw) (tw->*s.setValue)(s.widget->slider->sliderPosition() * s.widget->end / steps); };
+    connect(s.widget->slider, &QSlider::sliderMoved, this, apply);
+    connect(s.widget->slider, &QSlider::actionTriggered, this, apply); // a click next to the handle or the mouse wheel
     connect(s.widget->slider, SIGNAL(sliderReleased()),
                                      this, SLOT(setRanges()));
     connect(s.widget->down, &QAbstractButton::clicked, this, [=, this]()
