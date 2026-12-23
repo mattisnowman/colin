@@ -64,6 +64,7 @@ viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
     for(selectorButton *b : {linker, maximizer, hider, allshower})
         buttons->addWidget(b, 0, Qt::AlignTop);
 
+    setAttribute(Qt::WA_OpaquePaintEvent); // the grid fills everything
     setMouseTracking(true);
     lastMouseButtons = Qt::NoButton;
     lastMousePosition = QPoint(-100, 100);
