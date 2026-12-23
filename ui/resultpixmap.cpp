@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <functional>
 #include <QPainter>
 #include <QWidget>
@@ -36,7 +37,7 @@
 
 const int border = 10;
 const int drawingSize = 200; // with a table to the right
-const int beamDrawingHeight = 130; // the biggest moment arrow fits
+const int beamDrawingHeight = 90; // the biggest moment arrow fits
 const double penWidth = 1.5;
 const double headLength = 9;
 const QChar phi(0x03C6), degree(0x00B0);
@@ -65,11 +66,25 @@ static bool hasArrow(const double &value)
     return unitSettings::instance().text(value) != "0";
 }
 
-// the length of the arrow of a force, it always fits into the drawing
-static double arrowLength(const wgv_tw *tw, const double &P)
+// The biggest force and the biggest moment of a drawing get the longest arrows.
+class arrowScale
 {
-    return qBound(12., 48 * tw->scaleResults() * fabs(P) / tw->pMax(), 48.);
-}
+public:
+    explicit arrowScale(const double &factor) :
+        factor_(factor) {}
+
+    void addForce(const double &P) { P_ = qMax(P_, fabs(P)); }
+    void addMoment(const double &M) { M_ = qMax(M_, fabs(M)); }
+
+    // even a small one is visible, a big one fits into the drawing
+    double length(const double &P) const { return qBound(12., 48 * factor_ * fabs(P) / P_, 48.); }
+    double angle(const double &M) const { return std::copysign(qBound(15., 60 * factor_ * fabs(M) / M_, 60.), M); }
+
+private:
+    double factor_;
+    double P_ = 0;
+    double M_ = 0;
+};
 
 // an arrow from start to start + d, or the other way round if it is not forward
 static void drawForce(QPainter *p, const QPointF &start, const QPointF &d, const bool &forward)
@@ -78,31 +93,31 @@ static void drawForce(QPainter *p, const QPointF &start, const QPointF &d, const
 }
 
 // an arc around a center, the middle is at this angle in degrees
-static void drawMoment(QPainter *p, const wgv_tw *tw, const QPointF &center, const double &radius, const double &middle, const double &M)
+static void drawMoment(QPainter *p, const arrowScale &s, const QPointF &center, const double &radius, const double &middle, const double &M)
 {
-    const double angle = qBound(-150., 150 * tw->scaleResults() * M / tw->mMax(), 150.);
+    const double angle = s.angle(M);
     structPainter::drawArcArrow(p, center, radius, middle - angle / 2, angle, headLength);
 }
 
 // the forces at a cut, N and Q start at these positions on the x axis
-static void drawForces(QPainter *p, const wgv_tw *tw, const double &N, const double &Q, const double &M,
+static void drawForces(QPainter *p, const arrowScale &s, const double &N, const double &Q, const double &M,
                        const double &NStart, const double &QStart, const double &MCenter, const double &MRad)
 {
     if(hasArrow(N * PPREFIX))
     {
         p->setPen(structPainter::roundPen(color(Colin::C_Np), penWidth));
-        drawForce(p, QPointF(NStart, 0), QPointF(arrowLength(tw, N), 0), N > 0);
+        drawForce(p, QPointF(NStart, 0), QPointF(s.length(N), 0), N > 0);
     }
     if(hasArrow(Q * PPREFIX))
     {
-        const double length = arrowLength(tw, Q);
+        const double length = s.length(Q);
         p->setPen(structPainter::roundPen(color(Colin::C_Qp), penWidth));
         drawForce(p, QPointF(QStart, -length / 2), QPointF(0, length), Q > 0);
     }
     if(hasArrow(M * MPREFIX))
     {
         p->setPen(structPainter::roundPen(color(Colin::C_Mp), penWidth));
-        drawMoment(p, tw, QPointF(MCenter, 0), MRad, 0, M);
+        drawMoment(p, s, QPointF(MCenter, 0), MRad, 0, M);
     }
 }
 
@@ -325,7 +340,6 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     const double sa = atan2(dys, dxs);
     const double NStart = 40;
     const double QStart = 58;
-    const double MStart = 70;
     const double MExStart = 25;
     const double RStart = 15;
     const double RpStart = 20;
@@ -370,6 +384,35 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     p->setBrush(pen.color());
     p->drawEllipse(QPointF(), iRad, iRad);
 
+    // everything at this node is drawn with the same scale
+    arrowScale s(tw->scaleResults());
+    for(const wgv_result *r : tw->activeResults())
+    {
+        foreach(int nr, beams.keys())
+        {
+            const wgv_beam_result &b = r->beams.at(nr);
+            const double x = endAt(tw, nr, node);
+            s.addForce(b.N(x));
+            s.addForce(b.Q(x));
+            s.addMoment(b.M(x));
+        }
+        const wgv_node_result &n = r->nodes.at(node);
+        s.addForce(n.ax);
+        s.addForce(n.az);
+        s.addMoment(n.am);
+    }
+    for(int i = 0; i < tw->load_n(); i++)
+    {
+        const wgv_load &l = tw->load(i);
+        if(l.at() != node || l.isOnBeam())
+            continue;
+        if(l.typ() == wgv_load::nodeLoad)
+            s.addForce(std::hypot(l.Px(), l.Pz()));
+        else
+            s.addMoment(l.M());
+    }
+
+    double MRad = 68; // bigger for each beam, so that the moments do not overlap
     foreach(int nr, beams.keys())
     {
         const bool isLeft = tw->beam(nr).leftNodeI() == node;
@@ -379,9 +422,10 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
         for(const wgv_result *r : tw->activeResults())
         {
             const wgv_beam_result &b = r->beams.at(nr);
-            drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (isLeft ? 1 : -1), NStart, QStart, 0, MStart);
+            drawForces(p, s, b.N(x), b.Q(x), b.M(x) * (isLeft ? 1 : -1), NStart, QStart, 0, MRad);
         }
         p->restore();
+        MRad += qMin(6., 24. / beams.count()); // many beams have to fit into the drawing
     }
 
     // loads
@@ -395,10 +439,10 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
         {
             const QLineF P(0, 0, l.Px(), l.Pz());
             const QPointF direction = P.unitVector().p2();
-            drawForce(p, -direction * RStart, -direction * arrowLength(tw, P.length()), false);
+            drawForce(p, -direction * RStart, -direction * s.length(P.length()), false);
         }
         else
-            drawMoment(p, tw, QPointF(), MExStart, 90, l.M());
+            drawMoment(p, s, QPointF(), MExStart, 90, l.M());
     }
 
     p->setPen(structPainter::roundPen(color(Colin::C_Reaction), penWidth));
@@ -406,11 +450,11 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     {
         const double Ax = r->nodes.at(node).ax, Az = r->nodes.at(node).az, Am = r->nodes.at(node).am;
         if(hasArrow(Ax * PPREFIX))
-            drawForce(p, QPointF(-RStart, 0), QPointF(-arrowLength(tw, Ax), 0), Ax < 0);
+            drawForce(p, QPointF(-RStart, 0), QPointF(-s.length(Ax), 0), Ax < 0);
         if(hasArrow(Az * PPREFIX))
-            drawForce(p, QPointF(0, RStart), QPointF(0, arrowLength(tw, Az)), Az > 0);
+            drawForce(p, QPointF(0, RStart), QPointF(0, s.length(Az)), Az > 0);
         if(hasArrow(Am * MPREFIX))
-            drawMoment(p, tw, QPointF(), RpStart, -90, Am);
+            drawMoment(p, s, QPointF(), RpStart, -90, Am);
     }
 }
 
@@ -445,6 +489,17 @@ static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const doub
     cut.cubicTo(-length - pc, d / 6, -length + pc, -d / 4, -length, -d / 2);
     cut.closeSubpath();
 
+    // the same scale along the whole beam
+    arrowScale s(tw->scaleResults());
+    for(const wgv_result *r : tw->activeResults())
+    {
+        const wgv_beam_result &b = r->beams.at(beam);
+        const double l = tw->beam(beam).l();
+        s.addForce(b.N.maxAbs(l));
+        s.addForce(b.Q.maxAbs(l));
+        s.addMoment(b.M.maxAbs(l));
+    }
+
     // both sides of the cut
     const QPen pen = structPainter::roundPen(p->pen().color(), penWidth);
     for(int i = 0; i < 2; i++)
@@ -458,7 +513,7 @@ static void paintBeam(QPainter *p, const wgv_tw *tw, const int &beam, const doub
         for(const wgv_result *r : tw->activeResults())
         {
             const wgv_beam_result &b = r->beams.at(beam);
-            drawForces(p, tw, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
+            drawForces(p, s, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
         }
         p->restore();
     }
