@@ -83,7 +83,7 @@ void MainWindow::init()
     connect(calcInfoHider, SIGNAL(timeout()),
                                   calcInfo, SLOT(hide()));
     connect(calcPause, SIGNAL(timeout()),
-                              this, SLOT(calculate()));
+                              this, SLOT(calculateQuietly()));
 
     connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
                                           this, SLOT(setTw(wgv_tw*)));
@@ -848,6 +848,17 @@ void MainWindow::fullScreen(const bool &on)
     }
 }
 
+// the results are written back when the thread is finished
+static void startThread(wgv *w)
+{
+#if QT_CONFIG(thread)
+    w->start();
+#else
+    w->run();
+    w->writeBack();
+#endif
+}
+
 void MainWindow::calculate()
 {
     if(filelist::instance().currentFile()->bestimmt() < 0)
@@ -857,31 +868,40 @@ void MainWindow::calculate()
 
     connect(cW, SIGNAL(calcFinished()),
                        this, SLOT(calcFinished()));
-#if QT_CONFIG(thread)
-    cW->start();
-#else
-    cW->run();
-    cW->writeBack();
-#endif
+    startThread(cW);
 }
+
+static const int maxNodes = 150; // more would block the window, they need a thread
 
 void MainWindow::autoCalculate()
 {
+    calcPause->stop();
     wgv_tw *tw = filelist::instance().currentFile();
     if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->bestimmt() < 0)
         return;
-    if(tw->node_n() > 150) // it would block the window: wait for a pause and use a thread
-    {
-        calcPause->start();
-        return;
-    }
+    if(tw->node_n() > maxNodes)
+        calcPause->start(); // wait for a pause
+    else
+        calculateQuietly();
+}
 
+// without a message, and the scales only change if there were no results to see before
+void MainWindow::calculateQuietly()
+{
+    wgv_tw *tw = filelist::instance().currentFile();
     const bool nothingShown = (tw->uMax() == 0); // e.g. without loads
     wgv *w = new wgv(tw);
-    w->run(); // without a thread, drawing the structure takes longer
-    w->writeBack();
-    if(nothingShown && tw->uMax() > 0)
-        scales->autoScale();
+    connect(w, &wgv::calcFinished, this, [=, this]
+            {
+                if(nothingShown && tw == currentTw && tw->uMax() > 0)
+                    scales->autoScale(); });
+    if(tw->node_n() > maxNodes)
+        startThread(w);
+    else
+    {
+        w->run(); // without a thread, drawing the structure takes longer
+        w->writeBack();
+    }
 }
 
 void MainWindow::calcFinished()

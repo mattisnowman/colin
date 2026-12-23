@@ -100,6 +100,7 @@ public slots:
 
     void calculate();
     void autoCalculate();
+    void calculateQuietly();
     void calcFinished();
 
     void saveCurrent();
