@@ -786,16 +786,23 @@ void wgv_tw::applyResults()
 
 int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
 {
+    int nearest = -1;
+    double distance = maxabs;
     for(int i = 0; i < node_n(); i++)
     {
-        if((p - node(i).toQPointF()).manhattanLength() < maxabs)
-            return i;
+        const double d = (p - node(i).toQPointF()).manhattanLength();
+        if(d < distance)
+        {
+            nearest = i;
+            distance = d;
+        }
     }
-    return -1;
+    return nearest;
 }
 
-// the point of the line next to p, false if it is beyond the ends or further away than maxabs
-static bool isNear(const QPointF &p, const QLineF &line, const double &maxabs, QPointF *nearest = 0)
+// the point of the line next to p, false if it is beyond the ends or not nearer than distance.
+// distance is the one of this point afterwards
+static bool isNear(const QPointF &p, const QLineF &line, double *distance, QPointF *nearest = 0)
 {
     // not with the slope: rounding errors in x make it useless for vertical lines
     const QPointF d = line.p2() - line.p1();
@@ -803,8 +810,9 @@ static bool isNear(const QPointF &p, const QLineF &line, const double &maxabs, Q
     if(!(at > 0 && at < 1)) // also for nan, the line can be a point
         return false;
     const QPointF n = line.pointAt(at);
-    if((n - p).manhattanLength() >= maxabs)
+    if((n - p).manhattanLength() >= *distance)
         return false;
+    *distance = (n - p).manhattanLength();
     if(nearest)
         *nearest = n;
     return true;
@@ -812,12 +820,14 @@ static bool isNear(const QPointF &p, const QLineF &line, const double &maxabs, Q
 
 int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) const
 {
+    int nearest = -1;
+    double distance = maxabs;
     for(int i = 0; i < beam_n(); i++)
     {
-        if(isNear(p, beam(i).toQLineF(), maxabs, n))
-            return i;
+        if(isNear(p, beam(i).toQLineF(), &distance, n))
+            nearest = i;
     }
-    return -1;
+    return nearest;
 }
 
 void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, int *second, QPointF *n) const
@@ -852,10 +862,11 @@ void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, i
 
 int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
 {
+    double distance = maxabs;
     for(int i = 0; i < load_n(); i++)
     {
         const wgv_load &l = load(i);
-        if(l.typ() == wgv_load::nodeLoad && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), maxabs))
+        if(l.typ() == wgv_load::nodeLoad && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), &distance))
             return i;
         if(l.isDistributed() && l.shape().containsPoint(p, Qt::OddEvenFill))
             return i;
