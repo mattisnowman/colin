@@ -35,7 +35,7 @@
 #include <QStackedWidget>
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QDockWidget>
+#include <QSplitter>
 #include <QClipboard>
 
 #include "swidget.h"    // settings
@@ -75,7 +75,6 @@ private:
                        bool needsFile, const QObject *receiver = 0, const char *slot = 0, const QString &oldName = QString());
     QAction *newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
                      const QString &description, const QString &oldName = QString());
-    QAction *newDockAction(const QString &id, const QString &name, QDockWidget *dock);
 
     // drop-down panels of the toolbar
     QToolButton *toolButton(const QString &id) const;
@@ -113,7 +112,6 @@ public slots:
 
     void deleteSelection();
 
-    void hideSideBars(const int &i);
     void fullScreen(const bool &on);
 
     void copy();
@@ -135,7 +133,8 @@ private:
     cToolBar *toolbar;      // the only toolbar, with all actions and menus
     cTabBar *tab;           // the tab bar, displays the open files
 
-    cWidget *centralWidget;   // page with the viewports
+    QSplitter *drawingPage;   // page with the tree and the viewports
+    cWidget *centralWidget;   // the viewports
     sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page
 
@@ -145,6 +144,7 @@ private:
         *stdA, // the tool without anything to draw
         *calcA,
         *autoCalcA,
+        *treeA, // shows the tree
         *fullScreenA;
 
     colinToolTip *toolBarTip,
@@ -153,7 +153,6 @@ private:
     QTimer *calcInfoHider;
     QTimer *calcPause;
     scalePanel *scales;
-    QDockWidget *treeSideBar;
 
     treeView *tV;
 
@@ -161,8 +160,6 @@ private:
 
     QRect geometryBeforeFullScreen;
     bool wasMaximized;
-
-    bool treeShown = false; // when a file is shown again after a page
 
     bool removeSelectionAfterCopy;
 };

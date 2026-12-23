@@ -126,6 +126,7 @@ private:
         window,
         windows,
         link,
+        sideBar,
         zoom,
         zoomall,
         zoomin,

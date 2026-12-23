@@ -192,7 +192,8 @@ namespace Colin
         Delete = 0x40024,
         Ok = 0x40025,
         ScaleForces = 0x40026,
-        Link = 0x40027
+        Link = 0x40027,
+        SideBar = 0x40028
     };
     using enum otherAction;
 

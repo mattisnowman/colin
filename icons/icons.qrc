@@ -61,6 +61,7 @@
         <file>dark/save.svg</file>
         <file>dark/select.svg</file>
         <file>dark/settings.svg</file>
+        <file>dark/sidebar.svg</file>
         <file>dark/spring.svg</file>
         <file>dark/temp.svg</file>
         <file>dark/tempChange.svg</file>
@@ -138,6 +139,7 @@
         <file>dark/small/save.svg</file>
         <file>dark/small/select.svg</file>
         <file>dark/small/settings.svg</file>
+        <file>dark/small/sidebar.svg</file>
         <file>dark/small/spring.svg</file>
         <file>dark/small/temp.svg</file>
         <file>dark/small/tempChange.svg</file>
@@ -215,6 +217,7 @@
         <file>light/save.svg</file>
         <file>light/select.svg</file>
         <file>light/settings.svg</file>
+        <file>light/sidebar.svg</file>
         <file>light/spring.svg</file>
         <file>light/temp.svg</file>
         <file>light/tempChange.svg</file>
@@ -292,6 +295,7 @@
         <file>light/small/save.svg</file>
         <file>light/small/select.svg</file>
         <file>light/small/settings.svg</file>
+        <file>light/small/sidebar.svg</file>
         <file>light/small/spring.svg</file>
         <file>light/small/temp.svg</file>
         <file>light/small/tempChange.svg</file>

@@ -45,6 +45,8 @@ MainWindow::MainWindow(QWidget *parent) :
     QSettings settings("clazzes.org", "Colin");
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
+    drawingPage->restoreState(settings.value("MainWindow/splitter").toByteArray());
+    treeA->setChecked(settings.value("MainWindow/tree", true).toBool());
     autoCalcA->setChecked(settings.value("MainWindow/autoCalculate").toBool());
 
     for(int i = 0; i < 5; i++)
@@ -74,18 +76,18 @@ void MainWindow::init()
     cStack = new QStackedWidget(this);
     setCentralWidget(cStack);
 
+    tV = new treeView(this);
     centralWidget = new cWidget(this);
     libraryWidget = new libWidget(this);
 
-    cStack->addWidget(centralWidget);
-    cStack->addWidget(libraryWidget);
+    drawingPage = new QSplitter(this);
+    drawingPage->addWidget(tV);
+    drawingPage->addWidget(centralWidget);
+    drawingPage->setStretchFactor(1, 1); // the tree keeps its width
+    drawingPage->setChildrenCollapsible(false);
 
-    tV = new treeView(this);
-    // on the first start only the tree is shown, later restoreState() decides
-    treeSideBar = new QDockWidget(tr("tree structure"), this);
-    treeSideBar->setWidget(tV);
-    treeSideBar->setObjectName("tree model");
-    addDockWidget(Qt::LeftDockWidgetArea, treeSideBar);
+    cStack->addWidget(drawingPage);
+    cStack->addWidget(libraryWidget);
 
     calcInfo = new colinToolTip(this);
     calcInfoHider = new QTimer(this);
@@ -103,9 +105,6 @@ void MainWindow::init()
 
     connect(&filelist::instance(), SIGNAL(currentChanged(int)),
                                           this, SLOT(setCWidget(int)));
-
-    connect(&filelist::instance(), SIGNAL(currentChanged(int)),
-                                          this, SLOT(hideSideBars(int)));
 
     connect(centralWidget, SIGNAL(basePoint(QPointF)),
                                   this, SLOT(copyBase(QPointF)));
@@ -131,17 +130,6 @@ QAction *MainWindow::newTool(const QString &id, const QString &name, const Colin
     a->setCheckable(true);
     a->setWhatsThis(description);
     tools->addAction(a);
-    return a;
-}
-
-QAction *MainWindow::newDockAction(const QString &id, const QString &name, QDockWidget *dock)
-{
-    QAction *a = newAction(id, name, QIcon(), QKeySequence(), true);
-    a->setCheckable(true);
-    connect(a, SIGNAL(triggered(bool)),
-                      dock, SLOT(setVisible(bool)));
-    connect(dock, SIGNAL(visibilityChanged(bool)),
-                         a, SLOT(setChecked(bool)));
     return a;
 }
 
@@ -204,7 +192,11 @@ void MainWindow::initActions()
     newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
               this, SLOT(deselectAll()), "deselct all");
     newAction("delete", tr("delete"), none, QKeySequence::Delete, true, this, SLOT(deleteSelection()));
-    newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true, tV, SLOT(editSelection()));
+    a = newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true);
+    connect(a, &QAction::triggered, this, [this]
+            {
+                treeA->setChecked(true);
+                tV->editSelection(); });
 
     // tools, one of them is always active
     tools = new QActionGroup(this);
@@ -271,8 +263,12 @@ void MainWindow::initActions()
                           this, SLOT(autoCalculate()));
     autoCalcA->setCheckable(true);
 
-    // side bars
-    newDockAction("tree", tr("tree structure"), treeSideBar);
+    treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
+    treeA->setCheckable(true);
+    treeA->setChecked(true);
+    treeA->setWhatsThis(tr("show or hide the list of all nodes, beams and loads."));
+    connect(treeA, SIGNAL(toggled(bool)),
+                          tV, SLOT(setVisible(bool)));
 
     settingsWidget = new sWidget(this); // it shows all the actions
     cStack->addWidget(settingsWidget);
@@ -317,12 +313,8 @@ void MainWindow::initMenu()
     menuBar()->addMenu(editm);
 
     QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu(don't remve the \"&\""), this);
-    showActions(viewm, {"zoomall", "zoomin", "zoomout", "", "snap", "", "allviews", "fullscreen"});
+    showActions(viewm, {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
     menuBar()->addMenu(viewm);
-
-    QMenu *windowm = new QMenu(tr("&windows", "menu | windowmenu(don't remve the \"&\""), this);
-    showActions(windowm, {"tree"});
-    menuBar()->addMenu(windowm);
 
     QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu(don't remve the \"&\""), this);
     aboutm->addAction("Colin", this, SLOT(aboutMe()));
@@ -402,7 +394,7 @@ void MainWindow::initToolBar()
 
     toolbar = new cToolBar(tr("toolbar"), this);
     toolbar->setIconSize(colinIcons::iconSize());
-    showActions(toolbar, {"nodes", "beams", "supports", "hinges", "loads", "",
+    showActions(toolbar, {"tree", "", "nodes", "beams", "supports", "hinges", "loads", "",
                           "undo", "redo", "", "copy", "cut", "paste", "",
                           "move", "select", "", "zoomall", "zoom", "scaleforces"});
 
@@ -564,23 +556,6 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
 
 void MainWindow::setTw(wgv_tw *tw)
 {
-    if(tw == NULL)
-    {
-        if(currentTw != NULL)
-        {
-            if(treeSideBar->isHidden())
-                treeShown = false;
-            else
-                treeShown = true;
-        }
-        treeSideBar->hide();
-    }
-    else
-    {
-        if(treeShown)
-            treeSideBar->show();
-    }
-
     shortcutSettings::instance().hasFile(tw == 0 ? false : true);
     currentTw = tw;
 
@@ -609,7 +584,7 @@ void MainWindow::setCWidget(int i)
     }
     else
     {
-        cStack->setCurrentWidget(centralWidget);
+        cStack->setCurrentWidget(drawingPage);
     }
 }
 
@@ -690,6 +665,8 @@ void MainWindow::closeEvent(QCloseEvent *e)
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());
+    settings.setValue("MainWindow/splitter", drawingPage->saveState());
+    settings.setValue("MainWindow/tree", treeA->isChecked());
     settings.setValue("MainWindow/autoCalculate", autoCalcA->isChecked());
 
     for(int i = 0; i < 5; i++)
@@ -793,14 +770,6 @@ void MainWindow::aboutMe()
 void MainWindow::aboutQt()
 {
     QApplication::aboutQt();
-}
-
-void MainWindow::hideSideBars(const int &i)
-{
-    if(i < 0)
-    {
-        treeSideBar->hide();
-    }
 }
 
 void MainWindow::selectAll()

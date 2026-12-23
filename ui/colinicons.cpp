@@ -183,6 +183,7 @@ void colinIcons::load()
     window = svgIcon("window");
     windows = svgIcon("windows");
     link = svgIcon("link");
+    sideBar = svgIcon("sidebar");
     zoom = svgIcon("zoom");
     zoomall = svgIcon("zoom_all");
     zoomin = svgIcon("zoom_in");
@@ -309,6 +310,8 @@ const QIcon &colinIcons::icon(const Colin::otherAction &a) const
         return windows;
     case Link:
         return link;
+    case SideBar:
+        return sideBar;
     case Spring:
         return spring;
     case RightJoint:
