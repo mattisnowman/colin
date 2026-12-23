@@ -31,6 +31,7 @@ selector::selector(QWidget *parent) :
 {
     mouseOver = false;
     mousePressed = false;
+    justOpened = false;
     setMouseTracking(true);
 }
 
@@ -47,8 +48,12 @@ void selector::mouseMoveEvent(QMouseEvent *)
 
 void selector::mousePressEvent(QMouseEvent *e)
 {
+    const bool isTouch = e->deviceType() == QInputDevice::DeviceType::TouchScreen;
+    if(isTouch) // it does not always enter before
+        open();
     if(e->button() == Qt::LeftButton)
-        mousePressed = true;
+        mousePressed = !(isTouch && justOpened);
+    justOpened = false;
     update();
 }
 
@@ -63,11 +68,17 @@ void selector::mouseReleaseEvent(QMouseEvent *e)
 
 void selector::enterEvent(QEnterEvent *)
 {
+    open();
+}
+
+void selector::open()
+{
     // Qt 6 resends Enter while the mouse is still inside (e.g. when a
     // tooltip window appears or disappears), only react to real changes
     if(mouseOver)
         return;
     mouseOver = true;
+    justOpened = true;
     actualize();
 }
 

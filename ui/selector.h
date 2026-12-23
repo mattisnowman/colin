@@ -49,6 +49,10 @@ protected:
 
     bool mouseOver;
     bool mousePressed;
+
+private:
+    void open();
+    bool justOpened; // a finger opens it and presses at the same time, that is no click
 };
 
 #endif // SELECTOR_H
