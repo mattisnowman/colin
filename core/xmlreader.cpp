@@ -172,8 +172,8 @@ void XmlReader::readCLS()
     {
         if(name() == u"lschild")
         {
-            const int b = tw->getBLSIDbyName(attributes().value("blsName").toString());
-            if(b >= 0)
+            const int b = tw->getCLSBLSbyName(attributes().value("blsName").toString());
+            if(b != -1)
                 c.addBLS(b, number("factor"));
         }
         skipCurrentElement();

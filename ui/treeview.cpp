@@ -568,7 +568,6 @@ void treeView::popupCLSMenu(const QPoint &p, const int &cls, const int &part)
 {
     QMenu menu(this);
     QAction *newA = menu.addAction(tr("new combination"));
-    newA->setEnabled(tw->bls_n() > 0);
     QMenu *addM = 0;
     QAction *showA = 0, *removeA = 0, *deleteA = 0;
     if(cls >= 0)
@@ -1090,8 +1089,8 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         break;
     case wgv_tw::CLSBLS:
     {
-        const int set = tw->getBLSIDbyName(text);
-        if(set >= 0 && set != tw->cls(parentRow).bls(row))
+        const int set = tw->getCLSBLSbyName(text);
+        if(set != -1 && set != tw->cls(parentRow).bls(row))
             tw->setCLSBLS(parentRow, row, set);
         setCLS(parentRow);
         break;
@@ -1103,9 +1102,9 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         break;
     case wgv_tw::newCLSBLS:
     {
-        const int set = tw->getBLSIDbyName(text);
+        const int set = tw->getCLSBLSbyName(text);
         showHint(item, column);
-        if(set >= 0)
+        if(set != -1)
             tw->addBLStoCLS(parentRow, set, 1);
         break;
     }

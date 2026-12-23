@@ -140,7 +140,7 @@ public:
 
     // Lastfaelle (basic load sets)
 
-    const wgv_bls &bls(const int &i) const { return basicloadsets.at(i); }
+    const wgv_bls &bls(const int &i) const { return i == wgv_bls::gravity ? wgv_bls::gravitySet() : basicloadsets.at(i); }
     inline int bls_n() const { return basicloadsets.size(); }
 
     int addBLS(const wgv_bls &n);
@@ -148,6 +148,7 @@ public:
     void setBLSName(const int &i, const QString &name);
     void setBLSColor(const int &i, const QColor &color);
     int getBLSIDbyName(const QString &name) const;
+    int getCLSBLSbyName(const QString &name) const; // also finds gravity
 
     // the set new loads are put into, -1 if there are no sets
     int currentBLS() const { return currentBls; }

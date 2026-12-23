@@ -197,6 +197,20 @@ static double difference(const QVector<double> &a, const QVector<double> &b)
     return d;
 }
 
+static QByteArray save(const wgv_tw &tw)
+{
+    QByteArray data;
+    XmlWriter(&data).writeTw(tw);
+    return data;
+}
+
+static bool open(wgv_tw *tw, QByteArray data)
+{
+    QBuffer file(&data);
+    file.open(QIODevice::ReadOnly);
+    return XmlReader(tw).read(&file);
+}
+
 static const double rotations[] = {0, 0.5, M_PI / 2, 2.5, -1.1};
 
 class tst_wgv : public QObject
@@ -242,6 +256,7 @@ private slots:
     void loadsWithoutSetAreIgnored();
     void setTwiceInCombination();
     void emptyCombination();
+    void gravity();
     void severalActiveCombinations();
     void activeCombinationsFollowTheList();
 
@@ -1123,6 +1138,30 @@ void tst_wgv::emptyCombination()
     QCOMPARE(difference(s.results(), QVector<double>(s.results().size(), 0)), 0.);
 }
 
+void tst_wgv::gravity()
+{
+    // the same as line loads with the weight of the beams, also in a file
+    structure s;
+    frame(s);
+    s.tw.addBLS(wgv_bls("weight"));
+    for(int i = 0; i < s.tw.beam_n(); i++)
+        s.load(wgv_load::uniformlyDistibutedLoad, i, vec(0, 7850 * 9.81 * s.tw.beam(i).A()), 0);
+    s.tw.addCLS(combination("loads", 1.35, 0, 0));
+    s.tw.addCLS(wgv_cls("gravity"));
+    s.tw.addBLStoCLS(1, wgv_bls::gravity, 1.35);
+    s.tw.addBLS(wgv_bls("gravity"));
+    QCOMPARE(s.tw.bls(1).name(), QString("gravity (2)")); // the name is taken
+
+    structure opened;
+    QVERIFY(open(&opened.tw, save(s.tw)));
+    QCOMPARE(opened.tw.cls(1).bls(0), int(wgv_bls::gravity));
+    QVERIFY(opened.solve());
+    const QVector<double> loads = opened.results();
+    opened.tw.setActiveCLS(1);
+    QVERIFY(difference(loads, QVector<double>(loads.size(), 0)) > 1e-3);
+    QVERIFY(difference(loads, opened.results()) < 1e-8);
+}
+
 void tst_wgv::severalActiveCombinations()
 {
     structure s;
@@ -1300,20 +1339,6 @@ void tst_wgv::splitBeams()
 /*************************
  *   library and files   *
  *************************/
-
-static QByteArray save(const wgv_tw &tw)
-{
-    QByteArray data;
-    XmlWriter(&data).writeTw(tw);
-    return data;
-}
-
-static bool open(wgv_tw *tw, QByteArray data)
-{
-    QBuffer file(&data);
-    file.open(QIODevice::ReadOnly);
-    return XmlReader(tw).read(&file);
-}
 
 void tst_wgv::loadShapes()
 {

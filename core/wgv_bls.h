@@ -43,6 +43,15 @@ public:
     void setName(const QString &name) { _name = name; }
     void setColor(const QColor &color) { _color = color; }
 
+    // The index of the weight of the beams in a load combination. This set is in
+    // no list and has no loads, see wgv::wgv().
+    static constexpr int gravity = -2;
+    static const wgv_bls &gravitySet()
+    {
+        static const wgv_bls set("gravity", Qt::gray); // not translated, the name is in the files
+        return set;
+    }
+
     // default color of the i-th load set
     static QColor standardColor(const int &i)
     {

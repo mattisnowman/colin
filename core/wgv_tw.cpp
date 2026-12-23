@@ -575,7 +575,7 @@ QString wgv_tw::uniqueName(const QString &name, bool cls) const
 {
     // load sets are referenced by name in files, so names have to be unique
     QString n = name;
-    for(int nr = 2; (cls ? getCLSIDbyName(n) : getBLSIDbyName(n)) != -1; nr++)
+    for(int nr = 2; (cls ? getCLSIDbyName(n) : getCLSBLSbyName(n)) != -1; nr++)
         n = name + " (" + QString::number(nr) + ")";
     return n;
 }
@@ -624,6 +624,12 @@ int wgv_tw::getBLSIDbyName(const QString &name) const
     return -1;
 }
 
+int wgv_tw::getCLSBLSbyName(const QString &name) const
+{
+    const int i = getBLSIDbyName(name); // first, older files can have their own "gravity"
+    return i == -1 && name == wgv_bls::gravitySet().name() ? wgv_bls::gravity : i;
+}
+
 int wgv_tw::addCLS(const wgv_cls &n)
 {
     wgv_cls c(n);
@@ -651,7 +657,7 @@ void wgv_tw::setCLSName(const int &i, const QString &name)
 void wgv_tw::addBLStoCLS(const int &clsi, const int &blsi, const double &fac)
 {
     Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
-    Q_ASSERT(!(blsi < 0 || blsi >= bls_n()));
+    Q_ASSERT(blsi == wgv_bls::gravity || (blsi >= 0 && blsi < bls_n()));
     wgv_cls c(cls(clsi));
     c.addBLS(blsi, fac);
     emit edited(clsi, c);
@@ -679,7 +685,7 @@ void wgv_tw::setCLSBLS(const int &clsi, const int &j, const int &blsi)
 {
     Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
     Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
-    Q_ASSERT(!(blsi < 0 || blsi >= bls_n()));
+    Q_ASSERT(blsi == wgv_bls::gravity || (blsi >= 0 && blsi < bls_n()));
     wgv_cls c(cls(clsi));
     c.setBLS(j, blsi);
     emit edited(clsi, c);

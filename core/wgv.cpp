@@ -24,6 +24,8 @@
 
 #include "wgv.h"
 
+static const double g = 9.81; // m/s^2
+
 wgv::wgv(wgv_tw *parent) :
     QThread(parent)
 {
@@ -33,7 +35,6 @@ wgv::wgv(wgv_tw *parent) :
 
     node_n = tw->node_n();
     beam_n = tw->beam_n();
-    load_n = tw->load_n();
 
     for(int i = 0; i < tw->node_n(); i++)
         nodes.push_back(tw->node(i));
@@ -46,6 +47,13 @@ wgv::wgv(wgv_tw *parent) :
     }
     for(int i = 0; i < tw->load_n(); i++)
         givenLoads.push_back(tw->load(i));
+    // the weight of the beams, its factor is 0 in combinations without gravity
+    for(int i = 0; i < beam_n && tw->cls_n() > 0; i++)
+    {
+        const wgv_beam &b = tw->beam(i);
+        givenLoads.push_back(wgv_load(wgv_load::uniformlyDistibutedLoad, i, 0, b.Mat().rho() * b.A() * g, 0, wgv_bls::gravity));
+    }
+    load_n = givenLoads.size();
 
     // load factors of every combination, see setCombination()
     if(tw->cls_n() == 0)
@@ -57,7 +65,7 @@ wgv::wgv(wgv_tw *parent) :
     {
         QVector<double> f(load_n, 0);
         for(int i = 0; i < load_n; i++)
-            if(givenLoads[i].set() >= 0)
+            if(givenLoads[i].set() != -1)
                 f[i] = tw->cls(c).facOfBLS(givenLoads[i].set());
         factors.append(f);
     }

@@ -67,6 +67,8 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
         const wgv_tw *tw = filelist::instance().currentFile();
         for(int i = 0; i < tw->bls_n(); i++)
             items << tw->bls(i).name();
+        if(kind != wgv_tw::LoadSet)
+            items << wgv_bls::gravitySet().name();
         break;
     }
     case wgv_tw::newBLS:
