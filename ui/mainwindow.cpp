@@ -979,9 +979,9 @@ void MainWindow::copyBase(const QPointF &p)
 void MainWindow::print()
 {
     structPrinter printer(filelist::instance().currentFile());
-    QPrintDialog *dia = new QPrintDialog(&printer, this);
-    dia->exec();
-    printer.print();
+    QPrintDialog dialog(&printer, this);
+    if(dialog.exec() == QDialog::Accepted)
+        printer.print();
 }
 
 void MainWindow::zoomIn()
