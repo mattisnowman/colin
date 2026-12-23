@@ -974,6 +974,7 @@ void viewport::openMenu(const QPoint &at)
 
 void viewport::endMove()
 {
+    tw->endMove();
     tw->setlastObjectBeam(-1);
     tw->setlastObjectNode(-1);
     tw->setlastObjectLoad(-1);
@@ -1182,6 +1183,7 @@ void viewport::findMoveObject(QPointF p)
     if(cC != catcher::CatchedNothing)
         tw->setlastObjectClick(globalMatrix().inverted().map(p));
     movingObject = cC;
+    tw->beginMove();
     QPixmap movingPix(QSize(3 * 32, 32));
     movingPix.fill(QColor(0, 0, 0, 0));
     QPainter painter(&movingPix);

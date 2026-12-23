@@ -1261,16 +1261,24 @@ void tst_wgv::undoSteps()
     const int start = s.stack.index();
     int steps = start;
 
-    // moving a node is one step
-    s.tw.setX(a, 1);
-    QCOMPARE(s.stack.index(), ++steps);
-    s.tw.setX(a, 2);
-    s.tw.setZ(a, 3);
-    QCOMPARE(s.stack.index(), steps);
+    // moving a node with the mouse is one step, moving it again is another one
+    for(int i = 0; i < 2; i++)
+    {
+        s.tw.beginMove();
+        s.tw.moveNode(a, QPointF(1, i));
+        QCOMPARE(s.stack.index(), ++steps);
+        s.tw.moveNode(a, QPointF(2, 3 + i));
+        QCOMPARE(s.stack.index(), steps);
+        s.tw.endMove();
+    }
+    s.stack.undo();
+    QCOMPARE(s.tw.node(a).z(), 3.);
+    s.stack.redo();
+
+    // everything else is a step of its own
     s.tw.setX(b, 4);
     QCOMPARE(s.stack.index(), ++steps);
 
-    // every change of its support is one
     s.support(b, true, true, true);
     QCOMPARE(s.stack.index(), ++steps);
     s.support(b, true, false, true);
@@ -1278,11 +1286,10 @@ void tst_wgv::undoSteps()
     s.tw.setX(b, 5);
     QCOMPARE(s.stack.index(), ++steps);
 
-    // the numbers of a load are one, moving it is another one
     s.tw.setLoadValue(0, wgv_load::X, P);
     QCOMPARE(s.stack.index(), ++steps);
     s.tw.setLoadValue(0, wgv_load::Z, 2 * P);
-    QCOMPARE(s.stack.index(), steps);
+    QCOMPARE(s.stack.index(), ++steps);
     s.tw.setPos(0, b);
     QCOMPARE(s.stack.index(), ++steps);
     s.tw.setLoadTyp(0, wgv_load::moment);
@@ -1296,7 +1303,7 @@ void tst_wgv::undoSteps()
     QCOMPARE(s.tw.load(0).at(), a);
     QCOMPARE(s.tw.load(0).Pz(), P);
     s.stack.setIndex(steps);
-    QCOMPARE(s.tw.node(a).z(), 3.);
+    QCOMPARE(s.tw.node(a).z(), 4.);
     QCOMPARE(s.tw.node(b).x(), 5.);
     QCOMPARE(s.tw.load(0).at(), b);
 }

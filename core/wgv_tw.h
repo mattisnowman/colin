@@ -248,6 +248,11 @@ public:
     const QPointF &lastObjectClick() const { return lOClick; }
     void setlastObjectClick(const QPointF &p) { lOClick = p; }
 
+    // while an object is moved with the mouse, all its edits are one undo step
+    void beginMove() { move = ++moves; }
+    void endMove() { move = 0; }
+    const int &currentMove() const { return move; } // 0 for none
+
     void calculateShapes() const;
 
     // objects near a point
@@ -313,6 +318,8 @@ private:
     int lONode;
     int lOLoad;
     QPointF lOClick;
+    int move = 0;
+    int moves = 0;
 
     QObject *calculationThread;
 
