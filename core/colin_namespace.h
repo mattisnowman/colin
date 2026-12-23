@@ -199,7 +199,8 @@ namespace Colin
         Ok = 0x40025,
         ScaleForces = 0x40026,
         Link = 0x40027,
-        SideBar = 0x40028
+        SideBar = 0x40028,
+        AutoCalculate = 0x40029
     };
     using enum otherAction;
 

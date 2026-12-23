@@ -1,6 +1,7 @@
 <!-- written by make_icons.py -->
 <RCC>
     <qresource prefix="/icons">
+        <file>dark/autocalc.svg</file>
         <file>dark/beam.svg</file>
         <file>dark/beam_plus.svg</file>
         <file>dark/bearing.svg</file>
@@ -79,6 +80,7 @@
         <file>dark/zoom_out.svg</file>
         <file>dark/zoom_rect.svg</file>
         <file>dark/zoom_sel.svg</file>
+        <file>dark/small/autocalc.svg</file>
         <file>dark/small/beam.svg</file>
         <file>dark/small/beam_plus.svg</file>
         <file>dark/small/bearing.svg</file>
@@ -157,6 +159,7 @@
         <file>dark/small/zoom_out.svg</file>
         <file>dark/small/zoom_rect.svg</file>
         <file>dark/small/zoom_sel.svg</file>
+        <file>light/autocalc.svg</file>
         <file>light/beam.svg</file>
         <file>light/beam_plus.svg</file>
         <file>light/bearing.svg</file>
@@ -235,6 +238,7 @@
         <file>light/zoom_out.svg</file>
         <file>light/zoom_rect.svg</file>
         <file>light/zoom_sel.svg</file>
+        <file>light/small/autocalc.svg</file>
         <file>light/small/beam.svg</file>
         <file>light/small/beam_plus.svg</file>
         <file>light/small/bearing.svg</file>

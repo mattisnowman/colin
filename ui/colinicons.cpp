@@ -195,6 +195,7 @@ QIcon colinIcons::icon(const Colin::otherAction &a) const
         {Cut, "cut"},
         {Paste, "paste"},
         {Calculate, "calc"},
+        {AutoCalculate, "autocalc"},
         {Window, "window"},
         {Windows, "windows"},
         {Link, "link"},

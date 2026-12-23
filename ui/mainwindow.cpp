@@ -241,9 +241,10 @@ void MainWindow::initActions()
     calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
                       this, SLOT(calculate()));
     calcA->setWhatsThis(tr("ben thinks this is self-explanatory!"));
-    autoCalcA = newAction("autocalculate", tr("calculate after every change"), none, QKeySequence(), true,
+    autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true,
                           this, SLOT(autoCalculate()));
     autoCalcA->setCheckable(true);
+    autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure."));
 
     treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
     treeA->setCheckable(true);
@@ -385,7 +386,7 @@ void MainWindow::initToolBar()
     dummy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     toolbar->addWidget(dummy);
 
-    showActions(toolbar, {"calculate", "", "snap", "view"});
+    showActions(toolbar, {"calculate", "autocalculate", "", "snap", "view"});
 
     newToolPanel("supports", toolPanel::Switches,
                  {{Colin::drawBearingH, tr("horizontal")},
@@ -413,9 +414,6 @@ void MainWindow::initToolBar()
     scales->addButton(scS.action("fitscales"));
     connect(scS.action("fitscales"), &QAction::triggered, scales, &scalePanel::fitAll);
     addPanel("scaleforces", scales, QToolButton::InstantPopup);
-    dropDown *calcPanel = new dropDown(this);
-    calcPanel->addButton(autoCalcA);
-    addPanel("calculate", calcPanel, QToolButton::MenuButtonPopup);
     views = new viewPanel({scS.action("allviews"), scS.action("fullscreen")}, this);
     addPanel("view", views, QToolButton::InstantPopup);
 

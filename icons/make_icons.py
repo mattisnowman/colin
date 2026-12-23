@@ -2526,6 +2526,17 @@ def _calc(body=(1.75, 1.75, 30.25, 30.25, 1.0), disp=(2.75, 2.75, 29.25, 7.75, 0
     return items
 
 
+@icon('autocalc')
+def _autocalc(c=(12.6, 19.3), r=6.6, w=2.6, start=-40.0, end=235.0, head=6.4, half=4.4):
+    """The calculator that calculates again and again: an arrow that turns
+    back to its beginning instead of the number keys."""
+    calc = _calc()
+    solid_keys = [i for i in calc[3:] if isinstance(i, Shape) and i.kind == 'area']
+    return calc[:3] + solid_keys[:3] + solid_keys[-1:] + [      # the right column
+        stroke(*arc_points(c, r, start, end), w=w, cap='butt'),
+        arrowhead(add(polar(c, r, end), mul(unit(end + 100), head)), end + 100, head + 0.3, half)]
+
+
 @icon('mat')
 def _mat(cx=16.0, rx=12.5, yc=7.5, ry=5.0, g=1.2, yb=23.7, ryb=4.55):
     """Material: a solid cylinder.  The top face is an ellipse; the body's
