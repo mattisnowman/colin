@@ -25,7 +25,6 @@
 #include "treeview.h"
 #include "loadvalue.h"
 #include "unitsettings.h"
-#include "filelist.h"
 #include "colinicons.h"
 
 #include "loadsetmenu.h"
@@ -34,8 +33,9 @@
 #include <QColorDialog>
 #include <QSignalBlocker>
 
-treeView::treeView(QWidget *parent) :
-    QTreeWidget(parent)
+treeView::treeView(wgv_tw *tw, QWidget *parent) :
+    QTreeWidget(parent),
+    tw(tw)
 {
     this->setColumnCount(6);
     this->setRootIsDecorated(true);
@@ -89,17 +89,79 @@ treeView::treeView(QWidget *parent) :
         clsParent->setData(i, 32, wgv_tw::uneditable);
     }
 
-    tw = 0;
-    selectionisUpToDate = false;
-    openitem = 0;
+    fill();
 
     setContextMenuPolicy(Qt::CustomContextMenu);
 
     connect(&unitSettings::instance(), SIGNAL(settingschanged()),
                                               this, SLOT(actualEH()));
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
-                                          this, SLOT(setTw(wgv_tw*)));
+    // the beams show the names of their material and cross section
+    connect(&LIB, SIGNAL(matEdited(int)),
+                  this, SLOT(actualizeBeams()));
+
+    connect(&LIB, SIGNAL(profileEdited(int)),
+                  this, SLOT(actualizeBeams()));
+
+    connect(tw, SIGNAL(selectionChanged()),
+                       this, SLOT(actualSelection()));
+
+    connect(tw, SIGNAL(beginS(QString)),
+                       this, SLOT(disableSelection()));
+
+    connect(tw, SIGNAL(endS()),
+                       this, SLOT(enableSelection()));
+
+    connect(tw, SIGNAL(addedBeam(int)),
+                       this, SLOT(addBeam(int)));
+
+    connect(tw, SIGNAL(addedLoad(int)),
+                       this, SLOT(addLoad(int)));
+
+    connect(tw, SIGNAL(addedNode(int)),
+                       this, SLOT(addNode(int)));
+
+    connect(tw, SIGNAL(changedBeam(int)),
+                       this, SLOT(setBeam(int)));
+
+    connect(tw, SIGNAL(changedNode(int)),
+                       this, SLOT(setNode(int)));
+
+    connect(tw, SIGNAL(changedLoad(int)),
+                       this, SLOT(setLoad(int)));
+
+    connect(tw, SIGNAL(erasedBeam(int)),
+                       this, SLOT(removeBeam(int)));
+
+    connect(tw, SIGNAL(erasedNode(int)),
+                       this, SLOT(removeNode(int)));
+
+    connect(tw, SIGNAL(erasedLoad(int)),
+                       this, SLOT(removeLoad(int)));
+
+    connect(tw, SIGNAL(addedBLS(int)),
+                       this, SLOT(addBLS(int)));
+
+    connect(tw, SIGNAL(addedCLS(int)),
+                       this, SLOT(addCLS(int)));
+
+    connect(tw, SIGNAL(changedBLS(int)),
+                       this, SLOT(setBLS(int)));
+
+    connect(tw, SIGNAL(changedCLS(int)),
+                       this, SLOT(setCLS(int)));
+
+    connect(tw, SIGNAL(erasedBLS(int)),
+                       this, SLOT(removeBLS(int)));
+
+    connect(tw, SIGNAL(erasedCLS(int)),
+                       this, SLOT(removeCLS(int)));
+
+    connect(tw, SIGNAL(changedCurrentBLS()),
+                       this, SLOT(actualizeBLS()));
+
+    connect(tw, SIGNAL(changedActiveCLS()),
+                       this, SLOT(actualizeCLS()));
 
     connect(this, SIGNAL(itemSelectionChanged()),
                          this, SLOT(selectedStructChanged()));
@@ -532,7 +594,7 @@ void treeView::recount(QTreeWidgetItem *parent, const int &i)
 void treeView::actualEH()
 {
     setHeader();
-    setTw(tw);
+    fill();
 }
 
 void treeView::setHeader()
@@ -556,110 +618,19 @@ void treeView::setHeader()
     clsParent->setText(2, tr("active"));
 }
 
-void treeView::dumpTw(QObject *o)
+void treeView::actualizeBeams()
 {
-    if(o == tw)
-        tw = 0;
-}
-
-void treeView::setTw(wgv_tw *t)
-{
-    selectionisUpToDate = true;
-    openitem = 0;
-
-    if(tw)
-        tw->disconnect(this);
-    tw = t;
-    QTreeWidgetItem *par = 0;
-    for(int j = 0; j < topLevelItemCount(); j++)
-    {
-        par = this->topLevelItem(j);
-        while(0 < par->childCount())
-        {
-            delete par->child(0);
-        }
-    }
-
-    if(t != 0)
-    {
-        fill();
-
-        selectionisUpToDate = false;
-        actualSelection();
-
-        connect(tw, SIGNAL(destroyed(QObject*)),
-                           this, SLOT(dumpTw(QObject*)));
-
-        connect(tw, SIGNAL(selectionChanged()),
-                           this, SLOT(actualSelection()));
-
-        connect(tw, SIGNAL(beginS(QString)),
-                           this, SLOT(disableSelection()));
-
-        connect(tw, SIGNAL(endS()),
-                           this, SLOT(enableSelection()));
-
-        /**************
-         *  COMMANDS  *
-         **************/
-
-        connect(tw, SIGNAL(addedBeam(int)),
-                           this, SLOT(addBeam(int)));
-
-        connect(tw, SIGNAL(addedLoad(int)),
-                           this, SLOT(addLoad(int)));
-
-        connect(tw, SIGNAL(addedNode(int)),
-                           this, SLOT(addNode(int)));
-
-        connect(tw, SIGNAL(changedBeam(int)),
-                           this, SLOT(setBeam(int)));
-
-        connect(tw, SIGNAL(changedNode(int)),
-                           this, SLOT(setNode(int)));
-
-        connect(tw, SIGNAL(changedLoad(int)),
-                           this, SLOT(setLoad(int)));
-
-        connect(tw, SIGNAL(erasedBeam(int)),
-                           this, SLOT(removeBeam(int)));
-
-        connect(tw, SIGNAL(erasedNode(int)),
-                           this, SLOT(removeNode(int)));
-
-        connect(tw, SIGNAL(erasedLoad(int)),
-                           this, SLOT(removeLoad(int)));
-
-        connect(tw, SIGNAL(addedBLS(int)),
-                           this, SLOT(addBLS(int)));
-
-        connect(tw, SIGNAL(addedCLS(int)),
-                           this, SLOT(addCLS(int)));
-
-        connect(tw, SIGNAL(changedBLS(int)),
-                           this, SLOT(setBLS(int)));
-
-        connect(tw, SIGNAL(changedCLS(int)),
-                           this, SLOT(setCLS(int)));
-
-        connect(tw, SIGNAL(erasedBLS(int)),
-                           this, SLOT(removeBLS(int)));
-
-        connect(tw, SIGNAL(erasedCLS(int)),
-                           this, SLOT(removeCLS(int)));
-
-        connect(tw, SIGNAL(changedCurrentBLS()),
-                           this, SLOT(actualizeBLS()));
-
-        connect(tw, SIGNAL(changedActiveCLS()),
-                           this, SLOT(actualizeCLS()));
-    }
-    else
-        selectionisUpToDate = false;
+    for(int i = 0; i < tw->beam_n(); i++)
+        setBeam(i);
 }
 
 void treeView::fill()
 {
+    selectionisUpToDate = true;
+    openitem = 0;
+    for(int i = 0; i < topLevelItemCount(); i++)
+        qDeleteAll(topLevelItem(i)->takeChildren());
+
     nodeParent->addChild(newRow(wgv_tw::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
     beamParent->addChild(newRow(wgv_tw::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
     blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add BLS")}, loadSetMenu::setsIcon(false, true)));
@@ -674,6 +645,8 @@ void treeView::fill()
         addBLS(i);
     for(int i = 0; i < tw->cls_n(); i++)
         addCLS(i);
+
+    enableSelection();
 }
 
 void treeView::actualSelection()
@@ -700,8 +673,6 @@ void treeView::actualSelection()
 
 void treeView::selectedStructChanged()
 {
-    if(tw == 0)
-        return;
     if(selectionisUpToDate)
         return;
     tw->blockSignals(true);
@@ -764,8 +735,6 @@ void treeView::popupMenu(const QPoint &p)
     if(item == beamParent)
         return;
     if(item == loadParent)
-        return;
-    if(!tw)
         return;
     if(item == blsParent || item->parent() == blsParent)
     {

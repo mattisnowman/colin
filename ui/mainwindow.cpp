@@ -45,14 +45,7 @@ MainWindow::MainWindow(QWidget *parent) :
     QSettings settings("clazzes.org", "Colin");
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
-    drawingPage->restoreState(settings.value("MainWindow/splitter").toByteArray());
-    treeA->setChecked(settings.value("MainWindow/tree", true).toBool());
     autoCalcA->setChecked(settings.value("MainWindow/autoCalculate").toBool());
-
-    for(int i = 0; i < 5; i++)
-    {
-        tV->setColumnWidth(i, settings.value(QString("tree/columnwidth%1").arg(i), 60).toInt());
-    }
 
     filelist::instance().newFile();
     autoOpen();
@@ -65,6 +58,7 @@ MainWindow::~MainWindow()
 void MainWindow::init()
 {
     currentTw = NULL;
+    page = NULL;
 
     QIcon wIcon;
     wIcon.addPixmap(colinIcons::pixmap("node", false, 32));
@@ -76,17 +70,7 @@ void MainWindow::init()
     cStack = new QStackedWidget(this);
     setCentralWidget(cStack);
 
-    tV = new treeView(this);
-    centralWidget = new cWidget(this);
     libraryWidget = new libWidget(this);
-
-    drawingPage = new QSplitter(this);
-    drawingPage->addWidget(tV);
-    drawingPage->addWidget(centralWidget);
-    drawingPage->setStretchFactor(1, 1); // the tree keeps its width
-    drawingPage->setChildrenCollapsible(false);
-
-    cStack->addWidget(drawingPage);
     cStack->addWidget(libraryWidget);
 
     calcInfo = new colinToolTip(this);
@@ -105,9 +89,6 @@ void MainWindow::init()
 
     connect(&filelist::instance(), SIGNAL(currentChanged(int)),
                                           this, SLOT(setCWidget(int)));
-
-    connect(centralWidget, SIGNAL(basePoint(QPointF)),
-                                  this, SLOT(copyBase(QPointF)));
 }
 
 QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
@@ -196,7 +177,7 @@ void MainWindow::initActions()
     connect(a, &QAction::triggered, this, [this]
             {
                 treeA->setChecked(true);
-                tV->editSelection(); });
+                page->tree()->editSelection(); });
 
     // tools, one of them is always active
     tools = new QActionGroup(this);
@@ -248,8 +229,9 @@ void MainWindow::initActions()
                        "Click on the arrow for more options."));
     a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true);
     a->setWhatsThis(tr("adjust viewports."));
-    newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true,
-              centralWidget, SLOT(showAll()));
+    a = newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
+    connect(a, &QAction::triggered, this, [this]
+            { page->viewports()->showAll(); });
     fullScreenA = newAction("fullscreen", tr("full screen"), none, QKeySequence(Qt::Key_F11), false);
     fullScreenA->setCheckable(true);
     connect(fullScreenA, SIGNAL(toggled(bool)),
@@ -265,10 +247,10 @@ void MainWindow::initActions()
 
     treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
     treeA->setCheckable(true);
-    treeA->setChecked(true);
+    treeA->setChecked(QSettings("clazzes.org", "Colin").value("MainWindow/tree", true).toBool());
     treeA->setWhatsThis(tr("show or hide the list of all nodes, beams and loads."));
-    connect(treeA, SIGNAL(toggled(bool)),
-                          tV, SLOT(setVisible(bool)));
+    connect(treeA, &QAction::toggled, this, [this](bool on)
+            { page->tree()->setVisible(on); });
 
     settingsWidget = new sWidget(this); // it shows all the actions
     cStack->addWidget(settingsWidget);
@@ -434,8 +416,8 @@ void MainWindow::initToolBar()
     dropDown *calcPanel = new dropDown(this);
     calcPanel->addButton(autoCalcA);
     addPanel("calculate", calcPanel, QToolButton::MenuButtonPopup);
-    addPanel("view", new viewPanel(centralWidget, {scS.action("allviews"), scS.action("fullscreen")}, this),
-             QToolButton::InstantPopup);
+    views = new viewPanel({scS.action("allviews"), scS.action("fullscreen")}, this);
+    addPanel("view", views, QToolButton::InstantPopup);
 
     toolbar->setMovable(false);
     addToolBar(toolbar);
@@ -503,7 +485,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
             if(filelist::instance().currentFile()->lastObjectNode() != -1)
             {
                 filelist::instance().currentFile()->setlastObjectNode(-1);
-                centralWidget->repaintyourChildren();
+                page->viewports()->repaintyourChildren();
                 // back to the first drawing step
             }
             else
@@ -521,7 +503,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
             if(filelist::instance().currentFile()->lastObjectBeam() != -1)
             {
                 filelist::instance().currentFile()->setlastObjectBeam(-1);
-                centralWidget->repaintyourChildren();
+                page->viewports()->repaintyourChildren();
                 // back to the first drawing step
             }
             else
@@ -536,7 +518,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
             {
                 filelist::instance().currentFile()->setlastObjectBeam(-1);
                 filelist::instance().currentFile()->setlastObjectNode(-1);
-                centralWidget->repaintyourChildren();
+                page->viewports()->repaintyourChildren();
             }
             else
             {
@@ -558,6 +540,10 @@ void MainWindow::setTw(wgv_tw *tw)
 {
     shortcutSettings::instance().hasFile(tw == 0 ? false : true);
     currentTw = tw;
+    if(page && page->isVisible()) // the last file, its page has no valid layout before it is shown
+        page->saveLayout();
+    if(tw)
+        showFile(tw);
 
     calcPause->stop();
     // queued: after the change, but before it is drawn
@@ -565,6 +551,25 @@ void MainWindow::setTw(wgv_tw *tw)
         connect(tw, SIGNAL(outdated()),
                            this, SLOT(autoCalculate()), Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
+}
+
+void MainWindow::showFile(wgv_tw *tw)
+{
+    page = pages.value(tw);
+    if(!page)
+    {
+        page = new filePage(tw, this);
+        pages.insert(tw, page);
+        cStack->addWidget(page);
+        connect(page->viewports(), SIGNAL(basePoint(QPointF)),
+                                   this, SLOT(copyBase(QPointF)));
+        connect(tw, &QObject::destroyed, this, [=, this]
+                { pages.take(tw)->deleteLater(); });
+    }
+    page->loadLayout();
+    page->tree()->setVisible(treeA->isChecked());
+    views->setViewports(page->viewports());
+    cStack->setCurrentWidget(page);
 }
 
 void MainWindow::closeTab()
@@ -581,10 +586,6 @@ void MainWindow::setCWidget(int i)
     else if(i == filelist::LibraryPage)
     {
         cStack->setCurrentWidget(libraryWidget);
-    }
-    else
-    {
-        cStack->setCurrentWidget(drawingPage);
     }
 }
 
@@ -665,14 +666,9 @@ void MainWindow::closeEvent(QCloseEvent *e)
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());
-    settings.setValue("MainWindow/splitter", drawingPage->saveState());
+    page->saveLayout();
     settings.setValue("MainWindow/tree", treeA->isChecked());
     settings.setValue("MainWindow/autoCalculate", autoCalcA->isChecked());
-
-    for(int i = 0; i < 5; i++)
-    {
-        settings.setValue(QString("tree/columnwidth%1").arg(i), tV->columnWidth(i));
-    }
 }
 
 // below a button of the toolbar
@@ -775,26 +771,24 @@ void MainWindow::aboutQt()
 void MainWindow::selectAll()
 {
     filelist::instance().currentFile()->selectAll();
-    centralWidget->repaintyourChildren();
+    page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::invertSelection()
 {
     filelist::instance().currentFile()->invertSelection();
-    centralWidget->repaintyourChildren();
+    page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::deselectAll()
 {
     filelist::instance().currentFile()->deselectAll();
-    centralWidget->repaintyourChildren();
+    page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::zoomAll()
 {
-    if(filelist::instance().currentFile() == NULL)
-        return;
-    centralWidget->zoomAll(filelist::instance().currentFile()->boundingRect());
+    page->viewports()->zoomAll(filelist::instance().currentFile()->boundingRect());
 }
 
 void MainWindow::deleteSelection()
@@ -970,22 +964,10 @@ void MainWindow::print()
 
 void MainWindow::zoomIn()
 {
-    wgv_tw *t = filelist::instance().currentFile();
-    for(int i = 0; i < 4; i++)
-    {
-        t->view(i).scale(1.4,
-                         1.4);
-    }
-    this->centralWidget->repaintyourChildren();
+    page->viewports()->zoom(1.4);
 }
 
 void MainWindow::zoomOut()
 {
-    wgv_tw *t = filelist::instance().currentFile();
-    for(int i = 0; i < 4; i++)
-    {
-        t->view(i).scale(1. / 1.4,
-                         1. / 1.4);
-    }
-    this->centralWidget->repaintyourChildren();
+    page->viewports()->zoom(1. / 1.4);
 }

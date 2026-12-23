@@ -26,17 +26,12 @@
 #include "colinicons.h"
 #include "viewportsettings.h"
 
-viewPortPresenter::viewPortPresenter(cWidget *c, QWidget *parent) :
+viewPortPresenter::viewPortPresenter(QWidget *parent) :
     QWidget(parent)
 {
-    central = c;
-
     setMouseTracking(true);
 
     mouseRect = QRect(-1, -1, 0, 0);
-
-    connect(c, SIGNAL(viewChanged()),
-                      this, SLOT(repaint()));
 
     connect(&viewPortSettings::instance(), SIGNAL(settingschanged()),
                                                   this, SLOT(repaint()));

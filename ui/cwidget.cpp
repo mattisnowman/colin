@@ -24,99 +24,48 @@
 
 #include "cwidget.h"
 
-cWidget::cWidget(QWidget *parent) :
+cWidget::cWidget(wgv_tw *tw, QWidget *parent) :
     QWidget(parent)
 {
-    layout = new QHBoxLayout(this);
+    for(int i = 0; i < 4; i++)
+    {
+        viewport *v = new viewport(tw, i, this);
+        views.append(v);
+
+        connect(v, SIGNAL(maximizeMe()),
+                          this, SLOT(maximizeView()));
+
+        connect(v, SIGNAL(hideMe()),
+                          this, SLOT(hideView()));
+
+        connect(v, SIGNAL(showAll()),
+                          this, SLOT(showAll()));
+
+        connect(v, &viewport::viewMoved, this, [=, this]()
+                { follow(v); });
+
+        connect(v, SIGNAL(basePoint(QPointF)),
+                          this, SLOT(emitBasePoint(QPointF)));
+    }
+    connect(&viewPortSettings::instance(), &viewPortSettings::linkedChanged, this, &cWidget::link);
+
+    rowmax_ = ceil(sqrt(views.size()));
+    QHBoxLayout *layout = new QHBoxLayout(this);
     layout->setSpacing(0);
     layout->setContentsMargins(QMargins(0, 0, 0, 0));
-    hasFullArea = 0;
-    shown = 1;
-    setViewCount(4);
-    views.at(1)->hide();
-    views.at(2)->hide();
-    views.at(3)->hide();
+    for(int column = 0; column < rowmax_; column++)
+    {
+        QVBoxLayout *l = new QVBoxLayout();
+        layout->addLayout(l);
+        for(int i = column; i < views.size(); i += rowmax_)
+            l->addWidget(views.at(i));
+    }
+
+    for(int i = 1; i < views.size(); i++)
+        views.at(i)->hide();
     views.at(0)->setFullyArea(true);
     hasFullArea = 0;
     shown = 1;
-}
-
-void cWidget::idrequest(int *id)
-{
-    for(*id = 0; *id < views.size(); (*id)++)
-    {
-        if(views.at(*id) == QObject::sender())
-            return;
-    }
-    *id = -1;
-}
-
-void cWidget::setViewCount(int i)
-{
-    if(i > views.size())
-    {
-        for(int j = views.size(); j < i; j++)
-        {
-            viewport *v = new viewport(this);
-            views.append(v);
-            connect(v, SIGNAL(idrequest(int*)),
-                              this, SLOT(idrequest(int*)));
-
-            connect(v, SIGNAL(maximizeMe()),
-                              this, SLOT(maximizeView()));
-
-            connect(v, SIGNAL(hideMe()),
-                              this, SLOT(hideView()));
-
-            connect(v, SIGNAL(showAll()),
-                              this, SLOT(showAll()));
-
-            connect(v, &viewport::viewMoved, this, [=, this]()
-                    { follow(v); });
-
-            connect(v, &viewport::linked, this, [=, this]()
-                    { link(v); });
-
-            connect(v, SIGNAL(basePoint(QPointF)),
-                              this, SLOT(emitBasePoint(QPointF)));
-        }
-    }
-    else if(i < views.size())
-    {
-        for(int j = views.size(); j > i; j--)
-        {
-            views.takeLast()->deleteLater();
-        }
-    }
-    else
-    {
-        return;
-    }
-    rowmax_ = sqrt(views.size());
-    if(rowmax_ * rowmax_ != views.size())
-        rowmax_++;
-    QList<QVBoxLayout *> hlayouts;
-    for(int j = 0; j < rowmax_; j++)
-    {
-        hlayouts.append(new QVBoxLayout());
-        layout->addLayout(hlayouts.at(j));
-    }
-    for(int j = 0; j < views.size(); j++)
-    {
-        hlayouts.at(j % rowmax_)->addWidget(views.at(j));
-    }
-    showAll();
-}
-
-void cWidget::setTw(wgv_tw *tw)
-{
-    if(tw == NULL)
-    {
-        foreach(viewport *view, views)
-        {
-            view->hide();
-        }
-    }
 }
 
 void cWidget::setVisibleViews(const QByteArray &vis)
@@ -161,7 +110,6 @@ void cWidget::maximizeView()
     }
     static_cast<QWidget *>(sender())->show();
     shown = 1;
-    emit viewChanged();
 }
 
 void cWidget::hideView()
@@ -180,7 +128,6 @@ void cWidget::hideView()
             }
         }
     }
-    emit viewChanged();
 }
 
 void cWidget::showAll()
@@ -193,36 +140,30 @@ void cWidget::showAll()
     if(hasFullArea > -1 && hasFullArea < views.size())
         views.at(hasFullArea)->setFullyArea(false);
     hasFullArea = -1;
-    emit viewChanged();
 }
 
-// v gets the view of the other linked viewports. without one it keeps its own
-void cWidget::link(viewport *v)
+// viewport i gets the view of the other linked viewports. without one it keeps its own
+void cWidget::link(int i)
 {
-    viewport *leader = v;
+    viewport *leader = views.at(i);
     foreach(viewport *other, views)
     {
-        if(other != v && other->isLinked() && other->isVisible())
+        if(other != views.at(i) && other->isLinked() && !other->isHidden())
             leader = other;
     }
     follow(leader);
 }
 
-// v has moved: if it is linked, the other linked viewports get its view, in every file
+// v has moved: if it is linked, the other linked viewports get its view
 void cWidget::follow(viewport *v)
 {
     repaintyourChildren();
     if(!v->isLinked())
         return;
-    for(int f = 0; f < filelist::instance().filecount(); f++)
+    foreach(viewport *other, views)
     {
-        wgv_tw *file = filelist::instance().file(f);
-        const QTransform view = file->view(views.indexOf(v));
-        for(int i = 0; i < views.size(); i++)
-        {
-            if(views.at(i)->isLinked())
-                file->view(i) = view;
-        }
+        if(other->isLinked())
+            other->globalMatrix() = v->globalMatrix();
     }
 }
 
@@ -239,6 +180,15 @@ void cWidget::zoomAll(const QRectF &r)
         if(v->isVisible())
             v->zoomRect(r, v->isLinked() ? smallest : v->size(), true);
     }
+}
+
+void cWidget::zoom(const double &factor)
+{
+    foreach(viewport *v, views)
+    {
+        v->globalMatrix().scale(factor, factor);
+    }
+    repaintyourChildren();
 }
 
 void cWidget::repaintyourChildren()

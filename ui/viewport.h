@@ -46,8 +46,7 @@ class viewport : public QWidget
 {
     Q_OBJECT
 public:
-    explicit viewport(QWidget *parent = 0);
-    ~viewport();
+    viewport(wgv_tw *tw, int id, QWidget *parent = 0);
     void paintEvent(QPaintEvent *);
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
@@ -57,7 +56,8 @@ public:
     void mouseMoveEvent(QMouseEvent *e);
 
     void zoomRect(const QRectF &r, const QSize &size, bool keepSpace = false); // meters into pixels
-    bool isLinked() const { return linker->isChecked(); }
+    bool isLinked() const { return vS->isLinked(id()); }
+    QTransform &globalMatrix() { return globalMatrix_; } // meters into pixels
     static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
@@ -67,15 +67,12 @@ public:
     }
 
 signals:
-    void idrequest(int *);
     void maximizeMe();
     void hideMe();
     void showAll();
     void viewMoved();
-    void linked();
     void basePoint(QPointF);
 public slots:
-    void setTw(wgv_tw *t);
     void setFullyArea(bool doI);
     void placeSelectors();
     void emit_maximizeMe() { emit maximizeMe(); }
@@ -87,10 +84,11 @@ public slots:
     void newTemp(double val, int type);
 
 private:
-    void link(bool on);
+    const int &id() const { return id_; }
 
-    const int &id() const;
+    wgv_tw *tw;
     int id_;
+    QTransform globalMatrix_;
 
     int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
     void addNode(QPointF p);
@@ -118,8 +116,6 @@ private:
     void selectNearest(QPointF p);
     void zoomClick(const QPointF &p);
 
-    QTransform &globalMatrix();
-
     QPoint lastMousePosition;
     Qt::MouseButtons lastMouseButtons;
 
@@ -136,9 +132,7 @@ private:
 
     bool mouseIsOverChild;
 
-    static wgv_tw *tw;
     static catcher::CatchCases movingObject;
-    static int viewCounter;
     static wgv_tw *toPaste_;
 
     // not static: they read the settings, which the browser only has once main() runs

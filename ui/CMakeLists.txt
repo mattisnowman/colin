@@ -28,6 +28,8 @@ qt_add_executable(Colin
     drawselectionwidget.h
     dropdown.cpp
     dropdown.h
+    filepage.cpp
+    filepage.h
     formmenu.cpp
     formmenu.h
     grid.cpp

@@ -35,7 +35,7 @@ class treeView : public QTreeWidget
 {
     Q_OBJECT
 public:
-    explicit treeView(QWidget *parent = 0);
+    explicit treeView(wgv_tw *tw, QWidget *parent = 0);
 
     void recount(QTreeWidgetItem *parent, const int &i);
     void fill();
@@ -46,8 +46,6 @@ signals:
 
 public slots:
 
-    void dumpTw(QObject *o);
-    void setTw(wgv_tw *t);
     void actualSelection();
     void actualEH();
     void selectedStructChanged();
@@ -79,6 +77,7 @@ public slots:
     void removeCLS(const int &i);
     void setBLS(const int &i);
     void setCLS(const int &i);
+    void actualizeBeams();
     void actualizeBLS();
     void actualizeCLS();
 

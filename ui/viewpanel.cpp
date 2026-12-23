@@ -24,16 +24,14 @@
 
 #include "viewpanel.h"
 
-#include "viewportpresenter.h"
-
-viewPanel::viewPanel(cWidget *c, const QList<QAction *> &actions, QWidget *parent) :
+viewPanel::viewPanel(const QList<QAction *> &actions, QWidget *parent) :
     dropDown(parent)
 {
-    viewPortPresenter *vp = new viewPortPresenter(c, this);
-    vp->setFixedSize(250, 250);
-    box->addWidget(vp, 0, Qt::AlignHCenter);
-    connect(vp, SIGNAL(picked()),
-                       this, SLOT(hide()));
+    presenter = new viewPortPresenter(this);
+    presenter->setFixedSize(250, 250);
+    box->addWidget(presenter, 0, Qt::AlignHCenter);
+    connect(presenter, SIGNAL(picked()),
+                              this, SLOT(hide()));
 
     foreach(QAction *a, actions)
         addButton(a);

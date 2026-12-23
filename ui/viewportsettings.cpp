@@ -128,6 +128,10 @@ void viewPortSettings::loadSettings()
                            Colin::thII))
             .toInt()));
 
+    links.clear();
+    for(int i = 0; i < 4; i++)
+        links.append(settings.value(QString("linked/viewport%1").arg(i + 1), true).toBool());
+
     CtrlMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_ctrl", static_cast<int>(Colin::N)).toInt());
     ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_shift", static_cast<int>(Colin::u)).toInt());
     AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
@@ -152,7 +156,10 @@ void viewPortSettings::saveSettings()
     }
 
     for(int i = 0; i < 4; i++)
+    {
         settings.setValue(QString("elements/viewport%1").arg(i + 1), static_cast<int>(drawList.at(i)));
+        settings.setValue(QString("linked/viewport%1").arg(i + 1), links.at(i));
+    }
 
     settings.setValue("modifier/zoom_ctrl", static_cast<int>(CtrlMod));
     settings.setValue("modifier/zoom_shift", static_cast<int>(ShiftMod));

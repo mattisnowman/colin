@@ -58,6 +58,12 @@ public:
         drawList[id_] = e;
         emit settingschanged();
     }
+    bool isLinked(const int &i) const { return links.at(i); }
+    void setLinked(const int &i, const bool &on)
+    {
+        links[i] = on;
+        emit linkedChanged(i);
+    }
     void setColor(Colin::Color, const QColor &color); // only for the visible mode
     int bearingSize() const { return 32; }
 
@@ -74,6 +80,7 @@ public:
 
 signals:
     void settingschanged();
+    void linkedChanged(int i);
     void currentActionChanged(Colin::Action a);
     void clipBoardActionChanged(Colin::clipboardAction a);
 
@@ -97,6 +104,7 @@ private:
 
     static viewPortSettings *instance_;
     QList<Colin::Elements> drawList;
+    QList<bool> links; // the viewports with the same view
     QList<QColor> colors[2]; // light, dark
     Colin::Action toDraw_;
     Colin::clipboardAction toClip_;

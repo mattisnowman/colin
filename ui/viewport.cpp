@@ -30,9 +30,7 @@
 #include "selectorbox.h"
 #include "unitsettings.h"
 
-wgv_tw *viewport::tw = 0;
 catcher::CatchCases viewport::movingObject = catcher::CatchedNothing;
-int viewport::viewCounter = 0;
 
 wgv_tw *viewport::toPaste_ = 0;
 
@@ -42,19 +40,16 @@ const double minZoomfactor = 0.1;
 
 const int edge = 10; // the space around the controls, as for the scale of the grid
 
-static QString linkKey(int id)
-{
-    return QString("linked/viewport%1").arg(id + 1);
-}
-
-viewport::viewport(QWidget *parent) :
-    QWidget(parent)
+viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
+    QWidget(parent),
+    tw(tw),
+    id_(id),
+    globalMatrix_(100, 0, 0, 100, 70, 70)
 {
     mouseIsOverChild = false;
-    id_ = viewCounter++;
     linker = new selectorButton(colinIcons::instance().icon(Colin::Link), this);
     linker->setCheckable(true);
-    linker->setChecked(QSettings("clazzes.org", "Colin").value(linkKey(id()), true).toBool());
+    linker->setChecked(isLinked());
     maximizer = new selectorButton(colinIcons::instance().icon(Colin::Window), this);
     hider = new selectorButton(colinIcons::instance().icon(Colin::Close), this);
     allshower = new selectorButton(colinIcons::instance().icon(Colin::Windows), this);
@@ -72,8 +67,8 @@ viewport::viewport(QWidget *parent) :
     lastMouseButtons = Qt::NoButton;
     lastMousePosition = QPoint(-100, 100);
 
-    selec = new drawSelectionWidget(id(), this);
-    combinations = new clsSelector(this);
+    selec = new drawSelectionWidget(id, this);
+    combinations = new clsSelector(tw, this);
     connect(combinations, SIGNAL(resized()),
                                  this, SLOT(placeSelectors()));
     placeSelectors();
@@ -92,13 +87,20 @@ viewport::viewport(QWidget *parent) :
     selec->installEventFilter(tooltip);
     combinations->installEventFilter(tooltip);
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
-                                          this, SLOT(setTw(wgv_tw*)));
+    connect(tw, SIGNAL(selectionChanged()),
+                       this, SLOT(update()));
+
+    connect(tw, SIGNAL(changedScale()),
+                       this, SLOT(update()));
 
     connect(filelist::instance().undoGroup(), SIGNAL(indexChanged(int)),
                                                      this, SLOT(update()));
 
-    connect(linker, &selectorButton::clicked, this, &viewport::link);
+    connect(linker, &selectorButton::clicked, this, [this](bool on)
+            { vS->setLinked(id_, on); });
+
+    connect(vS, &viewPortSettings::linkedChanged, this, [this]()
+            { linker->setChecked(isLinked()); });
 
     connect(maximizer, SIGNAL(clicked()),
                               this, SLOT(emit_maximizeMe()));
@@ -121,37 +123,6 @@ viewport::viewport(QWidget *parent) :
     allshower->hide();
 }
 
-viewport::~viewport()
-{
-    viewCounter--;
-}
-
-const int &viewport::id() const
-{
-    return id_;
-}
-
-QTransform &viewport::globalMatrix()
-{
-    return tw->view(id());
-}
-
-void viewport::setTw(wgv_tw *t)
-{
-    if(t != 0)
-    {
-        tw = t;
-
-        connect(tw, SIGNAL(selectionChanged()),
-                           this, SLOT(update()));
-
-        connect(tw, SIGNAL(changedScale()),
-                           this, SLOT(update()));
-
-        update();
-    }
-}
-
 void viewport::setFullyArea(bool doI)
 {
     linker->setHidden(doI);
@@ -160,18 +131,8 @@ void viewport::setFullyArea(bool doI)
     allshower->setHidden(!doI);
 }
 
-void viewport::link(bool on)
-{
-    QSettings("clazzes.org", "Colin").setValue(linkKey(id()), on);
-    if(on)
-        emit linked();
-}
-
 void viewport::paintEvent(QPaintEvent *)
 {
-    if(tw == NULL)
-        return;
-
 #ifndef QT_NO_DEBUG
     QElapsedTimer t;
     t.start();
@@ -233,7 +194,7 @@ void viewport::paintEvent(QPaintEvent *)
 
 void viewport::drawStruct(QPainter *p)
 {
-    sPainter.drawStruct(*filelist::instance().currentFile(), p, &globalMatrix(), viewPortSettings::instance().elements(id()));
+    sPainter.drawStruct(*tw, p, &globalMatrix(), viewPortSettings::instance().elements(id()));
 }
 
 static QString coordinates(const QPointF &p)

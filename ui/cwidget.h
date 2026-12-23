@@ -36,19 +36,16 @@ class cWidget : public QWidget
 {
     Q_OBJECT
 public:
-    explicit cWidget(QWidget *parent = 0);
+    explicit cWidget(wgv_tw *tw, QWidget *parent = 0);
     void repaintyourChildren();
     void zoomAll(const QRectF &r);
+    void zoom(const double &factor);
 
 signals:
-    void viewChanged();
     void basePoint(QPointF p);
 
 public slots:
-    void idrequest(int *id);
-    void setViewCount(int i);
     void setVisibleViews(const QByteArray &vis);
-    void setTw(wgv_tw *tw);
     void maximizeView();
     void hideView();
     void showAll();
@@ -59,10 +56,9 @@ public slots:
     inline bool isVisible(const int &i) const { return views.at(i)->isVisible(); }
 
 private:
-    void link(viewport *v);
+    void link(int i);
     void follow(viewport *v);
 
-    QHBoxLayout *layout;
     QList<viewport *> views;
     int rowmax_;
     int hasFullArea;

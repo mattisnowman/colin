@@ -27,50 +27,26 @@
 #include <QMouseEvent>
 #include <QPainter>
 
-#include "filelist.h"
 #include "loadsetmenu.h"
 #include "selectorbox.h"
 
 using selectorBox::offset;
 static const int maxCases = 3; // without the mouse
 
-clsSelector::clsSelector(QWidget *parent) :
-    QWidget(parent)
+clsSelector::clsSelector(wgv_tw *tw, QWidget *parent) :
+    QWidget(parent),
+    tw(tw)
 {
-    tw = 0;
     allowed = true;
     mouseOver = false;
     mousePressed = false;
     setMouseTracking(true);
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
-                                          this, SLOT(setTw(wgv_tw*)));
+    connect(tw, SIGNAL(addedCLS(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(changedCLS(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(erasedCLS(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(changedActiveCLS()), this, SLOT(actualize()));
 
-    actualize();
-}
-
-void clsSelector::dumpTw(QObject *o)
-{
-    if(o == tw)
-    {
-        tw = 0;
-        actualize();
-    }
-}
-
-void clsSelector::setTw(wgv_tw *t)
-{
-    if(tw)
-        tw->disconnect(this);
-    tw = t;
-    if(tw)
-    {
-        connect(tw, SIGNAL(destroyed(QObject*)), this, SLOT(dumpTw(QObject*)));
-        connect(tw, SIGNAL(addedCLS(int)), this, SLOT(actualize()));
-        connect(tw, SIGNAL(changedCLS(int)), this, SLOT(actualize()));
-        connect(tw, SIGNAL(erasedCLS(int)), this, SLOT(actualize()));
-        connect(tw, SIGNAL(changedActiveCLS()), this, SLOT(actualize()));
-    }
     actualize();
 }
 
@@ -85,7 +61,7 @@ void clsSelector::allowToShow(bool allow)
 void clsSelector::actualize()
 {
     setFixedSize(sizeHint());
-    setVisible(allowed && tw && tw->cls_n() > 0);
+    setVisible(allowed && tw->cls_n() > 0);
     update();
     emit resized();
 }
@@ -93,8 +69,6 @@ void clsSelector::actualize()
 QList<clsSelector::row> clsSelector::rows() const
 {
     QList<row> r;
-    if(!tw)
-        return r;
     for(int i = 0; i < tw->cls_n(); i++)
         if(mouseOver || tw->isActiveCLS(i))
             r.append(row(tw->cls(i).name(), i));

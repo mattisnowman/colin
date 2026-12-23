@@ -36,7 +36,8 @@ class viewPortPresenter : public QWidget
 {
     Q_OBJECT
 public:
-    explicit viewPortPresenter(cWidget *c, QWidget *parent = 0);
+    explicit viewPortPresenter(QWidget *parent = 0);
+    void setViewports(cWidget *c) { central = c; }
     void paintEvent(QPaintEvent *);
     void mousePressEvent(QMouseEvent *e);
     void mouseMoveEvent(QMouseEvent *e);

@@ -223,9 +223,7 @@ public:
     void selectBearing(const int &i, const bool &sel) { nodes[i].bearing_editable().select(sel); }
     void emitSelectionChanged() { emit selectionChanged(); }
 
-    // view of the structure in the GUI
-    QTransform &view(int i);
-
+    // scales of the drawing
     const double &scaleM() const { return scale_m; }
     void setScaleM(const double &s) { setScale(&scale_m, mMax(), s); }
 
@@ -310,7 +308,6 @@ private:
     QList<bool> activeCls; // one for every combined load set
     int currentBls;
 
-    QList<QTransform> views;
     double scale_p;
     double scale_lineLoad;
     double scale_m;

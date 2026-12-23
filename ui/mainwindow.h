@@ -35,8 +35,8 @@
 #include <QStackedWidget>
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QSplitter>
 #include <QClipboard>
+#include <QHash>
 
 #include "swidget.h"    // settings
 #include "libwidget.h"  // materials and cross sections
@@ -47,7 +47,7 @@
 #include "viewpanel.h"  // visible viewports
 #include "colintooltip.h"
 #include "shortcutsettings.h"
-#include "treeview.h"
+#include "filepage.h"
 #include "wgv.h"
 #include "structprinter.h"
 
@@ -82,6 +82,8 @@ private:
     void newToolPanel(const QString &id, const toolPanel::Mode &mode,
                       const QList<QPair<Colin::Action, QString>> &members, const int &family = 0);
     void newSnapPanel();
+
+    void showFile(wgv_tw *tw);
 
     void showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
                      const QKeySequence &shortcut);
@@ -133,8 +135,6 @@ private:
     cToolBar *toolbar;      // the only toolbar, with all actions and menus
     cTabBar *tab;           // the tab bar, displays the open files
 
-    QSplitter *drawingPage;   // page with the tree and the viewports
-    cWidget *centralWidget;   // the viewports
     sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page
 
@@ -154,8 +154,10 @@ private:
     QTimer *calcPause;
     scalePanel *scales;
 
-    treeView *tV;
+    viewPanel *views;
 
+    QHash<wgv_tw *, filePage *> pages; // of all files
+    filePage *page;                    // of the current file, still there behind the settings and the library
     wgv_tw *currentTw;
 
     QRect geometryBeforeFullScreen;

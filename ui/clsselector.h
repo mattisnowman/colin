@@ -30,12 +30,12 @@
 
 /* the box with the active combinations in the top left corner of the viewport,
  * all of them are listed under the mouse: a click shows or hides the results.
- * hidden as long as the current file has no combinations */
+ * hidden as long as the file has no combinations */
 class clsSelector : public QWidget
 {
     Q_OBJECT
 public:
-    explicit clsSelector(QWidget *parent = 0);
+    explicit clsSelector(wgv_tw *tw, QWidget *parent = 0);
 
     void allowToShow(bool allow); // only one viewport has this box
     QSize sizeHint() const;
@@ -44,8 +44,6 @@ signals:
     void resized();
 
 public slots:
-    void setTw(wgv_tw *t);
-    void dumpTw(QObject *o);
     void actualize();
 
 protected:

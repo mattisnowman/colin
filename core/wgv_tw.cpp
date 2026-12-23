@@ -776,17 +776,6 @@ void wgv_tw::applyResults()
     }
 }
 
-QTransform &wgv_tw::view(int i)
-{
-    for(int id = views.size() - 1; id < i + 1; id++)
-    {
-        views.append(QTransform(100, 0, 0,
-                                0, 100, 0,
-                                70, 70, 1));
-    }
-    return views[i];
-}
-
 int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
 {
     for(int i = 0; i < node_n(); i++)
