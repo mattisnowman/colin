@@ -1120,13 +1120,13 @@ double wgv_tw::mMax() const
     }
     if(isCalculated())
         m = qMax(m, globalMMax);
-    return qMax(m, 1.);
+    return m;
 }
 
 // the biggest line load or the biggest force of the others
 static double biggestLoad(const QList<wgv_load> &loads, bool lineLoads)
 {
-    double p = 1;
+    double p = 0;
     for(const wgv_load &l : loads)
     {
         if(lineLoads ? l.isDistributed() : l.isDouble() || l.typ() == wgv_load::nodeLoad)

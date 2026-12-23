@@ -286,7 +286,7 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
     for(int i = 0; i < tw->load_n(); i++)
     {
         const wgv_load &l = tw->load(i);
-        if(l.at() != node || l.isOnBeam())
+        if(l.at() != node || l.isOnBeam() || (l.Px() == 0 && l.Pz() == 0 && l.M() == 0))
             continue;
         if(l.typ() == wgv_load::nodeLoad)
         {
