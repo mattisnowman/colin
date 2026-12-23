@@ -9,13 +9,10 @@
 #
 # Packages on Debian, Ubuntu and Mint: g++ cmake qt6-base-dev qt6-svg-dev
 #
-# For the browser, with Qt for WebAssembly, the desktop Qt of the same version
-# and the Emscripten version that belongs to it (5.0.5 for Qt 6.12.1):
+# For the browser: publish-web.sh builds in ~/colin-build-wasm and uploads the
+# result. To try a change on this computer after the first run:
 #
-#     source /path/to/emsdk/emsdk_env.sh
-#     sh /path/to/Qt/wasm_singlethread/bin/qt-cmake -S /path/to/colin \
-#         -B ~/colin-build-wasm -DQT_HOST_PATH=/path/to/Qt/gcc_64 -DBUILD_TESTING=OFF
-#     cmake --build ~/colin-build-wasm --parallel
+#     cmake --build ~/colin-build-wasm
 #     python3 -m http.server --bind 127.0.0.1 --directory ~/colin-build-wasm
 #
 # and open http://localhost:8000
