@@ -43,7 +43,7 @@ static const struct
     {"node_ref", 0x9aa1ad, 0x7b828d},
     {"beam_ref", 0x9aa1ad, 0x7b828d},
     {"bearing_ref", 0x9aa1ad, 0x7b828d},
-    {"grid", 0xc4cad3, 0x4a4f57},
+    {"grid", 0xdce0e6, 0x383c43},
     {"N_p", 0x2f9e5b, 0x50dc64},
     {"Q_p", 0x2b6fe8, 0x5a96ff},
     {"M_p", 0xe0483e, 0xff5a5a},
