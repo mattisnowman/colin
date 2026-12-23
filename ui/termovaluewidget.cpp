@@ -81,20 +81,6 @@ void termoValueWidget::paintEvent(QPaintEvent *)
     structPainter::drawThermometer(&p, QRect(0, 0, 50, 120), value, viewPortSettings::instance().ink(), hasFocus(), &dMax, &dMin);
     minP = dMin;
     maxP = dMax;
-
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << Qt::endl
-           << Qt::endl
-           << "entering termoWidget PaintEvent" << Qt::endl;
-    debugS << "value = " << value << Qt::endl;
-    debugS << "min = " << min << Qt::endl;
-    debugS << "max = " << min << Qt::endl;
-    debugS << "minP = " << minP << Qt::endl;
-    debugS << "maxP = " << maxP << Qt::endl
-           << Qt::endl
-           << Qt::endl;
-#endif
 }
 
 void termoValueWidget::mousePressEvent(QMouseEvent *e)
@@ -115,15 +101,6 @@ void termoValueWidget::mouseMoveEvent(QMouseEvent *e)
         yVal = minP;
     else
         yVal = e->position().y();
-
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << Qt::endl
-           << Qt::endl
-           << "entering termoWidget mouseMoveEvent" << Qt::endl;
-    debugS << "value old = " << value << Qt::endl;
-    debugS << "value new before snap = " << max - (yVal - maxP) * (max - min) / (minP - maxP) << Qt::endl;
-#endif
 
     double val = max - (yVal - maxP) * (max - min) / (minP - maxP);
     double rounded = static_cast<int>(val) / 10;

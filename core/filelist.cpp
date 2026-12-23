@@ -164,33 +164,14 @@ void filelist::changeTab(const int &step)
 
 bool filelist::openT(const QString &url)
 {
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << "open file \"" << url << "\"" << Qt::endl;
-#endif
     QFile f(url);
-    if(!f.exists())
-    {
-#ifndef QT_NO_DEBUG
-        debugS << "file does not exist! :(" << Qt::endl;
-#endif
-        return false;
-    }
     if(!f.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-#ifndef QT_NO_DEBUG
-        debugS << "can not open file" << Qt::endl;
-#endif
         return false;
-    }
     foreach(cfile file, files)
     {
         if(file.filepath == url)
         {
             this->changeCurrentTo(file.tw);
-#ifndef QT_NO_DEBUG
-            debugS << "file already open! switching to workspace" << Qt::endl;
-#endif
             return false;
         }
     }
@@ -209,26 +190,10 @@ bool filelist::openT(const QString &url)
     else
     {
         delete tw;
-
-#ifndef QT_NO_DEBUG
-        debugS << Qt::endl
-               << "erros while parsing/finished at:" << Xr.errors() << Qt::endl;
-        if(Xr.errorString().isEmpty())
-            debugS << "no errors" << Qt::endl;
-#endif // QT_NO_DEBUG
-
         return false;
     }
 
     appendtoRecUsed(url);
-
-#ifndef QT_NO_DEBUG
-    debugS << Qt::endl
-           << "erros while parsing/finished at:" << Xr.errors() << Qt::endl;
-    if(Xr.errorString().isEmpty())
-        debugS << "no errors" << Qt::endl;
-#endif // QT_NO_DEBUG
-
     return true;
 }
 

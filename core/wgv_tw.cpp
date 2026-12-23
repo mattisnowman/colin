@@ -1021,12 +1021,6 @@ void wgv_tw::invertSelection()
 
 void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
 {
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << "selection" << Qt::endl
-           << "rect(l, r, t, b) = " << r.left() << ", " << r.y() << ", " << r.top() << ", " << r.bottom() << Qt::endl;
-#endif
-
     for(int i = 0; i < node_n(); i++)
     {
         if(r.contains(node(i).toQPointF()))
@@ -1247,17 +1241,9 @@ void wgv_tw::deleteSelection()
     beginS(tr("delete"));
     for(int i = 0; i < load_n();)
     {
-#ifndef QT_NO_DEBUG
-        QTextStream debugg(stdout);
-        debugg << "load[" << i << (load(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
-#endif
-
         if(load(i).isSelected())
         {
             removeLoad(i);
-#ifndef QT_NO_DEBUG
-            debugg << "removed load[" << i << "]" << Qt::endl;
-#endif
         }
         else
         {
@@ -1267,48 +1253,26 @@ void wgv_tw::deleteSelection()
 
     for(int i = 0; i < beam_n();)
     {
-#ifndef QT_NO_DEBUG
-        QTextStream debugg(stdout);
-        debugg << "beam[" << i << (beam(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
-#endif
-
         if(beam(i).isSelected())
         {
             removeBeam(i);
-#ifndef QT_NO_DEBUG
-            debugg << "removed beam[" << i << "]" << Qt::endl;
-#endif
         }
         else
         {
             i++;
         }
-#ifndef QT_NO_DEBUG
-        debugg << "next beam = beam[" << i << "]" << Qt::endl;
-#endif
     }
 
     for(int i = 0; i < node_n();)
     {
-#ifndef QT_NO_DEBUG
-        QTextStream debugg(stdout);
-        debugg << "node[" << i << (node(i).isSelected() ? "] is selected" : "] is not selected") << Qt::endl;
-#endif
-
         if(node(i).isSelected())
         {
             removeNode(i);
-#ifndef QT_NO_DEBUG
-            debugg << "removed node[" << i << "]" << Qt::endl;
-#endif
         }
         else
         {
             i++;
         }
-#ifndef QT_NO_DEBUG
-        debugg << "next node = node[" << i << "]" << Qt::endl;
-#endif
     }
     endS();
 }

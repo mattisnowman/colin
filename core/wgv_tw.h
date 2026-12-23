@@ -28,10 +28,6 @@
 #include <QTransform>
 #include <QList>
 #include <QObject>
-#include <QTextStream>
-#ifndef QT_NO_DEBUG
-#include <cstdio>
-#endif
 
 #include "wgv_beam.h"
 #include "wgv_load.h"

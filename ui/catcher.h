@@ -33,10 +33,6 @@
 #include "colin_namespace.h"
 #include "filelist.h"
 
-#ifndef QT_NO_DEBUG
-#include <QTextStream>
-#endif
-
 class catcher
 {
 public:

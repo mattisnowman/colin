@@ -568,16 +568,6 @@ void viewport::drawCursorAxes(QPainter *p)
         p->setBrush(Qt::NoBrush);
         p->setRenderHint(QPainter::Antialiasing, false);
 
-#ifndef QT_NO_DEBUG
-
-        p->save();
-        p->resetTransform();
-        p->drawText(QRect(width() - 100, height() - 100, 100, 25), QString("%1 %2").arg(cursorpos.x()).arg(cursorpos.y()));
-        p->drawText(QRect(width() - 100, height() - 75, 100, 25), QString("%1").arg(static_cast<int>(cC)));
-        p->drawText(QRect(width() - 100, height() - 50, 100, 25), QString("%1 %2").arg(first).arg(aditional));
-        p->restore();
-#endif // QT_NO_DEBUG
-
         p->drawLine(0, cursorpos.y(), width(), cursorpos.y());
         p->drawLine(cursorpos.x(), 0, cursorpos.x(), height());
         p->drawRect(cursorpos.x() - 3, cursorpos.y() - 3, 6, 6);
@@ -1138,13 +1128,6 @@ void viewport::setDrawCursor(Colin::Action a)
     {
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoom).pixmap(QSize(32, 32)), 22, 10));
     }
-#ifndef QT_NO_DEBUG
-    else
-    {
-        QTextStream debugS(stdout);
-        debugS << "cursorChange! enumeration not handled: " << int(a) << Qt::endl;
-    }
-#endif
 
     if(a != Colin::drawTemp)
         termoValueWidget::deleteInstance();

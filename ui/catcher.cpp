@@ -354,9 +354,6 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
 {
     if(allOff)
         return -1;
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-#endif
 
     bool testForGrid(c->testFlag(CatchedGrid));
     const wgv_tw &tw = *filelist::instance().currentFile();
@@ -444,11 +441,6 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
         }
         else if(viewPortSettings::instance().toDraw() == Colin::drawBeam)
         {
-#ifndef QT_NO_DEBUG
-            debugS << "/////////////////////////////////////////////" << Qt::endl;
-            debugS << "local ortho snap!" << Qt::endl;
-#endif
-
             if(tw.lastObjectNode() > 0)
             {
                 double length = sqrt(pow(oldPos.x() - newPos->x(), 2) + pow(oldPos.y() - newPos->y(), 2));
@@ -457,26 +449,11 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
                 if(angle < 0)
                     angle += M_PI * 2.; // [0, 2Pi[
 
-#ifndef QT_NO_DEBUG
-                debugS << "lenght = " << length << Qt::endl;
-                debugS << "angleRange = " << angleRange << Qt::endl;
-                debugS << "angle = " << angle << Qt::endl;
-#endif
-
                 for(int i = 0; i < tw.beam_n(); i++)
                 {
-#ifndef QT_NO_DEBUG
-                    debugS << "beam nr = " << i << Qt::endl;
-#endif
-
                     if(tw.beam(i).leftNodeI() == tw.lastObjectNode() ||
                        tw.beam(i).rightNodeI() == tw.lastObjectNode())
                     {
-#ifndef QT_NO_DEBUG
-                        debugS << "beam nr = " << i << Qt::endl;
-                        debugS << "beamangle = " << tw.beam(i).angle() << Qt::endl;
-#endif
-
                         double beamangle = tw.beam(i).angle();
 
                         forever
@@ -489,41 +466,17 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
                                 break;
                         } // [0, Pi/2[
 
-#ifndef QT_NO_DEBUG
-                        debugS << "pos. beamangle = " << beamangle << Qt::endl;
-#endif
-
                         for(int m = 0; m < 4; m++)
                         {
-#ifndef QT_NO_DEBUG
-                            debugS << "angle = " << angle << Qt::endl;
-#endif
-
                             if(fabs(beamangle - angle) < angleRange)
                             {
-#ifndef QT_NO_DEBUG
-                                debugS << "using beam nr " << i << Qt::endl;
-                                debugS << "oldPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
-
-#endif
                                 if(testForGrid)
                                     grid::instance().gridCatch(&length, scale, catchRange_);
                                 *newPos = oldPos + QPointF(cos(beamangle) * length, sin(beamangle) * length);
 
-#ifndef QT_NO_DEBUG
-                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
-                                debugS << "newPosition = P(" << newPos->x() << " / " << newPos->y() << " )" << Qt::endl;
-#endif
-
                                 *c = catcher::CatchedOrthoLokal;
                                 return i;
                             }
-#ifndef QT_NO_DEBUG
-                            else
-                            {
-                                debugS << "ignored" << Qt::endl;
-                            }
-#endif
                             beamangle += M_PI / 2.;
                         }
                     }

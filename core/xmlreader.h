@@ -45,7 +45,6 @@ public:
     void readBLS();
     void readCLS();
     wgv_bearing readBearing();
-    QString errors() const;
 
 private:
     double number(const QString &name) const;

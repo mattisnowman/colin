@@ -906,14 +906,6 @@ void MainWindow::paste()
     XmlReader reader(tw);
     reader.read(QApplication::clipboard()->text().toUtf8());
 
-#ifndef QT_NO_DEBUG
-    QTextStream debugS(stdout);
-    debugS << "paste struct" << Qt::endl;
-    debugS << "beamcount" << tw->beam_n() << Qt::endl;
-    debugS << "nodecount" << tw->node_n() << Qt::endl;
-    debugS << "loadcount" << tw->load_n() << Qt::endl;
-#endif
-
     if(tw->node_n() == 0 && tw->load_n() > 0)
     {
         if(!tw->load(0).isOnBeam())

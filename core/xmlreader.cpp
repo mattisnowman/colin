@@ -213,11 +213,3 @@ void XmlReader::readProfile()
     profileMap.insert(p.name(), LIB.addMissing(p));
     skipCurrentElement();
 }
-
-QString XmlReader::errors() const
-{
-    return QObject::tr("%1\nLine %2, column %3")
-        .arg(errorString())
-        .arg(lineNumber())
-        .arg(columnNumber());
-}

@@ -27,10 +27,6 @@
 #include "unitsettings.h"
 #include "colinicons.h"
 
-#ifndef QT_NO_DEBUG
-#include <QDebug>
-#endif // QT_NO_DEBUG
-
 // all sizes in pixels
 const double beamWidth = 3;
 const double lineWidth = 1.5; // symbols, loads and diagrams

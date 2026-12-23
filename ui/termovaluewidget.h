@@ -30,10 +30,6 @@
 #include "structpainter.h"
 #include <QMouseEvent>
 
-#ifndef QT_NO_DEBUG
-#include <QTextStream>
-#endif
-
 class termoValueWidget : public QWidget
 {
     Q_OBJECT
