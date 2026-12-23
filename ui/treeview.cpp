@@ -31,6 +31,7 @@
 #include "objectmenu.h"
 
 #include <QColorDialog>
+#include <QHeaderView>
 #include <QSignalBlocker>
 
 treeView::treeView(wgv_tw *tw, QWidget *parent) :
@@ -40,6 +41,10 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     this->setColumnCount(6);
     this->setRootIsDecorated(true);
     this->setRootIndex(QModelIndex());
+    this->setHeaderHidden(true); // every list has its own titles
+    // the first column fits its texts, the others share the rest
+    header()->setSectionResizeMode(QHeaderView::Stretch);
+    header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
 
     nodeParent = new QTreeWidgetItem(this);
     nodeParent->setIcon(0, colinIcons::instance().icon(Colin::drawNode));
@@ -74,11 +79,6 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     this->setAllColumnsShowFocus(true);
     this->setAlternatingRowColors(true);
     this->setUniformRowHeights(true);
-
-    QStringList hlab;
-    for(int i = 0; i < columnCount(); i++)
-        hlab.append("");
-    this->setHeaderLabels(hlab);
 
     for(int i = 0; i < columnCount(); i++)
     {
@@ -621,6 +621,12 @@ void treeView::setHeader()
     clsParent->setText(0, tr("combinations"));
     clsParent->setText(1, tr("name"));
     clsParent->setText(2, tr("active"));
+
+    int width = 0; // of the longest title, no column gets narrower
+    for(int i = 0; i < topLevelItemCount(); i++)
+        for(int j = 1; j < columnCount(); j++)
+            width = qMax(width, sizeHintForIndex(indexFromItem(topLevelItem(i), j)).width());
+    header()->setMinimumSectionSize(width);
 }
 
 void treeView::actualizeBeams()

@@ -31,7 +31,7 @@
 #include "treeview.h"
 
 /* The page of one file: its tree and its viewports.
- * All files share the width of the tree and of its columns */
+ * All files share the width of the tree */
 class filePage : public QSplitter
 {
     Q_OBJECT

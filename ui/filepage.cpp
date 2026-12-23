@@ -41,14 +41,10 @@ void filePage::loadLayout()
 {
     QSettings settings("clazzes.org", "Colin");
     restoreState(settings.value("MainWindow/splitter").toByteArray());
-    for(int i = 0; i < 5; i++)
-        tree_->setColumnWidth(i, settings.value(QString("tree/columnwidth%1").arg(i), 60).toInt());
 }
 
 void filePage::saveLayout() const
 {
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/splitter", saveState());
-    for(int i = 0; i < 5; i++)
-        settings.setValue(QString("tree/columnwidth%1").arg(i), tree_->columnWidth(i));
 }
