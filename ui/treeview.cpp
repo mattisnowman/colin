@@ -256,11 +256,19 @@ void treeView::insertRow(QTreeWidgetItem *parent, const int &i, QTreeWidgetItem 
     parent->insertChild(i, row);
 }
 
+void treeView::deleteRow(QTreeWidgetItem *row)
+{
+    QTreeWidgetItem *parent = row->parent(), *next = parent->child(parent->indexOfChild(row) + 1);
+    if(currentItem() == row || (currentItem() && currentItem()->parent() == row)) // Qt would also select the next one
+        setCurrentItem(next ? next : parent, currentColumn(), QItemSelectionModel::NoUpdate);
+    delete row;
+}
+
 void treeView::removeRow(QTreeWidgetItem *parent, const int &i)
 {
     closeOpenEditor();
     const QSignalBlocker blocker(this);
-    delete parent->child(i);
+    deleteRow(parent->child(i));
     recount(parent, i);
 }
 
@@ -322,9 +330,11 @@ void treeView::setNode(const int &i, const wgv_node &n)
     else
     {
         if(node->childCount() != 0)
+        {
             if(node->child(0) == openitem)
                 openitem = 0;
-        delete node->child(0);
+            deleteRow(node->child(0));
+        }
     }
     blockSignals(false);
 }
@@ -455,7 +465,7 @@ void treeView::addBLS(const int &i)
 void treeView::removeBLS(const int &i)
 {
     closeOpenEditor();
-    delete blsParent->child(i);
+    deleteRow(blsParent->child(i));
     actualizeBLS();
 }
 
@@ -503,7 +513,7 @@ void treeView::addCLS(const int &i)
 void treeView::removeCLS(const int &i)
 {
     closeOpenEditor();
-    delete clsParent->child(i);
+    deleteRow(clsParent->child(i));
     actualizeCLS();
 }
 
@@ -520,7 +530,7 @@ void treeView::setCLS(const int &i)
     if(rowCount(set) > c.count())
         closeOpenEditor();
     while(rowCount(set) > c.count())
-        delete set->child(rowCount(set) - 1);
+        deleteRow(set->child(rowCount(set) - 1));
     while(rowCount(set) < c.count())
     {
         QTreeWidgetItem *part = new QTreeWidgetItem();

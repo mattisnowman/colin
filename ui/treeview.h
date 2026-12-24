@@ -38,6 +38,7 @@ public:
     explicit treeView(wgv_tw *tw, QWidget *parent = 0);
 
     void insertRow(QTreeWidgetItem *parent, const int &i, QTreeWidgetItem *row);
+    void deleteRow(QTreeWidgetItem *row);
     void removeRow(QTreeWidgetItem *parent, const int &i);
     void recount(QTreeWidgetItem *parent, const int &i);
     void fill();
