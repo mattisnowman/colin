@@ -28,17 +28,15 @@
 #include <QIcon>
 #include <QLabel>
 #include <QPainter>
-#include <QKeySequence>
-#include <functional>
 
-#include "appearance.h"
 #include "colin_namespace.h"
+#include "svgicons.h"
 #include "wgv_bearing.h"
 #include "viewportsettings.h"
 #include "catcher.h"
 #include "wgv_load.h"
 
-class colinIcons
+class colinIcons : public svgIcons
 {
 public:
     static colinIcons &instance()
@@ -48,21 +46,6 @@ public:
         return *instance_;
     }
 
-    //! Where the icons are: compiled into the program, see icons/icons.qrc.
-    static const QString icondir_;
-
-    //! The file of an SVG icon: dark artwork for light backgrounds or
-    //! light artwork for dark backgrounds.
-    static QString svg(const QString &name, bool darkArt = true);
-    //! An SVG icon, its On state is in the file name_on if there is one. The artwork
-    //! follows the light and dark mode. Below 40 device pixels it is drawn
-    //! from the heavier drawing in small/.
-    static QIcon svgIcon(const QString &name);
-    //! An SVG icon rendered for a size x size area of the screen.
-    static QPixmap pixmap(const QString &name, bool darkArt = !appearance::isDark(), int size = 64);
-    //! Shows pixmap() in label, again whenever the artwork changes.
-    static void showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap);
-
     QIcon icon(const Colin::Action &a) const;
     QIcon icon(const catcher::CatchCases &c) const;
     QIcon icon(const Colin::otherAction &a) const;
@@ -71,11 +54,6 @@ public:
     QIcon icon(const Colin::Color &c) const;
 
     inline QIcon icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
-
-    QPixmap icon(const QString &key) const;
-    QPixmap icon(const QKeySequence &s) const;
-
-    static inline QSize iconSize() { return QSize(24, 24); }
 
 private:
     colinIcons() {}

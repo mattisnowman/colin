@@ -1,0 +1,20 @@
+# What Colin and Colin-cs have in common in their windows. The icons are in the
+# programs, see icons.qrc.
+
+add_library(colin_common STATIC
+    abstractcolintooltip.h
+    appearance.cpp
+    appearance.h
+    colintooltip.cpp
+    colintooltip.h
+    ctoolbar.h
+    gridlines.cpp
+    gridlines.h
+    svgicons.cpp
+    svgicons.h
+    tabbar.cpp
+    tabbar.h
+    toolTipEater.h
+)
+target_include_directories(colin_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(colin_common PUBLIC Qt6::Widgets Qt6::Svg)

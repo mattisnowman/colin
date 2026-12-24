@@ -46,8 +46,6 @@ private:
         *text_,
         *extend_,
         *results_;
-
-    void place();
 };
 
 #endif // VIEWPORTTOOLTIP_H

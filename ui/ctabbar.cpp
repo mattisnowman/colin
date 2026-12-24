@@ -24,213 +24,38 @@
 
 #include "ctabbar.h"
 
+#include "colinicons.h"
+#include "filelist.h"
 #include "savefile.h"
 
 cTabBar::cTabBar(QWidget *parent) :
-    QToolBar(parent)
+    tabBar("Colin", colinIcons::svgIcon("node"), parent)
 {
-    setFixedHeight(30);
-    this->setWindowTitle(tr("tabbar"));
-    this->setMouseTracking(true);
-
-    connect(&filelist::instance(), SIGNAL(currentChanged(int)),
-                                          this, SLOT(repaint()));
-
-    connect(&filelist::instance(), SIGNAL(recUsedCanged()),
-                                          this, SLOT(repaint()));
-
-    connect(&filelist::instance(), SIGNAL(fileClosed()),
-                                          this, SLOT(repaint()));
-}
-
-void cTabBar::paintEvent(QPaintEvent *)
-{
-    const int tabl = tablenght();
-    const double tabw = 18;
-    const double tabh = height() - 2;
-    const filelist &files = filelist::instance();
-    const QList<int> tabs = files.tabs();
-
-    QRect crossrect;
-    bool containing;
-
-    QPainter p(this);
-
-    p.setPen(QColor(100, 100, 100));
-    p.setRenderHint(QPainter::Antialiasing, true);
-    QLinearGradient grad(0, 0, 0, height() - 2);
-    QLinearGradient mousegrad(0, 0, 0, height() - 2);
-    grad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Window));
-    grad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Mid));
-    mousegrad.setColorAt(0, static_cast<QWidget *>(parent())->palette().color(QPalette::Window).lighter(120));
-    mousegrad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Mid).lighter(120));
-    p.setBrush(QBrush(grad));
-
-    // background
-    QStyleOptionToolBar opt;
-    opt.initFrom(this);
-    p.fillRect(rect(), palette().brush(QPalette::Window));
-    style()->drawControl(QStyle::CE_ToolBar, &opt, &p, this);
-
-    QFont colinFont = p.font();
-    colinFont.setPixelSize(height() - 10);
-    p.save();
-    p.setFont(colinFont);
-    p.setPen(palette().color(QPalette::WindowText));
-    QRect boundingRectColinText;
-    p.drawText(rect().adjusted(0, 0, -10, 0),
-               static_cast<int>(Qt::AlignRight | Qt::AlignVCenter),
-               QString("[Colin]"),
-               &boundingRectColinText);
-    p.restore();
-    colinIcons::instance().icon(Colin::drawNode).paint(&p, boundingRectColinText.x() - height(), 2, height() - 4, height() - 4, Qt::AlignCenter);
-
-    if(this->mapToGlobal(QPoint(0, 0)).y() < 200)
-    {
-        p.setTransform(QTransform(1, 0, 0,
-                                  0, -1, 0,
-                                  0, height(), 1));
-    }
-
-    // outline of a tab
-    QPainterPath tab;
-    tab.cubicTo(tabw / 2, 0,
-                tabw / 2, tabh,
-                tabw, tabh);
-    tab.lineTo(tabl - tabw, tabh);
-    tab.cubicTo(tabl - tabw / 2, tabh,
-                tabl - tabw / 2, 0,
-                tabl, 0);
-
-    // the tabs behind the current one
-    p.save();
-    for(const int &t : tabs)
-    {
-        if(t != files.currentIndex())
-        {
-            if(tab.contains(p.transform().inverted().map(mapFromGlobal(QCursor::pos()))))
-                p.setBrush(mousegrad);
-            else
-                p.setBrush(grad);
-            p.drawPath(tab);
-        }
-        p.translate(dwtab(), 0);
-    }
-    p.restore();
-
-    // extend the outline of the current tab to the whole width
-    QTransform t;
-    t.translate(dwtab() * tabs.indexOf(files.currentIndex()), 0);
-    tab = t.map(tab);
-    tab.lineTo(width() + 1, 0);
-    tab.lineTo(width() + 1, -1);
-    tab.lineTo(-1, -1);
-    tab.lineTo(-1, 0);
-    tab.closeSubpath();
-
-    // shadow
-    p.translate(1, 1);
-    p.setBrush(static_cast<QWidget *>(parent())->palette().color(QPalette::Shadow));
-    p.setPen(static_cast<QWidget *>(parent())->palette().color(QPalette::Shadow));
-    p.drawPath(tab);
-    p.translate(-1, -1);
-
-    p.setPen(QColor(100, 100, 100));
-
-    grad.setColorAt(1, static_cast<QWidget *>(parent())->palette().color(QPalette::Light));
-    p.setBrush(QBrush(grad));
-
-    p.drawPath(tab);
-
-    p.resetTransform();
-    p.setPen(palette().color(QPalette::WindowText));
-    // names and icons
-    const QIcon &cross = colinIcons::instance().icon(Colin::Close);
-    const QIcon &node = colinIcons::instance().icon(Colin::Calculate); // TODO: replace with a tab icon
-    for(int i = 0; i < tabs.size(); i++)
-    {
-        const int t = tabs.at(i);
-        crossrect = closeRect(i);
-        containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-        cross.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
-                    containing ? QIcon::On : QIcon::Off);
-        if(t >= 0)
-            node.paint(&p, QRect(dwtab() * i + tabw, 9,
-                                 height() - 18, height() - 18));
-        p.drawText(QRect(dwtab() * i + tabw + height() - 14, 0,
-                         tabl - 2 * height() - 8, height() - 2),
-                   Qt::AlignLeft | Qt::AlignVCenter,
-                   tabName(t));
-    }
-
-    // plus icon for a new file
-    crossrect = plusRect();
-    containing = crossrect.contains(mapFromGlobal(QCursor::pos()));
-    const QIcon &pi = colinIcons::instance().icon(Colin::New);
-    pi.paint(&p, crossrect, Qt::AlignCenter, QIcon::Normal,
-             containing ? QIcon::On : QIcon::Off);
-}
-
-QString cTabBar::tabName(const int &tab) const
-{
-    switch(tab)
-    {
-    case filelist::SettingsPage:
-        return tr("settings");
-    case filelist::LibraryPage:
-        return tr("library");
-    default:
-        return filelist::instance().filename(tab);
-    }
-}
-
-void cTabBar::mousePressEvent(QMouseEvent *e)
-{
-    if(e->button() != Qt::LeftButton)
-        return;
-
     filelist &files = filelist::instance();
-    const QList<int> tabs = files.tabs();
-    for(int i = 0; i < tabs.size(); i++)
+    connect(&files, qOverload<int>(&filelist::currentChanged), this, &cTabBar::actualize);
+    connect(&files, &filelist::recUsedCanged, this, &cTabBar::actualize);
+    connect(&files, &filelist::fileClosed, this, &cTabBar::actualize);
+
+    connect(this, &tabBar::selected, this, [&](int i)
+            { files.changeCurrentTo(files.tabs().at(i)); });
+    connect(this, &tabBar::closed, this, [&, this](int i)
+            { closeFile(files.tabs().at(i), this); });
+    connect(this, &tabBar::added, &files, &filelist::newFile);
+    actualize();
+}
+
+void cTabBar::actualize()
+{
+    const filelist &files = filelist::instance();
+    QList<tab> all;
+    for(const int &t : files.tabs())
     {
-        if(closeRect(i).contains(e->pos()))
-        {
-            closeFile(tabs.at(i), this);
-            return;
-        }
-        if(QRect(dwtab() * i, 0, dwtab(), height()).contains(e->pos()))
-        {
-            files.changeCurrentTo(tabs.at(i));
-            return;
-        }
+        if(t == filelist::SettingsPage)
+            all.append({tr("settings"), QIcon()});
+        else if(t == filelist::LibraryPage)
+            all.append({tr("library"), QIcon()});
+        else
+            all.append({files.filename(t), colinIcons::svgIcon("calc")}); // TODO: replace with a tab icon
     }
-    if(plusRect().contains(e->pos()))
-        files.newFile();
-}
-
-QRect cTabBar::closeRect(int i)
-{
-    return QRect(dwtab() * i + tablenght() - height(), 9,
-                 height() - 18, height() - 18);
-}
-
-QRect cTabBar::plusRect()
-{
-    return QRect(dwtab() * (filelist::instance().tabs().size() - 1) + tablenght(), 9,
-                 height() - 18, height() - 18);
-}
-
-int cTabBar::dw()
-{
-    return 14;
-}
-
-int cTabBar::tablenght()
-{
-    return qMin(double(width() - 60) / filelist::instance().tabs().size() + dw(), 180.0);
-}
-
-int cTabBar::dwtab()
-{
-    return tablenght() - dw();
+    setTabs(all, files.tabs().indexOf(files.currentIndex()));
 }

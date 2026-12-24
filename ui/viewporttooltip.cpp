@@ -24,8 +24,6 @@
 
 #include "viewporttooltip.h"
 
-#include <QScreen>
-
 viewPortToolTip::viewPortToolTip(QWidget *parent) :
     abstractColinToolTip(parent)
 {
@@ -68,20 +66,6 @@ void viewPortToolTip::set(const QIcon &i, const QString &s, const QString &more,
     place();
     if(this->isHidden())
         this->show();
-}
-
-// next to the mouse, on the other side of it if there is no room on the screen
-void viewPortToolTip::place()
-{
-    const QPoint distance(30, 30);
-    const QRect screen = parentWidget()->screen()->availableGeometry();
-    const QPoint mouse = QCursor::pos();
-    QPoint corner = mouse + distance;
-    if(corner.x() + width() > screen.right())
-        corner.setX(mouse.x() - distance.x() - width());
-    if(corner.y() + height() > screen.bottom())
-        corner.setY(mouse.y() - distance.y() - height());
-    move(corner);
 }
 
 bool viewPortToolTip::allowed() const

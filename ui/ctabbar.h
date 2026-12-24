@@ -25,31 +25,16 @@
 #ifndef CTABBAR_H
 #define CTABBAR_H
 
-#include <QToolBar>
-#include <QStylePainter>
-#include <QApplication>
-#include <QStyleOptionToolBar>
-#include <QMouseEvent>
+#include "tabbar.h"
 
-#include "filelist.h"
-#include "colinicons.h"
-
-class cTabBar : public QToolBar
+/* The open files, the settings and the library */
+class cTabBar : public tabBar
 {
 public:
     explicit cTabBar(QWidget *parent = 0);
-    void paintEvent(QPaintEvent *);
-    void mouseMoveEvent(QMouseEvent *) { repaint(); }
-    void leaveEvent(QEvent *) { repaint(); }
-    void mousePressEvent(QMouseEvent *e);
 
 private:
-    QString tabName(const int &tab) const;
-    QRect closeRect(int i);
-    QRect plusRect();
-    int dw();
-    int tablenght();
-    int dwtab();
+    void actualize();
 };
 
 #endif // CTABBAR_H

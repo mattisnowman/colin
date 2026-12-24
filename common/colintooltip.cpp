@@ -65,7 +65,7 @@ void colinToolTip::popup(const QString &title, const QString &text_, const QIcon
     this->icon->setPixmap(icon.pixmap(this->icon->size()));
     if(shortcut_ != QKeySequence())
     {
-        this->sequence->setPixmap(colinIcons::instance().icon(shortcut_));
+        this->sequence->setPixmap(svgIcons::keys(shortcut_));
         this->sequence->show();
         this->shortcut->show();
     }

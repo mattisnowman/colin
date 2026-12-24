@@ -1,9 +1,6 @@
 # The program: windows, menus and drawing.
 
 qt_add_executable(Colin
-    abstractcolintooltip.h
-    appearance.cpp
-    appearance.h
     catcher.cpp
     catcher.h
     closedialog.cpp
@@ -15,13 +12,10 @@ qt_add_executable(Colin
     colinicons.h
     colinpushbuttonpart.cpp
     colinpushbuttonpart.h
-    colintooltip.cpp
-    colintooltip.h
     colorsettingswidget.cpp
     colorsettingswidget.h
     ctabbar.cpp
     ctabbar.h
-    ctoolbar.h
     cwidget.cpp
     cwidget.h
     drawselectionwidget.cpp
@@ -69,7 +63,6 @@ qt_add_executable(Colin
     swidget.h
     termovaluewidget.cpp
     termovaluewidget.h
-    toolTipEater.h
     toolpanel.cpp
     toolpanel.h
     treedelegate.cpp
@@ -90,8 +83,7 @@ qt_add_executable(Colin
 )
 target_link_libraries(Colin PRIVATE
     colin_core
-    Qt6::Widgets
-    Qt6::Svg
+    colin_common
 )
 set_target_properties(Colin PROPERTIES
     WIN32_EXECUTABLE TRUE

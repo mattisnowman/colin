@@ -22,36 +22,20 @@
  *
  ***********************************************************/
 
-#ifndef COLINTOOLTIP_H
-#define COLINTOOLTIP_H
+#ifndef GRIDLINES_H
+#define GRIDLINES_H
 
-#include <QWidget>
 #include <QPainter>
-#include <QLinearGradient>
-#include <QLabel>
-#include <QGridLayout>
 
-#include "colinicons.h"
-#include "abstractcolintooltip.h"
-
-class colinToolTip : public abstractColinToolTip
+/* What the drawings and calculations of both programs have in common. All distances are in pixels */
+namespace gridLines
 {
-    Q_OBJECT
-public:
-    explicit colinToolTip(QWidget *parent = 0);
+    QColor axisColor(int direction); // the first axis, the second one, rotation
+    // the cells, and paler lines at the distance fine
+    void draw(QPainter *p, const QPointF &origin, const QRect &rect, double cell, double fine, const QColor &background, const QColor &color);
+    // a bracket as long as a cell of 10^exponent meters, its length is to the right
+    void drawScale(QPainter *p, double cell, int exponent, const QColor &ink);
+    void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, QColor color); // squared
+} // namespace gridLines
 
-signals:
-
-public slots:
-    void popup(const QString &title_, const QString &text_, const QIcon &icon_,
-               const QKeySequence &shortcut_, const QPoint &pos, bool r);
-
-private:
-    QLabel *title,
-        *icon,
-        *description,
-        *shortcut,
-        *sequence;
-};
-
-#endif // COLINTOOLTIP_H
+#endif // GRIDLINES_H

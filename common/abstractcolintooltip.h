@@ -28,6 +28,7 @@
 #include <QEvent>
 #include <QLabel>
 #include <QPainter>
+#include <QScreen>
 
 class abstractColinToolTip : public QLabel
 {
@@ -48,6 +49,20 @@ public:
     void setVisible(bool visible)
     {
         QLabel::setVisible(visible && allowed());
+    }
+
+    // next to the mouse, on the other side of it if there is no room on the screen
+    void place()
+    {
+        const QPoint distance(30, 30);
+        const QRect screen = parentWidget()->screen()->availableGeometry();
+        const QPoint mouse = QCursor::pos();
+        QPoint corner = mouse + distance;
+        if(corner.x() + width() > screen.right())
+            corner.setX(mouse.x() - distance.x() - width());
+        if(corner.y() + height() > screen.bottom())
+            corner.setY(mouse.y() - distance.y() - height());
+        move(corner);
     }
 
     // the look of all tooltips, also for those that are just painted.
