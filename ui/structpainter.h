@@ -94,9 +94,6 @@ public:
 
     static void drawGround(QPainter *p, const QPointF &po);
 
-    void ignoreHotSpots(const bool &ignore);
-    void ignoreSelection(const bool &ignore);
-    void onPaper(const bool &paper); // always the colors of the light mode
 
 private:
     QPainter *p;
@@ -126,13 +123,10 @@ private:
     void drawHotSpot(const QPointF &po);
     double momentAngle(const double &M) const;
 
-    bool ignoreSelection_;
-    bool onPaper_;
 
     const wgv_tw *struct_;
     QColor loadColor(const wgv_load &l) const;
     bool setHalo(const bool &selected, const double &width = 10);
-    bool ignoreHotSpots_;
     Colin::Elements toDraw;
 };
 

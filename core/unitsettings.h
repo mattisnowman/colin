@@ -28,10 +28,6 @@
 #include <QObject>
 #include <cmath>
 
-#define EPREFIX unitSettings::instance().Eprefix()
-#define APREFIX unitSettings::instance().Aprefix()
-#define IPREFIX unitSettings::instance().Iprefix()
-#define HPREFIX unitSettings::instance().hprefix()
 #define PPREFIX unitSettings::instance().Pprefix()
 #define MPREFIX unitSettings::instance().Mprefix()
 #define ANGLEPREFIX (180 / M_PI)

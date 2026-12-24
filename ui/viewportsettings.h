@@ -46,8 +46,7 @@ public:
     inline const Colin::Action &toDraw() const { return toDraw_; }
     inline const Colin::clipboardAction &toClip() const { return toClip_; }
     // the light and the dark mode have their own colors
-    const QColor &color(Colin::Color c) const { return color(c, appearance::isDark()); }
-    const QColor &color(Colin::Color c, bool dark) const { return colors[dark].at(int(c)); }
+    const QColor &color(Colin::Color c) const { return colors[appearance::isDark()].at(int(c)); }
     // for lines and text right on the background
     QColor ink() const { return color(Colin::C_Background).lightness() < 128 ? QColor(235, 235, 235) : QColor(0, 0, 0); }
     const Colin::Elements &elements(const int &i) const { return drawList.at(i); }

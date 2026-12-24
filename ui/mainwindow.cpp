@@ -31,8 +31,6 @@
 #include "xmlwriter.h"
 
 #include <QTimer>
-#include <QPrintDialog>
-#include <QPrinter>
 #include <QScreen>
 
 MainWindow::MainWindow(QWidget *parent) :
@@ -127,7 +125,6 @@ void MainWindow::initActions()
     newAction("new", tr("new"), none, QKeySequence::New, false,
               &filelist::instance(), SLOT(newFile()));
     newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, SLOT(openT()));
-    newAction("print", tr("print"), none, QKeySequence::Print, true, this, SLOT(print()));
     newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, SLOT(saveCurrent()));
     newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, SLOT(saveAsT()));
     newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false,
@@ -291,7 +288,7 @@ void MainWindow::initMenu()
                     recentm->addAction(QString(file).replace("&", "&&"), this,
                                        [=, this] { openFile(file, this); });
                 recentm->setEnabled(!recentm->isEmpty()); });
-    showActions(filem, {"", "print", "", "save", "saveas", "", "closetab", "quit"});
+    showActions(filem, {"", "save", "saveas", "", "closetab", "quit"});
     menuBar()->addMenu(filem);
 
     QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
@@ -999,14 +996,6 @@ void MainWindow::copyBase(const QPointF &p)
     copySelection(p);
     if(removeSelectionAfterCopy)
         deleteSelection();
-}
-
-void MainWindow::print()
-{
-    structPrinter printer(filelist::instance().currentFile());
-    QPrintDialog dialog(&printer, this);
-    if(dialog.exec() == QDialog::Accepted)
-        printer.print();
 }
 
 void MainWindow::zoomIn()

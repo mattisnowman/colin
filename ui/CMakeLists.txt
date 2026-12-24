@@ -1,4 +1,4 @@
-# The program: windows, menus, drawing and printing.
+# The program: windows, menus and drawing.
 
 qt_add_executable(Colin
     abstractcolintooltip.h
@@ -65,8 +65,6 @@ qt_add_executable(Colin
     shortcutsettingswidget.h
     structpainter.cpp
     structpainter.h
-    structprinter.cpp
-    structprinter.h
     swidget.cpp
     swidget.h
     termovaluewidget.cpp
@@ -93,7 +91,6 @@ qt_add_executable(Colin
 target_link_libraries(Colin PRIVATE
     colin_core
     Qt6::Widgets
-    Qt6::PrintSupport
     Qt6::Svg
 )
 set_target_properties(Colin PROPERTIES

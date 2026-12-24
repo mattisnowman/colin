@@ -94,17 +94,12 @@ structPainter::structPainter()
 {
     v = &viewPortSettings::instance();
 
-    ignoreSelection_ = false;
-    ignoreHotSpots_ = false;
-    onPaper_ = false;
     struct_ = 0;
 }
 
 QColor structPainter::color(Colin::Color c) const
 {
-    if(onPaper_ && c == Colin::C_Background)
-        return Qt::white;
-    return v->color(c, appearance::isDark() && !onPaper_);
+    return v->color(c);
 }
 
 QColor structPainter::loadColor(const wgv_load &l) const
@@ -120,7 +115,7 @@ bool structPainter::setHalo(const bool &selected, const double &width)
 {
     p->setPen(roundPen(faded(color(Colin::C_Selection), 90), width));
     p->setBrush(Qt::NoBrush);
-    return selected && !ignoreSelection_;
+    return selected;
 }
 
 // degrees, the arc is as long as the arrow of a force would be
@@ -233,8 +228,6 @@ void structPainter::drawDot(const QPointF &po, const double &rad, const QColor &
 // the handle of a load in the color of the pen
 void structPainter::drawHotSpot(const QPointF &po)
 {
-    if(ignoreHotSpots_)
-        return;
     p->setBrush(color(Colin::C_Load2));
     p->drawEllipse(po, hotSpotRad, hotSpotRad);
 }
@@ -305,7 +298,7 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
 void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf)
 {
     QColor c = color(refconf ? Colin::C_BearingRef : Colin::C_Bearing);
-    if(b.isSelected() && !ignoreSelection_ && !refconf)
+    if(b.isSelected() && !refconf)
         c = color(Colin::C_Selection);
     p->setPen(roundPen(c, lineWidth));
     p->setBrush(color(Colin::C_Background));
@@ -896,19 +889,4 @@ void structPainter::drawGround(QPainter *p, const QPointF &po)
     for(double x = -w; x <= w; x += 5)
         p->drawLine(QPointF(x, 0), QPointF(x - 12, 12));
     p->restore();
-}
-
-void structPainter::ignoreHotSpots(const bool &ignore)
-{
-    ignoreHotSpots_ = ignore;
-}
-
-void structPainter::ignoreSelection(const bool &ignore)
-{
-    ignoreSelection_ = ignore;
-}
-
-void structPainter::onPaper(const bool &paper)
-{
-    onPaper_ = paper;
 }

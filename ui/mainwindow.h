@@ -49,7 +49,6 @@
 #include "shortcutsettings.h"
 #include "filepage.h"
 #include "wgv.h"
-#include "structprinter.h"
 
 class MainWindow : public QMainWindow
 {
@@ -130,7 +129,6 @@ public slots:
 
     void copyBase(const QPointF &p);
 
-    void print();
 
     void zoomIn();
     void zoomOut();

@@ -26,7 +26,7 @@
 #define POLYNOM_H
 
 #include <cmath>
-#include <QString>
+#include <QtGlobal>
 
 namespace DiffOp
 {
@@ -167,56 +167,6 @@ public:
             if(x > 0 && x < l)
                 m = qMax(m, fabs((*this)(x)));
         return m;
-    }
-
-    QString toString(const double &prefix, const char &f, const int &precison) const
-    {
-        QString s;
-        for(int i = T; i >= 0; --i)
-        {
-            if(a[i] != 0)
-            {
-                if(a[i] > 0 && !s.isEmpty())
-                    s.append("+");
-                s.append(QString::number(a[i] * prefix, f, precison));
-                if(i != 0)
-                {
-                    s.append(QString("x"));
-                    switch(i)
-                    {
-                    case 2:
-                        s.append(QChar(0x00B2));
-                        break;
-                    case 3:
-                        s.append(QChar(0x00B3));
-                        break;
-                    case 4:
-                        s.append(QChar(0x2074));
-                        break;
-                    case 5:
-                        s.append(QChar(0x2075));
-                        break;
-                    case 6:
-                        s.append(QChar(0x2076));
-                        break;
-                    case 7:
-                        s.append(QChar(0x2077));
-                        break;
-                    case 8:
-                        s.append(QChar(0x2078));
-                        break;
-                    case 9:
-                        s.append(QChar(0x2079));
-                        break;
-                    default:
-                        break;
-                    }
-                }
-            }
-        }
-        if(s.isEmpty())
-            s.append(QString::number(0, f, precison));
-        return s;
     }
 
     friend bool operator==(const polynom &one, const polynom &sec)
