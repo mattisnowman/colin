@@ -173,6 +173,9 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     connect(this, SIGNAL(itemChanged(QTreeWidgetItem*,int)),
                          this, SLOT(writeData(QTreeWidgetItem*,int)));
 
+    connect(delegate, &treeDelegate::closeEditor, // also if only the focus is gone
+            this, &treeView::closeOpenEditor);
+
     connect(delegate, SIGNAL(openNext()),
                              this, SLOT(nextColumn()));
 

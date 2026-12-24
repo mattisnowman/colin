@@ -139,7 +139,6 @@ bool treeDelegate::eventFilter(QObject *obj, QEvent *event)
     {
         editor->removeEventFilter(this); // it would write the value when the focus leaves
         emit closeEditor(editor);        // gives the focus back to the tree
-        editor->deleteLater();
     };
     const auto writeAndClose = [=, this]()
     {
