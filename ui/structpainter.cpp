@@ -26,6 +26,7 @@
 
 #include "unitsettings.h"
 #include "colinicons.h"
+#include "notebook.h"
 
 // all sizes in pixels
 const double beamWidth = 3;
@@ -44,7 +45,7 @@ QPen structPainter::roundPen(const QColor &color, const double &width)
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
 
-static QColor faded(QColor color, const int &alpha)
+QColor structPainter::faded(QColor color, const int &alpha)
 {
     color.setAlpha(alpha);
     return color;
@@ -190,12 +191,15 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransf
 }
 
 // Upright text in the color of the pen. side tells where it is as seen from po:
-// -1, 0 or 1 in both directions. A number of a node or a beam has a frame.
+// -1, 0 or 1 in both directions. A number of a node or a beam has a frame,
+// everything else belongs to the calculation and is HTML.
 void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad)
 {
     if(!withText)
         return;
-    QRectF box = p->boundingRect(QRectF(), Qt::AlignCenter, text).adjusted(-3, 0, 3, 0);
+    p->save();
+    QRectF box = frameRad > 0 ? p->boundingRect(QRectF(), Qt::AlignCenter, text) : QRectF(QPointF(), notebook::size(text, p->font()));
+    box.adjust(-3, 0, 3, 0);
     if(box.width() < box.height())
         box.setWidth(box.height());
 
@@ -205,7 +209,6 @@ void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QStr
     const double max = 2 * qMax(fabs(d.x()), fabs(d.y()));
     box.moveCenter(QPointF(d.x() * box.width(), d.y() * box.height()) / max);
 
-    p->save();
     p->translate(po);
     p->rotate(-angle);
     const QPen pen = p->pen();
@@ -213,7 +216,10 @@ void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QStr
     p->setBrush(faded(color(Colin::C_Background), 210));
     p->drawRoundedRect(box, frameRad, frameRad);
     p->setPen(pen);
-    p->drawText(box, Qt::AlignCenter, text);
+    if(frameRad > 0)
+        p->drawText(box, Qt::AlignCenter, text);
+    else
+        notebook::draw(p, box, text);
     p->restore();
 }
 
@@ -273,10 +279,10 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         QString name;
         double value;
         QPointF axis;
-    } forces[] = {{"Ax", b.a_x(), QPointF(1, 0)}, {"Az", b.a_z(), QPointF(0, 1)}};
+    } forces[] = {{notebook::symbol("A", "x"), b.a_x(), QPointF(1, 0)}, {notebook::symbol("A", "z"), b.a_z(), QPointF(0, 1)}};
     for(const auto &f : forces)
     {
-        const QString text = units.text(f.value * PPREFIX);
+        const QString text = notebook::text(f.value * PPREFIX);
         if(text == "0")
             continue;
         const QPointF d = f.value > 0 ? f.axis : -f.axis;
@@ -285,13 +291,13 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         drawArrow(p, tail, tip, headLength);
         drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.Peh());
     }
-    const QString text = units.text(b.a_m() * MPREFIX);
+    const QString text = notebook::text(b.a_m() * MPREFIX);
     if(text != "0")
     {
         const double angle = momentAngle(b.a_m());
         drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
-                  QString("A%1 = ").arg(QChar(0x03C6)) + text + " " + units.Meh());
+                  notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.Meh());
     }
 }
 
@@ -396,7 +402,7 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
         foreach(const double &x, toW)
         {
             const double value = f.at(k)(x);
-            const QString text = unitSettings::instance().text(value * prefix);
+            const QString text = notebook::text(value * prefix);
             if(!(x >= 0 && x <= l) || done.contains(x) || text == "0")
                 continue;
             done.append(x);

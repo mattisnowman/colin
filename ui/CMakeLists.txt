@@ -34,6 +34,8 @@ qt_add_executable(Colin
     loadsetmenu.h
     mainwindow.cpp
     mainwindow.h
+    notebook.cpp
+    notebook.h
     objectmenu.cpp
     objectmenu.h
     page.cpp

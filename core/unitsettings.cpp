@@ -104,7 +104,7 @@ static int exponent(const double &value)
 QString unitSettings::text(const double &value, const char &format) const
 {
     // nobody needs the decimals of a large force
-    const int decimals = format == 'f' ? qMax(prec - exponent(value), 0) : prec;
+    const int decimals = format == 'f' ? qMax(prec - exponent(value), 0) : prec + 1;
     const QString text = QString::number(value, format, decimals);
     return qFuzzyIsNull(value) || text.toDouble() == 0 ? "0" : text;
 }

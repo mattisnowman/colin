@@ -23,6 +23,7 @@
  ***********************************************************/
 
 #include "drawselectionwidget.h"
+#include "notebook.h"
 
 #include <QPainter>
 
@@ -82,7 +83,7 @@ QSize drawSelectionWidget::sizeHint() const
 void drawSelectionWidget::drawLetter(QPainter *p, const QRect &rect, const QString &letter, const Colin::Color &c, bool active)
 {
     p->setPen(palette().color(active ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
-    p->drawText(rect, Qt::AlignCenter, letter);
+    notebook::draw(p, rect, notebook::symbol(letter));
     if(active) // the color of the diagram
         p->fillRect(QRect(rect.left() + offset, rect.bottom() - offset + 1, rect.width() - 2 * offset + 1, 2),
                     viewPortSettings::instance().color(c));

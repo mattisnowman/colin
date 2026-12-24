@@ -1782,8 +1782,8 @@ void tst_wgv::units()
     QCOMPARE(u.text(12345.678), QString("12346"));
     QCOMPARE(u.text(2e7), QString("20000000"));
     QCOMPARE(u.text(-1e-9), QString("0"));
-    QCOMPARE(u.text(2e-5, 'e'), QString("2.000e-05"));
-    QCOMPARE(u.text(1e-19, 'e'), QString("0"));
+    QCOMPARE(u.text(2e-5, 'g'), QString("2e-05"));
+    QCOMPARE(u.text(1e-19, 'g'), QString("0"));
 
     QCOMPARE(u.shortText(-12.5), QString("-12.5"));
     QCOMPARE(u.shortText(4. / 3), QString("1.333"));

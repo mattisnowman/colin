@@ -47,6 +47,7 @@ public:
     void drawDoubleLoad(const wgv_load &l, const QLineF &line);
 
     static QPen roundPen(const QColor &color, const double &width);
+    static QColor faded(QColor color, const int &alpha);
     static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head);
     static void drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head);
     static void drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus = false, double *max = 0, double *min = 0);

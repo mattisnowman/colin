@@ -39,7 +39,8 @@ viewPortToolTip::viewPortToolTip(QWidget *parent) :
     layout->addWidget(results_, 2, 0, 1, 2);
     layout->setColumnStretch(1, 1);
     layout->setContentsMargins(10, 8, 10, 8);
-    layout->setSpacing(8);
+    layout->setHorizontalSpacing(8);
+    layout->setVerticalSpacing(4);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 }
 
