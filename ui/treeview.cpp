@@ -293,6 +293,7 @@ void treeView::setNode(const int &i, const wgv_node &n)
     blockSignals(true);
     QTreeWidgetItem *node = nodeParent->child(i);
     QTreeWidgetItem *bear;
+    node->setSelected(n.isSelected()); // undo also brings back the selection
     node->setText(1, unitSettings::instance().shortText(n.x()));
     node->setText(2, unitSettings::instance().shortText(n.z()));
     // the angle belongs to the support, without one there is nothing to rotate
@@ -313,6 +314,7 @@ void treeView::setNode(const int &i, const wgv_node &n)
         else
             bear = node->child(0);
         bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
+        bear->setSelected(n.bearing().isSelected());
 
         for(int j = 0; j < 3; j++)
             bear->setText(j + 1, springText(n.bearing().fixed(j), n.bearing().c(j) * unitSettings::instance().springFactor(j)));
@@ -347,6 +349,7 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
 {
     blockSignals(true);
     QTreeWidgetItem *beam = beamParent->child(i);
+    beam->setSelected(b.isSelected());
     showEnds(beam, b);
     beam->setText(3, QString("%1").arg(b.Mat().name()));
     beam->setText(4, QString("%1").arg(b.Profile().name()));
@@ -375,6 +378,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
 {
     blockSignals(true);
     QTreeWidgetItem *load = loadParent->child(i);
+    load->setSelected(l.isSelected());
     load->setIcon(0, colinIcons::instance().icon(l.typ()));
     load->setText(0, loadTitle(i, l));
     showPlace(load, l);
