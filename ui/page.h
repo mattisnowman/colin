@@ -25,23 +25,36 @@
 #ifndef PAGE_H
 #define PAGE_H
 
+#include <QComboBox>
 #include <QLabel>
 #include <QScrollArea>
 #include <QTableWidget>
+#include <QWheelEvent>
 
 /* The pages without a file, like the settings: all have the same margins,
- * and they scroll if the window is too small */
+ * are white like paper, and scroll if the window is too small */
 class page : public QScrollArea
 {
 public:
     explicit page(QWidget *parent);
 };
 
-/* The big [titles] on the pages */
+/* The titles on the pages, with space above */
 class pageTitle : public QLabel
 {
 public:
     pageTitle(const QString &text, QWidget *parent);
+    static QFont titleFont(QFont f); // from the font of the text
+};
+
+/* The wheel above it scrolls the page, it must not change the choice on the way */
+class pageBox : public QComboBox
+{
+public:
+    using QComboBox::QComboBox;
+
+protected:
+    void wheelEvent(QWheelEvent *e) override { e->ignore(); }
 };
 
 /* A list on a page, looks like the tree */

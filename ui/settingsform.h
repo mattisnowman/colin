@@ -32,17 +32,17 @@
 #include <QPair>
 #include <QWidget>
 
-/* Settings to choose from a list, with their names in front */
+/* Settings below each other. The lists to choose from have their names in front */
 class settingsForm : public QWidget
 {
 public:
     explicit settingsForm(QWidget *parent);
+    void addTitle(const QString &text);
+    void addText(const QString &text);
+    void addWide(QWidget *w); // without a name
     // set gets the number of the chosen entry
     QWidget *addList(QWidget *name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set);
     QWidget *addList(const QString &name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set);
-
-protected:
-    bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
     QFormLayout *form;

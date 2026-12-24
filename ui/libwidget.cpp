@@ -232,8 +232,8 @@ libWidget::libWidget(QWidget *parent) :
         layout->addWidget(table, 1, column);
         layout->setColumnStretch(column, table->columnCount());
     };
-    addList(0, tr("cross sections"), new profileTable(this));
-    addList(1, tr("materials"), new matTable(this));
+    addList(0, tr("Cross sections"), new profileTable(this));
+    addList(1, tr("Materials"), new matTable(this));
 
     QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);

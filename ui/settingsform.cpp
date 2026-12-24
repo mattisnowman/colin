@@ -24,15 +24,29 @@
 
 #include "settingsform.h"
 
-#include <QComboBox>
-#include <QEvent>
-#include <QLabel>
+#include "page.h"
 
 settingsForm::settingsForm(QWidget *parent) :
     QWidget(parent)
 {
     form = new QFormLayout(this);
     form->setContentsMargins(0, 0, 0, 0);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow); // short boxes, wide tables
+}
+
+void settingsForm::addTitle(const QString &text)
+{
+    addWide(new pageTitle(text, this));
+}
+
+void settingsForm::addText(const QString &text)
+{
+    addWide(new QLabel(text, this));
+}
+
+void settingsForm::addWide(QWidget *w)
+{
+    form->addRow(w);
 }
 
 QWidget *settingsForm::addList(const QString &name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set)
@@ -42,22 +56,13 @@ QWidget *settingsForm::addList(const QString &name, const QList<QPair<QString, i
 
 QWidget *settingsForm::addList(QWidget *name, const QList<QPair<QString, int>> &entries, const int &current, const std::function<void(int)> &set)
 {
-    QComboBox *box = new QComboBox(this);
+    pageBox *box = new pageBox(this);
+    box->setMinimumContentsLength(16); // all have the same width
     for(const QPair<QString, int> &e : entries)
         box->addItem(e.first, e.second);
     box->setCurrentIndex(box->findData(current));
-    box->installEventFilter(this);
     connect(box, &QComboBox::currentIndexChanged, this, [=](int i)
             { set(box->itemData(i).toInt()); });
     form->addRow(name, box);
     return box;
-}
-
-// the wheel above a list scrolls the page, it must not change a setting on the way
-bool settingsForm::eventFilter(QObject *o, QEvent *e)
-{
-    if(e->type() != QEvent::Wheel)
-        return QWidget::eventFilter(o, e);
-    e->ignore(); // the parent gets it
-    return true;
 }

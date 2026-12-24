@@ -34,20 +34,28 @@ page::page(QWidget *parent) :
     setFrameShape(NoFrame);
     setWidgetResizable(true);
     setWidget(new QWidget(this));
-    widget()->setContentsMargins(40, 20, 40, 20);
+    widget()->setContentsMargins(40, 0, 40, 20); // the titles have their own space above
+    widget()->setBackgroundRole(QPalette::Base);
 }
 
 pageTitle::pageTitle(const QString &text, QWidget *parent) :
-    QLabel("[" + text + "]", parent)
+    QLabel(text, parent)
 {
-    QFont f = font();
-    f.setPointSize(40);
-    setFont(f);
+    setFont(titleFont(font()));
+    setContentsMargins(0, 24, 0, 0);
+}
+
+QFont pageTitle::titleFont(QFont f)
+{
+    f.setPointSizeF(f.pointSizeF() * 1.4);
+    f.setBold(true);
+    return f;
 }
 
 pageList::pageList(QWidget *parent) :
     QTableWidget(parent)
 {
+    setFrameShape(NoFrame);
     setSelectionBehavior(SelectRows);
     setAlternatingRowColors(true);
     setIconSize(colinIcons::iconSize());

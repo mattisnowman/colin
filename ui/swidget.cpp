@@ -35,10 +35,9 @@
 #include "unitsettings.h"
 #include "viewportsettings.h"
 
-static QWidget *units(QWidget *parent)
+static void addUnits(settingsForm *form)
 {
     unitSettings &uS = unitSettings::instance();
-    settingsForm *form = new settingsForm(parent);
     form->addList(QObject::tr("material constants"),
                   {{"N/m\u00b2", unitSettings::N_m2}, {"kN/m\u00b2", unitSettings::kN_m2}, {"kN/cm\u00b2", unitSettings::kN_cm2}, {"N/cm\u00b2", unitSettings::N_cm2}},
                   uS.EU(), [&uS](int u)
@@ -56,14 +55,12 @@ static QWidget *units(QWidget *parent)
         digits.append({QString::number(i), i});
     form->addList(QObject::tr("precision"), digits, uS.precison(), [&uS](int p)
                   { uS.setPrecison(p); });
-    return form;
 }
 
-static QWidget *look(QWidget *parent)
+static void addLook(settingsForm *form)
 {
     appearance &a = appearance::instance();
     viewPortSettings &vS = viewPortSettings::instance();
-    settingsForm *form = new settingsForm(parent);
     form->addList(QObject::tr("light or dark"),
                   {{QObject::tr("like the system"), appearance::System}, {QObject::tr("light"), appearance::Light}, {QObject::tr("dark"), appearance::Dark}},
                   a.scheme(), [&a](int s)
@@ -73,7 +70,6 @@ static QWidget *look(QWidget *parent)
                   {{QObject::tr("on (slow)"), true}, {QObject::tr("off (fast)"), false}},
                   vS.antialiasing(), [&vS](int on)
                   { vS.setAntiAliasing(on); });
-    return form;
 }
 
 // a key and the mouse wheel
@@ -96,10 +92,9 @@ static QWidget *wheelWith(const QString &key, QWidget *parent)
     return both;
 }
 
-static QWidget *mouseWheel(QWidget *parent)
+static void addMouseWheel(settingsForm *form)
 {
     viewPortSettings &vS = viewPortSettings::instance();
-    settingsForm *form = new settingsForm(parent);
     const QList<QPair<QString, int>> zooms = {{QObject::tr("zoom deformation"), int(Colin::u)}, {QObject::tr("zoom force"), int(Colin::N)}, {QObject::tr("zoom moment"), int(Colin::M)}};
     form->addList(wheelWith(QObject::tr("Ctrl", "mousewheel modificator | Control"), form), zooms, vS.wheelMod(Qt::ControlModifier), [&vS](int e)
                   { vS.setCtrlMod(Colin::Elements(e)); });
@@ -107,7 +102,6 @@ static QWidget *mouseWheel(QWidget *parent)
                   { vS.setShiftMod(Colin::Elements(e)); });
     form->addList(wheelWith(QObject::tr("Alt", "mousewheel modificator | Alt"), form), zooms, vS.wheelMod(Qt::AltModifier), [&vS](int e)
                   { vS.setAltMod(Colin::Elements(e)); });
-    return form;
 }
 
 sWidget::sWidget(QWidget *parent) :
@@ -119,7 +113,7 @@ sWidget::sWidget(QWidget *parent) :
 
     layout = new QVBoxLayout(widget());
     layout->addWidget(restoreB, 0, Qt::AlignLeft);
-    layout->addStretch();
+    layout->addStretch(1);
     showSettings();
 }
 
@@ -127,29 +121,27 @@ sWidget::sWidget(QWidget *parent) :
 void sWidget::showSettings()
 {
     delete settings;
-    settings = new QWidget(this);
-    QVBoxLayout *column = new QVBoxLayout(settings);
-    column->setContentsMargins(0, 0, 0, 0);
-    layout->insertWidget(0, settings, 0, Qt::AlignLeft); // as wide as it needs
+    settingsForm *form = new settingsForm(this);
+    settings = form;
+    layout->insertWidget(0, form, 0, Qt::AlignLeft); // as wide as it needs
 
-    column->addWidget(new pageTitle(tr("units"), settings));
-    column->addWidget(units(settings), 0, Qt::AlignLeft);
+    form->addTitle(tr("Units"));
+    addUnits(form);
 
-    column->addWidget(new pageTitle(tr("appearance"), settings));
-    column->addWidget(look(settings), 0, Qt::AlignLeft);
+    form->addTitle(tr("Appearance"));
+    addLook(form);
 
-    column->addWidget(new pageTitle(tr("colors"), settings));
-    column->addWidget(new QLabel(tr("Click on a color to change it. The light and the dark mode have their own colors."), settings));
-    column->addWidget(new colorSettingsWidget(settings));
+    form->addTitle(tr("Colors"));
+    form->addText(tr("Click on a color to change it. The light and the dark mode have their own colors."));
+    form->addWide(new colorSettingsWidget(form));
 
-    column->addWidget(new pageTitle(tr("mouse wheel"), settings));
-    column->addWidget(mouseWheel(settings), 0, Qt::AlignLeft);
+    form->addTitle(tr("Mouse wheel"));
+    addMouseWheel(form);
 
-    column->addWidget(new pageTitle(tr("shortcuts"), settings));
-    column->addWidget(new QLabel(tr("Click on an action and press the new keys. Esc keeps the old shortcut, Backspace removes it.\n"
-                                    "The context menu restores it."),
-                                 settings));
-    column->addWidget(new shortcutSettingsWidget(settings));
+    form->addTitle(tr("Shortcuts"));
+    form->addText(tr("Click on an action and press the new keys. Esc keeps the old shortcut, Backspace removes it.\n"
+                     "The context menu restores it."));
+    form->addWide(new shortcutSettingsWidget(form));
 }
 
 void sWidget::restore()
