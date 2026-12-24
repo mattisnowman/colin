@@ -55,12 +55,9 @@ public:
     // default color of the i-th load set
     static QColor standardColor(const int &i)
     {
-        static const char *colors[] = {
-            "#000080", "#0000CD", "#20B2AA", "#00BFFF", "#00FA9A", "#00FF00",
-            "#32CD32", "#7CFC00", "#ADFF2F", "#FFFF00", "#FFD700", "#FF8C00",
-            "#FF7F50", "#FF0000", "#DC143C", "#C71585", "#9932CC"};
-        const int count = sizeof(colors) / sizeof(colors[0]);
-        return QColor(colors[(i * 5) % count]);
+        static const char *const colors[] = {
+            "#3d6fb6", "#3a9d7c", "#8a63b8", "#b8902f", "#c45c7c", "#4a9fb8", "#7d8f3a", "#a0674b"};
+        return QColor(colors[i % std::size(colors)]);
     }
 
 private:
