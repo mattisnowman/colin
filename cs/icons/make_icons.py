@@ -77,6 +77,12 @@ ICONS['rotate'] = ('<g transform="rotate(-25 16 17)">' + outline([(10.5, 21), (2
                    '<path d="M%sL%sL%sZ" fill="INK" stroke="none"/>' % (around(7.2, 195), around(16.8, 195), around(13.2, 228)))
 
 
+# two boxes with a rounded corner between them
+ICONS['round'] = ('<path d="M4 4L10.5 4L10.5 11.5A10 10 0 0 0 20.5 21.5L28 21.5L28 28L4 28Z"/>'
+                  '<path d="M10.5 11.5A10 10 0 0 0 20.5 21.5" stroke-width="2.4"/>'
+                  '<path d="M10.5 11.5L10.5 21.5L20.5 21.5" stroke-dasharray="2 1"/>')
+
+
 def gradient(name, y0, y1, top, bottom):
     return ('<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="%g" x2="0" y2="%g">'
             '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (name, y0, y1, top, bottom))

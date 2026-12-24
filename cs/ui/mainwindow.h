@@ -56,7 +56,7 @@ private:
     QAction *newSwitch(const QString &name, const QString &icon, const QKeySequence &shortcut,
                        const std::function<void()> &run, const QString &description, bool on);
     QAction *newTool(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                     std::optional<part::Type> type, const QString &description);
+                     const std::function<void()> &run, const QString &description);
     void initActions();
     void initMenu();
     void addChoices(QMenu *menu, const QStringList &names, int current, const std::function<void(int)> &choose);
@@ -81,13 +81,12 @@ private:
     tabBar *tabs;
     colinToolTip *tip;
     int unitIndex;
-    std::optional<part::Type> tool;
     bool drawHoles = false;
 
     QActionGroup *tools;
     QList<QAction *> drawTools;
     QAction *newA, *openA, *saveA, *saveAsA, *printA, *closeA, *quitA,
-        *undoA, *redoA, *cutA, *copyA, *pasteA, *deleteA, *selectAllA, *rotateA, *switchA, *editA, *colinA,
+        *undoA, *redoA, *cutA, *copyA, *pasteA, *deleteA, *selectAllA, *rotateA, *roundA, *switchA, *editA, *colinA,
         *moveA, *holeA, *snapA, *zoomAllA, *zoomInA, *zoomOutA, *treeA, *fullScreenA;
 };
 

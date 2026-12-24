@@ -163,8 +163,9 @@ double partTree::toMeters(const dimension &d, double number) const
 
 void partTree::setValue(QTreeWidgetItem *item, int column, const dimension &d)
 {
-    const double rounded = std::round(d.value * 1e6) / 1e6; // to micrometers, turned corners have endless decimals
-    item->setText(column, editText(d.kind == dimension::Angle ? rounded : rounded * lengthUnit.factor));
+    // turned corners have endless decimals
+    item->setText(column, editText(d.kind == dimension::Angle ? std::round(d.value * 1e3) / 1e3
+                                                              : std::round(d.value * 1e6) / 1e6 * lengthUnit.factor));
 }
 
 // The rows before the last one, which adds something. Keeps the items, one of them might be edited

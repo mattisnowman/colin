@@ -103,12 +103,9 @@ QAction *MainWindow::newSwitch(const QString &name, const QString &icon, const Q
 }
 
 QAction *MainWindow::newTool(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                             std::optional<part::Type> type, const QString &description)
+                             const std::function<void()> &run, const QString &description)
 {
-    QAction *a = newAction(name, icon, shortcut, [=, this]
-                           {
-                               tool = type;
-                               page->view()->setTool(type); }, description);
+    QAction *a = newAction(name, icon, shortcut, run, description);
     a->setCheckable(true);
     tools->addAction(a);
     return a;
@@ -174,13 +171,16 @@ void MainWindow::initActions()
 
     tools = new QActionGroup(this);
     const auto newDrawTool = [this](part::Type type, const QString &key, const QString &description)
-    { drawTools.append(newTool(part::name(type), part::name(type), QKeySequence(key), type, description)); };
+    { drawTools.append(newTool(part::name(type), part::name(type), QKeySequence(key), [=, this]
+                               { page->view()->setTool(type); }, description)); };
     newDrawTool(part::Rectangle, tr("Ctrl+R"), tr("Click on two opposite corners."));
     newDrawTool(part::Circle, tr("Ctrl+K"), tr("Click on the centre and on any point of the circle."));
     newDrawTool(part::Sector, tr("Ctrl+B"), tr("A slice of a circle: click on the centre, then on the start and the end of the arc. It runs counter-clockwise."));
     newDrawTool(part::Polygon, tr("Ctrl+G"), tr("Click on all corners. A click on the first one, a double click or Enter closes it. It is split into triangles."));
-    moveA = newTool(tr("move and select"), "move", QKeySequence(), std::nullopt,
-                    tr("Drag parts, their points or the view. Keep Ctrl pressed to add a part to the selection."));
+    roundA = newTool(tr("round corners"), "round", QKeySequence(tr("Ctrl+F")), [this]
+                     { page->view()->setRounding(); }, tr("Click on a corner, or on several with Ctrl. An inner one gets a square, or two triangles, minus a sector. From an outer one the square is subtracted and the sector is added."));
+    moveA = newTool(tr("move and select"), "move", QKeySequence(), [this]
+                    { page->view()->setTool(std::nullopt); }, tr("Drag parts, their points or the view. Keep Ctrl pressed to add a part to the selection."));
     moveA->setChecked(true);
 
     const auto apply = [this]
@@ -227,7 +227,7 @@ void MainWindow::initMenu()
 {
     showActions(menuBar()->addMenu(tr("&file")), {newA, openA, nullptr, printA, nullptr, saveA, saveAsA, nullptr, closeA, quitA});
     showActions(menuBar()->addMenu(tr("&edit")), {undoA, redoA, nullptr, copyA, cutA, pasteA, colinA, nullptr, selectAllA, nullptr,
-                                                  editA, rotateA, switchA, deleteA});
+                                                  editA, rotateA, roundA, switchA, deleteA});
     showActions(menuBar()->addMenu(tr("&view")), {zoomAllA, zoomInA, zoomOutA, nullptr, snapA, nullptr, treeA, fullScreenA});
 
     QMenu *settings = menuBar()->addMenu(tr("&settings"));
@@ -272,7 +272,7 @@ void MainWindow::initToolBar()
     bar->setMovable(false);
     showActions(bar, {treeA, nullptr});
     showActions(bar, drawTools);
-    showActions(bar, {holeA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, nullptr, zoomAllA});
+    showActions(bar, {holeA, nullptr, roundA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, nullptr, zoomAllA});
     QWidget *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
@@ -350,7 +350,7 @@ void MainWindow::showFile(filePage *p)
     page = p;
     page->loadLayout();
     applySwitches();
-    page->view()->setTool(tool);
+    tools->checkedAction()->trigger();
     stack->setCurrentWidget(page);
     actualize();
 }

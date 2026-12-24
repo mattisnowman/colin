@@ -2,6 +2,8 @@
 # written calculation, undo and the file format. It must not use QtWidgets.
 
 add_library(colin_cs_core STATIC
+    corners.cpp
+    corners.h
     coverage.cpp
     coverage.h
     document.cpp

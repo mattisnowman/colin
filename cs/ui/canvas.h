@@ -29,6 +29,8 @@
 #include <QWidget>
 #include <optional>
 
+#include "colors.h"
+#include "corners.h"
 #include "document.h"
 #include "unit.h"
 
@@ -40,6 +42,7 @@ public:
     explicit canvas(document *doc, QWidget *parent = nullptr);
 
     void setTool(std::optional<part::Type> type); // what to draw, or nothing to move and select
+    void setRounding();                           // the tool to round corners
     bool escape();                                // stops the last thing the user started, false if there is none
     void setHole(bool on) { hole = on; }
     void setSnap(bool on) { snap = on; }
@@ -88,6 +91,12 @@ private:
     void finishPolygon();
     void finish();
 
+    void findCorners();
+    QList<corner> chosenCorners() const;
+    int cornerAt(const QPointF &pixel) const; // -1 if there is none
+    void roundCorners();                      // the chosen ones, asks for the radius
+    void drawCorners(QPainter *p, const colors &c);
+
     void drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const;
     QStringList dimensionLines(const part &q, int point) const; // point: only this one of a polygon
 
@@ -102,6 +111,11 @@ private:
     bool snap = true;
     std::optional<part> drawn;
     int nextPoint = 0;
+
+    bool roundTool = false;
+    QList<corner> corners;
+    QList<int> chosen;    // of the corners
+    double radius = 0.01; // the last one
 
     Drag drag = Nothing;
     section dragged; // while parts or a point are moved

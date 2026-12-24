@@ -10,6 +10,7 @@
         <file>dark/rectangle.svg</file>
         <file>dark/rectangle_plus.svg</file>
         <file>dark/rotate.svg</file>
+        <file>dark/round.svg</file>
         <file>dark/sector.svg</file>
         <file>dark/sector_plus.svg</file>
         <file>dark/small/add.svg</file>
@@ -21,6 +22,7 @@
         <file>dark/small/rectangle.svg</file>
         <file>dark/small/rectangle_plus.svg</file>
         <file>dark/small/rotate.svg</file>
+        <file>dark/small/round.svg</file>
         <file>dark/small/sector.svg</file>
         <file>dark/small/sector_plus.svg</file>
         <file>dark/small/subtract.svg</file>
@@ -34,6 +36,7 @@
         <file>light/rectangle.svg</file>
         <file>light/rectangle_plus.svg</file>
         <file>light/rotate.svg</file>
+        <file>light/round.svg</file>
         <file>light/sector.svg</file>
         <file>light/sector_plus.svg</file>
         <file>light/small/add.svg</file>
@@ -45,6 +48,7 @@
         <file>light/small/rectangle.svg</file>
         <file>light/small/rectangle_plus.svg</file>
         <file>light/small/rotate.svg</file>
+        <file>light/small/round.svg</file>
         <file>light/small/sector.svg</file>
         <file>light/small/sector_plus.svg</file>
         <file>light/small/subtract.svg</file>

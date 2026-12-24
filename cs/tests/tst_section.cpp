@@ -27,6 +27,7 @@
 #include <QtTest>
 #include <cmath>
 
+#include "corners.h"
 #include "coverage.h"
 #include "document.h"
 #include "report.h"
@@ -71,6 +72,13 @@ static part roughSector(const QPointF &c, double r, double from, double to)
         points.append(c + r * QPointF(std::cos(a), std::sin(a)));
     }
     return polygon(points);
+}
+
+static QList<QPointF> scaled(QList<QPointF> points, double factor)
+{
+    for(QPointF &p : points)
+        p *= factor;
+    return points;
 }
 
 static section rotated(QList<part> parts, double degrees)
@@ -180,6 +188,8 @@ private slots:
     void holes();
     void heb240();
     void contains();
+    void corners_data();
+    void corners();
     void mistakes_data();
     void mistakes();
     void randomMistakes();
@@ -325,6 +335,13 @@ void tst_section::heb240()
     QVERIFY(!isRotated(v));
     QVERIFY(findMistakes({parts}).isEmpty()); // everything only touches
     QCOMPARE(findPieces({parts}).size(), 1);
+
+    parts = parts.first(3); // the same corners, but not by hand
+    for(const corner &c : findCorners({parts}))
+        if(c.inner)
+            parts += rounding(c, r);
+    QCOMPARE(parts.size(), 11);
+    QVERIFY(same(values(parts), v));
 }
 
 void tst_section::contains()
@@ -342,6 +359,93 @@ void tst_section::contains()
     turned.rotate({1, 1}, 45);
     QVERIFY(turned.contains({1, 1 + r}));
     QVERIFY(!turned.contains({1 + 0.9 * r, 1 + 0.5 * r}));
+}
+
+void tst_section::corners_data()
+{
+    QTest::addColumn<QList<part>>("parts");
+    QTest::addColumn<int>("inner");
+    QTest::addColumn<int>("outer");
+    QTest::addColumn<double>("largest"); // radius of all inner corners, or of all if there is none
+    const part base = rect(0, 0, 10, 2);
+    QTest::newRow("box") << QList<part>{base} << 0 << 4 << 1.;
+    QTest::newRow("L") << QList<part>{base, rect(0, 2, 2, 5)} << 1 << 5 << 5.;
+    QTest::newRow("T") << QList<part>{base, rect(4, 2, 2, 7)} << 2 << 6 << 4.;
+    QTest::newRow("cross") << QList<part>{rect(0, 4, 10, 2), rect(4, 0, 2, 10)} << 4 << 8 << 4.;
+    QTest::newRow("U") << QList<part>{base, rect(0, 2, 1, 5), rect(9, 2, 1, 5)} << 2 << 6 << 4.;
+    QTest::newRow("side by side") << QList<part>{base, rect(10, 0, 5, 2)} << 0 << 4 << 1.;
+    QTest::newRow("apart") << QList<part>{base, rect(0, 3, 5, 2)} << 0 << 8 << 1.;
+    QTest::newRow("box with a hole") << QList<part>{rect(0, 0, 10, 10), rect(1, 1, 8, 6, true)} << 4 << 4 << 3.;
+    QTest::newRow("round hole") << QList<part>{rect(0, 0, 10, 10), part(part::Circle, true, {{5, 5}, {6, 5}})} << 0 << 4 << 5.;
+    QTest::newRow("round end") << QList<part>{base, part::sector(false, {10, 1}, 1, -90, 90)} << 0 << 2 << 1.;
+    QTest::newRow("round notch") << QList<part>{base, part(part::Circle, true, {{5, 2}, {6, 2}})} << 0 << 4 << 1.;
+    QTest::newRow("end in a circle") << QList<part>{base, part(part::Circle, false, {{10, 1}, {13, 1}})} << 0 << 2 << 1.;
+    QTest::newRow("quarter circle") << QList<part>{part::sector(false, {}, 5, 0, 90)} << 0 << 1 << 5.;
+    QTest::newRow("polygon") << QList<part>{polygon({{0, 0}, {6, 0}, {6, 2}, {2, 2}, {2, 6}, {0, 6}})} << 1 << 5 << 4.;
+    QTest::newRow("sloped") << QList<part>{base, polygon({{3, 2}, {5, 2}, {8, 5}, {6, 5}})} << 2 << 6 << 3 * std::sqrt(2) * std::tan(qDegreesToRadians(22.5));
+}
+
+void tst_section::corners()
+{
+    QFETCH(QList<part>, parts);
+    QFETCH(int, inner);
+    QFETCH(int, outer);
+    QFETCH(double, largest);
+    for(part &p : parts) // meters, as in the program
+        p = part(p.type(), p.isHole(), scaled(p.points(), 0.01));
+    for(const double degrees : {0., 33., 90., 180.})
+    {
+        const section before = rotated(parts, degrees);
+        const qsizetype pieces = findPieces(before).size();
+        const double mistakes = areaOfMistakes(before); // boxes on top of each other
+        const QList<corner> all = findCorners(before);
+        QList<corner> innerOnes = all;
+        innerOnes.removeIf([](const corner &c)
+                           { return !c.inner; });
+        QCOMPARE(innerOnes.size(), inner);
+        QCOMPARE(all.size(), inner + outer);
+        QVERIFY(near(maxRadius(inner > 0 ? innerOnes : all), largest / 100, 1e-6));
+
+        const double radius = 0.9 * maxRadius(all);
+        section together = before;
+        double area = before.values().A;
+        for(const corner &c : all)
+        {
+            const double half = qDegreesToRadians(c.angle / 2);
+            together.parts += rounding(c, radius);
+            area += (c.inner ? 1 : -1) * radius * radius * (1 / std::tan(half) - (M_PI / 2 - half));
+        }
+        for(const part &p : together.parts)
+            QVERIFY(p.isValid());
+        QVERIFY(near(together.values().A, area));
+        QVERIFY(near(areaOfMistakes(together), mistakes, 1e-3));
+        QCOMPARE(findPieces(together).size(), pieces);
+        QCOMPARE(findCorners(together).size(), 0); // they are round now
+
+        section oneByOne = before;
+        for(int i = 0; i < all.size(); i++)
+        {
+            const QList<corner> left = findCorners(oneByOne);
+            QCOMPARE(left.size(), all.size() - i);
+            QVERIFY(maxRadius({left.first()}) > radius);
+            oneByOne.parts += rounding(left.first(), radius);
+        }
+        QVERIFY(same(oneByOne.values(), together.values()));
+
+        // a second one does not get into the way of the first one, however large that is
+        for(const double share : {0.5, 0.9, 1.})
+        {
+            section greedy = before;
+            QList<corner> left = all;
+            for(int i = 0; i < all.size() && !left.isEmpty(); i++)
+            {
+                greedy.parts += rounding(left.first(), share * left.first().maxRadius);
+                QVERIFY(near(areaOfMistakes(greedy), mistakes, 1e-3));
+                left = findCorners(greedy);
+            }
+            QVERIFY(left.isEmpty());
+        }
+    }
 }
 
 void tst_section::mistakes_data()
@@ -481,9 +585,16 @@ void tst_section::pixels_data()
         p.rotate({}, degrees);
         return p;
     };
+    const auto withRoundCorners = [](QList<part> parts, double radius)
+    {
+        for(const corner &c : findCorners({parts}))
+            parts += rounding(c, radius);
+        return parts;
+    };
     const auto circle = [](double x, double y, double r, bool hole)
     { return part(part::Circle, hole, {{x, y}, {x + r, y}}); };
     const part base = rect(0, 0, 10, 2);
+    const QList<part> profile = {rect(0, 0, 24, 1.7), rect(0, 22.3, 24, 1.7), rect(11.5, 1.7, 1, 20.6)};
 
     QTest::newRow("rectangle") << QList<part>{rect(1, 2, 3, 5)};
     QTest::newRow("turned rectangle") << QList<part>{turned(rect(1, 2, 3, 5), 33)};
@@ -499,6 +610,10 @@ void tst_section::pixels_data()
     QTest::newRow("tube") << QList<part>{circle(5, 5, 5, false), circle(5, 5, 4, true)};
     QTest::newRow("holes") << QList<part>{rect(0, 0, 10, 6), circle(2, 2, 1, true), rect(4, 1, 3, 2, true), part::sector(true, {8, 4}, 1.5, 200, 300)};
     QTest::newRow("area in a hole") << QList<part>{rect(0, 0, 10, 10), rect(1, 1, 8, 8, true), circle(4, 5, 2, false)};
+    QTest::newRow("rounded rectangle") << withRoundCorners({rect(1, 2, 3, 5)}, 1);
+    QTest::newRow("round corners") << withRoundCorners(profile, 0.8);
+    QTest::newRow("turned round corners") << withRoundCorners(rotated(profile, 33).parts, 0.8);
+    QTest::newRow("sloped round corners") << withRoundCorners({base, polygon({{3, 2}, {5, 2}, {8, 7}, {6, 7}})}, 0.7);
     QTest::newRow("overlap") << QList<part>{base, rect(4, 0, 2, 7), circle(5, 6, 2, false)};
     QTest::newRow("hole outside") << QList<part>{rect(0, 0, 10, 6), circle(10, 3, 2, true)};
     QRandomGenerator random(7);
