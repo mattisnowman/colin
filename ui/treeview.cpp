@@ -799,6 +799,8 @@ void treeView::popupMenu(const QPoint &p)
 
 void treeView::popupEditor(const QModelIndex &index)
 {
+    if(QGuiApplication::keyboardModifiers()) // selects several rows
+        return;
     QTreeWidgetItem *item = itemFromIndex(index);
     if(index.column() == 2 && item->parent() == blsParent && index.row() < tw->bls_n())
     {
