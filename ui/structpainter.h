@@ -131,6 +131,7 @@ private:
 
     const wgv_tw *struct_;
     QColor loadColor(const wgv_load &l) const;
+    bool setHalo(const bool &selected, const double &width = 10);
     bool ignoreHotSpots_;
     Colin::Elements toDraw;
 };

@@ -29,6 +29,7 @@
 
 #include "loadsetmenu.h"
 #include "objectmenu.h"
+#include "viewportsettings.h"
 
 #include <QColorDialog>
 #include <QHeaderView>
@@ -773,6 +774,18 @@ void treeView::keyPressEvent(QKeyEvent *e)
     if(selectedItems().count() == 1)
         setCurrentItem(selectedItems().at(0), currentColumn(), QItemSelectionModel::NoUpdate);
     QTreeWidget::keyPressEvent(e);
+}
+
+// selected rows have the color of the drawing, but pale: their text and icons stay readable
+void treeView::drawRow(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const
+{
+    const QColor base = palette().color(QPalette::Base), c = viewPortSettings::instance().color(Colin::C_Selection);
+    const auto mix = [](const int &a, const int &b)
+    { return (3 * a + b) / 4; };
+    QStyleOptionViewItem pale(option); // without transparency, the parts of a row overlap
+    pale.palette.setColor(QPalette::Highlight, QColor(mix(base.red(), c.red()), mix(base.green(), c.green()), mix(base.blue(), c.blue())));
+    pale.palette.setColor(QPalette::HighlightedText, palette().color(QPalette::Text));
+    QTreeWidget::drawRow(p, pale, index);
 }
 
 void treeView::popupMenu(const QPoint &p)

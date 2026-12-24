@@ -109,12 +109,18 @@ QColor structPainter::color(Colin::Color c) const
 
 QColor structPainter::loadColor(const wgv_load &l) const
 {
-    if(l.isSelected() && !ignoreSelection_)
-        return color(Colin::C_Selection);
     // struct_ is only known in drawStruct(), not for loads just being drawn
     if(struct_ && l.set() >= 0)
         return struct_->bls(l.set()).color();
     return color(Colin::C_Load1);
+}
+
+// The pen for the glow around a selected object, which keeps its own color
+bool structPainter::setHalo(const bool &selected, const double &width)
+{
+    p->setPen(roundPen(faded(color(Colin::C_Selection), 90), width));
+    p->setBrush(Qt::NoBrush);
+    return selected && !ignoreSelection_;
 }
 
 // degrees, the arc is as long as the arrow of a force would be
@@ -240,9 +246,9 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
     if(n.hasbearing())
         drawBearing(n.bearing(), po, drawResults && toDraw.testFlag(Colin::u));
 
-    QColor c = color(isMoved ? Colin::C_NodeRef : Colin::C_Node);
-    if(n.isSelected() && !ignoreSelection_)
-        c = color(Colin::C_Selection);
+    if(setHalo(n.isSelected()))
+        p->drawEllipse(po, nodeRad, nodeRad);
+    const QColor c = color(isMoved ? Colin::C_NodeRef : Colin::C_Node);
     drawDot(po, nodeRad, c);
     p->setPen(c);
     // not on a support
@@ -543,15 +549,15 @@ double structPainter::drawJoints(const wgv_beam &s, const int &first, const QLin
 void structPainter::drawBeam(const wgv_beam &s, const int &i)
 {
     const bool isRef = drawResults && toDraw.testFlag(Colin::u); // the deformed beam is the important one
-    QColor c = color(isRef ? Colin::C_BeamRef : Colin::C_Beam);
-    if(s.isSelected() && !ignoreSelection_)
-        c = color(Colin::C_Selection);
+    const QColor c = color(isRef ? Colin::C_BeamRef : Colin::C_Beam);
 
     const double len = s.l() * trm.m11();
     p->save();
     toBeam(s);
 
     const QLineF line(0, 0, len, 0);
+    if(setHalo(s.isSelected()))
+        p->drawLine(line);
     const double xl = drawJoints(s, wgv_beam::Nl, line, c),
                  xr = drawJoints(s, wgv_beam::Nr, QLineF(line.p2(), line.p1()), c);
 
@@ -664,6 +670,8 @@ void structPainter::drawStLoad(const wgv_load &l)
     if(!inLine)
         area.addPolygon(rounded(outline, round));
 
+    if(setHalo(l.isSelected()))
+        p->drawPath(area);
     const QColor c = loadColor(l);
     p->fillPath(area, faded(c, 45));
     p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
@@ -678,6 +686,8 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
     const QPointF P = QPointF(l.Px(), l.Pz()) * scaleP * trm.m11();
     const double gap = nodeRad + 3; // the node does not cover the head
 
+    if(setHalo(l.isSelected()))
+        p->drawLine(po - P, po);
     p->setPen(roundPen(loadColor(l), lineWidth));
     drawArrow(p, po - P, po - P * qMin(gap / QLineF(QPointF(), P).length(), 0.5), headLength);
     drawHotSpot(po - P);
@@ -686,6 +696,8 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
 void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
 {
     const double angle = momentAngle(l.M());
+    if(setHalo(l.isSelected()))
+        drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, 0);
     p->setPen(roundPen(loadColor(l), lineWidth));
     drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, headLength);
 }
@@ -722,28 +734,34 @@ void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
     Q_ASSERT(l.isDouble());
     const bool left = l.typ() == wgv_load::doubleLoadLeft;
 
-    p->save();
+    const auto draw = [&](const double &head)
+    {
+        p->save();
+        p->translate(left ? line.p1() : line.p2());
+        p->rotate(-line.angle());
+        p->translate(left ? 5 : -5, 0);
+
+        if(l.M() != 0)
+        {
+            const double angle = momentAngle(l.M());
+            drawArcArrow(p, QPointF(-momentRad - 2, 0), momentRad, -angle / 2, angle, head);
+            drawArcArrow(p, QPointF(momentRad + 2, 0), momentRad, 180 + angle / 2, -angle, head);
+        }
+
+        // pairs of arrows along the beam and across it
+        for(const double &P : {l.Px(), l.Pz()})
+        {
+            const QPointF d(P * scaleP * trm.m11() / 2, 0), side(0, 6);
+            drawArrow(p, side - d, side + d, head);
+            drawArrow(p, d - side, -d - side, head);
+            p->rotate(90);
+        }
+        p->restore();
+    };
+    if(setHalo(l.isSelected()))
+        draw(0);
     p->setPen(roundPen(loadColor(l), lineWidth));
-    p->translate(left ? line.p1() : line.p2());
-    p->rotate(-line.angle());
-    p->translate(left ? 5 : -5, 0);
-
-    if(l.M() != 0)
-    {
-        const double angle = momentAngle(l.M());
-        drawArcArrow(p, QPointF(-momentRad - 2, 0), momentRad, -angle / 2, angle, headLength);
-        drawArcArrow(p, QPointF(momentRad + 2, 0), momentRad, 180 + angle / 2, -angle, headLength);
-    }
-
-    // pairs of arrows along the beam and across it
-    for(const double &P : {l.Px(), l.Pz()})
-    {
-        const QPointF d(P * scaleP * trm.m11() / 2, 0), side(0, 6);
-        drawArrow(p, side - d, side + d, headLength);
-        drawArrow(p, d - side, -d - side, headLength);
-        p->rotate(90);
-    }
-    p->restore();
+    draw(headLength);
 }
 
 void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus, double *max, double *min)

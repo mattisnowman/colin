@@ -39,7 +39,7 @@ static const struct
     {"load2", 0xffffff, 0x222428},
     {"reaction", 0x4f9d1f, 0x9bff53},
     {"background", 0xf5f6f8, 0x222428},
-    {"selection", 0xff9500, 0xffaa00},
+    {"selection", 0x1e88e5, 0x4aa8ff},
     {"node_ref", 0x9aa1ad, 0x7b828d},
     {"beam_ref", 0x9aa1ad, 0x7b828d},
     {"bearing_ref", 0x9aa1ad, 0x7b828d},

@@ -44,6 +44,7 @@ public:
     void fill();
 
     void keyPressEvent(QKeyEvent *e);
+    void drawRow(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const;
 
 signals:
 
