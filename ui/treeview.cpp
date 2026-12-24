@@ -638,7 +638,12 @@ void treeView::recount(QTreeWidgetItem *parent, const int &i)
 void treeView::actualEH()
 {
     setHeader();
-    fill();
+    for(int i = 0; i < tw->node_n(); i++)
+        setNode(i);
+    actualizeBeams();
+    for(int i = 0; i < tw->load_n(); i++)
+        setLoad(i);
+    actualizeCLS();
 }
 
 void treeView::setHeader()
@@ -683,9 +688,6 @@ void treeView::fill()
 {
     selectionisUpToDate = true;
     openitem = 0;
-    for(int i = 0; i < topLevelItemCount(); i++)
-        qDeleteAll(topLevelItem(i)->takeChildren());
-
     nodeParent->addChild(newRow(wgv_tw::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
     beamParent->addChild(newRow(wgv_tw::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
     QTreeWidgetItem *newLoad = newRow(wgv_tw::newLoad, {tr("node or beam")}, colinIcons::svgIcon("load_plus"));
