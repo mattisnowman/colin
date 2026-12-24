@@ -109,6 +109,13 @@ QString unitSettings::text(const double &value, const char &format) const
     return qFuzzyIsNull(value) || text.toDouble() == 0 ? "0" : text;
 }
 
+double unitSettings::toNumber(const QString &text, bool *ok)
+{
+    const double number = text.toDouble(ok);
+    *ok = std::isfinite(number) && *ok; // Qt also reads "nan" and "inf"
+    return number;
+}
+
 QString unitSettings::shortText(const double &value) const
 {
     return QString::number(qFuzzyIsNull(value) ? 0 : value, 'g', qMin(prec + 1 + exponent(value), 8));

@@ -175,7 +175,7 @@ void menuForm::apply(const number &n)
         return;
     n.edit->setModified(false);
     bool ok;
-    double value = n.edit->text().toDouble(&ok);
+    double value = unitSettings::toNumber(n.edit->text(), &ok);
     if(n.optional && n.edit->text().trimmed().isEmpty())
     {
         value = qQNaN();

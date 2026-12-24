@@ -887,7 +887,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     const int parentRow = indexFromItem(item->parent()).row();
     const QString text = item->text(column);
     bool isNumber;
-    const double number = QString(text).remove("c = ").toDouble(&isNumber); // springs are shown as c = 5
+    const double number = unitSettings::toNumber(QString(text).remove("c = "), &isNumber); // springs are shown as c = 5
     const int node = toIndex(text, tw->node_n());
 
     // a wrong input is replaced by the old value
@@ -935,7 +935,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     case wgv_tw::newNode:
     {
         bool hasX, hasZ;
-        const wgv_node n(item->text(1).toDouble(&hasX), item->text(2).toDouble(&hasZ));
+        const wgv_node n(unitSettings::toNumber(item->text(1), &hasX), unitSettings::toNumber(item->text(2), &hasZ));
         if(!isNumber)
             showHint(item, column);
         else if(hasX && hasZ)
