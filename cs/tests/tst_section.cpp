@@ -1,0 +1,779 @@
+/***********************************************************
+ * Colin
+ *
+ * Copyright (C) 2026 Matthias Rauter (matthias@rauter.it)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 3
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see
+ *
+ * http://www.gnu.org/licenses/.
+ *
+ * Author: Matthias Rauter
+ *
+ ***********************************************************/
+
+#include <QImage>
+#include <QPainter>
+#include <QtTest>
+#include <cmath>
+
+#include "coverage.h"
+#include "document.h"
+#include "report.h"
+
+static bool near(double a, double b, double tolerance = 1e-9)
+{
+    if(std::abs(a - b) <= tolerance * std::max({1e-3, std::abs(a), std::abs(b)}))
+        return true;
+    qWarning() << a << "is not" << b;
+    return false;
+}
+
+static bool same(const areaValues &a, const areaValues &b, double tolerance = 1e-9)
+{
+    return near(a.A, b.A, tolerance) && near(a.c.x(), b.c.x(), tolerance) && near(a.c.y(), b.c.y(), tolerance) &&
+           near(a.Ix, b.Ix, tolerance) && near(a.Iy, b.Iy, tolerance) && near(a.Ixy, b.Ixy, tolerance);
+}
+
+static part rect(double x, double y, double b, double h, bool hole = false)
+{
+    return part(part::Rectangle, hole, {QPointF(x, y), QPointF(x + b, y + h)});
+}
+
+static part polygon(const QList<QPointF> &points)
+{
+    return part(part::Polygon, false, points);
+}
+
+static areaValues values(const QList<part> &parts)
+{
+    return section{parts}.values();
+}
+
+// the arc of a sector as a polygon with many corners
+static part roughSector(const QPointF &c, double r, double from, double to)
+{
+    QList<QPointF> points = {c};
+    const int n = 1000;
+    for(int i = 0; i <= n; i++)
+    {
+        const double a = qDegreesToRadians(from + (to - from) * i / n);
+        points.append(c + r * QPointF(std::cos(a), std::sin(a)));
+    }
+    return polygon(points);
+}
+
+static section rotated(QList<part> parts, double degrees)
+{
+    for(part &p : parts)
+        p.rotate({3, 1}, degrees);
+    return {parts};
+}
+
+static section randomSection(QRandomGenerator &random)
+{
+    const auto number = [&]
+    { return random.bounded(10.); };
+    section s;
+    while(s.parts.size() < 6)
+    {
+        const bool hole = random.bounded(3) == 0;
+        const part::Type type = part::Type(random.bounded(4));
+        QList<QPointF> points;
+        for(int i = 0; i < (type == part::Polygon ? 5 : part::pointCount(type)); i++)
+            points.append({number(), number()});
+        part p(type, hole, points);
+        if(type == part::Sector)
+            p = part::sector(hole, points[0], number() / 2 + 0.1, 36 * number(), 36 * number());
+        p.rotate({5, 5}, 36 * number());
+        if(p.isValid())
+            s.parts.append(p);
+    }
+    return s;
+}
+
+/* Without any formula: every part is painted, and all pixels are summed up.
+ * mistakes is the area that is counted too often or subtracted from nothing */
+static areaValues sumOfPixels(const section &s, double *mistakes = nullptr)
+{
+    const int size = 500;
+    const QRectF extent = s.extent();
+    const double pixel = qMax(extent.width(), extent.height()) / size;
+    QList<int> sums(size * size); // white is 255
+    for(const part &q : s.parts)
+    {
+        QImage image(size, size, QImage::Format_Grayscale8);
+        image.fill(Qt::black);
+        QPainter p(&image);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.scale(1 / pixel, 1 / pixel);
+        p.translate(-extent.topLeft());
+        const QList<QPointF> &points = q.points();
+        if(q.type() == part::Circle || q.type() == part::Sector) // the arcs of Qt are up to 0.1% wrong
+        {
+            const QPointF d = points[1] - points[0];
+            const double span = q.type() == part::Circle ? 360 : sectorSpan(points);
+            p.fillPath(roughSector(points[0], length(d), angle(d), angle(d) + span).path(), Qt::white);
+        }
+        else
+            p.fillPath(q.path(), Qt::white);
+        p.end();
+        const uchar *gray = image.constBits();
+        for(int i = 0; i < sums.size(); i++)
+            sums[i] += q.sign() * gray[i];
+    }
+
+    areaValues v; // the moments of inertia about the origin first
+    double wrong = 0;
+    for(int i = 0; i < sums.size(); i++)
+    {
+        const double count = sums[i] / 255., dA = count * pixel * pixel;
+        const QPointF p = extent.topLeft() + pixel * QPointF(i % size + 0.5, i / size + 0.5);
+        v.A += dA;
+        v.c += dA * p;
+        v.Ix += dA * p.y() * p.y();
+        v.Iy += dA * p.x() * p.x();
+        v.Ixy += dA * p.x() * p.y();
+        wrong += std::max({count - 1, -count, 0.}) * pixel * pixel;
+    }
+    v.c /= v.A;
+    v.Ix -= v.A * v.c.y() * v.c.y();
+    v.Iy -= v.A * v.c.x() * v.c.x();
+    v.Ixy -= v.A * v.c.x() * v.c.y();
+    if(mistakes)
+        *mistakes = wrong;
+    return v;
+}
+
+// what is counted too often or subtracted from nothing
+static double areaOfMistakes(const section &s)
+{
+    double sum = 0;
+    for(const mistake &m : findMistakes(s))
+        sum += (m.count > 1 ? m.count - 1 : -m.count) * polygon(m.outline).area();
+    return sum;
+}
+
+class tst_section : public QObject
+{
+    Q_OBJECT
+private slots:
+    void rectangle();
+    void circle();
+    void triangle();
+    void sector_data();
+    void sector();
+    void polygons_data();
+    void polygons();
+    void crossingPolygons_data();
+    void crossingPolygons();
+    void holes();
+    void heb240();
+    void contains();
+    void mistakes_data();
+    void mistakes();
+    void randomMistakes();
+    void pieces_data();
+    void pieces();
+    void pixels_data();
+    void pixels();
+    void principalAxes();
+    void dimensions();
+    void setPoint();
+    void rotate();
+    void rotateSelection();
+    void bounds();
+    void undo();
+    void files();
+    void clipboard();
+    void colin();
+    void numbers();
+    void reports();
+};
+
+void tst_section::rectangle()
+{
+    const areaValues v = values({rect(1, 2, 3, 4)});
+    QVERIFY(same(v, {12, {2.5, 4}, 3 * 64 / 12., 4 * 27 / 12., 0}));
+}
+
+void tst_section::circle()
+{
+    const areaValues v = values({part(part::Circle, false, {{1, 1}, {1, 3}})});
+    QVERIFY(same(v, {4 * M_PI, {1, 1}, 4 * M_PI, 4 * M_PI, 0}));
+}
+
+void tst_section::triangle()
+{
+    // b*h^3/36 and b^2*h^2/72, the right angle at the origin
+    const areaValues v = values({polygon({{0, 0}, {3, 0}, {0, 6}})});
+    QVERIFY(same(v, {9, {1, 2}, 3 * 216 / 36., 6 * 27 / 36., -9 * 36 / 72.}));
+}
+
+void tst_section::sector_data()
+{
+    QTest::addColumn<double>("from");
+    QTest::addColumn<double>("to");
+    QTest::newRow("quarter") << 0. << 90.;
+    QTest::newRow("half") << 90. << 270.;
+    QTest::newRow("over zero") << -30. << 45.;
+    QTest::newRow("large") << 100. << 400.;
+    QTest::newRow("full") << 20. << 380.;
+}
+
+void tst_section::sector()
+{
+    QFETCH(double, from);
+    QFETCH(double, to);
+    const QPointF c(3, -2);
+    const part s = part::sector(false, c, 2, from, to);
+    if(to - from < 360)
+        QVERIFY(same(values({s}), values({roughSector(c, 2, from, to)}), 1e-4));
+    else
+        QVERIFY(same(values({s}), values({part(part::Circle, false, {c, c + QPointF(2, 0)})})));
+}
+
+void tst_section::polygons_data()
+{
+    // the same area once as a polygon and once as rectangles
+    QTest::addColumn<QList<QPointF>>("points");
+    QTest::addColumn<QList<QRectF>>("rects");
+    QTest::newRow("square") << QList<QPointF>{{0, 0}, {2, 0}, {2, 2}, {0, 2}} << QList<QRectF>{{0, 0, 2, 2}};
+    QTest::newRow("clockwise") << QList<QPointF>{{0, 0}, {0, 2}, {2, 2}, {2, 0}} << QList<QRectF>{{0, 0, 2, 2}};
+    QTest::newRow("point on an edge") << QList<QPointF>{{0, 0}, {1, 0}, {2, 0}, {2, 2}, {1, 2}, {0, 2}} << QList<QRectF>{{0, 0, 2, 2}};
+    QTest::newRow("L") << QList<QPointF>{{0, 0}, {5, 0}, {5, 1}, {1, 1}, {1, 8}, {0, 8}}
+                       << QList<QRectF>{{0, 0, 5, 1}, {0, 1, 1, 7}};
+    QTest::newRow("U") << QList<QPointF>{{0, 0}, {6, 0}, {6, 5}, {5, 5}, {5, 1}, {1, 1}, {1, 5}, {0, 5}}
+                       << QList<QRectF>{{0, 0, 6, 1}, {0, 1, 1, 4}, {5, 1, 1, 4}};
+    QTest::newRow("Z") << QList<QPointF>{{0, 0}, {4, 0}, {4, 5}, {7, 5}, {7, 6}, {3, 6}, {3, 1}, {0, 1}}
+                       << QList<QRectF>{{0, 0, 4, 1}, {3, 1, 1, 5}, {4, 5, 3, 1}};
+}
+
+void tst_section::polygons()
+{
+    QFETCH(QList<QPointF>, points);
+    QFETCH(QList<QRectF>, rects);
+    QList<part> parts;
+    for(const QRectF &r : rects)
+        parts.append(rect(r.x(), r.y(), r.width(), r.height()));
+    const areaValues expected = values(parts);
+    // the result does not depend on the first corner
+    for(int i = 0; i < points.size(); i++)
+    {
+        QVERIFY(polygon(points).isValid());
+        QVERIFY(same(values({polygon(points)}), expected));
+        points.append(points.takeFirst());
+    }
+    // and in millimetres there is no other result
+    for(QPointF &p : points)
+        p /= 1000;
+    QVERIFY(polygon(points).isValid());
+    QVERIFY(near(values({polygon(points)}).Ix * 1e12, expected.Ix));
+}
+
+void tst_section::crossingPolygons_data()
+{
+    QTest::addColumn<QList<QPointF>>("points");
+    QTest::newRow("bow tie") << QList<QPointF>{{0, 0}, {2, 2}, {2, 0}, {0, 2}};
+    QTest::newRow("line") << QList<QPointF>{{0, 0}, {1, 0}, {2, 0}};
+    QTest::newRow("spike") << QList<QPointF>{{0, 0}, {3, 0}, {2, 0}, {2, 2}};
+    QTest::newRow("same point") << QList<QPointF>{{0, 0}, {2, 0}, {2, 0}, {2, 2}};
+    QTest::newRow("corner on an edge") << QList<QPointF>{{0, 0}, {4, 0}, {4, 4}, {2, 0}, {0, 4}};
+    QTest::newRow("two points") << QList<QPointF>{{0, 0}, {4, 0}};
+}
+
+void tst_section::crossingPolygons()
+{
+    QFETCH(QList<QPointF>, points);
+    QVERIFY(!polygon(points).isValid());
+}
+
+void tst_section::holes()
+{
+    const areaValues v = values({rect(0, 0, 6, 8), rect(1, 1, 4, 6, true)});
+    QVERIFY(same(v, {24, {3, 4}, (6 * 512 - 4 * 216) / 12., (8 * 216 - 6 * 64) / 12., 0}));
+    QVERIFY(isPossible(v));
+    QVERIFY(values({rect(0, 0, 1, 1), rect(0, 0, 2, 2, true)}).A < 0);
+    QVERIFY(!isPossible(values({rect(0, 0, 2, 2), rect(9, 0, 1, 1, true)})));
+}
+
+// with its fillets: squares without a quarter of a circle. A = 106 cm2, Ix = 11260 cm4, Iy = 3923 cm4
+void tst_section::heb240()
+{
+    const double b = 24, h = 24, s = 1, t = 1.7, r = 2.1;
+    QList<part> parts = {rect(0, 0, b, t), rect(0, h - t, b, t), rect((b - s) / 2, t, s, h - 2 * t)};
+    const double left = (b - s) / 2 - r, right = (b + s) / 2, top = h - t - r;
+    parts << rect(left, t, r, r) << part::sector(true, {left, t + r}, r, 270, 360)
+          << rect(right, t, r, r) << part::sector(true, {right + r, t + r}, r, 180, 270)
+          << rect(left, top, r, r) << part::sector(true, {left, top}, r, 0, 90)
+          << rect(right, top, r, r) << part::sector(true, {right + r, top}, r, 90, 180);
+    const areaValues v = values(parts);
+    QCOMPARE(qRound(v.A), 106);
+    QCOMPARE(qRound(v.Ix / 10) * 10, 11260);
+    QCOMPARE(qRound(v.Iy), 3923);
+    QVERIFY(near(v.c.x(), 12) && near(v.c.y(), 12));
+    QVERIFY(!isRotated(v));
+    QVERIFY(findMistakes({parts}).isEmpty()); // everything only touches
+    QCOMPARE(findPieces({parts}).size(), 1);
+}
+
+void tst_section::contains()
+{
+    const double r = 0.005; // in meters, a small hole
+    const part circle(part::Circle, false, {{1, 1}, {1 + r, 1}}), sector = part::sector(false, {1, 1}, r, 300, 30);
+    for(int degrees = 5; degrees < 360; degrees += 10)
+        for(const double part : {0.01, 0.99, 1.01})
+        {
+            const QPointF p = QPointF(1, 1) + polar(part * r, degrees);
+            QCOMPARE(circle.contains(p), part < 1);
+            QCOMPARE(sector.contains(p), part < 1 && (degrees > 300 || degrees < 30));
+        }
+    class part turned = rect(1, 1, r, r);
+    turned.rotate({1, 1}, 45);
+    QVERIFY(turned.contains({1, 1 + r}));
+    QVERIFY(!turned.contains({1 + 0.9 * r, 1 + 0.5 * r}));
+}
+
+void tst_section::mistakes_data()
+{
+    QTest::addColumn<QList<part>>("parts");
+    QTest::addColumn<int>("count"); // 1 if it is plausible
+    QTest::addColumn<QList<int>>("wrong");
+    const part square = rect(0, 0, 4, 4);
+    const auto circle = [](double x, double y, double r, bool hole)
+    { return part(part::Circle, hole, {{x, y}, {x + r, y}}); };
+    const QList<int> none;
+    QTest::newRow("nothing") << QList<part>{} << 1 << none;
+    QTest::newRow("side by side") << QList<part>{square, rect(4, 1, 2, 2), rect(0, 4, 4, 1)} << 1 << none;
+    QTest::newRow("only a corner") << QList<part>{square, rect(4, 4, 2, 2)} << 1 << none;
+    QTest::newRow("overlap") << QList<part>{square, rect(3, 3, 2, 2)} << 2 << QList<int>{0, 1};
+    QTest::newRow("same") << QList<part>{square, square} << 2 << QList<int>{0, 1};
+    QTest::newRow("three") << QList<part>{square, square, square} << 3 << QList<int>{0, 1, 2};
+    QTest::newRow("overlap subtracted") << QList<part>{square, rect(3, 3, 2, 2), rect(3, 3, 1, 1, true)} << 1 << none;
+    QTest::newRow("circle inside, touching") << QList<part>{square, circle(2, 2, 2, true)} << 1 << none;
+    QTest::newRow("hole over two areas") << QList<part>{square, rect(4, 0, 4, 4), circle(4, 2, 1, true)} << 1 << none;
+    QTest::newRow("whole area is a hole") << QList<part>{square, rect(0, 0, 4, 4, true)} << 1 << none;
+    QTest::newRow("area in a hole") << QList<part>{square, circle(2, 2, 1.5, true), circle(2, 2, 1, false), circle(2, 2, 0.5, true)} << 1 << none;
+    QTest::newRow("hole sticks out") << QList<part>{square, circle(3.5, 2, 1, true)} << -1 << QList<int>{1};
+    QTest::newRow("hole outside") << QList<part>{square, circle(9, 9, 1, true)} << -1 << QList<int>{1};
+    QTest::newRow("holes overlap") << QList<part>{square, circle(1.5, 2, 1, true), circle(2.5, 2, 1, true)} << -1 << QList<int>{1, 2};
+    QTest::newRow("half circle on top") << QList<part>{square, part::sector(false, {2, 4}, 2, 0, 180)} << 1 << none;
+    QTest::newRow("half circle inside") << QList<part>{square, part::sector(false, {2, 4}, 2, 180, 360)} << 2 << QList<int>{0, 1};
+    QTest::newRow("circles") << QList<part>{circle(0, 0, 1, false), circle(1.9, 0, 1, false)} << 2 << QList<int>{0, 1};
+    QTest::newRow("circles touch") << QList<part>{circle(0, 0, 1, false), circle(2, 0, 1, false)} << 1 << none;
+    QTest::newRow("polygon inside of an L") << QList<part>{polygon({{0, 0}, {5, 0}, {5, 1}, {1, 1}, {1, 5}, {0, 5}}), polygon({{1, 1}, {5, 1}, {1, 5}})} << 1 << none;
+}
+
+// the same section in another size, and turned so that no edge is vertical any more
+static section transformed(const QList<part> &parts, double size, double degrees)
+{
+    const QTransform turn = QTransform::fromScale(size, size).rotate(degrees);
+    section s;
+    for(const part &p : parts)
+    {
+        const bool rectangle = p.type() == part::Rectangle;
+        const QRectF r = p.bounds();
+        const QList<QPointF> points = rectangle ? QList<QPointF>{r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()} : p.points();
+        s.parts.append(part(rectangle ? part::Polygon : p.type(), p.isHole(), turn.map(QPolygonF(points))));
+    }
+    return s;
+}
+
+void tst_section::mistakes()
+{
+    QFETCH(QList<part>, parts);
+    QFETCH(int, count);
+    QFETCH(QList<int>, wrong);
+    for(const double size : {1., 0.001})
+        for(const double degrees : {0., 33.})
+        {
+            const QList<mistake> found = findMistakes(transformed(parts, size, degrees));
+            QCOMPARE(found.isEmpty(), count == 1);
+            for(const mistake &m : found)
+            {
+                QCOMPARE(m.count, count);
+                QCOMPARE(m.parts, wrong);
+            }
+        }
+    for(const double degrees : {0., 33., 90.}) // with rectangles
+        QCOMPARE(findMistakes(rotated(parts, degrees)).isEmpty(), count == 1);
+}
+
+void tst_section::pieces_data()
+{
+    using numbers = QList<QList<int>>;
+    QTest::addColumn<QList<part>>("parts");
+    QTest::addColumn<numbers>("expected");
+    const part square = rect(0, 0, 4, 4);
+    const auto circle = [](double x, double y, double r, bool hole)
+    { return part(part::Circle, hole, {{x, y}, {x + r, y}}); };
+    QTest::newRow("nothing") << QList<part>{} << numbers{};
+    QTest::newRow("side by side") << QList<part>{square, rect(4, 1, 2, 2), rect(1, 4, 1, 3)} << numbers{{0, 1, 2}};
+    QTest::newRow("overlap") << QList<part>{square, rect(3, 3, 2, 2)} << numbers{{0, 1}};
+    QTest::newRow("rounded numbers") << QList<part>{square, rect(4.0001, 1, 2, 2), rect(1, 4.0001, 1, 3)} << numbers{{0, 1, 2}};
+    QTest::newRow("beside") << QList<part>{rect(5, 1, 2, 2), square} << numbers{{1}, {0}};
+    QTest::newRow("above") << QList<part>{square, rect(0, 5, 2, 2), rect(2, 5, 1, 1)} << numbers{{0}, {1, 2}};
+    QTest::newRow("only a corner") << QList<part>{square, rect(4, 4, 2, 2)} << numbers{{0}, {1}};
+    QTest::newRow("circle on a line") << QList<part>{square, circle(2, 5, 1, false)} << numbers{{0}, {1}};
+    QTest::newRow("half circle on a line") << QList<part>{square, part::sector(false, {2, 4}, 2, 0, 180)} << numbers{{0, 1}};
+    QTest::newRow("hole") << QList<part>{square, circle(2, 2, 1.5, true)} << numbers{{0}};
+    QTest::newRow("ring in a hole") << QList<part>{square, circle(2, 2, 1.5, true), circle(2, 2, 1, false), circle(2, 2, 0.5, true)} << numbers{{0}, {2}};
+    QTest::newRow("bridge in a hole") << QList<part>{square, rect(1, 1, 2, 2, true), rect(1, 1.5, 2, 1)} << numbers{{0, 2}};
+    QTest::newRow("cut apart") << QList<part>{square, rect(1, 0, 0.5, 4, true)} << numbers{{0}, {0}};
+    QTest::newRow("cut apart and joined") << QList<part>{square, rect(1, 0, 0.5, 4, true), rect(0, 4, 4, 1)} << numbers{{0, 2}};
+}
+
+void tst_section::pieces()
+{
+    QFETCH(QList<part>, parts);
+    QFETCH(QList<QList<int>>, expected);
+    for(const double size : {1., 0.001})
+        for(const double degrees : {0., 33., 90.})
+            QCOMPARE(findPieces(transformed(parts, size, degrees)), expected);
+    for(const double degrees : {0., 33., 90.}) // with rectangles
+        QCOMPARE(findPieces(rotated(parts, degrees)), expected);
+}
+
+// compares it with counting the parts at many points
+void tst_section::randomMistakes()
+{
+    QRandomGenerator random(42);
+    const auto number = [&]
+    { return random.bounded(10.); };
+    for(int run = 0; run < 100; run++)
+    {
+        const section s = randomSection(random);
+        QList<QPainterPath> paths;
+        for(const part &p : s.parts)
+            paths.append(p.path());
+        const QList<mistake> found = findMistakes(s);
+        int different = 0;
+        for(int i = 0; i < 200; i++)
+        {
+            const QPointF q(number(), number());
+            int count = 0, expected = 0;
+            for(int k = 0; k < paths.size(); k++)
+                expected += paths[k].contains(q) ? s.parts[k].sign() : 0;
+            for(const mistake &m : found)
+                if(m.outline.containsPoint(q, Qt::OddEvenFill))
+                    count = m.count;
+            different += count != (expected == 1 ? 0 : expected);
+        }
+        QVERIFY2(different <= 2, qPrintable(QString("run %1: %2 points").arg(run).arg(different))); // next to an arc
+    }
+}
+
+void tst_section::pixels_data()
+{
+    QTest::addColumn<QList<part>>("parts");
+    const auto turned = [](part p, double degrees)
+    {
+        p.rotate({}, degrees);
+        return p;
+    };
+    const auto circle = [](double x, double y, double r, bool hole)
+    { return part(part::Circle, hole, {{x, y}, {x + r, y}}); };
+    const part base = rect(0, 0, 10, 2);
+
+    QTest::newRow("rectangle") << QList<part>{rect(1, 2, 3, 5)};
+    QTest::newRow("turned rectangle") << QList<part>{turned(rect(1, 2, 3, 5), 33)};
+    QTest::newRow("circle") << QList<part>{circle(1, 2, 3, false)};
+    QTest::newRow("quarter circle") << QList<part>{part::sector(false, {1, 2}, 3, 90, 180)};
+    QTest::newRow("half circle") << QList<part>{part::sector(false, {1, 2}, 3, 20, 200)};
+    QTest::newRow("small sector") << QList<part>{part::sector(false, {1, 2}, 3, 100, 130)};
+    QTest::newRow("large sector") << QList<part>{part::sector(false, {1, 2}, 3, 50, 350)};
+    QTest::newRow("triangle") << QList<part>{polygon({{0, 0}, {5, 1}, {2, 4}})};
+    QTest::newRow("concave polygon") << QList<part>{polygon({{0, 0}, {8, 0}, {8, 6}, {4, 2}, {1, 7}, {2, 3}})};
+    QTest::newRow("T") << QList<part>{base, rect(4, 2, 2, 7)};
+    QTest::newRow("L") << QList<part>{base, rect(0, 2, 2, 9)};
+    QTest::newRow("tube") << QList<part>{circle(5, 5, 5, false), circle(5, 5, 4, true)};
+    QTest::newRow("holes") << QList<part>{rect(0, 0, 10, 6), circle(2, 2, 1, true), rect(4, 1, 3, 2, true), part::sector(true, {8, 4}, 1.5, 200, 300)};
+    QTest::newRow("area in a hole") << QList<part>{rect(0, 0, 10, 10), rect(1, 1, 8, 8, true), circle(4, 5, 2, false)};
+    QTest::newRow("overlap") << QList<part>{base, rect(4, 0, 2, 7), circle(5, 6, 2, false)};
+    QTest::newRow("hole outside") << QList<part>{rect(0, 0, 10, 6), circle(10, 3, 2, true)};
+    QRandomGenerator random(7);
+    for(int i = 0; i < 10; i++)
+        QTest::addRow("random %d", i) << randomSection(random).parts;
+}
+
+void tst_section::pixels()
+{
+    QFETCH(QList<part>, parts);
+    const double tolerance = 3e-4;
+    section s{parts};
+    const areaValues v = s.values();
+    for(part &p : parts)
+        p.setHole(false);
+    const areaValues all = values(parts); // the errors of areas and holes add up
+    const auto close = [](double a, double b, double error)
+    {
+        if(std::abs(a - b) < error)
+            return true;
+        qWarning() << a << "is not" << b;
+        return false;
+    };
+
+    double counted = 0;
+    const areaValues w = sumOfPixels(s, &counted);
+    QVERIFY(close(w.A, v.A, tolerance * all.A));
+    QVERIFY(close(counted, areaOfMistakes(s), 10 * tolerance * all.A)); // many pixels are only partly wrong
+    if(v.A < all.A / 4)                                                 // too little is left to compare the rest
+        return;
+    const double lengthError = tolerance * std::sqrt(all.A), inertiaError = tolerance * (all.Ix + all.Iy);
+    QVERIFY(close(w.c.x(), v.c.x(), lengthError));
+    QVERIFY(close(w.c.y(), v.c.y(), lengthError));
+    QVERIFY(close(w.Ix, v.Ix, inertiaError));
+    QVERIFY(close(w.Iy, v.Iy, inertiaError));
+    QVERIFY(close(w.Ixy, v.Ixy, inertiaError));
+
+    // the principal axes become x and y
+    const principalValues m = principal(v);
+    for(part &p : s.parts)
+        p.rotate(v.c, -m.angle);
+    const areaValues turned = sumOfPixels(s);
+    QVERIFY(close(turned.Ix, m.I1, inertiaError));
+    QVERIFY(close(turned.Iy, m.I2, inertiaError));
+    QVERIFY(close(turned.Ixy, 0, inertiaError));
+}
+
+void tst_section::principalAxes()
+{
+    // a bar turned by 30 degrees, the axis along it has the smaller moment
+    const double a = qDegreesToRadians(30.);
+    const QPointF u(std::cos(a), std::sin(a)), n(-std::sin(a), std::cos(a));
+    const areaValues v = values({polygon({{0, 0}, 6 * u, 6 * u + 2 * n, 2 * n})});
+    const principalValues p = principal(v);
+    QVERIFY(isRotated(v));
+    QVERIFY(near(p.I1, 2 * 216 / 12.));
+    QVERIFY(near(p.I2, 6 * 8 / 12.));
+    QVERIFY(near(std::fmod(p.angle + 180, 180), 120));
+}
+
+void tst_section::dimensions()
+{
+    part r = part::standard(part::Rectangle);
+    const double numbers[] = {1, 2, 4, 5, 90};
+    for(int i = 0; i < 4; i++)
+        r.setDimension(i, numbers[i]);
+    QCOMPARE(r.bounds(), QRectF(1, 2, 4, 5));
+    r.setDimension(4, 90); // about the first corner
+    QCOMPARE(r.bounds(), QRectF(-4, 2, 5, 4));
+    for(int i = 0; i < 5; i++)
+        QVERIFY(near(r.dimensions()[i].value, numbers[i]));
+
+    part s = part::standard(part::Sector);
+    const double sectorNumbers[] = {2, 2, 3, 30, 200};
+    for(int i = 0; i < 5; i++)
+        s.setDimension(i, sectorNumbers[i]);
+    for(int i = 0; i < 5; i++)
+        QVERIFY(near(s.dimensions()[i].value, sectorNumbers[i]));
+
+    part p = polygon({{0, 0}, {1, 0}, {0, 1}});
+    p.setDimension(3, 7);
+    QCOMPARE(p.points()[1], QPointF(1, 7));
+
+    part c = part::standard(part::Circle);
+    c.setDimension(2, 0);
+    QVERIFY(!c.isValid());
+}
+
+void tst_section::setPoint()
+{
+    part s = part::sector(false, {0, 0}, 1, 0, 90);
+    s.setPoint(1, {0, -2}); // start and radius
+    s.setPoint(2, {-7, 0}); // only the direction counts
+    const QList<dimension> d = s.dimensions();
+    QVERIFY(near(d[2].value, 2));
+    QVERIFY(near(d[3].value, -90) && near(d[4].value, 180));
+    part r = rect(0, 0, 2, 3);
+    for(int i = 0; i < 4; i++)
+    {
+        r.setPoint(i, r.handles()[i] + QPointF(1, 1));
+        QCOMPARE(r.handles()[i], rect(0, 0, 2, 3).handles()[i] + QPointF(1, 1));
+        r = rect(0, 0, 2, 3);
+    }
+    s.setPoint(0, {5, 5});
+    QVERIFY(near(s.dimensions()[2].value, 2));
+}
+
+void tst_section::rotate()
+{
+    const QPointF centre(1, 2);
+    for(const part &p : {rect(0, 0, 4, 2), rect(4, 2, -4, -2), part(part::Circle, false, {{3, 3}, {4, 3}}), part::sector(false, {1, 1}, 2, 10, 70), polygon({{0, 0}, {3, 1}, {1, 4}})})
+        for(const double degrees : {30., 90., 135., -200.})
+        {
+            part q = p;
+            q.rotate(centre, degrees);
+            QVERIFY(q.isValid());
+            const areaValues before = values({p}), after = values({q});
+            QVERIFY(near(after.A, before.A));
+            const QPointF c = centre + QTransform().rotate(degrees).map(before.c - centre);
+            QVERIFY(near(after.c.x(), c.x()) && near(after.c.y(), c.y()));
+            QVERIFY(near(principal(after).I1, principal(before).I1) && near(principal(after).I2, principal(before).I2));
+            if(p.type() == part::Rectangle)
+            {
+                QVERIFY(same(after, values({polygon(q.outline())})));
+                for(int i = 0; i < 4; i++) // only the opposite corner and the angle stay
+                {
+                    part moved = q;
+                    moved.setPoint(i, q.handles()[i] + QPointF(0.5, 0.3));
+                    const QPointF d = moved.handles()[i] - q.handles()[i] - QPointF(0.5, 0.3);
+                    QVERIFY(length(d) < 1e-9);
+                    QVERIFY(length(moved.handles()[i ^ 1] - q.handles()[i ^ 1]) < 1e-9);
+                    QCOMPARE(moved.rotation(), q.rotation());
+                }
+            }
+            q.rotate(centre, -degrees);
+            QVERIFY(same(values({q}), before));
+            QVERIFY(near(q.rotation(), 0));
+        }
+
+    part turned = rect(0, 0, 4, 2);
+    turned.rotate({0, 0}, 90);
+    QCOMPARE(turned.bounds(), QRectF(-2, 0, 2, 4));
+    QVERIFY(!isRotated(values({turned})));
+    QVERIFY(report(section{{turned}}, unit::all()[0], "").contains("turned by"));
+}
+
+void tst_section::rotateSelection()
+{
+    document doc;
+    const section L{{rect(0, 0, 4, 1), rect(0, 1, 1, 3), rect(0.2, 0.2, 0.5, 0.5, true)}};
+    doc.change(L, "a", {0, 1, 2});
+    const areaValues before = L.values();
+    doc.rotateSelection(20);
+    const areaValues after = doc.current().values();
+    QVERIFY(near(after.c.x(), before.c.x()) && near(after.c.y(), before.c.y())); // the centre stays
+    QVERIFY(near(principal(after).I1, principal(before).I1));
+    QCOMPARE(doc.selection(), QList<int>({0, 1, 2}));
+    QVERIFY(findMistakes(doc.current()).isEmpty());
+
+    document pasted; // the angle is also in the files
+    QVERIFY(pasted.paste(doc.selectionToText()));
+    QCOMPARE(pasted.current(), doc.current());
+    doc.undoStack()->undo();
+    QCOMPARE(doc.current(), L);
+
+    doc.select({2}); // a hole alone
+    doc.rotateSelection(90);
+    QCOMPARE(doc.current().parts[2].bounds(), QRectF(0.2, 0.2, 0.5, 0.5));
+}
+
+void tst_section::bounds()
+{
+    for(const double x : {1e200, qInf(), qQNaN()})
+        QVERIFY(!part(part::Circle, false, {{0, 0}, {x, 0}}).isValid());
+
+    const QRectF r = part::sector(false, {0, 0}, 2, -45, 45).bounds();
+    QVERIFY(near(r.left(), 0) && near(r.right(), 2) && near(r.height(), 2 * std::sqrt(2)));
+    QCOMPARE(part(part::Circle, false, {{0, 0}, {0, 1}}).bounds(), QRectF(-1, -1, 2, 2));
+}
+
+void tst_section::undo()
+{
+    document doc;
+    const section one{{rect(0, 0, 1, 1)}}, two{{rect(0, 0, 1, 1), rect(1, 0, 1, 1)}};
+    doc.change(one, "a");
+    doc.change(two, "b", {1});
+    QCOMPARE(doc.selection(), QList<int>{1});
+    doc.switchHoles();
+    QVERIFY(doc.current().parts[1].isHole());
+    QCOMPARE(doc.selection(), QList<int>{1});
+    doc.deleteSelection();
+    QCOMPARE(doc.current(), one);
+    doc.undoStack()->undo();
+    doc.undoStack()->undo();
+    QCOMPARE(doc.current(), two);
+    doc.undoStack()->undo();
+    QCOMPARE(doc.current(), one);
+}
+
+void tst_section::files()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("a.colin-cs");
+    document doc;
+    section s{{rect(0.1, 0.2, 1 / 3., 1), part::sector(true, {1, 1}, 2, 10, 60), polygon({{0, 0}, {1, 0}, {0, 1}})}};
+    doc.change(s, "a");
+    QVERIFY(doc.save(path));
+    QVERIFY(doc.undoStack()->isClean());
+    document other;
+    QVERIFY(other.open(path));
+    QCOMPARE(other.current(), s);
+
+    QFile broken(dir.filePath("broken"));
+    QVERIFY(broken.open(QIODevice::WriteOnly));
+    broken.write(R"({"colin-cs": 1, "parts": [{"type": "circle", "points": [[1, 1]]}]})");
+    broken.close();
+    QVERIFY(!other.open(broken.fileName()));
+    QCOMPARE(other.current(), s); // nothing is lost
+}
+
+void tst_section::clipboard()
+{
+    document doc;
+    doc.change(section{{rect(0, 0, 2, 1)}}, "a", {0});
+    QVERIFY(doc.paste(doc.selectionToText()));
+    QCOMPARE(doc.current().parts[1].bounds(), QRectF(2, 0, 2, 1));
+    QCOMPARE(doc.selection(), QList<int>{1});
+    QVERIFY(!doc.paste("something else"));
+}
+
+void tst_section::colin()
+{
+    document doc;
+    doc.change(section{{rect(0, 0, 0.5, 0.25)}}, "a");
+    QXmlStreamReader xml(doc.forColin());
+    QVERIFY(xml.readNextStartElement() && xml.name() == u"ColinClipboard" && xml.attributes().value("version") == u"0.01");
+    QVERIFY(xml.readNextStartElement() && xml.name() == u"profile");
+    QCOMPARE(xml.attributes().value("A").toDouble(), 0.125);
+    QCOMPARE(xml.attributes().value("I").toDouble(), 0.5 * 0.25 * 0.25 * 0.25 / 12);
+    QCOMPARE(xml.attributes().value("h").toDouble(), 0.25);
+}
+
+void tst_section::numbers()
+{
+    QCOMPARE(unit::all()[0].text(1.126e-4, 4), "1.126·10⁸");
+    QCOMPARE(unit::all()[1].text(1.126e-4, 4), "11260");
+    QCOMPARE(unit::all()[2].text(-1.5e-7), "−1.5·10⁻⁷");
+    QCOMPARE(unit::all()[1].powerName(4), "cm⁴");
+    QCOMPARE(editText(0.1 + 0.2), "0.3");
+    bool ok;
+    QCOMPARE(fromText("−2,5", &ok), -2.5);
+    QVERIFY(ok);
+    fromText("abc", &ok);
+    QVERIFY(!ok);
+}
+
+void tst_section::reports()
+{
+    for(const double angle : {180, 360})
+        QVERIFY(!report(section{{part::sector(false, QPointF(), 0.1, 0, angle)}}, unit::all()[1], "").contains("⁻")); // rounding errors
+
+    const section s{{rect(0, 0, 0.05, 0.01), polygon({{0, 0.01}, {0.01, 0.01}, {0, 0.09}}),
+                     part::sector(true, {0.02, 0.005}, 0.002, 0, 90), part(part::Circle, true, {{0.03, 0.005}, {0.03, 0.007}})}};
+    const QString html = report(s, unit::all()[1], "#ff0000", {0});
+    QVERIFY(html.contains("#2.1 triangle") && html.contains("#ff0000") && html.contains("Axis 1"));
+    QVERIFY(!html.contains("nan") && !html.contains("%"));
+    QVERIFY(report(section(), unit::all()[0], "").contains("Draw"));
+    QCOMPARE(describeMistakes(section{{rect(0, 0, 2, 2), rect(1, 0, 2, 2), rect(2, 1, 2, 1, true)}}),
+             QStringList({"The areas #1, #2 overlap, this is counted more than once.", "The hole #3 is not fully covered by an area."}));
+    QCOMPARE(describeMistakes(section{{rect(0, 0, 9, 9), rect(20, 0, 2, 2), rect(22, 0, 2, 2), rect(10, 0, 1, 1)}}),
+             QStringList("Not connected with the rest: #2, #3 / #4"));
+    QVERIFY(mainResults(s, unit::all()[1]).contains("cm⁴"));
+    if(qEnvironmentVariableIsSet("PRINT_REPORT"))
+        qInfo().noquote() << html;
+}
+
+QTEST_GUILESS_MAIN(tst_section)
+#include "tst_section.moc"

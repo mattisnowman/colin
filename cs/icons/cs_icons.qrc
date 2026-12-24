@@ -1,0 +1,53 @@
+<!-- written by make_icons.py -->
+<RCC>
+    <qresource prefix="/icons">
+        <file>dark/add.svg</file>
+        <file>dark/circle.svg</file>
+        <file>dark/circle_plus.svg</file>
+        <file>dark/cut_profile.svg</file>
+        <file>dark/hole.svg</file>
+        <file>dark/polygon.svg</file>
+        <file>dark/rectangle.svg</file>
+        <file>dark/rectangle_plus.svg</file>
+        <file>dark/rotate.svg</file>
+        <file>dark/sector.svg</file>
+        <file>dark/sector_plus.svg</file>
+        <file>dark/small/add.svg</file>
+        <file>dark/small/circle.svg</file>
+        <file>dark/small/circle_plus.svg</file>
+        <file>dark/small/cut_profile.svg</file>
+        <file>dark/small/hole.svg</file>
+        <file>dark/small/polygon.svg</file>
+        <file>dark/small/rectangle.svg</file>
+        <file>dark/small/rectangle_plus.svg</file>
+        <file>dark/small/rotate.svg</file>
+        <file>dark/small/sector.svg</file>
+        <file>dark/small/sector_plus.svg</file>
+        <file>dark/small/subtract.svg</file>
+        <file>dark/subtract.svg</file>
+        <file>light/add.svg</file>
+        <file>light/circle.svg</file>
+        <file>light/circle_plus.svg</file>
+        <file>light/cut_profile.svg</file>
+        <file>light/hole.svg</file>
+        <file>light/polygon.svg</file>
+        <file>light/rectangle.svg</file>
+        <file>light/rectangle_plus.svg</file>
+        <file>light/rotate.svg</file>
+        <file>light/sector.svg</file>
+        <file>light/sector_plus.svg</file>
+        <file>light/small/add.svg</file>
+        <file>light/small/circle.svg</file>
+        <file>light/small/circle_plus.svg</file>
+        <file>light/small/cut_profile.svg</file>
+        <file>light/small/hole.svg</file>
+        <file>light/small/polygon.svg</file>
+        <file>light/small/rectangle.svg</file>
+        <file>light/small/rectangle_plus.svg</file>
+        <file>light/small/rotate.svg</file>
+        <file>light/small/sector.svg</file>
+        <file>light/small/sector_plus.svg</file>
+        <file>light/small/subtract.svg</file>
+        <file>light/subtract.svg</file>
+    </qresource>
+</RCC>

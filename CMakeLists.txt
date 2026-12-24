@@ -50,3 +50,8 @@ if(BUILD_TESTING)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+# only on the desktop, the page in the browser is Colin
+if(NOT EMSCRIPTEN)
+    add_subdirectory(cs)
+endif()

@@ -1,0 +1,316 @@
+/***********************************************************
+ * Colin
+ *
+ * Copyright (C) 2026 Matthias Rauter (matthias@rauter.it)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 3
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see
+ *
+ * http://www.gnu.org/licenses/.
+ *
+ * Author: Matthias Rauter
+ *
+ ***********************************************************/
+
+#include "report.h"
+
+#include <QRegularExpression>
+#include <QtMath>
+#include <cmath>
+
+namespace
+{
+    class writer
+    {
+    public:
+        writer(const section &s, const unit &u) :
+            s(s), u(u), total(s.values())
+        {
+            for(const part &p : s.parts)
+                for(const QPointF &c : p.cornerPoints())
+                    size = qMax(size, length(c));
+        }
+
+        QString results() const;
+        QString formulas(const QString &selectionColor, const QList<int> &selection) const;
+        QString tables(const QString &selectionColor, const QList<int> &selection) const;
+        QString principalAxes() const;
+
+    private:
+        const section &s;
+        const unit &u;
+        const areaValues total;
+        double size = 0; // to know what is only a rounding error
+
+        QString n(double v, int power = 1) const { return u.text(std::abs(v) < 1e-12 * std::pow(size, power) ? 0 : v, power); }
+        // to stand behind another sign
+        static QString brackets(const QString &number) { return number.startsWith("−") ? "(" + number + ")" : number; }
+        QString b(double v) const { return brackets(n(v)); }
+        QString withUnit(double v, int power = 1) const { return n(v, power) + " " + u.powerName(power); }
+        // of angles and their sines, 0 instead of a rounding error
+        static QString angular(double v) { return numberText(std::abs(v) < 1e-9 ? 0 : v); }
+        static QString degrees(double v) { return angular(v) + "°"; }
+        // single letters are variables
+        static QString math(QString formula)
+        {
+            static const QRegularExpression variable("(?<![A-Za-z<>])([A-Za-zαφ])(?!\\w)");
+            return formula.replace(variable, "<i>\\1</i>");
+        }
+        // name = formula = numbers = result
+        QString line(const QString &name, const QString &formula, const QString &numbers, double v, int power) const
+        {
+            return QString("%1 = %2 = %3 = <b>%4</b><br>").arg(math(name), math(formula), numbers, withUnit(v, power));
+        }
+
+        // like "1" or "3.2" for the second triangle of the third part
+        QString number(int i, int k) const
+        {
+            const bool several = s.parts[i].type() == part::Polygon;
+            return QString::number(i + 1) + (several ? "." + QString::number(k + 1) : "");
+        }
+
+        QString turned(const areaValues &v) const; // from u and v to x and y
+        QString rectangle(const part &p, const areaValues &v) const;
+        QString circle(const part &p, const areaValues &v) const;
+        QString sector(const part &p, const areaValues &v) const;
+        QString triangle(const piece &p) const;
+    };
+
+    const QString xS = "x<sub>S</sub>", yS = "y<sub>S</sub>";
+    const QString Ix = "I<sub>x</sub>", Iy = "I<sub>y</sub>", Ixy = "I<sub>xy</sub>";
+    const QString Iu = "I<sub>u</sub>", Iv = "I<sub>v</sub>";
+    const QString I1 = "I<sub>1</sub>", I2 = "I<sub>2</sub>";
+} // namespace
+
+QString writer::results() const
+{
+    QString html = "<table cellspacing=\"0\" cellpadding=\"1\">";
+    const auto row = [&](const QString &name, const QString &value)
+    { html += QString("<tr><td>%1</td><td>&nbsp;=&nbsp;</td><td style=\"white-space:nowrap\">%2</td></tr>").arg(math(name), value); };
+    row("A", withUnit(total.A, 2));
+    row(Ix, withUnit(total.Ix, 4));
+    row(Iy, withUnit(total.Iy, 4));
+    if(isRotated(total))
+    {
+        const principalValues m = principal(total);
+        row(Ixy, withUnit(total.Ixy, 4));
+        row(I1, withUnit(m.I1, 4));
+        row(I2, withUnit(m.I2, 4));
+        row("α", degrees(m.angle));
+    }
+    row(xS, withUnit(total.c.x()));
+    row(yS, withUnit(total.c.y()));
+    return html + "</table>";
+}
+
+QString writer::principalAxes() const
+{
+    QString html = "<h2>4&emsp;Principal axes</h2><p>";
+    if(!isRotated(total))
+        return html + math(Ixy) + " = 0, the axes <i>x</i> and <i>y</i> are the principal axes.</p>";
+    const principalValues m = principal(total);
+    html += math(QString("I<sub>1,2</sub> = (%1 + %2)/2 ± √(((%1 − %2)/2)² + %3²)").arg(Ix, Iy, Ixy)) + "<br>";
+    html += QString("%1 = <b>%2</b>, %3 = <b>%4</b><br>").arg(math(I1), withUnit(m.I1, 4), math(I2), withUnit(m.I2, 4));
+    html += math(QString("tan 2α = −2·%1/(%2 − %3)").arg(Ixy, Ix, Iy)) + "<br>";
+    return html + QString("Axis 1 is turned by <i>α</i> = <b>%1</b> from the <i>x</i> axis, counter-clockwise.</p>").arg(degrees(m.angle));
+}
+
+QString writer::tables(const QString &selectionColor, const QList<int> &selection) const
+{
+    const auto row = [](const QStringList &cells, const QString &style, const QString &color)
+    {
+        QString html = "<tr" + (color.isEmpty() ? "" : " bgcolor=\"" + color + "\"") + ">";
+        for(const QString &c : cells)
+            html += "<td align=\"right\" style=\"white-space:nowrap;" + style + "\">" + c + "</td>";
+        return html + "</tr>";
+    };
+    const auto titles = [&](const QStringList &names)
+    { return row(names, "border-bottom:1px solid gray;", ""); };
+    const QString begin = "<table cellspacing=\"0\" cellpadding=\"4\" style=\"border-collapse:collapse\">";
+    const QString unitOf = "<p>All values in %1.</p>";
+
+    QString first = begin + titles({"", math("A"), math("x"), math("y"), math("A·x"), math("A·y")}),
+            second = begin + titles({"", math(Ix), math("A·d<sub>y</sub>²"), math(Iy), math("A·d<sub>x</sub>²"), math(Ixy), math("A·d<sub>x</sub>·d<sub>y</sub>")});
+    double sums[9] = {};
+    for(int i = 0; i < s.parts.size(); i++)
+    {
+        const part &p = s.parts[i];
+        const QList<piece> pieces = p.pieces();
+        for(int k = 0; k < pieces.size(); k++)
+        {
+            const areaValues &v = pieces[k].values;
+            const double a = p.sign() * v.A;
+            const QPointF d = v.c - total.c;
+            const double values[9] = {a, a * v.c.x(), a * v.c.y(),
+                                      p.sign() * v.Ix, a * d.y() * d.y(),
+                                      p.sign() * v.Iy, a * d.x() * d.x(),
+                                      p.sign() * v.Ixy, a * d.x() * d.y()};
+            for(int j = 0; j < 9; j++)
+                sums[j] += values[j];
+            const QString name = QString("<a href=\"%1\">#%2</a>").arg(QString::number(i), number(i, k));
+            const QString color = selection.contains(i) ? selectionColor : "";
+            first += row({name, n(values[0], 2), n(v.c.x()), n(v.c.y()), n(values[1], 3), n(values[2], 3)}, "", color);
+            QStringList cells = {name};
+            for(int j = 3; j < 9; j++)
+                cells << n(values[j], 4);
+            second += row(cells, "", color);
+        }
+    }
+    const QString sum = "border-top:1px solid gray;";
+    first += row({"Σ", n(sums[0], 2), "", "", n(sums[1], 3), n(sums[2], 3)}, sum, "") + "</table>";
+    QStringList cells = {"Σ"};
+    for(int j = 3; j < 9; j++)
+        cells << n(sums[j], 4);
+    second += row(cells, sum, "") + "</table>";
+
+    const auto steiner = [&](const QString &name, const QString &term, int j, double v)
+    { return line(name, QString("Σ%1 + Σ(%2)").arg(name, term), n(sums[j], 4) + " + " + brackets(n(sums[j + 1], 4)), v, 4); };
+    return "<h2>2&emsp;Area and centre</h2>" + unitOf.arg(QStringList{u.name, u.powerName(2), u.powerName(3)}.join(", ")) + first + "<p>" +
+           line(xS, "Σ(A·x)/ΣA", n(sums[1], 3) + "/" + n(sums[0], 2), total.c.x(), 1) +
+           line(yS, "Σ(A·y)/ΣA", n(sums[2], 3) + "/" + n(sums[0], 2), total.c.y(), 1) +
+           "</p><h2>3&emsp;Moments of inertia about the centre</h2><p>" +
+           math(QString("d<sub>x</sub> = x − %1, d<sub>y</sub> = y − %2").arg(xS, yS)) + "</p>" + unitOf.arg(u.powerName(4)) + second + "<p>" +
+           steiner(Ix, "A·d<sub>y</sub>²", 3, total.Ix) +
+           steiner(Iy, "A·d<sub>x</sub>²", 5, total.Iy) +
+           steiner(Ixy, "A·d<sub>x</sub>·d<sub>y</sub>", 7, total.Ixy) + "</p>";
+}
+
+QString writer::turned(const areaValues &v) const
+{
+    return math(QString("%1 = %2·cos² φ + %3·sin² φ").arg(Ix, Iu, Iv)) + " = <b>" + withUnit(v.Ix, 4) + "</b><br>" +
+           math(QString("%1 = %2·sin² φ + %3·cos² φ").arg(Iy, Iu, Iv)) + " = <b>" + withUnit(v.Iy, 4) + "</b><br>" +
+           math(QString("%1 = (%2 − %3)·sin φ·cos φ").arg(Ixy, Iv, Iu)) + " = <b>" + withUnit(v.Ixy, 4) + "</b><br>";
+}
+
+QString writer::rectangle(const part &p, const areaValues &v) const
+{
+    const rectangleSteps q(p);
+    const QString w = n(q.b), h = n(q.h);
+    const bool isTurned = p.rotation() != 0;
+    const QString html = (isTurned ? "the side <i>b</i> is turned by <i>φ</i> = " + degrees(p.rotation()) + ", its direction is <i>u</i><br>" : "") +
+                         line("A", "b·h", w + "·" + h, v.A, 2) +
+                         line(isTurned ? Iu : Ix, "b·h³/12", QString("%1·%2³/12").arg(w, h), q.Iu, 4) +
+                         line(isTurned ? Iv : Iy, "h·b³/12", QString("%1·%2³/12").arg(h, w), q.Iv, 4);
+    return isTurned ? html + turned(v) : html;
+}
+
+QString writer::circle(const part &p, const areaValues &v) const
+{
+    const QString r = n(length(p.points()[1] - p.points()[0]));
+    return line("A", "π·r²", "π·" + r + "²", v.A, 2) +
+           line(Ix + " = " + Iy, "π·r⁴/4", "π·" + r + "⁴/4", v.Ix, 4);
+}
+
+QString writer::sector(const part &p, const areaValues &v) const
+{
+    const sectorSteps q(p);
+    const double sinCos = std::sin(q.alpha) * std::cos(q.alpha);
+    const QString r = n(q.r), a = numberText(q.alpha), f = degrees(q.phi);
+    return QString("half of the angle: <i>α</i> = %1 = %2 rad, direction of the axis of symmetry <i>u</i>: <i>φ</i> = %3<br>").arg(degrees(qRadiansToDegrees(q.alpha)), a, f) +
+           line("A", "α·r²", a + "·" + r + "²", v.A, 2) +
+           line("s", "2·r·sin α/(3·α)", QString("2·%1·%2/(3·%3)").arg(r, angular(std::sin(q.alpha)), a), q.s, 1) +
+           line("x", "x<sub>M</sub> + s·cos φ", QString("%1 + %2·cos %3").arg(n(p.points()[0].x()), n(q.s), f), v.c.x(), 1) +
+           line("y", "y<sub>M</sub> + s·sin φ", QString("%1 + %2·sin %3").arg(n(p.points()[0].y()), n(q.s), f), v.c.y(), 1) +
+           line(Iu, "r⁴/4·(α − sin α·cos α)", QString("%1⁴/4·(%2 − %3)").arg(r, a, brackets(angular(sinCos))), q.Iu, 4) +
+           line(Iv, "r⁴/4·(α + sin α·cos α) − A·s²",
+                QString("%1⁴/4·(%2 + %3) − %4·%5²").arg(r, a, brackets(angular(sinCos)), n(v.A, 2), n(q.s)), q.Iv, 4) +
+           turned(v);
+}
+
+QString writer::triangle(const piece &p) const
+{
+    const areaValues &v = p.values;
+    const QList<QPointF> &q = p.points;
+    QString corners;
+    QStringList dx2, dy2, dxy;
+    for(int i = 0; i < 3; i++)
+    {
+        const QPointF d = q[(i + 1) % 3] - q[i];
+        corners += QString("(%1 | %2) ").arg(n(q[i].x()), n(q[i].y()));
+        dx2 << b(d.x()) + "²";
+        dy2 << b(d.y()) + "²";
+        dxy << b(d.x()) + "·" + b(d.y());
+    }
+    const QPointF e = q[1] - q[0], f = q[2] - q[0];
+    const QString A36 = n(v.A, 2) + "/36·(";
+    return "corners: " + corners + "<br>Δ: from one corner to the next<br>" +
+           line("A", "|Δx<sub>12</sub>·Δy<sub>13</sub> − Δy<sub>12</sub>·Δx<sub>13</sub>|/2",
+                QString("|%1·%2 − %3·%4|/2").arg(b(e.x()), b(f.y()), b(e.y()), b(f.x())), v.A, 2) +
+           line("x", "(x<sub>1</sub> + x<sub>2</sub> + x<sub>3</sub>)/3",
+                QString("(%1 + %2 + %3)/3").arg(b(q[0].x()), b(q[1].x()), b(q[2].x())), v.c.x(), 1) +
+           line("y", "(y<sub>1</sub> + y<sub>2</sub> + y<sub>3</sub>)/3",
+                QString("(%1 + %2 + %3)/3").arg(b(q[0].y()), b(q[1].y()), b(q[2].y())), v.c.y(), 1) +
+           line(Ix, "A/36·Σ Δy²", A36 + dy2.join(" + ") + ")", v.Ix, 4) +
+           line(Iy, "A/36·Σ Δx²", A36 + dx2.join(" + ") + ")", v.Iy, 4) +
+           line(Ixy, "A/36·Σ Δx·Δy", A36 + dxy.join(" + ") + ")", v.Ixy, 4);
+}
+
+QString writer::formulas(const QString &selectionColor, const QList<int> &selection) const
+{
+    QString html = "<h2>1&emsp;Parts</h2><p>Every part about its own centre, polygons are split into triangles.</p>";
+    for(int i = 0; i < s.parts.size(); i++)
+    {
+        const part &p = s.parts[i];
+        const QList<piece> pieces = p.pieces();
+        const QString style = selection.contains(i) ? "background-color:" + selectionColor : "";
+        html += QString("<a name=\"part%1\"></a>").arg(i);
+        for(int k = 0; k < pieces.size(); k++)
+        {
+            html += QString("<p><a href=\"%1\"><b style=\"%2\">#%3 %4</b></a>%5<br>")
+                        .arg(QString::number(i), style, number(i, k), p.type() == part::Polygon ? "triangle" : p.name(),
+                             p.isHole() ? " (hole, is subtracted)" : "");
+            switch(p.type())
+            {
+            case part::Rectangle:
+                html += rectangle(p, pieces[k].values);
+                break;
+            case part::Circle:
+                html += circle(p, pieces[k].values);
+                break;
+            case part::Sector:
+                html += sector(p, pieces[k].values);
+                break;
+            case part::Polygon:
+                html += triangle(pieces[k]);
+                break;
+            }
+            html += "</p>";
+        }
+    }
+    return html;
+}
+
+// empty if everything is fine
+static QString nothingToCalculate(const section &s)
+{
+    if(s.parts.isEmpty())
+        return "Draw a rectangle, circle, sector or polygon to start.";
+    if(!(s.values().A > 0))
+        return "The holes are larger than the area, there is nothing to calculate.";
+    return QString();
+}
+
+QString mainResults(const section &s, const unit &u)
+{
+    const QString nothing = nothingToCalculate(s);
+    return nothing.isEmpty() ? writer(s, u).results() : nothing;
+}
+
+QString report(const section &s, const unit &u, const QString &selectionColor, const QList<int> &selection)
+{
+    const QString nothing = nothingToCalculate(s);
+    if(!nothing.isEmpty())
+        return "<p>" + nothing + "</p>";
+    const writer w(s, u);
+    return w.formulas(selectionColor, selection) + w.tables(selectionColor, selection) + w.principalAxes();
+}

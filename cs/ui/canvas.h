@@ -1,0 +1,112 @@
+/***********************************************************
+ * Colin
+ *
+ * Copyright (C) 2026 Matthias Rauter (matthias@rauter.it)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 3
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see
+ *
+ * http://www.gnu.org/licenses/.
+ *
+ * Author: Matthias Rauter
+ *
+ ***********************************************************/
+
+#ifndef CANVAS_H
+#define CANVAS_H
+
+#include <QTransform>
+#include <QWidget>
+#include <optional>
+
+#include "document.h"
+#include "unit.h"
+
+/* Shows the cross section to draw, select and move its parts with the mouse */
+class canvas : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit canvas(document *doc, QWidget *parent = nullptr);
+
+    void setTool(std::optional<part::Type> type); // what to draw, or nothing to move and select
+    bool escape();                                // stops the last thing the user started, false if there is none
+    void setHole(bool on) { hole = on; }
+    void setSnap(bool on) { snap = on; }
+    void setUnit(const unit &u);
+    void showTriangles(bool on); // of the polygons, for the calculation
+
+public slots:
+    void zoomAll();
+    void zoomIn() { zoom(1.4, rect().center()); }
+    void zoomOut() { zoom(1 / 1.4, rect().center()); }
+
+signals:
+    void editRequested(); // a double click on a part
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+    void leaveEvent(QEvent *) override { update(); }
+    void resizeEvent(QResizeEvent *) override;
+    void mousePressEvent(QMouseEvent *e) override;
+    void mouseMoveEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void mouseDoubleClickEvent(QMouseEvent *e) override;
+    void keyPressEvent(QKeyEvent *e) override;
+    void wheelEvent(QWheelEvent *e) override;
+    void contextMenuEvent(QContextMenuEvent *e) override;
+
+private:
+    enum Drag
+    {
+        Nothing,
+        View,
+        Parts,
+        Point
+    };
+
+    void zoom(double factor, const QPointF &centre);
+    QPointF toSection(const QPointF &pixel) const { return t.inverted().map(pixel); }
+    // to the points of the parts in others and to the grid
+    QPointF snapped(const QPointF &p, const QList<part> &others) const;
+    int partAt(const QPointF &pixel) const;                   // -1 if there is none
+    std::pair<int, int> handleAt(const QPointF &pixel) const; // part and its point, or -1
+    void selectAt(const QPointF &pixel, bool add);
+
+    void click(const QPointF &pixel);  // the next point of the drawn part
+    void moveTo(const QPointF &pixel); // the next point is not fixed yet
+    void finishPolygon();
+    void finish();
+
+    void drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const;
+    QStringList dimensionLines(const part &q, int point) const; // point: only this one of a polygon
+
+    document *doc;
+    unit lengthUnit;
+    bool triangles = false;
+    QTransform t;       // from the section to pixels
+    bool fitted = true; // the view follows the size of the widget
+
+    std::optional<part::Type> tool;
+    bool hole = false;
+    bool snap = true;
+    std::optional<part> drawn;
+    int nextPoint = 0;
+
+    Drag drag = Nothing;
+    section dragged; // while parts or a point are moved
+    int dragPart = 0, dragPoint = 0;
+    QPointF pressed, mouse; // pixels
+};
+
+#endif // CANVAS_H

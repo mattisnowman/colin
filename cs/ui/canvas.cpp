@@ -1,0 +1,486 @@
+/***********************************************************
+ * Colin
+ *
+ * Copyright (C) 2026 Matthias Rauter (matthias@rauter.it)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 3
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, see
+ *
+ * http://www.gnu.org/licenses/.
+ *
+ * Author: Matthias Rauter
+ *
+ ***********************************************************/
+
+#include "canvas.h"
+
+#include <QApplication>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPainter>
+#include <cmath>
+
+#include "abstractcolintooltip.h"
+#include "appearance.h"
+#include "coverage.h"
+#include "grid.h"
+#include "sectionpainter.h"
+#include "svgicons.h"
+
+static const double catchRange = 12, handleRange = 8; // pixels
+
+canvas::canvas(document *doc, QWidget *parent) :
+    QWidget(parent), doc(doc), lengthUnit(unit::all().first())
+{
+    setMouseTracking(true);
+    setFocusPolicy(Qt::StrongFocus);
+    setMinimumSize(200, 150);
+    connect(doc, &document::changed, this, [this]
+            {
+                drag = Nothing;
+                update(); });
+    connect(doc, &document::selectionChanged, this, qOverload<>(&QWidget::update));
+    connect(&appearance::instance(), &appearance::changed, this, qOverload<>(&QWidget::update));
+}
+
+void canvas::setUnit(const unit &u)
+{
+    lengthUnit = u;
+    update();
+}
+
+void canvas::showTriangles(bool on)
+{
+    triangles = on;
+    update();
+}
+
+// -------------------------------------------------------------------- view
+
+void canvas::zoomAll()
+{
+    QRectF all = doc->current().extent();
+    if(all.isEmpty())
+        all = QRectF(-0.05, -0.05, 0.4, 0.4);
+    t = fit(all, size());
+    fitted = true;
+    update();
+}
+
+void canvas::zoom(double factor, const QPointF &centre)
+{
+    const double limited = qBound(1e-8, t.m11() * factor, 1e12) / t.m11();
+    t = t * QTransform::fromTranslate(-centre.x(), -centre.y()) * QTransform::fromScale(limited, limited) *
+        QTransform::fromTranslate(centre.x(), centre.y());
+    fitted = false;
+    update();
+}
+
+void canvas::resizeEvent(QResizeEvent *)
+{
+    if(fitted)
+        zoomAll();
+}
+
+void canvas::wheelEvent(QWheelEvent *e)
+{
+    zoom(std::pow(1.2, e->angleDelta().y() / 120.), e->position());
+}
+
+// ---------------------------------------------------------------- what is where
+
+// p if there is none
+static QPointF nearestCorner(const QList<part> &parts, const QPointF &p, double range)
+{
+    QPointF nearest = p;
+    for(const part &q : parts)
+        for(const QPointF &c : q.cornerPoints())
+            if(length(c - p) < range)
+            {
+                range = length(c - p);
+                nearest = c;
+            }
+    return nearest;
+}
+
+QPointF canvas::snapped(const QPointF &p, const QList<part> &others) const
+{
+    if(!snap)
+        return p;
+    const QPointF result = nearestCorner(others, p, catchRange / t.m11());
+    if(result != p)
+        return result;
+    const double step = grid::step(t.m11());
+    return QPointF(std::round(p.x() / step) * step, std::round(p.y() / step) * step);
+}
+
+// the smallest one, a large part would hide what is inside of it
+int canvas::partAt(const QPointF &pixel) const
+{
+    const QList<part> &parts = doc->current().parts;
+    int found = -1;
+    double smallest = 0;
+    for(int i = 0; i < parts.size(); i++)
+    {
+        const double size = parts[i].area();
+        if(parts[i].contains(toSection(pixel)) && (found == -1 || size < smallest))
+        {
+            found = i;
+            smallest = size;
+        }
+    }
+    return found;
+}
+
+std::pair<int, int> canvas::handleAt(const QPointF &pixel) const
+{
+    // several parts can have a corner there: the selected one, then the uppermost one
+    QList<int> order = doc->selection();
+    for(int i = doc->current().parts.size() - 1; i >= 0; i--)
+        order.append(i);
+    std::pair<int, int> found(-1, -1);
+    double nearest = handleRange;
+    for(const int i : order)
+    {
+        const QList<QPointF> handles = handlePositions(doc->current().parts[i], t);
+        for(int k = handles.size() - 1; k >= 0; k--)
+            if(length(handles[k] - pixel) < nearest)
+            {
+                nearest = length(handles[k] - pixel);
+                found = {i, k};
+            }
+    }
+    return found;
+}
+
+void canvas::selectAt(const QPointF &pixel, bool add)
+{
+    const int i = partAt(pixel);
+    QList<int> selection = doc->selection();
+    if(add && i >= 0)
+    {
+        if(!selection.removeOne(i))
+            selection.append(i);
+        doc->select(selection);
+    }
+    else if(!selection.contains(i))
+        doc->select(i >= 0 ? QList<int>{i} : QList<int>());
+}
+
+// ----------------------------------------------------------------- drawing
+
+void canvas::setTool(std::optional<part::Type> type)
+{
+    tool = type;
+    drawn.reset();
+    drag = Nothing;
+    if(tool)
+    {
+        doc->select({});
+        setCursor(Qt::CrossCursor);
+    }
+    else
+        unsetCursor();
+    update();
+}
+
+bool canvas::escape()
+{
+    if(drawn)
+        drawn.reset();
+    else if(drag == Parts || drag == Point)
+        drag = Nothing;
+    else if(!doc->selection().isEmpty())
+        doc->select({});
+    else
+        return false;
+    update();
+    return true;
+}
+
+void canvas::moveTo(const QPointF &pixel)
+{
+    QList<part> targets = doc->current().parts;
+    if(*tool == part::Polygon && nextPoint > 0) // to its own points, but not to the moved one
+        targets.append(part(part::Polygon, false, drawn->points().first(nextPoint)));
+    const QPointF p = snapped(toSection(pixel), targets);
+    for(int i = nextPoint; i < drawn->points().size(); i++)
+        drawn->setPoint(i, p);
+}
+
+void canvas::click(const QPointF &pixel)
+{
+    if(!drawn)
+    {
+        nextPoint = 0;
+        drawn = part(*tool, hole, QList<QPointF>(qMax(1, part::pointCount(*tool))));
+    }
+    moveTo(pixel);
+    if(*tool == part::Polygon)
+    {
+        const QList<QPointF> &points = drawn->points();
+        const QPointF p = points.last();
+        if(nextPoint > 2 && length(t.map(points.first()) - pixel) < catchRange)
+        {
+            finishPolygon();
+            return;
+        }
+        if(nextPoint == 0 || p != points[nextPoint - 1])
+        {
+            drawn->insertPoint(points.size(), p);
+            nextPoint++;
+        }
+    }
+    else if(nextPoint == 0 || drawn->isValid())
+    {
+        nextPoint++;
+        if(nextPoint == drawn->points().size())
+            finish();
+    }
+}
+
+void canvas::finishPolygon()
+{
+    const part before = *drawn;
+    drawn->removePoint(nextPoint); // it is still moving
+    if(drawn->isValid())
+        finish();
+    else
+        drawn = before;
+}
+
+void canvas::finish()
+{
+    const part p = *drawn;
+    drawn.reset();
+    doc->add({p}, tr("draw %1").arg(p.name()));
+}
+
+// ------------------------------------------------------------------- mouse
+
+void canvas::mousePressEvent(QMouseEvent *e)
+{
+    pressed = mouse = e->position();
+    if(e->button() == Qt::MiddleButton)
+        drag = View;
+    if(e->button() != Qt::LeftButton)
+        return;
+    if(tool)
+    {
+        click(pressed);
+        update();
+        return;
+    }
+
+    dragged = doc->current();
+    const bool add = e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+    std::tie(dragPart, dragPoint) = handleAt(pressed);
+    if(dragPart >= 0 && !add)
+    {
+        doc->select({dragPart});
+        drag = Point;
+    }
+    else
+    {
+        selectAt(pressed, add);
+        drag = partAt(pressed) >= 0 ? Parts : View;
+    }
+}
+
+void canvas::mouseMoveEvent(QMouseEvent *e)
+{
+    const QPointF before = mouse;
+    mouse = e->position();
+    if(drag == View)
+    {
+        t *= QTransform::fromTranslate(mouse.x() - before.x(), mouse.y() - before.y());
+        fitted = false;
+    }
+    else if(drawn)
+        moveTo(mouse);
+    else if(drag == Point || drag == Parts)
+    {
+        const section &s = doc->current();
+        if(length(mouse - pressed) < QApplication::startDragDistance())
+            dragged = s;
+        else if(drag == Point)
+        {
+            QList<part> others = s.parts;
+            others.removeAt(dragPart);
+            dragged.parts[dragPart] = s.parts[dragPart];
+            dragged.parts[dragPart].setPoint(dragPoint, snapped(toSection(mouse), others));
+        }
+        else
+        {
+            // the corner next to the mouse snaps
+            const QPointF start = toSection(pressed);
+            QList<part> moved, others;
+            for(int i = 0; i < s.parts.size(); i++)
+                (doc->selection().contains(i) ? moved : others).append(s.parts[i]);
+            const QPointF corner = nearestCorner(moved, start, INFINITY);
+            const QPointF d = snapped(corner + toSection(mouse) - start, others) - corner;
+            for(const int i : doc->selection())
+            {
+                dragged.parts[i] = s.parts[i];
+                dragged.parts[i].translate(d);
+            }
+        }
+    }
+    else if(!tool)
+        setCursor(handleAt(mouse).first >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    update();
+}
+
+void canvas::mouseReleaseEvent(QMouseEvent *e)
+{
+    // a part can also be drawn with the button held down
+    if(tool && drawn && e->button() == Qt::LeftButton && length(e->position() - pressed) > 2 * catchRange)
+        click(e->position());
+
+    const Drag finished = drag;
+    drag = Nothing;
+    if(finished == Parts || finished == Point)
+    {
+        bool valid = true;
+        for(const int i : doc->selection())
+            valid = valid && dragged.parts[i].isValid();
+        if(valid)
+            doc->change(dragged, tr("move"), doc->selection());
+    }
+    update();
+}
+
+void canvas::mouseDoubleClickEvent(QMouseEvent *e)
+{
+    if(e->button() != Qt::LeftButton)
+        return;
+    if(tool == part::Polygon && drawn)
+    {
+        finishPolygon();
+        update();
+    }
+    else if(tool)
+        mousePressEvent(e);
+    else if(partAt(e->position()) >= 0)
+        emit editRequested();
+}
+
+void canvas::keyPressEvent(QKeyEvent *e)
+{
+    if((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && tool == part::Polygon && drawn)
+    {
+        finishPolygon();
+        update();
+    }
+    else
+        QWidget::keyPressEvent(e);
+}
+
+void canvas::contextMenuEvent(QContextMenuEvent *e)
+{
+    if(drawn || drag == Parts || drag == Point)
+    {
+        escape();
+        return;
+    }
+    if(e->reason() == QContextMenuEvent::Mouse)
+        selectAt(e->pos(), false);
+    QMenu::exec(actions(), e->globalPos(), nullptr, this);
+}
+
+// ---------------------------------------------------------------- painting
+
+// at the mouse, like the results in Colin
+void canvas::drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const
+{
+    const QString text = lines.join("\n");
+    const int iconSize = svgIcons::iconSize().width(), margin = 10;
+    const QRect textRect = fontMetrics().boundingRect(QRect(0, 0, 400, 400), Qt::AlignLeft, text);
+    QRect r(0, 0, textRect.width() + iconSize + 3 * margin, qMax(textRect.height(), iconSize) + 2 * margin - 4);
+    r.moveTopLeft(mouse.toPoint() + QPoint(20, 20));
+    if(r.right() > width())
+        r.moveRight(mouse.x() - 20);
+    if(r.bottom() > height())
+        r.moveBottom(mouse.y() - 20);
+    abstractColinToolTip::drawPanel(p, r, palette());
+    svgIcons::svgIcon(icon).paint(p, r.left() + margin, r.top() + margin - 2, iconSize, iconSize);
+    p->setPen(palette().color(QPalette::WindowText));
+    p->drawText(r.adjusted(iconSize + 2 * margin, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, text);
+}
+
+QStringList canvas::dimensionLines(const part &q, int point) const
+{
+    QStringList lines;
+    QList<dimension> dimensions = q.dimensions();
+    if(q.type() == part::Polygon)
+        dimensions = dimensions.mid(2 * point, 2);
+    for(const dimension &d : dimensions)
+        lines << d.name + " = " + (d.kind == dimension::Angle ? numberText(d.value) + "°" : lengthUnit.text(d.value) + " " + lengthUnit.name);
+    return lines;
+}
+
+void canvas::paintEvent(QPaintEvent *)
+{
+    const colors &c = colors::current();
+    const bool moving = drag == Parts || drag == Point;
+    const section &shown = moving ? dragged : doc->current();
+    QPainter p(this);
+    grid::draw(&p, t, rect(), c);
+    grid::drawOrigin(&p, t);
+    grid::drawScale(&p, t.m11(), c);
+    drawSection(&p, t, shown, c, doc->selection(), triangles);
+    drawResults(&p, size(), shown, lengthUnit, c);
+
+    if(drawn)
+    {
+        const bool open = drawn->type() == part::Polygon && drawn->points().size() < 3;
+        p.setPen(QPen(open || drawn->isValid() ? (hole ? c.ink : c.area(shown.parts.size())) : c.selection, 1.5, Qt::DashLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawPath(t.map(drawn->path()));
+    }
+
+    if(underMouse())
+    {
+        const int handle = handleAt(mouse).first, hovered = handle >= 0 ? handle : partAt(mouse);
+        if(drawn)
+            drawMouseTip(&p, drawn->name(), dimensionLines(*drawn, nextPoint));
+        else if(tool)
+        {
+            const QPointF q = snapped(toSection(mouse), doc->current().parts);
+            p.setPen(QPen(hole ? c.ink : c.area(shown.parts.size()), 1.5));
+            drawHandle(&p, t.map(q), c);
+            drawMouseTip(&p, part::name(*tool), {lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
+        }
+        else if(drag == Point)
+            drawMouseTip(&p, shown.parts[dragPart].name(), dimensionLines(shown.parts[dragPart], dragPoint));
+        else if(drag == Nothing && hovered >= 0)
+        {
+            const part &q = shown.parts[hovered];
+            QStringList lines = {QString("#%1 %2").arg(hovered + 1).arg(q.isHole() ? tr("hole") : tr("area"))};
+            if(q.type() != part::Polygon)
+                lines << dimensionLines(q, 0);
+            lines << "A = " + lengthUnit.text(q.area(), 2) + " " + lengthUnit.powerName(2);
+            for(const mistake &m : findMistakes(shown))
+                if(m.outline.containsPoint(toSection(mouse), Qt::OddEvenFill))
+                    lines << (m.count > 1 ? tr("counted %1 times!").arg(m.count) : tr("nothing here to subtract from!"));
+            drawMouseTip(&p, q.name(), lines);
+        }
+    }
+
+    // frame
+    p.setPen(Qt::darkGray); // seen on light and dark backgrounds
+    p.setBrush(Qt::NoBrush);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.drawRect(rect().adjusted(0, 0, -1, -1));
+}
