@@ -201,7 +201,7 @@ void treeView::addNode(const int &i)
     node->setData(4, 32, wgv_tw::uneditable);
     node->setData(5, 32, wgv_tw::uneditable);
 
-    nodeParent->insertChild(i, node);
+    insertRow(nodeParent, i, node);
     setNode(i);
     recount(nodeParent, i);
     actualizePositions();
@@ -231,7 +231,7 @@ void treeView::addBeam(const int &i)
         joints->setData(5, 32, wgv_tw::uneditable);
     }
 
-    beamParent->insertChild(i, beam); // with its hinges, changes of a shown row are taken as an input
+    insertRow(beamParent, i, beam); // with its hinges, changes of a shown row are taken as an input
     setBeam(i);
     recount(beamParent, i);
     actualizePositions();
@@ -244,32 +244,41 @@ void treeView::addLoad(const int &i)
     load->setData(1, 32, wgv_tw::theLoadsBeam);
     load->setData(5, 32, wgv_tw::LoadSet);
 
-    loadParent->insertChild(i, load);
+    insertRow(loadParent, i, load);
     setLoad(i);
     recount(loadParent, i);
 }
 
-void treeView::removeNode(const int &i)
+// The selection can change while the rows are moved. They do not fit to the structure then
+void treeView::insertRow(QTreeWidgetItem *parent, const int &i, QTreeWidgetItem *row)
+{
+    const QSignalBlocker blocker(this);
+    parent->insertChild(i, row);
+}
+
+void treeView::removeRow(QTreeWidgetItem *parent, const int &i)
 {
     closeOpenEditor();
-    delete nodeParent->child(i);
-    recount(nodeParent, i);
+    const QSignalBlocker blocker(this);
+    delete parent->child(i);
+    recount(parent, i);
+}
+
+void treeView::removeNode(const int &i)
+{
+    removeRow(nodeParent, i);
     actualizePositions();
 }
 
 void treeView::removeBeam(const int &i)
 {
-    closeOpenEditor();
-    delete beamParent->child(i);
-    recount(beamParent, i);
+    removeRow(beamParent, i);
     actualizePositions();
 }
 
 void treeView::removeLoad(const int &i)
 {
-    closeOpenEditor();
-    delete loadParent->child(i);
-    recount(loadParent, i);
+    removeRow(loadParent, i);
 }
 
 QString treeView::springText(const bool &locked, const double &c)
