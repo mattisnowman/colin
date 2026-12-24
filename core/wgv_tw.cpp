@@ -1221,6 +1221,8 @@ void wgv_tw::deleteSelection()
         }
         else
         {
+            if(node(i).hasbearing() && node(i).bearing().isSelected()) // alone, only in the tree
+                setBearing(i, wgv_bearing());
             i++;
         }
     }
