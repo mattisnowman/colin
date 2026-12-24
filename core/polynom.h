@@ -246,14 +246,9 @@ inline void polynom<3>::calcMax()
         return;
     }
     double d = 4 * a[2] * a[2] - 12 * a[3] * a[1];
-    if(d < 0)
+    if(d <= 0) // with 0 it is no maximum, the curve goes on in the same direction
     {
         max_[0] = 0;
-        max_[1] = 0;
-    }
-    else if(d == 0)
-    {
-        max_[0] = -2 * a[2] / 6 / a[1];
         max_[1] = 0;
     }
     else
