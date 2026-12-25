@@ -122,6 +122,7 @@ private:
     void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
     void drawHotSpot(const QPointF &po);
+    void drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows);
     double momentAngle(const double &M) const;
 
 

@@ -28,6 +28,8 @@
 #include "colinicons.h"
 #include "notebook.h"
 
+#include <QtMath>
+
 // all sizes in pixels
 const double beamWidth = 3;
 const double lineWidth = 1.5; // symbols, loads and diagrams
@@ -37,6 +39,8 @@ const double nodeRad = 4;
 const double hotSpotRad = 4;
 const double headLength = 11; // of an arrow
 const double momentRad = 50;
+const double blockWidth = 11; // of the arrow of a load
+const double blockHead = 10.5;
 
 const int roundness = 30;
 
@@ -89,6 +93,53 @@ static QPolygonF zigzag(const QPointF &from, const QPointF &to, const double &wi
         line.append(from + d * (i + 0.5) + (i % 2 ? side : -side));
     line.append(to);
     return line;
+}
+
+// the corners start and end in the distance size, one that is there twice stays sharp
+static QPolygonF rounded(const QPolygonF &line, const double &size)
+{
+    QPolygonF points;
+    points.append(line.first());
+    for(int i = 1; i < line.size() - 1; i++)
+    {
+        const QPointF corner = line[i];
+        const auto towards = [&](const QPointF &po)
+        { return corner + (po - corner) * qMin(0.5, size / qMax(0.01, QLineF(corner, po).length())); };
+        const QPointF start = towards(line[i - 1]), end = towards(line[i + 1]);
+        for(double t = 0; t <= 1; t += 0.25)
+            points.append(start * (1 - t) * (1 - t) + corner * 2 * t * (1 - t) + end * t * t);
+    }
+    points.append(line.last());
+    return points;
+}
+
+// a wide arrow like in the icon, from (0, 0) to (length, 0)
+static QPolygonF blockArrow(const double &length)
+{
+    const double head = qMin(blockHead, length * 0.6),
+                 side = blockWidth / 2,
+                 wing = side * (1 + 0.9 * head / blockHead),
+                 neck = length - head;
+    return rounded(QPolygonF({{0, 0}, {0, side}, {neck, side}, {neck, side}, {neck, wing}, {length, 0}, {neck, -wing}, {neck, -side}, {neck, -side}, {0, -side}, {0, 0}}), 2);
+}
+
+// the same along a part of a circle, see drawArcArrow()
+static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const double &start, const double &span)
+{
+    const QPolygonF arrow = blockArrow(fabs(span) * M_PI / 180 * rad + blockHead);
+    QPolygonF bent;
+    for(int i = 1; i < arrow.size(); i++)
+    {
+        const QLineF edge(arrow[i - 1], arrow[i]);
+        const int parts = qCeil(edge.length() / 4);
+        for(int j = 0; j < parts; j++)
+        {
+            const QPointF po = edge.pointAt(double(j) / parts);
+            const double angle = start * M_PI / 180 + (span > 0 ? 1 : -1) * po.x() / rad;
+            bent.append(center + QPointF(cos(angle), -sin(angle)) * (rad + po.y()));
+        }
+    }
+    return bent;
 }
 
 structPainter::structPainter()
@@ -574,24 +625,6 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
     p->restore();
 }
 
-// the corners start and end in the distance size, one that is there twice stays sharp
-static QPolygonF rounded(const QPolygonF &line, const double &size)
-{
-    QPolygonF points;
-    points.append(line.first());
-    for(int i = 1; i < line.size() - 1; i++)
-    {
-        const QPointF corner = line[i];
-        const auto towards = [&](const QPointF &po)
-        { return corner + (po - corner) * qMin(0.5, size / qMax(0.01, QLineF(corner, po).length())); };
-        const QPointF start = towards(line[i - 1]), end = towards(line[i + 1]);
-        for(double t = 0; t <= 1; t += 0.25)
-            points.append(start * (1 - t) * (1 - t) + corner * 2 * t * (1 - t) + end * t * t);
-    }
-    points.append(line.last());
-    return points;
-}
-
 // wide arrows side by side like in the icon, each one covers the edge of the next one.
 // Their axes are the beam and the load, only the heads are straight as long as there is room
 void structPainter::drawStLoad(const wgv_load &l)
@@ -680,25 +713,33 @@ void structPainter::drawStLoad(const wgv_load &l)
     drawHotSpot(trm.map(l.hotSpot()));
 }
 
+// arrows in the color of the load
+void structPainter::drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows)
+{
+    if(setHalo(l.isSelected()))
+        for(const QPolygonF &arrow : arrows)
+            p->drawPolygon(arrow);
+    const QColor c = loadColor(l);
+    p->setPen(roundPen(c, lineWidth));
+    p->setBrush(faded(c, 45));
+    for(const QPolygonF &arrow : arrows)
+        p->drawPolygon(arrow);
+}
+
 void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
 {
-    const QPointF P = QPointF(l.Px(), l.Pz()) * scaleP * trm.m11();
+    const QLineF P(po - QPointF(l.Px(), l.Pz()) * scaleP * trm.m11(), po);
     const double gap = nodeRad + 3; // the node does not cover the head
 
-    if(setHalo(l.isSelected()))
-        p->drawLine(po - P, po);
-    p->setPen(roundPen(loadColor(l), lineWidth));
-    drawArrow(p, po - P, po - P * qMin(gap / QLineF(QPointF(), P).length(), 0.5), headLength);
-    drawHotSpot(po - P);
+    const QTransform t = QTransform().translate(P.x1(), P.y1()).rotate(-P.angle());
+    drawBlocks(l, {t.map(blockArrow(qMax(P.length() - gap, P.length() / 2)))});
+    drawHotSpot(P.p1());
 }
 
 void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
 {
     const double angle = momentAngle(l.M());
-    if(setHalo(l.isSelected()))
-        drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, 0);
-    p->setPen(roundPen(loadColor(l), lineWidth));
-    drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, headLength);
+    drawBlocks(l, {blockArcArrow(po, momentRad, 90 - angle / 2, angle)});
 }
 
 void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
@@ -731,36 +772,21 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
 {
     Q_ASSERT(l.isDouble());
-    const bool left = l.typ() == wgv_load::doubleLoadLeft;
+    const QPointF end = l.isLeft() ? line.p1() : line.p2();
+    QTransform t = QTransform().translate(end.x(), end.y()).rotate(-line.angle()).translate(l.isLeft() ? 5 : -5, 0);
 
-    const auto draw = [&](const double &head)
+    if(l.has(wgv_load::Phi))
     {
-        p->save();
-        p->translate(left ? line.p1() : line.p2());
-        p->rotate(-line.angle());
-        p->translate(left ? 5 : -5, 0);
-
-        if(l.M() != 0)
-        {
-            const double angle = momentAngle(l.M());
-            drawArcArrow(p, QPointF(-momentRad - 2, 0), momentRad, -angle / 2, angle, head);
-            drawArcArrow(p, QPointF(momentRad + 2, 0), momentRad, 180 + angle / 2, -angle, head);
-        }
-
-        // pairs of arrows along the beam and across it
-        for(const double &P : {l.Px(), l.Pz()})
-        {
-            const QPointF d(P * scaleP * trm.m11() / 2, 0), side(0, 6);
-            drawArrow(p, side - d, side + d, head);
-            drawArrow(p, d - side, -d - side, head);
-            p->rotate(90);
-        }
-        p->restore();
-    };
-    if(setHalo(l.isSelected()))
-        draw(0);
-    p->setPen(roundPen(loadColor(l), lineWidth));
-    draw(headLength);
+        const double angle = momentAngle(l.M()), gap = 12;
+        drawBlocks(l, {t.map(blockArcArrow(QPointF(-momentRad - gap, 0), momentRad, -angle / 2, angle)),
+                       t.map(blockArcArrow(QPointF(momentRad + gap, 0), momentRad, 180 + angle / 2, -angle))});
+        return;
+    }
+    // the second one is the first one turned around
+    const QLineF P(0, 0, l.Px() * scaleP * trm.m11(), l.Pz() * scaleP * trm.m11());
+    t.rotate(-P.angle());
+    const QPolygonF arrow = blockArrow(P.length()).translated(-P.length() / 2, 13);
+    drawBlocks(l, {t.map(arrow), t.rotate(180).map(arrow)});
 }
 
 void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus, double *max, double *min)
