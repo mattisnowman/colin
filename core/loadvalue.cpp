@@ -35,6 +35,12 @@ loadValue::loadValue(const wgv_load &l, const wgv_load::component &c)
         unit = c == wgv_load::X ? "K" : "K/m";
         factor = 1;
     }
+    else if(l.isDisplacement())
+    {
+        name = c == wgv_load::X ? "ux" : c == wgv_load::Z ? "uz" : QString(QChar(0x03C6));
+        unit = c == wgv_load::Phi ? QString(QChar(0x00B0)) : "mm";
+        factor = c == wgv_load::Phi ? ANGLEPREFIX : 1000;
+    }
     else if(c == wgv_load::Phi)
     {
         name = "M";
@@ -66,7 +72,9 @@ QStringList loadNames()
             tr("double force, left"),
             tr("double force, right"),
             tr("double moment, left"),
-            tr("double moment, right")};
+            tr("double moment, right"),
+            tr("forced displacement"),
+            tr("forced rotation")};
 }
 
 QString loadText(const wgv_load &l)

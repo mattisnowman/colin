@@ -25,6 +25,7 @@
 #ifndef WGV_LOAD_H
 #define WGV_LOAD_H
 
+#include <array>
 #include <cmath>
 #include <QLineF>
 #include <QPointF>
@@ -47,6 +48,8 @@ public:
         doubleLoadRight = 8,
         doubleMomentLeft = 9,
         doubleMomentRight = 10,
+        forcedDisplacement = 11, // of a support in m, in Px and Pz
+        forcedRotation = 12,     // in rad, in M
     };
     using enum form;
     enum component
@@ -82,6 +85,11 @@ public:
     const int &set() const { return _set; } // basic load set, -1 for none
     const QPolygonF &shape() const { return _shape; }
     double value(const component &c) const { return c == X ? _Px : (c == Z ? _Pz : _M); }
+    std::array<double, 3> turned(const double &angle) const // in the directions of a beam or a support
+    {
+        const double c = cos(angle), s = sin(angle);
+        return {c * _Px + s * _Pz, -s * _Px + c * _Pz, _M};
+    }
     bool has(const component &c) const // the others are not used
     {
         switch(_typ)
@@ -89,6 +97,7 @@ public:
         case moment:
         case doubleMomentLeft:
         case doubleMomentRight:
+        case forcedRotation:
             return c == Phi;
         case tempChange:
             return c == X;
@@ -98,7 +107,8 @@ public:
             return c != Phi;
         }
     }
-    bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment); }
+    bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment || isDisplacement()); }
+    bool isDisplacement() const { return _typ == forcedDisplacement || _typ == forcedRotation; }
     bool isDistributed() const { return _typ == uniformlyDistibutedLoad || _typ == increasingLinearLoad || _typ == decreasingLinearLoad; }
     bool isDouble() const { return isLeft() || _typ == doubleLoadRight || _typ == doubleMomentRight; }
     bool isLeft() const { return _typ == doubleLoadLeft || _typ == doubleMomentLeft; } // the end of a double load

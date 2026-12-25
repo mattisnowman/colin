@@ -132,7 +132,7 @@ public:
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
 
     bool isLineLoad() const;
-    const double &loadScale() const;
+    double loadScale() const; // negative for displacements, their arrows start at the node
     int orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();

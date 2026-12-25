@@ -273,8 +273,7 @@ void viewport::drawCursorAxes(QPainter *p)
         unignoreableSnap = true;
         cC = catcher::instance().CasesForAction(vS->toDraw());
     }
-    else if((vS->toDraw() == Colin::drawNLoad ||
-             vS->toDraw() == Colin::drawMoment) &&
+    else if(Colin::testForNLoad(vS->toDraw()) &&
             tw->lastObjectNode() == -1)
     {
         unignoreableSnap = true;
@@ -442,8 +441,11 @@ void viewport::drawCursorAxes(QPainter *p)
             if(vS->toDraw() == Colin::drawBeam)
                 size = unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), pos).length()) + " m";
             else
-                size = unitSettings::instance().text(QLineF(tw->lastObjectClick(), pos).length() * PPREFIX / catcher::instance().loadScale()) +
-                       " " + unitSettings::instance().Peh() + (catcher::instance().isLineLoad() ? "/m" : "");
+            {
+                const wgv_load l = vS->toDraw() == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(pos);
+                const loadValue v(l, wgv_load::X);
+                size = unitSettings::instance().text(QLineF(tw->lastObjectClick(), pos).length() * v.factor / fabs(catcher::instance().loadScale())) + " " + v.unit;
+            }
             tooltip->set(colinIcons::instance().icon(cC), tr("orthogonal! ") + size, "");
             break;
         }
@@ -568,14 +570,11 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         return;
     case Colin::drawNLoad:
     case Colin::drawMoment:
+    case Colin::drawDisplacement:
+    case Colin::drawRotation:
         if(tw->lastObjectNode() > -1)
         {
-            const wgv_load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
-            const QPointF pos = globalMatrix().map(tw->lastObjectClick());
-            if(l.typ() == wgv_load::nodeLoad)
-                sPainter.drawLoad(l, pos);
-            else
-                sPainter.drawMoment(l, pos);
+            sPainter.drawNodeLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->lastObjectClick()));
             p->setPen(vS->ink());
         }
         return;
@@ -616,6 +615,17 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
         l.setBeam(tw->lastObjectNode());
         l.setP(QPointF());
         l.setM(M);
+        break;
+    case Colin::drawDisplacement:
+        l.setTyp(wgv_load::forcedDisplacement);
+        l.setBeam(tw->lastObjectNode());
+        break;
+    case Colin::drawRotation:
+        l.setTyp(wgv_load::forcedRotation);
+        l.setBeam(tw->lastObjectNode());
+        l.setP(QPointF());
+        // the arc is as long as the way of the mouse
+        l.setM((d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() * globalMatrix().m11() / structPainter::momentRad / tw->scaleU());
         break;
     case Colin::drawILoad:
         l.setTyp(wgv_load::increasingLinearLoad);
@@ -878,9 +888,9 @@ void viewport::mousePressEvent(QMouseEvent *e)
         addBeam(p);
         return;
     case Colin::drawNLoad:
-        addNLoad(p);
-        return;
     case Colin::drawMoment:
+    case Colin::drawDisplacement:
+    case Colin::drawRotation:
         addNLoad(p);
         return;
     case Colin::drawILoad:
@@ -952,6 +962,8 @@ void viewport::openMenu(const QPoint &at)
 void viewport::endMove()
 {
     tw->endMove();
+    if(tw->lastObjectLoad() >= 0)
+        tw->prepareFor(tw->load(tw->lastObjectLoad()));
     tw->setlastObjectBeam(-1);
     tw->setlastObjectNode(-1);
     tw->setlastObjectLoad(-1);
@@ -1073,11 +1085,10 @@ void viewport::setDrawCursor(Colin::Action a)
     }
     else if((a & Colin::drawBearing) == Colin::drawBearing ||
             (a & Colin::drawJoint) == Colin::drawJoint ||
-            a == Colin::drawNLoad ||
+            Colin::testForNLoad(a) ||
             a == Colin::drawILoad ||
             a == Colin::drawULoad ||
             a == Colin::drawDLoad ||
-            a == Colin::drawMoment ||
             a == Colin::drawTemp ||
             Colin::testForDoubleLoad(a))
     {
@@ -1267,9 +1278,7 @@ void viewport::addBearing(QPointF p)
 
     if(i != -1)
     {
-        wgv_node n = tw->node(i);
-        n.setBearing(wgv_bearing(vS->toDraw()));
-        tw->editNode(i, n);
+        tw->setBearing(i, wgv_bearing(vS->toDraw()));
     }
 }
 

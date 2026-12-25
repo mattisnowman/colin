@@ -240,6 +240,8 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
         title = tr("moment #%1");
     else if(l.isDouble())
         title = l.has(wgv_load::Phi) ? tr("double moment #%1") : tr("double force #%1");
+    else if(l.isDisplacement())
+        title = l.has(wgv_load::Phi) ? tr("forced rotation #%1") : tr("forced displacement #%1");
     else if(l.isTemperature())
         title = tr("temperature #%1");
     form->addTitle(icons.icon(l.typ()), title.arg(i));

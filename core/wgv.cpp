@@ -97,10 +97,13 @@ void wgv::run()
     for(int c = 0; c < comb_n; c++)
     {
         make_p(c);
-        P[c] = p;
+        // K_ff * u_f = p_f - K_fs * u_s
+        P[c].assign(p.begin(), p.end() - a_n);
+        for(int i = 0; i < f_n - a_n; i++)
+            for(int j = 0; j < a_n; j++)
+                P[c][i] -= K[i][f_n - a_n + j] * ua[j];
     }
 
-    const std::vector<std::vector<double>> givenP = P; // solve() overwrites it
     success = solve(K, P, U);
     if(!success)
     {
@@ -111,23 +114,21 @@ void wgv::run()
         return;
     }
 
-    ua.assign(a_n, 0); // no prescribed displacements (yet)
-
     for(int c = 0; c < comb_n; c++)
     {
         setCombination(c);
         make_s0();
-        p = givenP[c];
+        make_p(c);
         u = U[c];
-        // the locked rows of K are not touched by solve()
-        pa.assign(a_n, 0);
-        for(int i = 0; i < a_n; i++)
-            for(int j = 0; j < f_n - a_n; j++)
-                pa[i] += K[f_n - a_n + i][j] * u[j];
 
         wgv_result r;
         r.u = u;
         r.u.insert(r.u.end(), ua.begin(), ua.end());
+        // the locked rows of K are not touched by solve()
+        pa.assign(a_n, 0);
+        for(int i = 0; i < a_n; i++)
+            for(int j = 0; j < f_n; j++)
+                pa[i] += K[f_n - a_n + i][j] * r.u[j];
         r.p = p;
         r.r.assign(f_n, 0);
         for(int i = 0; i < a_n; i++)
@@ -247,7 +248,7 @@ void wgv::writeResultsNodes()
             }
             else if(nodes[i].bearing().xf())
             {
-                phi = -(nodes[i].u() * cos(nodes[i].angle()) + nodes[i].w() * sin(nodes[i].angle())) * nodes[i].bearing().c_x();
+                phi = -(nodes[i].u() * cos(nodes[i].angle()) + nodes[i].w() * sin(nodes[i].angle()) - forcedU[k_index[3 * i]]) * nodes[i].bearing().c_x();
             }
             else
                 phi = 0;
@@ -259,7 +260,7 @@ void wgv::writeResultsNodes()
             }
             else if(nodes[i].bearing().zf())
             {
-                w = -(nodes[i].w() * cos(nodes[i].angle()) - nodes[i].u() * sin(nodes[i].angle())) * nodes[i].bearing().c_z();
+                w = -(nodes[i].w() * cos(nodes[i].angle()) - nodes[i].u() * sin(nodes[i].angle()) - forcedU[k_index[3 * i + 1]]) * nodes[i].bearing().c_z();
             }
             else
             {
@@ -276,7 +277,7 @@ void wgv::writeResultsNodes()
             }
             else if(nodes[i].bearing().phif())
             {
-                phi = -nodes[i].phi() * nodes[i].bearing().c_phi();
+                phi = -(nodes[i].phi() - forcedU[k_index[3 * i + 2]]) * nodes[i].bearing().c_phi();
             }
             else
             {
@@ -579,8 +580,8 @@ void wgv::keepK()
 
 QPointF loadAlongBeam(const wgv_beam &b, const wgv_load &ld)
 {
-    const double c = cos(b.angle()), s = sin(b.angle());
-    return QPointF(c * ld.Px() + s * ld.Pz(), -s * ld.Px() + c * ld.Pz());
+    const std::array<double, 3> q = ld.turned(b.angle());
+    return QPointF(q[0], q[1]);
 }
 
 void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6])
@@ -672,6 +673,7 @@ void wgv::make_s0()
 void wgv::make_loads()
 {
     steps.loads.resize(load_n);
+    steps.displacements.resize(load_n);
     for(int n = 0; n < load_n; n++)
     {
         const wgv_load &ld = givenLoads[n];
@@ -681,12 +683,21 @@ void wgv::make_loads()
         if(!ld.isOnBeam())
         {
             // into the node's coordinate system
-            const double alpha = node(at).hasbearing() ? node(at).angle() : 0;
-            const double c = cos(alpha);
-            const double s = sin(alpha);
-            rows[k_index[3 * at]] = c * ld.Px() + s * ld.Pz();
-            rows[k_index[3 * at + 1]] = -s * ld.Px() + c * ld.Pz();
-            rows[k_index[3 * at + 2]] = ld.M();
+            const std::array<double, 3> v = ld.turned(node(at).hasbearing() ? node(at).angle() : 0);
+            for(int i = 0; i < 3; i++)
+            {
+                const int row = k_index[3 * at + i];
+                if(!ld.isDisplacement())
+                {
+                    rows[row] = v[i];
+                    continue;
+                }
+                if(v[i] == 0 || !node(at).hasbearing() || !node(at).bearing().holds(i))
+                    continue;
+                steps.displacements[n][row] = v[i];
+                if(!node(at).bearing().fixed(i)) // the other end of the spring moves
+                    rows[row] = node(at).bearing().c(i) * v[i];
+            }
             continue;
         }
 
@@ -734,7 +745,13 @@ void wgv::make_loads()
 void wgv::make_p(const int &c)
 {
     p.assign(f_n, 0);
+    forcedU.assign(f_n, 0);
     for(int n = 0; n < load_n; n++)
+    {
         for(const auto &[row, value] : steps.loads[n].asKeyValueRange())
             p[row] += factors.at(c).at(n) * value;
+        for(const auto &[row, value] : steps.displacements[n].asKeyValueRange())
+            forcedU[row] += factors.at(c).at(n) * value;
+    }
+    ua.assign(forcedU.end() - a_n, forcedU.end());
 }

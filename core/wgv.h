@@ -100,6 +100,7 @@ private:
     std::vector<double> p;
     std::vector<double> u;
     std::vector<double> ua;
+    std::vector<double> forcedU; // the displacements of the supports, also behind their springs
     std::vector<double> pa;
 
     std::vector<int> k_index;     // position in K of 3 DOFs for each node

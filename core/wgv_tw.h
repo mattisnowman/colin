@@ -98,7 +98,7 @@ public:
 
     int addNode(const wgv_node &n);
     void editNode(const int &k, const wgv_node &n);
-    void setBearing(const int &k, const wgv_bearing &b);
+    void setBearing(const int &k, const wgv_bearing &b); // also removes the forced displacements it does not hold
     void removeNode(const int &o);
     void setX(const int &o, const double &xn);
     void setZ(const int &o, const double &zn);
@@ -130,7 +130,8 @@ public:
     int addLoad(const wgv_load &n);
     void editLoad(const int &o, const wgv_load &n);
     void removeLoad(const int &i);
-    // adds what is missing for the load to have an effect: a double load needs hinges
+    // adds what is missing for the load to have an effect: a double load needs hinges,
+    // a forced displacement a support
     void prepareFor(const wgv_load &l);
     void setLoadValue(const int &o, const wgv_load::component &c, const double &v);
     // the number of nodes or beams, whatever this load is on

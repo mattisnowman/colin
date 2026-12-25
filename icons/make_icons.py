@@ -1988,6 +1988,21 @@ def _doubleF():
     return [Layer(left), Layer(rotate([right], 180, about=(SET_RIGHT, 16.3)))]
 
 
+@icon('displacement')
+def _displacement():
+    """A node and where it goes, a thin arrow."""
+    return [Layer(node((8.0, 16.0))),
+            Layer([stroke((14.0, 16.0), (25.0, 16.0), w=1.6, cap='butt'), arrowhead((30.0, 16.0), 0, 6.0, 3.6)])]
+
+
+@icon('rotation')
+def _rotation(c=(16.0, 18.5), r=11.0, start=-160.0, end=-35.0):
+    """A node and how it turns."""
+    tip = add(polar(c, r, end), mul(unit(end + 90), 6.0))
+    return [Layer(node(c)),
+            Layer([stroke(*arc_points(c, r, start, end + 2.0), w=1.6, cap='butt'), arrowhead(tip, end + 90, 6.0, 3.6)])]
+
+
 @icon('doubleL')
 def _doubleL():
     return moment_pair()

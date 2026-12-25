@@ -35,14 +35,15 @@
 class structPainter
 {
 public:
+    static constexpr double momentRad = 50; // of the arcs in pixels
+
     structPainter();
     void drawStruct(const wgv_tw &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
     void drawNode(const wgv_node &n, const int &i);
     void drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf = false);
     void drawBeam(const wgv_beam &s, const int &i);
     void drawStLoad(const wgv_load &l);
-    void drawLoad(const wgv_load &l, const QPointF &po);
-    void drawMoment(const wgv_load &l, const QPointF &po);
+    void drawNodeLoad(const wgv_load &l, const QPointF &po);
     void drawTemp(const wgv_load &l, const QLineF &line);
     void drawDoubleLoad(const wgv_load &l, const QLineF &line);
 
@@ -122,6 +123,9 @@ private:
     void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
     void drawHotSpot(const QPointF &po);
+    void drawLoad(const wgv_load &l, const QPointF &po);
+    void drawMoment(const wgv_load &l, const QPointF &po);
+    void drawDisplacement(const wgv_load &l, const QPointF &po);
     void drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows);
     double momentAngle(const double &M) const;
 

@@ -143,6 +143,7 @@ public:
     {
         // double loads and temperatures belong to the beam, all others to the global system
         if(typ == wgv_load::nodeLoad ||
+           typ == wgv_load::forcedDisplacement ||
            typ == wgv_load::uniformlyDistibutedLoad ||
            typ == wgv_load::increasingLinearLoad ||
            typ == wgv_load::decreasingLinearLoad)
@@ -215,6 +216,9 @@ static bool open(wgv_tw *tw, QByteArray data)
     return XmlReader(tw).read(&file);
 }
 
+static void addSets(structure &s);
+static wgv_cls combination(const QString &name, double f0, double f1, double f2);
+
 static const double rotations[] = {0, 0.5, M_PI / 2, 2.5, -1.1};
 
 class tst_wgv : public QObject
@@ -246,6 +250,9 @@ private slots:
     void bearingSprings();
     void inclinedRoller_data();
     void inclinedRoller();
+    void settlement_data();
+    void settlement();
+    void forcedDisplacementAsLoad();
     void largestForce();
     void largestMoment();
 
@@ -275,6 +282,7 @@ private slots:
     void loadShapes();
     void typeOfLoad();
     void hingeForDoubleLoad();
+    void supportForDisplacement();
     void nearestBeam();
     void crossingBeams();
     void nearestLoad();
@@ -896,6 +904,118 @@ void tst_wgv::inclinedRoller()
     NEAR(beam.M(l / 2), q * l * l / 8, FORCE);
     // deflection below the line between the two ends
     NEAR(beam.w(l / 2) - beam.w(l) / 2, 5 * q * pow(l, 4) / 384 / EI, LENGTH);
+}
+
+void tst_wgv::settlement_data()
+{
+    // a clamped beam, its right end moves
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<vec>("forced");
+    QTest::addColumn<vec>("reaction");
+
+    const double d = LENGTH;
+    addRotations("x", QList<QVariant>() << V(d, 0, 0) << V(EA * d / l, 0, 0));
+    addRotations("z", QList<QVariant>() << V(0, d, 0) << V(0, 12 * EI * d / l / l / l, 6 * EI * d / l / l));
+    addRotations("phi", QList<QVariant>() << V(0, 0, d) << V(0, 6 * EI * d / l / l, 4 * EI * d / l));
+}
+
+void tst_wgv::settlement()
+{
+    QFETCH(double, rot);
+    QFETCH(vec, forced);
+    QFETCH(vec, reaction);
+
+    structure s(rot);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a);
+    s.clamp(b, 0.3);
+    s.beam(a, b);
+    s.load(wgv_load::forcedDisplacement, b, vec(forced.x, forced.z));
+    s.load(wgv_load::forcedRotation, b, vec(0, 0, forced.phi));
+    QVERIFY(s.solve());
+
+    NEAR(s.displacement(b).x, forced.x, LENGTH);
+    NEAR(s.displacement(b).z, forced.z, LENGTH);
+    NEAR(s.displacement(b).phi, forced.phi, LENGTH);
+    NEAR(s.tw.beam(0).u(l), forced.x, LENGTH);
+    NEAR(s.tw.beam(0).w(l), forced.z, LENGTH);
+    NEAR(s.reaction(b).x, reaction.x, FORCE);
+    NEAR(s.reaction(b).z, reaction.z, FORCE);
+    NEAR(s.reaction(b).phi, reaction.phi, FORCE);
+    NEAR(s.reaction(a).x, -reaction.x, FORCE);
+    NEAR(s.reaction(a).z, -reaction.z, FORCE);
+}
+
+void tst_wgv::forcedDisplacementAsLoad()
+{
+    // a support that moves does the same as its reaction without the support
+    for(const double rot : rotations)
+    {
+        for(int locked = 1; locked < 8; locked++) // the other directions have springs
+        {
+            structure s(rot);
+            frame(s);
+            const int n = s.node(20, 3);
+            s.beam(2, n);
+            wgv_bearing b;
+            for(int i = 0; i < 3; i++)
+            {
+                if(locked & (1 << i))
+                    b.setFixed(i, true);
+                else
+                    b.setC(i, 3e6);
+            }
+            s.bearing(n, b, 0.7);
+            addSets(s);
+            everyLoad(s, 0, 0, 0);
+            s.load(wgv_load::forcedDisplacement, n, vec(3 * LENGTH, -2 * LENGTH), 1);
+            s.load(wgv_load::forcedRotation, n, vec(0, 0, LENGTH), 1);
+            s.tw.addCLS(combination("moved", 1.5, 2, 0));
+            s.tw.addCLS(combination("held", 1.5, 0, 0));
+            QVERIFY(s.solve());
+
+            s.tw.setActiveCLS(0);
+            const vec d = s.displacement(n), A = s.reaction(n);
+            const vec moved = d.to(0.7), forced = vec(6 * LENGTH, -4 * LENGTH, 2 * LENGTH).to(0.7);
+            if(locked & 1)
+                NEAR(moved.x, forced.x, LENGTH);
+            if(locked & 2)
+                NEAR(moved.z, forced.z, LENGTH);
+            if(locked & 4)
+                NEAR(moved.phi, forced.phi, LENGTH);
+            QVector<double> beams;
+            for(int i = 0; i < s.tw.beam_n(); i++)
+                beams << functions(s.tw.beam(i));
+
+            // K * u = p + r, the displacements of the supports are in u
+            const wgv_steps &steps = s.tw.steps();
+            const wgv_result &res = *s.tw.activeResults().at(0);
+            for(int i = 0; i < int(steps.dofs.size()); i++)
+            {
+                double sum = 0;
+                for(int j = 0; j < int(steps.dofs.size()); j++)
+                    sum += steps.K[i].value(j) * res.u[j];
+                NEAR(sum, res.p[i] + res.r[i], FORCE);
+            }
+
+            // the support still holds without the displacement
+            s.tw.setActiveCLS(1);
+            if(locked == 7)
+                NEAR(std::hypot(s.displacement(n).x, s.displacement(n).z), 0, LENGTH);
+
+            s.tw.setActiveCLS(0);
+            s.tw.setBearing(n, wgv_bearing());
+            QCOMPARE(s.tw.load(s.tw.load_n() - 1).isDisplacement(), false);
+            s.load(wgv_load::nodeLoad, n, vec(A.x / 2, A.z / 2), 1);
+            s.load(wgv_load::moment, n, vec(0, 0, A.phi / 2), 1);
+            QVERIFY(s.solve());
+            s.tw.setActiveCLS(0);
+            QVector<double> withLoad;
+            for(int i = 0; i < s.tw.beam_n(); i++)
+                withLoad << functions(s.tw.beam(i));
+            QVERIFY2(difference(beams, withLoad) < 1e-6, qPrintable(QString("rot %1, locked %2: %3").arg(rot).arg(locked).arg(difference(beams, withLoad))));
+        }
+    }
 }
 
 void tst_wgv::largestForce()
@@ -1591,6 +1711,49 @@ void tst_wgv::hingeForDoubleLoad()
     s.tw.setLoadTyp(0, wgv_load::doubleMomentRight);
     s.tw.setLoadValue(0, wgv_load::Phi, M);
     QCOMPARE(s.tw.beam(0).spring(5), 3e6);
+}
+
+void tst_wgv::supportForDisplacement()
+{
+    structure s;
+    s.beam(s.node(0, 0), s.node(4, 0));
+    const auto form = [&]()
+    { return s.tw.node(1).hasbearing() ? int(s.tw.node(1).bearing().form()) : 0; };
+
+    // only the direction of the displacement is locked, in one step with it
+    s.load(wgv_load::forcedDisplacement, 1, vec(0, 0));
+    s.tw.setLoadValue(0, wgv_load::Z, LENGTH);
+    QCOMPARE(form(), int(wgv_bearing::Z));
+    s.stack.undo();
+    QCOMPARE(form(), 0);
+    QCOMPARE(s.tw.load(0).Pz(), 0.);
+    s.stack.redo();
+    s.tw.setLoadValue(0, wgv_load::X, LENGTH);
+    QCOMPARE(form(), int(wgv_bearing::XZ));
+
+    // a direction that is not held any more loses its displacement
+    s.support(1, true, false, false);
+    QCOMPARE(s.tw.load(0).Px(), LENGTH);
+    QCOMPARE(s.tw.load(0).Pz(), 0.);
+    s.tw.setBearing(1, wgv_bearing());
+    QCOMPARE(s.tw.load_n(), 0);
+    s.stack.undo();
+    QCOMPARE(s.tw.load_n(), 1);
+    QCOMPARE(form(), int(wgv_bearing::X));
+
+    // a spring is enough
+    wgv_bearing spring;
+    spring.setCx(3e6);
+    s.bearing(1, spring);
+    QCOMPARE(s.tw.load_n(), 1);
+    s.tw.setLoadValue(0, wgv_load::X, 2 * LENGTH);
+    QCOMPARE(form(), int(wgv_bearing::fx));
+
+    // in the directions of the support
+    s.support(1, false, true, false, M_PI / 2);
+    QCOMPARE(s.tw.load_n(), 1);
+    s.support(1, true, false, false, M_PI / 2);
+    QCOMPARE(s.tw.load_n(), 0);
 }
 
 void tst_wgv::nearestBeam()

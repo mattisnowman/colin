@@ -441,7 +441,7 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
             continue;
         if(l.typ() == wgv_load::nodeLoad)
             s.addForce(std::hypot(l.Px(), l.Pz()));
-        else
+        else if(l.typ() == wgv_load::moment)
             s.addMoment(l.M());
     }
 
@@ -474,7 +474,7 @@ static void paintNode(QPainter *p, const wgv_tw *tw, const int &node, const QMap
             const QPointF direction = P.unitVector().p2();
             drawForce(p, -direction * RStart, -direction * s.length(P.length()), false);
         }
-        else
+        else if(l.typ() == wgv_load::moment)
             drawMoment(p, s, QPointF(), MExStart, 90, l.M());
     }
 

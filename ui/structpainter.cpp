@@ -38,7 +38,6 @@ const double thinWidth = 1;
 const double nodeRad = 4;
 const double hotSpotRad = 4;
 const double headLength = 11; // of an arrow
-const double momentRad = 50;
 const double blockWidth = 11; // of the arrow of a load
 const double blockHead = 10.5;
 
@@ -206,10 +205,8 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransf
             const wgv_load &l = t.load(i);
             if(l.isDistributed())
                 drawStLoad(l);
-            else if(l.typ() == wgv_load::nodeLoad)
-                drawLoad(l, trm.map(t.node(l.at()).toQPointF()));
-            else if(l.typ() == wgv_load::moment)
-                drawMoment(l, trm.map(t.node(l.at()).toQPointF()));
+            else if(!l.isOnBeam())
+                drawNodeLoad(l, trm.map(t.node(l.at()).toQPointF()));
             else if(l.isTemperature())
                 drawTemp(l, trm.map(t.beam(l.at()).toQLineF()));
             else if(l.isDouble())
@@ -724,6 +721,37 @@ void structPainter::drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows
     p->setBrush(faded(c, 45));
     for(const QPolygonF &arrow : arrows)
         p->drawPolygon(arrow);
+}
+
+void structPainter::drawNodeLoad(const wgv_load &l, const QPointF &po)
+{
+    if(l.typ() == wgv_load::nodeLoad)
+        drawLoad(l, po);
+    else if(l.typ() == wgv_load::moment)
+        drawMoment(l, po);
+    else
+        drawDisplacement(l, po);
+}
+
+// a thin arrow to where the node goes
+void structPainter::drawDisplacement(const wgv_load &l, const QPointF &po)
+{
+    const QPointF tip = po + QPointF(l.Px(), l.Pz()) * scaleU * trm.m11();
+    const double length = QLineF(po, tip).length(),
+                 angle = qBound(-300., l.M() * scaleU * 180 / M_PI, 300.);
+    const auto draw = [&](const double &head)
+    {
+        if(l.has(wgv_load::Phi))
+            drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, head);
+        else if(length > hotSpotRad)
+            drawArrow(p, po, tip - (tip - po) * hotSpotRad / length, qMin(head, length - hotSpotRad));
+    };
+    if(setHalo(l.isSelected()))
+        draw(0);
+    p->setPen(roundPen(loadColor(l), lineWidth));
+    draw(headLength);
+    if(!l.has(wgv_load::Phi))
+        drawHotSpot(tip);
 }
 
 void structPainter::drawLoad(const wgv_load &l, const QPointF &po)

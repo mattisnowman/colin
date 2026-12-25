@@ -22,6 +22,7 @@
         <file>dark/copy.svg</file>
         <file>dark/crossing.svg</file>
         <file>dark/cut.svg</file>
+        <file>dark/displacement.svg</file>
         <file>dark/doubleF.svg</file>
         <file>dark/doubleL.svg</file>
         <file>dark/doubleL_plus.svg</file>
@@ -60,6 +61,7 @@
         <file>dark/plus_on.svg</file>
         <file>dark/prof.svg</file>
         <file>dark/redo.svg</file>
+        <file>dark/rotation.svg</file>
         <file>dark/save.svg</file>
         <file>dark/select.svg</file>
         <file>dark/settings.svg</file>
@@ -102,6 +104,7 @@
         <file>dark/small/copy.svg</file>
         <file>dark/small/crossing.svg</file>
         <file>dark/small/cut.svg</file>
+        <file>dark/small/displacement.svg</file>
         <file>dark/small/doubleF.svg</file>
         <file>dark/small/doubleL.svg</file>
         <file>dark/small/doubleL_plus.svg</file>
@@ -140,6 +143,7 @@
         <file>dark/small/plus_on.svg</file>
         <file>dark/small/prof.svg</file>
         <file>dark/small/redo.svg</file>
+        <file>dark/small/rotation.svg</file>
         <file>dark/small/save.svg</file>
         <file>dark/small/select.svg</file>
         <file>dark/small/settings.svg</file>
@@ -182,6 +186,7 @@
         <file>light/copy.svg</file>
         <file>light/crossing.svg</file>
         <file>light/cut.svg</file>
+        <file>light/displacement.svg</file>
         <file>light/doubleF.svg</file>
         <file>light/doubleL.svg</file>
         <file>light/doubleL_plus.svg</file>
@@ -220,6 +225,7 @@
         <file>light/plus_on.svg</file>
         <file>light/prof.svg</file>
         <file>light/redo.svg</file>
+        <file>light/rotation.svg</file>
         <file>light/save.svg</file>
         <file>light/select.svg</file>
         <file>light/settings.svg</file>
@@ -262,6 +268,7 @@
         <file>light/small/copy.svg</file>
         <file>light/small/crossing.svg</file>
         <file>light/small/cut.svg</file>
+        <file>light/small/displacement.svg</file>
         <file>light/small/doubleF.svg</file>
         <file>light/small/doubleL.svg</file>
         <file>light/small/doubleL_plus.svg</file>
@@ -300,6 +307,7 @@
         <file>light/small/plus_on.svg</file>
         <file>light/small/prof.svg</file>
         <file>light/small/redo.svg</file>
+        <file>light/small/rotation.svg</file>
         <file>light/small/save.svg</file>
         <file>light/small/select.svg</file>
         <file>light/small/settings.svg</file>

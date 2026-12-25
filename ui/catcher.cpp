@@ -220,8 +220,7 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     // grid
     if((*c & CatchedGrid) == CatchedGrid)
     {
-        if(!(viewPortSettings::instance().toDraw() == Colin::drawNLoad ||
-             viewPortSettings::instance().toDraw() == Colin::drawMoment ||
+        if(!(Colin::testForNLoad(viewPortSettings::instance().toDraw()) ||
              viewPortSettings::instance().toDraw() == Colin::drawULoad ||
              viewPortSettings::instance().toDraw() == Colin::drawDLoad ||
              viewPortSettings::instance().toDraw() == Colin::drawILoad ||
@@ -281,7 +280,7 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
                 catchedB = orthoCatch(t, oldpos, &newpos, c);
             }
         }
-        else if(viewPortSettings::instance().toDraw() == Colin::drawNLoad)
+        else if(viewPortSettings::instance().toDraw() == Colin::drawNLoad || viewPortSettings::instance().toDraw() == Colin::drawDisplacement)
         {
             if(tw.lastObjectNode() > -1)
             {
@@ -328,9 +327,12 @@ bool catcher::isLineLoad() const
     return a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
 }
 
-const double &catcher::loadScale() const
+double catcher::loadScale() const
 {
     const wgv_tw &tw = *filelist::instance().currentFile();
+    const Colin::Action a = viewPortSettings::instance().toDraw();
+    if(a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDisplacement() : a == Colin::drawDisplacement)
+        return -tw.scaleU();
     return isLineLoad() ? tw.scaleLineLoad() : tw.scaleP();
 }
 

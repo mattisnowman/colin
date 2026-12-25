@@ -52,6 +52,8 @@ QIcon colinIcons::icon(const Colin::Action &a) const
         {drawTemp, "temp"},
         {drawDoubleLoad, "doubleF"},
         {drawDoubleMoment, "doubleL"},
+        {drawDisplacement, "displacement"},
+        {drawRotation, "rotation"},
         {drawSelec, "select"},
         {drawMove, "move"},
         {drawZoom, "zoom"},
@@ -120,7 +122,9 @@ QIcon colinIcons::icon(const wgv_load::form &f) const
         {wgv_load::doubleLoadLeft, "doubleF"},
         {wgv_load::doubleLoadRight, "doubleF"},
         {wgv_load::doubleMomentLeft, "doubleL"},
-        {wgv_load::doubleMomentRight, "doubleL"}};
+        {wgv_load::doubleMomentRight, "doubleL"},
+        {wgv_load::forcedDisplacement, "displacement"},
+        {wgv_load::forcedRotation, "rotation"}};
     return svgIcon(names.value(f, "placeholder"));
 }
 

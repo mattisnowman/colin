@@ -117,6 +117,7 @@ public:
     std::vector<wgv_beam_steps> beams;
     std::vector<QHash<int, double>> K; // the rows without their zeros
     std::vector<QMap<int, double>> loads; // the rows of p of every load, in the order of wgv_tw::loadsAndWeight()
+    std::vector<QMap<int, double>> displacements; // the same for the forced ones of the supports, also behind their springs
 };
 
 // 0 if only a rounding error is left of numbers of this size

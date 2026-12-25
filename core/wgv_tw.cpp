@@ -330,7 +330,31 @@ void wgv_tw::setBearing(const int &k, const wgv_bearing &b)
         after.removeBearing();
     else
         after.setBearing(b);
+    beginScript(tr("edit node %1").arg(k));
     emit edited(k, after);
+    for(int i = load_n() - 1; i >= 0; i--)
+    {
+        const wgv_load l = load(i);
+        if(!l.isDisplacement() || l.at() != k)
+            continue;
+        std::array<double, 3> d = l.turned(b.angle());
+        bool changed = false;
+        for(int j = 0; j < 3; j++)
+        {
+            if(qFuzzyIsNull(d[j]) || b.holds(j))
+                continue;
+            d[j] = 0;
+            changed = true;
+        }
+        if(!changed)
+            continue;
+        d = wgv_load(l.typ(), k, d[0], d[1], d[2]).turned(-b.angle());
+        if(qFuzzyIsNull(d[0]) && qFuzzyIsNull(d[1]) && qFuzzyIsNull(d[2]))
+            removeLoad(i);
+        else
+            editLoad(i, wgv_load(l.typ(), k, d[0], d[1], d[2], l.set()));
+    }
+    endScript();
 }
 
 void wgv_tw::removeNode(const int &o)
@@ -544,6 +568,23 @@ void wgv_tw::removeLoad(const int &o)
 
 void wgv_tw::prepareFor(const wgv_load &l)
 {
+    if(l.isDisplacement())
+    {
+        wgv_node n(node(l.at()));
+        wgv_bearing b = n.hasbearing() ? n.bearing() : wgv_bearing();
+        const std::array<double, 3> d = l.turned(b.angle());
+        bool changed = false;
+        for(int i = 0; i < 3; i++)
+        {
+            if(qFuzzyIsNull(d[i]) || b.holds(i))
+                continue;
+            b.setFixed(i, true);
+            changed = true;
+        }
+        if(changed)
+            setBearing(l.at(), b);
+        return;
+    }
     if(!l.isDouble())
         return;
     wgv_beam b(beam(l.at()));
@@ -581,8 +622,11 @@ void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
         return;
     if(l.isTemperature() && old.isTemperature())
         l.setP(QPointF(old.Pz(), old.Px())); // the change is saved in Px and the difference in Pz
-    else if(l.isTemperature() || old.isTemperature())
-        l.setP(QPointF()); // a force is no temperature
+    else if(l.isTemperature() != old.isTemperature() || l.isDisplacement() != old.isDisplacement())
+    {
+        l.setP(QPointF()); // a force is no temperature and no displacement
+        l.setM(0);
+    }
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         if(!l.has(c))
             l.setValue(c, 0); // it would still act on a node
@@ -925,7 +969,7 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
     for(int i = 0; i < load_n(); i++)
     {
         const wgv_load &l = load(i);
-        if(l.typ() == wgv_load::nodeLoad && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), &distance))
+        if(!l.isOnBeam() && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), &distance))
             return i;
         if(l.isDistributed() && l.shape().containsPoint(p, Qt::OddEvenFill))
             return i;
@@ -1114,7 +1158,7 @@ void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
             else if(load(i).isSelected())
                 loads[i].select(keepSelect);
         }
-        else if(load(i).typ() == wgv_load::moment)
+        else if(!load(i).isOnBeam() && load(i).has(wgv_load::Phi))
         {
             if(r.contains(node(load(i).at()).toQPointF()))
                 loads[i].select(true);
@@ -1161,7 +1205,7 @@ QRectF wgv_tw::boundingRect(const bool &alsoLoads) const
                     bound.setBottom(qMax(bound.bottom(), load(i).shape()[n].y()));
                 }
             }
-            if(load(i).typ() == wgv_load::nodeLoad)
+            if(!load(i).isOnBeam() && !load(i).shape().isEmpty())
             {
                 bound.setLeft(qMin(bound.left(), load(i).shape()[1].x()));
                 bound.setRight(qMax(bound.right(), load(i).shape()[1].x()));
@@ -1211,7 +1255,11 @@ double wgv_tw::lineLoadMax() const
 
 double wgv_tw::uMax() const
 {
-    return globalUMax;
+    double u = globalUMax;
+    for(const wgv_load &l : loads)
+        if(l.typ() == wgv_load::forcedDisplacement)
+            u = qMax(u, std::hypot(l.Px(), l.Pz()));
+    return u;
 }
 
 bool wgv_tw::isSelectionEmpty() const
@@ -1306,6 +1354,11 @@ void wgv_tw::calculateShapes() const
         {
             const QPointF p = node(l.at()).toQPointF();
             t->loads[i].setShape(QPolygonF({p, p - QPointF(l.Px(), l.Pz()) * scaleP()}));
+        }
+        else if(l.typ() == wgv_load::forcedDisplacement)
+        {
+            const QPointF p = node(l.at()).toQPointF();
+            t->loads[i].setShape(QPolygonF({p, p + QPointF(l.Px(), l.Pz()) * scaleU()}));
         }
         else // it can have been a force before
             t->loads[i].setShape(QPolygonF());

@@ -55,6 +55,7 @@ public:
     // the directions are 0 for x, 1 for z and 2 for phi
     bool fixed(const int &direction) const { return b.testFlag(bearing(X << direction)); }
     const double &c(const int &direction) const { return f[direction]; }
+    bool holds(const int &direction) const { return fixed(direction) || c(direction) != 0; }
     void setFixed(const int &direction, const bool &on)
     {
         b.setFlag(bearing(X << direction), on);

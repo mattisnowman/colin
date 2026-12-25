@@ -146,6 +146,8 @@ namespace Colin
         drawTemp = 0x9,
         drawDoubleLoad = 0xA,
         drawDoubleMoment = 0xB,
+        drawDisplacement = 0xC,
+        drawRotation = 0xD,
 
         drawBearing = 0x20,
 
@@ -227,7 +229,9 @@ namespace Colin
     inline bool testForNLoad(const Action &a)
     {
         if(a == drawNLoad ||
-           a == drawMoment)
+           a == drawMoment ||
+           a == drawDisplacement ||
+           a == drawRotation)
             return true;
         else
             return false;

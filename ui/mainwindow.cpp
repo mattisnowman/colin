@@ -456,7 +456,9 @@ void MainWindow::initToolBar()
                   {Colin::drawDLoad, tr("decreasing load")},
                   {Colin::drawTemp, tr("temperature")},
                   {Colin::drawDoubleLoad, tr("double force")},
-                  {Colin::drawDoubleMoment, tr("double moment")}});
+                  {Colin::drawDoubleMoment, tr("double moment")},
+                  {Colin::drawDisplacement, tr("forced displacement")},
+                  {Colin::drawRotation, tr("forced rotation")}});
     newToolPanel("zoom", toolPanel::PickOne,
                  {{Colin::drawZoomIn, tr("zoom in")},
                   {Colin::drawZoomOut, tr("zoom out")},
@@ -503,9 +505,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
         }
         if(toD == Colin::drawMove)
             return;
-        if(toD == Colin::drawBeam ||
-           toD == Colin::drawNLoad ||
-           toD == Colin::drawMoment)
+        if(toD == Colin::drawBeam || Colin::testForNLoad(toD))
         {
             // everything that is drawn with two clicks
             if(filelist::instance().currentFile()->lastObjectNode() != -1)
