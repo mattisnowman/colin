@@ -28,7 +28,7 @@
 
 QColor gridLines::axisColor(int direction)
 {
-    static const QColor colors[] = {QColor(47, 158, 91), QColor(224, 72, 62), QColor(59, 130, 246)};
+    static const QColor colors[] = {QColor(47, 158, 91), QColor(43, 111, 232), QColor(224, 72, 62)};
     return colors[direction];
 }
 
