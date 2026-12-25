@@ -542,12 +542,33 @@ void wgv_tw::removeLoad(const int &o)
     emit removed(o, loads.at(o));
 }
 
+void wgv_tw::prepareFor(const wgv_load &l)
+{
+    if(!l.isDouble())
+        return;
+    wgv_beam b(beam(l.at()));
+    bool changed = false;
+    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    {
+        const int j = c + (l.isLeft() ? 0 : 3);
+        if(l.value(c) == 0 || b.joint(j))
+            continue;
+        b.setJoint(j, true);
+        changed = true;
+    }
+    if(changed)
+        editBeam(l.at(), b);
+}
+
 void wgv_tw::setLoadValue(const int &o, const wgv_load::component &c, const double &v)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
     wgv_load l(load(o));
     l.setValue(c, v);
-    emit edited(o, l);
+    beginScript(tr("edit load %1").arg(o));
+    editLoad(o, l);
+    prepareFor(l);
+    endScript();
 }
 
 void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
@@ -565,7 +586,10 @@ void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
     for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
         if(!l.has(c))
             l.setValue(c, 0); // it would still act on a node
-    emit edited(o, l);
+    beginScript(tr("edit load %1").arg(o));
+    editLoad(o, l);
+    prepareFor(l);
+    endScript();
 }
 
 void wgv_tw::setPos(const int &o, const int &Pos)

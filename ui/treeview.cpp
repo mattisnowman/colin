@@ -1036,7 +1036,12 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     {
         const int at = toIndex(text, tw->placeCount(tw->load(row)));
         if(at >= 0)
+        {
+            tw->beginScript(tr("edit load"));
             tw->setPos(row, at);
+            tw->prepareFor(tw->load(row));
+            tw->endScript();
+        }
         else
             setLoad(row);
         break;

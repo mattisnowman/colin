@@ -130,6 +130,8 @@ public:
     int addLoad(const wgv_load &n);
     void editLoad(const int &o, const wgv_load &n);
     void removeLoad(const int &i);
+    // adds what is missing for the load to have an effect: a double load needs hinges
+    void prepareFor(const wgv_load &l);
     void setLoadValue(const int &o, const wgv_load::component &c, const double &v);
     // the number of nodes or beams, whatever this load is on
     int placeCount(const wgv_load &l) const { return l.isOnBeam() ? beam_n() : node_n(); }

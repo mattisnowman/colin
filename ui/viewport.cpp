@@ -648,7 +648,11 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
 
 void viewport::addDrawnLoad(const QPointF &p)
 {
-    tw->addLoad(drawnLoad(globalMatrix().inverted().map(p)));
+    const wgv_load l = drawnLoad(globalMatrix().inverted().map(p));
+    tw->beginScript(tr("add load"));
+    tw->addLoad(l);
+    tw->prepareFor(l);
+    tw->endScript();
     tw->setlastObjectBeam(-1);
     tw->setlastObjectNode(-1);
 }
@@ -801,7 +805,10 @@ void viewport::mousePressEvent(QMouseEvent *e)
                     set = tw->addBLS(b);
                 l.setSet(set);
             }
+            tw->beginScript(tr("paste"));
             tw->addLoad(l);
+            tw->prepareFor(l);
+            tw->endScript();
             removeToPaste();
         }
         return;

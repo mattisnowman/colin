@@ -102,7 +102,11 @@ class structure
 {
 public:
     explicit structure(double rot_ = 0) :
-        commander(&tw, &stack), rot(rot_) {}
+        commander(&tw, &stack), rot(rot_)
+    {
+        QObject::connect(&tw, &wgv_tw::beginS, &stack, &QUndoStack::beginMacro);
+        QObject::connect(&tw, &wgv_tw::endS, &stack, &QUndoStack::endMacro);
+    }
 
     int node(double x, double z)
     {
@@ -270,6 +274,7 @@ private slots:
     void splitBeams();
     void loadShapes();
     void typeOfLoad();
+    void hingeForDoubleLoad();
     void nearestBeam();
     void crossingBeams();
     void nearestLoad();
@@ -1557,6 +1562,35 @@ void tst_wgv::typeOfLoad()
     s.tw.setLoadValue(1, wgv_load::X, 30);
     s.tw.setLoadTyp(1, wgv_load::tempDiffrence);
     QVERIFY(check(1, wgv_load::tempDiffrence, 0, 30));
+}
+
+void tst_wgv::hingeForDoubleLoad()
+{
+    structure s;
+    s.beam(s.node(0, 0), s.node(4, 0));
+    s.load(wgv_load::doubleLoadLeft, 0, vec(0, 0));
+    const auto hinges = [&]()
+    {
+        QString h;
+        for(int j = 0; j < 6; j++)
+            h += s.tw.beam(0).joint(j) ? '1' : '0';
+        return h;
+    };
+    // only where there is a force, and in one step with it
+    s.tw.setLoadValue(0, wgv_load::Z, P);
+    QCOMPARE(hinges(), QString("010000"));
+    s.stack.undo();
+    QCOMPARE(hinges(), QString("000000"));
+    QCOMPARE(s.tw.load(0).Pz(), 0.);
+    s.stack.redo();
+    s.tw.setLoadTyp(0, wgv_load::doubleLoadRight);
+    QCOMPARE(hinges(), QString("010010"));
+
+    // a spring stays
+    s.tw.setSpring(0, 5, 3e6);
+    s.tw.setLoadTyp(0, wgv_load::doubleMomentRight);
+    s.tw.setLoadValue(0, wgv_load::Phi, M);
+    QCOMPARE(s.tw.beam(0).spring(5), 3e6);
 }
 
 void tst_wgv::nearestBeam()
