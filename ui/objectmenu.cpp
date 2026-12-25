@@ -239,7 +239,7 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
     if(l.typ() == wgv_load::moment)
         title = tr("moment #%1");
     else if(l.isDouble())
-        title = tr("double load #%1");
+        title = l.has(wgv_load::Phi) ? tr("double moment #%1") : tr("double force #%1");
     else if(l.isTemperature())
         title = tr("temperature #%1");
     form->addTitle(icons.icon(l.typ()), title.arg(i));
@@ -265,8 +265,8 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
                          typ, setTyp);
     else if(l.isDouble())
         form->addButtons(tr("end of beam"), menuForm::PickOne,
-                         {{int(wgv_load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
-                          {int(wgv_load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
+                         {{int(l.has(wgv_load::Phi) ? wgv_load::doubleMomentLeft : wgv_load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
+                          {int(l.has(wgv_load::Phi) ? wgv_load::doubleMomentRight : wgv_load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
                          typ, setTyp);
     else if(l.isTemperature())
         form->addButtons(tr("type"), menuForm::PickOne,

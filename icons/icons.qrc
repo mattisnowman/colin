@@ -22,6 +22,7 @@
         <file>dark/copy.svg</file>
         <file>dark/crossing.svg</file>
         <file>dark/cut.svg</file>
+        <file>dark/doubleF.svg</file>
         <file>dark/doubleL.svg</file>
         <file>dark/doubleL_plus.svg</file>
         <file>dark/dstload.svg</file>
@@ -101,6 +102,7 @@
         <file>dark/small/copy.svg</file>
         <file>dark/small/crossing.svg</file>
         <file>dark/small/cut.svg</file>
+        <file>dark/small/doubleF.svg</file>
         <file>dark/small/doubleL.svg</file>
         <file>dark/small/doubleL_plus.svg</file>
         <file>dark/small/dstload.svg</file>
@@ -180,6 +182,7 @@
         <file>light/copy.svg</file>
         <file>light/crossing.svg</file>
         <file>light/cut.svg</file>
+        <file>light/doubleF.svg</file>
         <file>light/doubleL.svg</file>
         <file>light/doubleL_plus.svg</file>
         <file>light/dstload.svg</file>
@@ -259,6 +262,7 @@
         <file>light/small/copy.svg</file>
         <file>light/small/crossing.svg</file>
         <file>light/small/cut.svg</file>
+        <file>light/small/doubleF.svg</file>
         <file>light/small/doubleL.svg</file>
         <file>light/small/doubleL_plus.svg</file>
         <file>light/small/dstload.svg</file>

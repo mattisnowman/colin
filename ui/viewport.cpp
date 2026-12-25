@@ -26,6 +26,7 @@
 #include <QStyleHints>
 #include "viewport.h"
 
+#include "loadvalue.h"
 #include "objectmenu.h"
 #include "resultpixmap.h"
 #include "selectorbox.h"
@@ -279,7 +280,7 @@ void viewport::drawCursorAxes(QPainter *p)
         unignoreableSnap = true;
         cC = catcher::instance().CasesForAction(vS->toDraw());
     }
-    else if(vS->toDraw() == Colin::drawDoubleLoad &&
+    else if(Colin::testForDoubleLoad(vS->toDraw()) &&
             tw->lastObjectBeam() == -1)
     {
         unignoreableSnap = true;
@@ -335,62 +336,16 @@ void viewport::drawCursorAxes(QPainter *p)
     }
     else if(vS->toDraw() == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && cC != catcher::CatchedOrthoLokal) // show local coordinates in the tooltip
     {
-        QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
-        local /= catcher::instance().loadScale();
-        const QString eh = unitSettings::instance().Peh() + (catcher::instance().isLineLoad() ? "/m" : "");
-        tooltip->set(colinIcons::instance().icon(tw->load(tw->lastObjectLoad()).typ()),
-                     unitSettings::instance().text(local.x() * PPREFIX) + eh + " , " +
-                         unitSettings::instance().text(local.y() * PPREFIX) + eh,
-                     "");
+        wgv_load l = tw->load(tw->lastObjectLoad());
+        l.setP((tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos)) / catcher::instance().loadScale());
+        tooltip->set(colinIcons::instance().icon(l.typ()), loadText(l), "");
     }
-    else if((vS->toDraw() == Colin::drawDoubleLoad) && tw->lastObjectBeam() > -1)
+    else if(cC == catcher::CatchedNothing &&
+            ((Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1) ||
+             ((Colin::testForBLoad(vS->toDraw()) || Colin::testForDoubleLoad(vS->toDraw())) && tw->lastObjectBeam() > -1)))
     {
-        if(qApp->keyboardModifiers().testFlag(Qt::ControlModifier) ||
-           qApp->keyboardModifiers().testFlag(Qt::ShiftModifier))
-        {
-            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         drawnMoment(cursorpos),
-                         tr("press Shift to draw moments!"));
-        }
-        else
-        {
-            QPointF local = globalMatrix().inverted().map(cursorpos);
-            const QString eh = unitSettings::instance().Peh();
-            local = tw->beam(tw->lastObjectBeam()).transform().inverted().map(local);
-            if(tw->lastObjectNode() == tw->beam(tw->lastObjectBeam()).rightNodeI())
-                local -= QPointF(tw->beam(tw->lastObjectBeam()).l(), 0);
-            local /= tw->scaleP();
-            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         unitSettings::instance().text(local.x() * PPREFIX) + eh + ", " +
-                             unitSettings::instance().text(local.y() * PPREFIX) + eh,
-                         tr("press Shift to draw moments!"));
-        }
-    }
-    else if((vS->toDraw() == Colin::drawNLoad || vS->toDraw() == Colin::drawMoment) && tw->lastObjectNode() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
-    {
-        if(vS->toDraw() == Colin::drawNLoad)
-        {
-            const QPointF local = (tw->node(tw->lastObjectNode()).toQPointF() - globalMatrix().inverted().map(cursorpos)) / tw->scaleP();
-            const QString eh = unitSettings::instance().Peh();
-            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         unitSettings::instance().text(local.x() * PPREFIX) + eh + ", " +
-                             unitSettings::instance().text(local.y() * PPREFIX) + eh,
-                         "");
-        }
-        else
-        {
-            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         drawnMoment(cursorpos),
-                         "");
-        }
-    }
-    else if(Colin::testForBLoad(vS->toDraw()) && tw->lastObjectBeam() > -1 && cC == catcher::CatchedNothing) // show local coordinates in the tooltip
-    {
-        QPointF local = tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos);
-        local /= tw->scaleLineLoad();
         tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                     unitSettings::instance().text(local.x() * PPREFIX) + unitSettings::instance().Peh() + "/m, " +
-                         unitSettings::instance().text(local.y() * PPREFIX) + unitSettings::instance().Peh() + "/m",
+                     loadText(drawnLoad(globalMatrix().inverted().map(cursorpos))),
                      "");
     }
     else
@@ -434,15 +389,9 @@ void viewport::drawCursorAxes(QPainter *p)
         switch(cC)
         {
         case catcher::CatchedNothing:
-            if((Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1) ||
-               (Colin::testForBLoad(vS->toDraw()) && tw->lastObjectBeam() > -1))
-                tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                             coordinates(globalMatrix().inverted().map(cursorpos) - tw->lastObjectClick()),
-                             extend);
-            else
-                tooltip->set(QIcon(),
-                             coordinates(globalMatrix().inverted().map(cursorpos)),
-                             extend);
+            tooltip->set(QIcon(),
+                         coordinates(globalMatrix().inverted().map(cursorpos)),
+                         extend);
             break;
         case catcher::CatchedGrid:
             tooltip->set(colinIcons::instance().icon(cC),
@@ -511,11 +460,11 @@ void viewport::drawCursorAxes(QPainter *p)
             else
             {
                 tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                             tr("add double load @ ") +
+                             tr("add double force or moment @ ") +
                                  ((aditional == 0) ? tr("left") : tr("right")) +
                                  tr("side of beam #") +
                                  QString::number(first),
-                             tr("press Shift to draw moments!"));
+                             "");
             }
             break;
         }
@@ -609,6 +558,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         }
         return;
     case Colin::drawDoubleLoad:
+    case Colin::drawDoubleMoment:
         if(tw->lastObjectBeam() > -1)
         {
             const QPointF pos = globalMatrix().inverted().map(QPointF(mapFromGlobal(QCursor::pos())));
@@ -674,28 +624,26 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
         l.setTyp(wgv_load::decreasingLinearLoad);
         break;
     case Colin::drawDoubleLoad:
+    case Colin::drawDoubleMoment:
     {
         const wgv_beam &b = tw->beam(tw->lastObjectBeam());
         const bool left = b.leftNodeI() == tw->lastObjectNode();
-        l.setTyp(left ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight);
-        if(qApp->keyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier))
+        if(vS->toDraw() == Colin::drawDoubleMoment)
         {
+            l.setTyp(left ? wgv_load::doubleMomentLeft : wgv_load::doubleMomentRight);
             l.setP(QPointF());
             l.setM(M);
+            break;
         }
-        else // along and across the beam
-            l.setP((b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0)) / tw->scaleP());
+        l.setTyp(left ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight);
+        // along and across the beam
+        l.setP((b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0)) / tw->scaleP());
         break;
     }
     default:
         l.setTyp(wgv_load::uniformlyDistibutedLoad);
     }
     return l;
-}
-
-QString viewport::drawnMoment(const QPointF &cursorpos)
-{
-    return unitSettings::instance().text(drawnLoad(globalMatrix().inverted().map(cursorpos)).M() * MPREFIX) + unitSettings::instance().Meh();
 }
 
 void viewport::addDrawnLoad(const QPointF &p)
@@ -913,6 +861,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
         findMoveObject(p);
         return;
     case Colin::drawDoubleLoad:
+    case Colin::drawDoubleMoment:
         addDoubleLoad(p);
         return;
     case Colin::drawNode:
@@ -1123,7 +1072,7 @@ void viewport::setDrawCursor(Colin::Action a)
             a == Colin::drawDLoad ||
             a == Colin::drawMoment ||
             a == Colin::drawTemp ||
-            a == Colin::drawDoubleLoad)
+            Colin::testForDoubleLoad(a))
     {
         int hotspot = 15;
         QPixmap cpix(hotspot + 32, hotspot + 32);

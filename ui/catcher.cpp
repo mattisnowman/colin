@@ -74,7 +74,7 @@ catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
     if(a == Colin::drawSelec)
         return catcher::CatchStdSelect;
 
-    if(a == Colin::drawDoubleLoad)
+    if(Colin::testForDoubleLoad(a))
         return catcher::CatchStdDLoad;
 
     return catcher::CatchedNothing;
@@ -225,7 +225,7 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
              viewPortSettings::instance().toDraw() == Colin::drawULoad ||
              viewPortSettings::instance().toDraw() == Colin::drawDLoad ||
              viewPortSettings::instance().toDraw() == Colin::drawILoad ||
-             viewPortSettings::instance().toDraw() == Colin::drawDoubleLoad ||
+             Colin::testForDoubleLoad(viewPortSettings::instance().toDraw()) ||
              (viewPortSettings::instance().toDraw() == Colin::drawMove && (tw.lastObjectLoad() > -1))))
         {
             if(grid::instance().gridCatch(mouse, t, catchRange_))

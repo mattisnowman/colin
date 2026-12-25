@@ -50,7 +50,8 @@ QIcon colinIcons::icon(const Colin::Action &a) const
         {drawDLoad, "dstload"},
         {drawILoad, "istload"},
         {drawTemp, "temp"},
-        {drawDoubleLoad, "doubleL"},
+        {drawDoubleLoad, "doubleF"},
+        {drawDoubleMoment, "doubleL"},
         {drawSelec, "select"},
         {drawMove, "move"},
         {drawZoom, "zoom"},
@@ -116,8 +117,10 @@ QIcon colinIcons::icon(const wgv_load::form &f) const
         {wgv_load::uniformlyDistibutedLoad, "ustload"},
         {wgv_load::nodeLoad, "load"},
         {wgv_load::moment, "moment"},
-        {wgv_load::doubleLoadLeft, "doubleL"},
-        {wgv_load::doubleLoadRight, "doubleL"}};
+        {wgv_load::doubleLoadLeft, "doubleF"},
+        {wgv_load::doubleLoadRight, "doubleF"},
+        {wgv_load::doubleMomentLeft, "doubleL"},
+        {wgv_load::doubleMomentRight, "doubleL"}};
     return svgIcon(names.value(f, "placeholder"));
 }
 

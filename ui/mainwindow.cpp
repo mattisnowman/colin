@@ -455,7 +455,8 @@ void MainWindow::initToolBar()
                   {Colin::drawILoad, tr("increasing load")},
                   {Colin::drawDLoad, tr("decreasing load")},
                   {Colin::drawTemp, tr("temperature")},
-                  {Colin::drawDoubleLoad, tr("double load")}});
+                  {Colin::drawDoubleLoad, tr("double force")},
+                  {Colin::drawDoubleMoment, tr("double moment")}});
     newToolPanel("zoom", toolPanel::PickOne,
                  {{Colin::drawZoomIn, tr("zoom in")},
                   {Colin::drawZoomOut, tr("zoom out")},
@@ -537,7 +538,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
             }
             return;
         }
-        else if(toD == Colin::drawDoubleLoad)
+        else if(Colin::testForDoubleLoad(toD))
         {
             if(filelist::instance().currentFile()->lastObjectBeam() != -1)
             {

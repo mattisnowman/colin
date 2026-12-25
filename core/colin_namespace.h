@@ -145,6 +145,7 @@ namespace Colin
         drawDLoad = 0x8,
         drawTemp = 0x9,
         drawDoubleLoad = 0xA,
+        drawDoubleMoment = 0xB,
 
         drawBearing = 0x20,
 
@@ -241,6 +242,8 @@ namespace Colin
         else
             return false;
     };
+
+    inline bool testForDoubleLoad(const Action &a) { return a == drawDoubleLoad || a == drawDoubleMoment; }
 
 }; // namespace Colin
 

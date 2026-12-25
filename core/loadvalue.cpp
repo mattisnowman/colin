@@ -63,6 +63,20 @@ QStringList loadNames()
             tr("decreasing, linear load"),
             tr("temperature change"),
             tr("temperature difference"),
-            tr("double load, left"),
-            tr("double load, right")};
+            tr("double force, left"),
+            tr("double force, right"),
+            tr("double moment, left"),
+            tr("double moment, right")};
+}
+
+QString loadText(const wgv_load &l)
+{
+    QStringList values;
+    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    {
+        const loadValue v(l, c);
+        if(l.has(c))
+            values << unitSettings::instance().text(l.value(c) * v.factor) + " " + v.unit;
+    }
+    return values.join(", ");
 }

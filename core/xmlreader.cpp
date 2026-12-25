@@ -151,7 +151,16 @@ wgv_load XmlReader::load() const
 
 void XmlReader::readLoad()
 {
-    tw->commandInsert(tw->load_n(), load());
+    wgv_load l = load();
+    if(l.isDouble() && !l.has(wgv_load::Phi) && l.M() != 0)
+    {
+        // in older files a double load has forces and a moment
+        if(l.Px() != 0 || l.Pz() != 0)
+            tw->commandInsert(tw->load_n(), wgv_load(l.typ(), l.at(), l.Px(), l.Pz(), 0, l.set()));
+        l.setTyp(l.isLeft() ? wgv_load::doubleMomentLeft : wgv_load::doubleMomentRight);
+        l.setP(QPointF());
+    }
+    tw->commandInsert(tw->load_n(), l);
     skipCurrentElement();
 }
 

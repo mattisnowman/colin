@@ -45,6 +45,8 @@ public:
         tempDiffrence = 6,
         doubleLoadLeft = 7,
         doubleLoadRight = 8,
+        doubleMomentLeft = 9,
+        doubleMomentRight = 10,
     };
     using enum form;
     enum component
@@ -85,21 +87,21 @@ public:
         switch(_typ)
         {
         case moment:
+        case doubleMomentLeft:
+        case doubleMomentRight:
             return c == Phi;
         case tempChange:
             return c == X;
         case tempDiffrence:
             return c == Z;
-        case doubleLoadLeft:
-        case doubleLoadRight:
-            return true;
         default:
             return c != Phi;
         }
     }
     bool isOnBeam() const { return !(_typ == nodeLoad || _typ == moment); }
     bool isDistributed() const { return _typ == uniformlyDistibutedLoad || _typ == increasingLinearLoad || _typ == decreasingLinearLoad; }
-    bool isDouble() const { return _typ == doubleLoadLeft || _typ == doubleLoadRight; }
+    bool isDouble() const { return isLeft() || _typ == doubleLoadRight || _typ == doubleMomentRight; }
+    bool isLeft() const { return _typ == doubleLoadLeft || _typ == doubleMomentLeft; } // the end of a double load
     bool isTemperature() const { return _typ == tempChange || _typ == tempDiffrence; }
 
     void setPx(const double &Pxn) { _Px = Pxn; }

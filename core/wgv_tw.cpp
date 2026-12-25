@@ -502,8 +502,10 @@ void wgv_tw::splitLoads(const int &left, const int &right, const double &at)
         switch(l.typ())
         {
         case wgv_load::doubleLoadLeft:
+        case wgv_load::doubleMomentLeft:
             break;
         case wgv_load::doubleLoadRight:
+        case wgv_load::doubleMomentRight:
             setPos(i, right);
             break;
         case wgv_load::increasingLinearLoad:
@@ -1080,16 +1082,10 @@ void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
                 loads[i].select(keepSelect);
             continue;
         }
-        else if(load(i).typ() == wgv_load::doubleLoadLeft)
+        else if(load(i).isDouble())
         {
-            if(r.contains(beam(load(i).at()).leftNode().toQPointF()))
-                loads[i].select(true);
-            else if(load(i).isSelected())
-                loads[i].select(keepSelect);
-        }
-        else if(load(i).typ() == wgv_load::doubleLoadRight)
-        {
-            if(r.contains(beam(load(i).at()).rightNode().toQPointF()))
+            const wgv_beam &b = beam(load(i).at());
+            if(r.contains((load(i).isLeft() ? b.leftNode() : b.rightNode()).toQPointF()))
                 loads[i].select(true);
             else if(load(i).isSelected())
                 loads[i].select(keepSelect);

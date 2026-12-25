@@ -38,5 +38,6 @@ struct loadValue
 };
 
 QStringList loadNames(); // in the order of wgv_load::form
+QString loadText(const wgv_load &l); // all numbers with their units
 
 #endif // LOADVALUE_H

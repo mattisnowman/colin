@@ -697,7 +697,7 @@ void wgv::make_loads()
             // a pair of opposite forces in a joint: +P on the node side,
             //-P on the beam side, i.e. P*B with B = R_j - e_(6+j), see make_k().
             // At the right end Px and Pz act the other way round, M does not.
-            const bool left = (ld.typ() == wgv_load::doubleLoadLeft);
+            const bool left = ld.isLeft();
             const int end = left ? 0 : 3;
             const double P[3] = {left ? ld.Px() : -ld.Px(),
                                  left ? ld.Pz() : -ld.Pz(),

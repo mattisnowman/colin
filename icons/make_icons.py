@@ -1981,6 +1981,13 @@ def moment_pair(tail=1.0):
     return xform(pair, lambda p: (16.0 + k * (p[0] - 16.0), 16.0 + k * (p[1] - 16.0)))
 
 
+@icon('doubleF')
+def _doubleF():
+    """Two opposite forces side by side."""
+    left, right = [set_arrow(x, 5.2, 27.4) for x in (SET_LEFT, SET_RIGHT)]
+    return [Layer(left), Layer(rotate([right], 180, about=(SET_RIGHT, 16.3)))]
+
+
 @icon('doubleL')
 def _doubleL():
     return moment_pair()

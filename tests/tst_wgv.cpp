@@ -280,6 +280,7 @@ private slots:
     void editLibrary();
     void openWithOtherLibrary();
     void openWithoutDensity();
+    void openOldDoubleLoad();
     void openGivesTheSameNumbers();
     void copySelection();
     void deleteSelection();
@@ -954,7 +955,7 @@ void tst_wgv::everyLoad(structure &s, int set0, int set1, int set2, int only)
         s.load(wgv_load::nodeLoad, 2, vec(-3e3, 5e3), set1);
         s.load(wgv_load::moment, 2, vec(0, 0, -2e3), set1);
         s.load(wgv_load::doubleLoadRight, 0, vec(0, 1e3, 0), set1);
-        s.load(wgv_load::doubleLoadLeft, 3, vec(0, 0, 4e2), set1);
+        s.load(wgv_load::doubleMomentLeft, 3, vec(0, 0, 4e2), set1);
     }
     if(only < 0 || only == 2)
     {
@@ -1723,6 +1724,34 @@ void tst_wgv::openWithoutDensity()
     QVERIFY(open(&opened, file));
     QCOMPARE(opened.beam(0).Mat().name(), QString("steel"));
     QCOMPARE(opened.beam(0).Mat().rho(), rho);
+}
+
+void tst_wgv::openOldDoubleLoad()
+{
+    // one load with forces and a moment, it is a double force and a double moment now
+    structure s(0.3);
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a);
+    s.clamp(b);
+    s.beam(a, b, 1);
+    s.tw.setJoint(0, 5, true);
+    s.load(wgv_load::doubleLoadLeft, 0, vec(0, P, 0));
+    s.load(wgv_load::doubleLoadRight, 0, vec(0, 0, M));
+    s.load(wgv_load::doubleLoadLeft, 0, vec(P, 2 * P, M));
+    QVERIFY(s.solve());
+
+    structure opened(0.3);
+    QVERIFY(open(&opened.tw, save(s.tw)));
+    const wgv_load::form types[] = {wgv_load::doubleLoadLeft, wgv_load::doubleMomentRight, wgv_load::doubleLoadLeft, wgv_load::doubleMomentLeft};
+    QCOMPARE(opened.tw.load_n(), 4);
+    for(int i = 0; i < 4; i++)
+    {
+        QVERIFY(opened.tw.load(i).typ() == types[i]);
+        for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+            QVERIFY(opened.tw.load(i).has(c) || opened.tw.load(i).value(c) == 0);
+    }
+    QVERIFY(opened.solve());
+    QVERIFY(difference(opened.results(), s.results()) < 1e-8);
 }
 
 void tst_wgv::openGivesTheSameNumbers()
