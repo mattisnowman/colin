@@ -174,6 +174,7 @@ void MainWindow::initActions()
     connect(a, &QAction::triggered, this, [this]
             {
                 treeA->setChecked(true);
+                page->sideBar()->setCurrentWidget(page->tree());
                 page->tree()->editSelection(); });
 
     // tools, one of them is always active
@@ -246,13 +247,13 @@ void MainWindow::initActions()
                 autoCalculate(); });
     autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure. Each file has its own setting."));
 
-    treeA = newAction("tree", tr("tree structure"), icons.icon(Colin::SideBar), QKeySequence(), true);
+    treeA = newAction("tree", tr("side bar"), icons.icon(Colin::SideBar), QKeySequence(), true);
     treeA->setCheckable(true);
     const bool hasSpace = screen()->availableSize().width() > 600; // no phone
     treeA->setChecked(QSettings("clazzes.org", "Colin").value("MainWindow/tree", hasSpace).toBool());
-    treeA->setWhatsThis(tr("show or hide the list of all nodes, beams and loads."));
+    treeA->setWhatsThis(tr("show or hide the list of all nodes, beams and loads, and the steps of the calculation."));
     connect(treeA, &QAction::toggled, this, [this](bool on)
-            { page->tree()->setVisible(on); });
+            { page->sideBar()->setVisible(on); });
 
     settingsWidget = new sWidget(this); // it shows all the actions
     cStack->addWidget(settingsWidget);
@@ -593,7 +594,7 @@ void MainWindow::showFile(wgv_tw *tw)
                 { pages.take(tw)->deleteLater(); });
     }
     page->loadLayout();
-    page->tree()->setVisible(treeA->isChecked());
+    page->sideBar()->setVisible(treeA->isChecked());
     autoCalcA->setChecked(page->autoCalculate);
     views->setViewports(page->viewports());
     cStack->setCurrentWidget(page);

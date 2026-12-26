@@ -196,6 +196,7 @@ void viewport::paintEvent(QPaintEvent *)
 void viewport::drawStruct(QPainter *p)
 {
     sPainter.drawStruct(*tw, p, globalMatrix(), viewPortSettings::instance().elements(id()));
+    sPainter.drawMarks(*tw, marks);
 }
 
 static QString coordinates(const QPointF &p)

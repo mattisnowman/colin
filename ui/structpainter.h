@@ -32,6 +32,14 @@
 #include "viewportsettings.h"
 #include "colinicons.h"
 
+// a part of the calculation, to be shown in the structure
+struct calculationMarks
+{
+    QList<wgv_dof> dofs;
+    QList<int> beams;
+    bool unstable = false; // nothing holds the dofs
+};
+
 class structPainter
 {
 public:
@@ -39,6 +47,7 @@ public:
 
     structPainter();
     void drawStruct(const wgv_tw &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
+    void drawMarks(const wgv_tw &t, const calculationMarks &marks); // on top of drawStruct()
     void drawNode(const wgv_node &n, const int &i);
     void drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf = false);
     void drawBeam(const wgv_beam &s, const int &i);

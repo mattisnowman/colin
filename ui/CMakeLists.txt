@@ -1,6 +1,8 @@
 # The program: windows, menus and drawing.
 
 qt_add_executable(Colin
+    calculationview.cpp
+    calculationview.h
     catcher.cpp
     catcher.h
     closedialog.cpp
@@ -34,6 +36,8 @@ qt_add_executable(Colin
     loadsetmenu.h
     mainwindow.cpp
     mainwindow.h
+    matrixview.cpp
+    matrixview.h
     notebook.cpp
     notebook.h
     objectmenu.cpp

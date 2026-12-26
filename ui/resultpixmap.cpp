@@ -287,10 +287,7 @@ static void writeHeading(QPainter *p, const wgv_tw *tw, const QString &place, co
     const int placeWidth = notebook::size(place, p->font()).width();
     notebook::draw(p, line.adjusted(width - placeWidth, 0, 0, 0), place);
 
-    QStringList names;
-    for(int i = 0; i < tw->cls_n(); i++)
-        if(tw->isActiveCLS(i))
-            names << tw->cls(i).name();
+    const QStringList names = tw->activeCLSNames();
     if(names.isEmpty())
         return;
     const QString cls = QObject::tr("cls") + ": ";

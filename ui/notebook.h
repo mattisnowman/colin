@@ -30,6 +30,7 @@
 /* The look of a calculation written by hand. The texts are HTML */
 namespace notebook
 {
+    QFont font(); // of the calculation page
     QString number(const double &value);
     QString text(const double &value, const char &format = 'f'); // rounded as in the settings
     QString power(const int &exponent);                          // of 10

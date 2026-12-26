@@ -39,6 +39,7 @@ public:
     void repaintyourChildren();
     void zoomAll(const QRectF &r);
     void zoom(const double &factor);
+    void setMarks(const calculationMarks &marks);
 
 signals:
     void basePoint(QPointF p);

@@ -26,9 +26,12 @@
 
 #include "unitsettings.h"
 #include "colinicons.h"
+#include "gridlines.h"
 #include "notebook.h"
 
+#include <QGuiApplication>
 #include <QtMath>
+#include <QPalette>
 
 // all sizes in pixels
 const double beamWidth = 3;
@@ -236,6 +239,53 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransf
         drawNode(t.node(i), i);
 
     struct_ = 0;
+}
+
+// degrees of freedom are arrows in their positive direction
+void structPainter::drawMarks(const wgv_tw &t, const calculationMarks &marks)
+{
+    setHalo(true, 5 * beamWidth);
+    for(const int &i : marks.beams)
+        p->drawLine(trm.map(t.beam(i).toQLineF()));
+    QSet<int> nodes; // each one only once, the halo is transparent
+    for(const wgv_dof &d : marks.dofs)
+        if(d.beam < 0)
+            nodes.insert(d.node);
+    for(const int &i : nodes)
+        p->drawEllipse(trm.map(t.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
+
+    for(const wgv_dof &d : marks.dofs)
+    {
+        p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : gridLines::axisColor(d.direction % 3), beamWidth));
+        const double length = 50, gap = 8;
+        p->save();
+        if(d.beam < 0)
+        {
+            const wgv_node &n = t.node(d.node);
+            p->translate(trm.map(n.toQPointF()));
+            p->rotate(n.hasbearing() ? n.angle() * 180 / M_PI : 0);
+        }
+        else
+        {
+            const wgv_beam &b = t.beam(d.beam);
+            const bool left = d.direction < 3;
+            p->translate(trm.map((left ? b.leftNode() : b.rightNode()).toQPointF()));
+            p->rotate(b.angle() * 180 / M_PI);
+            p->translate(left ? 2 * gap : -2 * gap, 0); // on its side of the hinge
+        }
+        if(d.direction % 3 == 2)
+        {
+            drawArcArrow(p, QPointF(0, 0), length / 2, -60, 120, headLength);
+            drawLabel(QPointF(length / 2 + 4, 0), QPointF(1, 0), notebook::symbol(d.symbol(), d.index()));
+        }
+        else
+        {
+            const QPointF axis = d.direction % 3 == 0 ? QPointF(1, 0) : QPointF(0, 1);
+            drawArrow(p, axis * gap, axis * length, headLength);
+            drawLabel(axis * (length + 4), axis, notebook::symbol(d.symbol(), d.index()));
+        }
+        p->restore();
+    }
 }
 
 // Upright text in the color of the pen. side tells where it is as seen from po:

@@ -156,6 +156,12 @@ void cWidget::zoom(const double &factor)
     }
 }
 
+void cWidget::setMarks(const calculationMarks &marks)
+{
+    foreach(viewport *v, views)
+        v->setMarks(marks);
+}
+
 void cWidget::repaintyourChildren()
 {
     foreach(QWidget *w, views)

@@ -72,6 +72,24 @@ static void addLook(settingsForm *form)
                   { vS.setAntiAliasing(on); });
 }
 
+static void addCalculationPage(settingsForm *form)
+{
+    viewPortSettings &vS = viewPortSettings::instance();
+    form->addList(QObject::tr("font"),
+                  {{QObject::tr("like in a book"), true}, {QObject::tr("like the program"), false}},
+                  vS.serif(), [&vS](int on)
+                  { vS.setSerif(on); });
+    QList<QPair<QString, int>> sizes;
+    for(int percent : {80, 90, 100, 110, 125, 150, 200})
+        sizes.append({QString("%1 %").arg(percent), percent});
+    form->addList(QObject::tr("font size"), sizes, vS.textSize(), [&vS](int percent)
+                  { vS.setTextSize(percent); });
+    form->addList(QObject::tr("spacing"),
+                  {{QObject::tr("narrow"), 4}, {QObject::tr("normal"), 8}, {QObject::tr("wide"), 14}},
+                  vS.spacing(), [&vS](int s)
+                  { vS.setSpacing(s); });
+}
+
 // a key and the mouse wheel
 static QWidget *wheelWith(const QString &key, QWidget *parent)
 {
@@ -131,6 +149,9 @@ void sWidget::showSettings()
     form->addTitle(tr("Appearance"));
     addLook(form);
 
+    form->addTitle(tr("Calculation page"));
+    addCalculationPage(form);
+
     form->addTitle(tr("Colors"));
     form->addText(tr("Click on a color to change it. The light and the dark mode have their own colors."));
     form->addWide(new colorSettingsWidget(form));
@@ -147,7 +168,7 @@ void sWidget::showSettings()
 void sWidget::restore()
 {
     QSettings saved("clazzes.org", "Colin");
-    for(const char *group : {"appearance", "colors", "colorsDark", "elements", "modifier", "drawing", "EH"})
+    for(const char *group : {"appearance", "colors", "colorsDark", "elements", "modifier", "drawing", "notebook", "EH"})
         saved.remove(group);
     appearance::instance().loadSettings();
     unitSettings::instance().loadSettings();

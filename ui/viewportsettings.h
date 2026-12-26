@@ -68,12 +68,33 @@ public:
     const bool &antialiasing() const { return AAOn; }
     void setAntiAliasing(const bool &isOn) { AAOn = isOn; }
 
+    // the look of the calculation page
+    bool serif() const { return serif_; }
+    void setSerif(const bool &on)
+    {
+        serif_ = on;
+        emit notebookChanged();
+    }
+    int textSize() const { return textSize_; } // in percent
+    void setTextSize(const int &percent)
+    {
+        textSize_ = percent;
+        emit notebookChanged();
+    }
+    int spacing() const { return spacing_; } // between its parts
+    void setSpacing(const int &s)
+    {
+        spacing_ = s;
+        emit notebookChanged();
+    }
+
     void loadSettings();
     void saveSettings();
 
 signals:
     void settingschanged();
     void linkedChanged(int i);
+    void notebookChanged();
     void currentActionChanged(Colin::Action a);
     void clipBoardActionChanged(Colin::clipboardAction a);
 
@@ -105,6 +126,9 @@ private:
     Colin::Elements ShiftMod;
     Colin::Elements AltMod;
     bool AAOn;
+    bool serif_;
+    int textSize_;
+    int spacing_;
 };
 
 #endif // VIEWPORTSETTINGS_H

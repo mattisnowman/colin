@@ -106,7 +106,11 @@ void viewPortSettings::loadSettings()
     AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
 
     AAOn = (settings.value("drawing/anitAliasing", 1).toInt() == 1);
+    serif_ = settings.value("notebook/serif", true).toBool();
+    textSize_ = settings.value("notebook/size", 100).toInt();
+    spacing_ = settings.value("notebook/spacing", 8).toInt();
     emit settingschanged();
+    emit notebookChanged();
 }
 
 void viewPortSettings::saveSettings()
@@ -134,6 +138,9 @@ void viewPortSettings::saveSettings()
     settings.setValue("modifier/zoom_alt", static_cast<int>(AltMod));
 
     settings.setValue("drawing/anitAliasing", (AAOn ? 1 : 0));
+    settings.setValue("notebook/serif", serif_);
+    settings.setValue("notebook/size", textSize_);
+    settings.setValue("notebook/spacing", spacing_);
 }
 
 void viewPortSettings::setCurrentAction(Colin::Action a)

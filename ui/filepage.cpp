@@ -24,16 +24,24 @@
 
 #include "filepage.h"
 
+#include "calculationview.h"
+
 #include <QSettings>
 
 filePage::filePage(wgv_tw *tw, QWidget *parent) :
     QSplitter(parent)
 {
-    tree_ = new treeView(tw, this);
+    sideBar_ = new QTabWidget(this);
+    sideBar_->setDocumentMode(true);
+    tree_ = new treeView(tw, sideBar_);
+    calculationView *calculation = new calculationView(tw, sideBar_);
+    sideBar_->addTab(tree_, tr("structure"));
+    sideBar_->addTab(calculation, tr("calculation"));
     viewports_ = new cWidget(tw, this);
-    addWidget(tree_);
+    connect(calculation, &calculationView::pointed, viewports_, &cWidget::setMarks);
+    addWidget(sideBar_);
     addWidget(viewports_);
-    setStretchFactor(1, 1); // the tree keeps its width
+    setStretchFactor(1, 1); // the side bar keeps its width
     setChildrenCollapsible(false);
 }
 

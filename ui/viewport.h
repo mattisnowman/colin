@@ -65,6 +65,11 @@ public:
     void setView(const QTransform &v) { view_ = v; }
     double sizeUnit() const { return sqrt(double(width()) * height()); } // pixels
     QTransform globalMatrix() const { return view_ * viewToPixels(); } // meters into pixels
+    void setMarks(const calculationMarks &m)
+    {
+        marks = m;
+        update();
+    }
     static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
@@ -153,6 +158,7 @@ private:
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();
     structPainter sPainter;
+    calculationMarks marks;
 
     void inline fuzzyNull(QPointF *p) const
     {

@@ -147,7 +147,7 @@ private:
         *stdA, // the tool without anything to draw
         *calcA,
         *autoCalcA,
-        *treeA, // shows the tree
+        *treeA, // shows the side bar
         *fullScreenA;
 
     colinToolTip *toolBarTip,

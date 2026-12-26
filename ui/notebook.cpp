@@ -25,10 +25,24 @@
 #include "notebook.h"
 
 #include "unitsettings.h"
+#include "viewportsettings.h"
 
 #include <cmath>
 #include <QCache>
 #include <QStaticText>
+
+QFont notebook::font()
+{
+    QFont f;
+    f.setPointSizeF(f.pointSizeF() * viewPortSettings::instance().textSize() / 100);
+    if(viewPortSettings::instance().serif())
+    {
+        f.setFamilies({"STIX Two Text", "STIX", "Cambria", "Times New Roman", "DejaVu Serif"});
+        f.setStyleHint(QFont::Serif);
+        f.setPointSizeF(f.pointSizeF() * 1.15);
+    }
+    return f;
+}
 
 QString notebook::power(const int &exponent)
 {

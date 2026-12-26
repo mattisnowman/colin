@@ -26,18 +26,20 @@
 #define FILEPAGE_H
 
 #include <QSplitter>
+#include <QTabWidget>
 
 #include "cwidget.h"
 #include "treeview.h"
 
-/* The page of one file: its tree and its viewports.
- * All files share the width of the tree */
+/* The page of one file: its side bar with the tree and the calculation, and its viewports.
+ * All files share the width of the side bar */
 class filePage : public QSplitter
 {
     Q_OBJECT
 public:
     filePage(wgv_tw *tw, QWidget *parent = 0);
 
+    QTabWidget *sideBar() const { return sideBar_; }
     treeView *tree() const { return tree_; }
     cWidget *viewports() const { return viewports_; }
 
@@ -47,6 +49,7 @@ public:
     bool autoCalculate = false; // after every change
 
 private:
+    QTabWidget *sideBar_;
     treeView *tree_;
     cWidget *viewports_;
 };
