@@ -97,12 +97,3 @@ set_target_properties(Colin PROPERTIES
     # not in the subfolder ui/ of the build directory
     RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}
 )
-
-if(EMSCRIPTEN)
-    # the browser can't wait inside of exec() of a dialog or menu without it
-    target_link_options(Colin PRIVATE -sASYNCIFY -Os)
-    configure_file(index.html ${PROJECT_BINARY_DIR}/index.html COPYONLY)
-    # Qt makes a page with its logo at the end of this folder: replace it after that
-    cmake_language(DEFER CALL configure_file
-        index.html ${PROJECT_BINARY_DIR}/Colin.html COPYONLY)
-endif()

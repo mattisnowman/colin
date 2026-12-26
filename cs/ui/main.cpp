@@ -40,6 +40,9 @@ int main(int argc, char *argv[])
     appearance::instance().loadSettings(); // light or dark
 
     MainWindow w;
+#ifdef Q_OS_WASM
+    w.setWindowFlag(Qt::FramelessWindowHint); // the page is the window
+#endif
     w.showMaximized();
     for(const QString &path : a.arguments().mid(1)) // the first one is the program
         w.open(path);

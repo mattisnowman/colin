@@ -10,6 +10,8 @@ add_library(colin_common STATIC
     ctoolbar.h
     gridlines.cpp
     gridlines.h
+    savedialog.cpp
+    savedialog.h
     svgicons.cpp
     svgicons.h
     tabbar.cpp

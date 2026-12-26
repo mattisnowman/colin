@@ -15,7 +15,7 @@
 #     cmake --build ~/colin-build-wasm
 #     python3 -m http.server --bind 127.0.0.1 --directory ~/colin-build-wasm
 #
-# and open http://localhost:8000
+# and open http://localhost:8000/Colin.html or http://localhost:8000/Colin-cs.html
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -51,7 +51,14 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
-# only on the desktop, the page in the browser is Colin
-if(NOT EMSCRIPTEN)
-    add_subdirectory(cs)
+add_subdirectory(cs)
+
+if(EMSCRIPTEN)
+    foreach(program Colin Colin-cs)
+        # the browser can't wait inside of exec() of a dialog or menu without it
+        target_link_options(${program} PRIVATE -sASYNCIFY -Os)
+        # instead of the page with the logo of Qt
+        string(MAKE_C_IDENTIFIER ${program}_entry entry)
+        configure_file(common/page.html ${program}.html @ONLY)
+    endforeach()
 endif()

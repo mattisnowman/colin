@@ -199,11 +199,6 @@ bool filelist::openT(const QString &url)
     return true;
 }
 
-bool filelist::save(const int &i)
-{
-    return saveAs(i, files.at(i).filepath);
-}
-
 bool filelist::saveAs(const int &i, const QString &url)
 {
     QSaveFile f(url); // the old file stays if this fails

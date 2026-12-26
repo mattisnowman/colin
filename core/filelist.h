@@ -100,7 +100,6 @@ public slots:
     void previousTab() { changeTab(-1); }
 
     bool openT(const QString &url);
-    bool save(const int &i);
     bool saveAs(const int &i, const QString &url);
 
     void saveSettings();

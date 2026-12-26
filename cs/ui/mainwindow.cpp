@@ -45,6 +45,7 @@
 #include "svgicons.h"
 #include "calculationpaper.h"
 #include "report.h"
+#include "savedialog.h"
 #include "sectionpainter.h"
 
 static const QString suffix = ".colin-cs";
@@ -132,6 +133,9 @@ void MainWindow::initActions()
                         { save(true); });
     printA = newAction(tr("print"), "", QKeySequence::Print, [this]
                        { print(); });
+#ifdef Q_OS_WASM
+    printA->setVisible(false); // Qt can't print in the browser
+#endif
     closeA = newAction(tr("close tab"), "", QKeySequence(tr("Ctrl+W")), [this]
                        { closeTab(pages.indexOf(page)); });
     quitA = newAction(tr("quit"), "close", QKeySequence::Quit, [this]
@@ -460,18 +464,10 @@ void MainWindow::open(const QString &path)
 
 bool MainWindow::save(bool newName)
 {
-    QString path = page->doc()->path();
-    if(newName || path.isEmpty())
-    {
-        path = QFileDialog::getSaveFileName(this, tr("save file"), QDir::homePath(), tr("cross sections") + " (*" + suffix + ")");
-        if(path.isEmpty())
-            return false;
-        if(!path.endsWith(suffix) && !QFileInfo::exists(path + suffix))
-            path += suffix;
-    }
-    const bool ok = page->doc()->save(path);
-    if(!ok)
-        QMessageBox::warning(this, tr("save file"), tr("The file can't be written."));
+    document *doc = page->doc();
+    const bool ok = saveWithDialog(this, newName ? QString() : doc->path(), doc->name(), tr("cross sections"), suffix,
+                                   [doc](const QString &path)
+                                   { return doc->save(path); });
     actualize();
     return ok;
 }

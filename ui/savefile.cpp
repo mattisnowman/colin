@@ -24,66 +24,26 @@
 
 #include "savefile.h"
 
-#include <QDir>
-#include <QFileDialog>
-#include <QInputDialog>
 #include <QMessageBox>
 
 #include "filelist.h"
+#include "savedialog.h"
 
-static bool written(const bool &ok, QWidget *parent)
+static bool save(const int &i, const QString &path, QWidget *parent)
 {
-    if(!ok)
-        QMessageBox::warning(parent, QObject::tr("save file"), QObject::tr("The file can't be written."));
-    return ok;
+    return saveWithDialog(parent, path, filelist::instance().filename(i), QObject::tr("structures"), ".xcs",
+                          [i](const QString &p) { return filelist::instance().saveAs(i, p); });
 }
-
-#ifdef Q_OS_WASM
-// A web page can't write to the disk. It saves to files of its own, which are
-// gone when the page is closed, and the browser downloads a copy.
 
 bool saveFile(const int &i, QWidget *parent)
 {
-    return saveFileAs(i, parent);
+    return save(i, filelist::instance().filepath(i), parent);
 }
 
 bool saveFileAs(const int &i, QWidget *parent)
 {
-    filelist &files = filelist::instance();
-    QString name = QInputDialog::getText(
-        parent, QObject::tr("save file"), QObject::tr("file name"), QLineEdit::Normal, files.filename(i));
-    if(name.isEmpty())
-        return false;
-    if(!name.endsWith(".xcs"))
-        name += ".xcs";
-    if(!written(files.saveAs(i, QDir::home().filePath(name)), parent))
-        return false;
-    QFile file(files.filepath(i));
-    if(!written(file.open(QIODevice::ReadOnly), parent))
-        return false;
-    QFileDialog::saveFileContent(file.readAll(), name);
-    return true;
+    return save(i, QString(), parent);
 }
-#else
-bool saveFile(const int &i, QWidget *parent)
-{
-    filelist &files = filelist::instance();
-    if(files.filepath(i).isEmpty())
-        return saveFileAs(i, parent);
-    return written(files.save(i), parent);
-}
-
-bool saveFileAs(const int &i, QWidget *parent)
-{
-    QString name = QFileDialog::getSaveFileName(
-        parent, QObject::tr("save file"), QDir::homePath(), QObject::tr("structures") + " (*.xcs)");
-    if(name.isEmpty())
-        return false;
-    if(!name.endsWith(".xcs") && !QFileInfo::exists(name + ".xcs"))
-        name += ".xcs";
-    return written(filelist::instance().saveAs(i, name), parent);
-}
-#endif
 
 void openFile(const QString &path, QWidget *parent)
 {

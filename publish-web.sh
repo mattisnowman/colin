@@ -1,6 +1,7 @@
 #!/bin/bash
-# Build Colin for the browser from the files in this folder and put it on
-# GitHub Pages, where everybody can open it.
+# Build Colin and Colin-cs for the browser from the files in this folder and put
+# them on GitHub Pages, where everybody can open them. Colin is the start page,
+# Colin-cs is Colin-cs.html.
 #
 # Needs Qt for WebAssembly, the desktop Qt of the same version, the Emscripten
 # version that belongs to it (5.0.5 for Qt 6.12.1) and a checkout of the branch
@@ -20,7 +21,8 @@ cmake --build $build
 
 version=$(git -C "$source" describe --always --dirty)
 cd $pages
-cp $build/{index.html,qtloader.js,Colin.js,Colin.wasm} .
+cp $build/{qtloader.js,Colin.js,Colin.wasm,Colin-cs.html,Colin-cs.js,Colin-cs.wasm} .
+cp $build/Colin.html index.html
 git add .
-git diff --cached --quiet || git commit -m "Colin for the browser, built from $version"
+git diff --cached --quiet || git commit -m "Colin and Colin-cs for the browser, built from $version"
 git push
