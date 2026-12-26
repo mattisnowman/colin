@@ -552,8 +552,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawDoubleMoment:
         if(tw->lastObjectBeam() > -1)
         {
-            const QPointF pos = globalMatrix().inverted().map(QPointF(mapFromGlobal(QCursor::pos())));
-            sPainter.drawDoubleLoad(drawnLoad(pos), globalMatrix().map(tw->beam(tw->lastObjectBeam()).toQLineF()));
+            sPainter.drawDoubleLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->beam(tw->lastObjectBeam()).toQLineF()));
             p->setPen(vS->ink());
         }
         return;
@@ -635,8 +634,9 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
             break;
         }
         l.setTyp(left ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight);
-        // along and across the beam
-        l.setP((b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0)) / tw->scaleP());
+        QPointF p = b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0); // along and across the beam
+        fuzzyNull(&p);
+        l.setP(p / tw->scaleP());
         break;
     }
     default:
@@ -1343,6 +1343,8 @@ void viewport::addDoubleLoad(QPointF p)
     }
     else
     {
+        catcher::CatchCases cC = catcher::CatchCases(catcher::CatchStdDLoad) & ~catcher::CatchedBeamEnd;
+        catcher::instance().doYourWork(&p, &cC, globalMatrix());
         addDrawnLoad(p);
     }
 }

@@ -85,7 +85,9 @@ public:
                         CatchedMiddle +
                         CatchedBeam,
 
-        CatchStdDLoad = CatchedBeamEnd,
+        CatchStdDLoad = CatchedBeamEnd +
+                        CatchedOrthoLokal +
+                        CatchedGrid,
 
         CatchStdSLoad = CatchedBeam +
                         CatchedOrthoGlob +

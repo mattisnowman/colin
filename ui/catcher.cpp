@@ -347,7 +347,7 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
     if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
         scale *= loadScale();
 
-    if(isOn.testFlag(catcher::CatchedOrthoGlob))
+    if(c->testFlag(catcher::CatchedOrthoGlob))
     {
         if(fabs(oldPos.x() - newPos->x()) < catchRange_)
         {
@@ -378,7 +378,7 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
             return 1;
         }
     }
-    if(isOn.testFlag(catcher::CatchedOrthoLokal))
+    if(c->testFlag(catcher::CatchedOrthoLokal))
     {
         // snaps to the direction of a beam and to the one across it
         const auto snapsTo = [&](const int &beam)
