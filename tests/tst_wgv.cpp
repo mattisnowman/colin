@@ -309,6 +309,8 @@ private slots:
     void turnedMechanisms();
     void almostMechanisms_data();
     void almostMechanisms();
+    void examples_data();
+    void examples();
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
@@ -2333,6 +2335,27 @@ void tst_wgv::almostMechanisms()
         QVERIFY2(fabs(u * spring / P - 1) < 1e-5, qPrintable(QString("u = %1, expected %2").arg(u).arg(P / spring)));
         NEAR(s.reaction(0).x, -P, 1e3 * FORCE);
     }
+}
+
+void tst_wgv::examples_data()
+{
+    QTest::addColumn<QString>("path");
+    QTest::addColumn<bool>("stable");
+    for(const QString folder : {"stable", "unstable"})
+        for(const QFileInfo &file : QDir(EXAMPLES "/" + folder).entryInfoList({"*.xcs"}))
+            QTest::newRow(qPrintable(folder + "/" + file.baseName())) << file.filePath() << (folder == "stable");
+}
+
+void tst_wgv::examples()
+{
+    QFETCH(QString, path);
+    QFETCH(bool, stable);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    structure s;
+    QVERIFY(open(&s.tw, file.readAll()));
+    QCOMPARE(s.solve(), stable);
+    QCOMPARE(s.tw.steps().movable >= 0, !stable);
 }
 
 void tst_wgv::beamWithoutLength()

@@ -10,5 +10,6 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 
 qt_add_executable(tst_wgv tst_wgv.cpp)
 target_link_libraries(tst_wgv PRIVATE colin_core Qt6::Test)
+target_compile_definitions(tst_wgv PRIVATE EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 
 add_test(NAME tst_wgv COMMAND tst_wgv)
