@@ -768,7 +768,7 @@ void MainWindow::aboutMe()
 #ifndef QT_NO_DEBUG
                                   "WARNING: this is the DEBUG build!\n\n"
 #endif
-                                  "Copyright (C) 2011 Matthias Rauter(matthias.rauter@student.uibk.ac.at)\n\n"
+                                  "Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)\n\n"
 
                                   "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License "
                                   "as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.\n\n"
@@ -779,9 +779,7 @@ void MainWindow::aboutMe()
                                   "You should have received a copy of the GNU General Public License along with this program; if not, see http://www.gnu.org/licenses/.\n\n\n"
 
                                   "The icons are licensed under a Creative Commons Attribution-Noncommercial-Share Alike 3.0 License.\n\n"
-                                  "See http://creativecommons.org/ for more information.\n\n"
-
-                                  "Thanks to Pongo, Ben, Anouck, Neo and ibcl."
+                                  "See http://creativecommons.org/ for more information."
 #ifdef WINDOWS_IS_BUILD_SYS
                                   ))
                            .arg("COLINVERSION")
