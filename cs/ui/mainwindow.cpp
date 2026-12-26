@@ -314,13 +314,44 @@ void MainWindow::initToolBar()
     connect(bar, &cToolBar::mouseLeft, tip, &QWidget::hide);
 }
 
+void MainWindow::holdShift(bool on)
+{
+    if(on == shiftHeld)
+        return;
+    shiftHeld = on;
+    applySwitches();
+}
+
+void MainWindow::keyPressEvent(QKeyEvent *e)
+{
+    if(e->key() == Qt::Key_Shift)
+        holdShift(true);
+    QMainWindow::keyPressEvent(e);
+}
+
+void MainWindow::keyReleaseEvent(QKeyEvent *e)
+{
+    if(e->key() == Qt::Key_Shift)
+        holdShift(false);
+    QMainWindow::keyReleaseEvent(e);
+}
+
+// another window gets the release of the key
+void MainWindow::changeEvent(QEvent *e)
+{
+    if(e->type() == QEvent::ActivationChange)
+        holdShift(false);
+    QMainWindow::changeEvent(e);
+}
+
 void MainWindow::applySwitches()
 {
-    holeA->setIcon(svgIcons::svgIcon(drawHoles ? "subtract" : "add"));
-    holeA->setText(drawHoles ? tr("draw holes") : tr("draw areas"));
-    holeA->setWhatsThis(drawHoles ? tr("What you draw is subtracted. Click to draw areas again.")
-                                  : tr("What you draw is added. Click to draw holes instead."));
-    page->view()->setHole(drawHoles);
+    const bool hole = drawHoles != (shiftHeld && drawTools.contains(tools->checkedAction()));
+    holeA->setIcon(svgIcons::svgIcon(hole ? "subtract" : "add"));
+    holeA->setText(hole ? tr("draw holes") : tr("draw areas"));
+    holeA->setWhatsThis(hole ? tr("What you draw is subtracted. Click to draw areas again, or keep Shift pressed.")
+                                  : tr("What you draw is added. Click to draw holes instead, or keep Shift pressed."));
+    page->view()->setHole(hole);
     page->view()->setSnap(snapA->isChecked());
     page->sideBar()->setVisible(treeA->isChecked());
 }

@@ -63,6 +63,14 @@ void canvas::setUnit(const unit &u)
     update();
 }
 
+void canvas::setHole(bool on)
+{
+    hole = on;
+    if(drawn)
+        drawn->setHole(on);
+    update();
+}
+
 void canvas::showTriangles(bool on)
 {
     triangles = on;
@@ -635,15 +643,16 @@ void canvas::paintEvent(QPaintEvent *)
         drawCorners(&p, c);
     else if(underMouse())
     {
+        const QStringList kind = {hole ? tr("hole") : tr("area")}; // of what is drawn
         const int handle = handleAt(mouse).first, hovered = handle >= 0 ? handle : partAt(mouse);
         if(drawn)
-            drawMouseTip(&p, drawn->name(), dimensionLines(*drawn, nextPoint));
+            drawMouseTip(&p, drawn->name(), kind + dimensionLines(*drawn, nextPoint));
         else if(tool)
         {
             const QPointF q = drawingPoint(mouse, doc->current().parts);
             p.setPen(QPen(hole ? c.ink : c.area(shown.parts.size()), 1.5));
             drawHandle(&p, t.map(q), c);
-            drawMouseTip(&p, part::name(*tool), {lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
+            drawMouseTip(&p, part::name(*tool), kind + QStringList{lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
         }
         else if(drag == Point)
             drawMouseTip(&p, shown.parts[dragPart].name(), dimensionLines(shown.parts[dragPart], dragPoint));

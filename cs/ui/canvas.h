@@ -45,7 +45,7 @@ public:
     void setSelecting();                          // the tool to select with a frame
     void setRounding();                           // the tool to round corners
     bool escape();                                // stops the last thing the user started, false if there is none
-    void setHole(bool on) { hole = on; }
+    void setHole(bool on);
     void setSnap(bool on) { snap = on; }
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation

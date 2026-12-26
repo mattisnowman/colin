@@ -48,6 +48,9 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *e) override;
+    void keyPressEvent(QKeyEvent *e) override;
+    void keyReleaseEvent(QKeyEvent *e) override;
+    void changeEvent(QEvent *e) override;
 
 private:
     QAction *newAction(const QString &name, const QString &icon, const QKeySequence &shortcut,
@@ -66,8 +69,9 @@ private:
     void showFile(filePage *p);
     void selectTab(int i);
     void closeTab(int i);
-    void applySwitches(); // to the current file
-    void actualize();     // tabs and actions
+    void applySwitches();    // to the current file
+    void holdShift(bool on); // draws holes instead of areas and the other way round
+    void actualize();        // tabs and actions
 
     bool save(bool newName);
     bool mayClose(filePage *p); // asks to save the changes
@@ -82,6 +86,7 @@ private:
     colinToolTip *tip;
     int unitIndex;
     bool drawHoles = false;
+    bool shiftHeld = false;
 
     QActionGroup *tools;
     QList<QAction *> drawTools;
