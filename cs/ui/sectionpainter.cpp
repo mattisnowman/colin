@@ -195,8 +195,9 @@ void drawSection(QPainter *p, const QTransform &t, const section &s, const color
 {
     p->setRenderHint(QPainter::Antialiasing);
     const auto lineColor = [&](const image &m)
-    { return selection.contains(m.original) ? c.selection : m.shape.isHole() ? c.ink
-                                                                             : c.area(m.original); };
+    { return m.primes > 0 ? faded(c.reference, 130) : selection.contains(m.original) ? c.selection
+                                                  : m.shape.isHole()                 ? c.ink
+                                                                                     : c.area(m.original); };
     const QList<image> images = s.images();
     QList<image> areas;
     for(const image &m : images)
@@ -209,7 +210,7 @@ void drawSection(QPainter *p, const QTransform &t, const section &s, const color
     QList<part> smaller;
     for(const image &m : areas)
     {
-        drawArea(p, t, m.shape, smaller, faded(c.area(m.original), m.primes > 0 ? 35 : 70), lineColor(m), triangles);
+        drawArea(p, t, m.shape, smaller, m.primes > 0 ? faded(c.reference, 25) : faded(c.area(m.original), 70), lineColor(m), triangles && m.primes == 0);
         smaller.append(m.shape);
     }
     p->restore();
@@ -236,10 +237,11 @@ void drawSection(QPainter *p, const QTransform &t, const section &s, const color
     drawCentre(p, t, s, c);
     for(const image &m : images)
     {
+        if(m.primes > 0)
+            continue;
         p->setPen(QPen(lineColor(m), lineWidth));
-        if(m.primes == 0)
-            for(const QPointF &h : handlePositions(m.shape, t))
-                drawHandle(p, h, c);
+        for(const QPointF &h : handlePositions(m.shape, t))
+            drawHandle(p, h, c);
         p->setPen(lineColor(m));
         drawNumbers(p, t, m.shape, m.number(), c, triangles);
     }
