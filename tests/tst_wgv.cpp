@@ -82,6 +82,7 @@ struct vec
     // to a system that is turned by angle and back
     vec to(double angle) const { return vec(cos(angle) * x + sin(angle) * z, -sin(angle) * x + cos(angle) * z, phi); }
     vec from(double angle) const { return to(-angle); }
+    vec operator+(const vec &v) const { return vec(x + v.x, z + v.z, phi + v.phi); }
 };
 
 // N, Q, M, u, w and phi along a beam
@@ -259,7 +260,7 @@ private slots:
     void largestMomentInside();
 
     // a structure with everything in it
-    void equilibriumOfNodes();
+    void equilibrium();
     void rotatedStructure_data();
     void rotatedStructure();
     void reciprocity();
@@ -322,6 +323,7 @@ private:
     static void compareJointsAndBearings(wgv_load::form typ, vec load, int joints, double c);
     static void everyLoad(structure &s, int set0, int set1, int set2, int only = -1);
     static void frame(structure &s);
+    static void checkResults(const wgv_tw &tw);
 };
 
 void tst_wgv::initTestCase()
@@ -1134,40 +1136,87 @@ void tst_wgv::everyLoad(structure &s, int set0, int set1, int set2, int only)
     }
 }
 
-void tst_wgv::equilibriumOfNodes()
+void tst_wgv::equilibrium()
 {
     structure s;
     frame(s);
     everyLoad(s, -1, -1, -1);
     QVERIFY(s.solve());
+    checkResults(s.tw);
+}
 
-    QVector<vec> sum(s.tw.node_n());
-    for(int i = 0; i < s.tw.node_n(); i++)
-        if(s.tw.node(i).hasbearing())
-            sum[i] = s.reaction(i);
-    for(int i = 0; i < s.tw.load_n(); i++)
+// what every result has to fulfill, without the matrices of the solver
+void tst_wgv::checkResults(const wgv_tw &tw)
+{
+    vec whole; // loads and reactions, the moment is about the origin
+    QVector<vec> nodes(tw.node_n());
+    const auto addToWhole = [&](const QPointF &at, const vec &f)
+    { whole = whole + vec(f.x, f.z, f.phi + at.y() * f.x - at.x() * f.z); };
+
+    for(int i = 0; i < tw.node_n(); i++)
     {
-        const wgv_load &ld = s.tw.load(i);
-        if(ld.isOnBeam())
+        const wgv_node &n = tw.node(i);
+        if(!n.hasbearing())
             continue;
-        sum[ld.at()].x += ld.Px();
-        sum[ld.at()].z += ld.Pz();
-        sum[ld.at()].phi += ld.M();
+        nodes[i] = vec(n.Ax(), n.Az(), n.Am());
+        addToWhole(n.toQPointF(), nodes[i]);
+
+        const vec moved = vec(n.u(), n.w(), n.phi()).to(n.angle());
+        const double u[3] = {moved.x, moved.z, moved.phi};
+        for(int j = 0; j < 3; j++)
+            if(n.bearing().fixed(j))
+                NEAR(u[j], 0, LENGTH);
     }
-    for(int i = 0; i < s.tw.beam_n(); i++)
+    for(int i = 0; i < tw.load_n(); i++)
     {
-        // the section forces act on the nodes
-        const wgv_beam &b = s.tw.beam(i);
-        const vec left = vec(b.N(0), b.Q(0), b.M(0)).from(b.angle());
-        const vec right = vec(-b.N(b.l()), -b.Q(b.l()), -b.M(b.l())).from(b.angle());
-        sum[b.leftNodeI()] = vec(sum[b.leftNodeI()].x + left.x, sum[b.leftNodeI()].z + left.z, sum[b.leftNodeI()].phi + left.phi);
-        sum[b.rightNodeI()] = vec(sum[b.rightNodeI()].x + right.x, sum[b.rightNodeI()].z + right.z, sum[b.rightNodeI()].phi + right.phi);
+        const wgv_load &ld = tw.load(i);
+        const vec f(ld.Px(), ld.Pz(), ld.M());
+        if(!ld.isOnBeam())
+        {
+            nodes[ld.at()] = nodes[ld.at()] + f;
+            addToWhole(tw.node(ld.at()).toQPointF(), f);
+        }
+        else if(ld.isDistributed()) // the others have no resultant
+        {
+            const bool uniform = ld.typ() == wgv_load::uniformlyDistibutedLoad;
+            const double centre = uniform ? 1 / 2. : ld.typ() == wgv_load::increasingLinearLoad ? 2 / 3. : 1 / 3.;
+            const double length = tw.beam(ld.at()).l() * (uniform ? 1 : 0.5);
+            const QPointF left = tw.node(tw.beam(ld.at()).leftNodeI()).toQPointF();
+            const QPointF right = tw.node(tw.beam(ld.at()).rightNodeI()).toQPointF();
+            addToWhole(left + (right - left) * centre, vec(f.x * length, f.z * length));
+        }
     }
-    for(int i = 0; i < sum.size(); i++)
+    for(int i = 0; i < tw.beam_n(); i++)
     {
-        NEAR(sum[i].x, 0, FORCE);
-        NEAR(sum[i].z, 0, FORCE);
-        NEAR(sum[i].phi, 0, FORCE);
+        const wgv_beam &b = tw.beam(i);
+        for(const bool right : {false, true})
+        {
+            const double x = right ? b.l() : 0, side = right ? -1 : 1;
+            const int at = right ? b.rightNodeI() : b.leftNodeI();
+            const wgv_node &n = tw.node(at);
+            // the section forces act on the nodes
+            nodes[at] = nodes[at] + vec(side * b.N(x), side * b.Q(x), side * b.M(x)).from(b.angle());
+
+            // a beam moves with its node, only at a hinge it can't and has no force
+            const vec node = vec(n.u(), n.w(), n.phi()).to(b.angle());
+            const double gap[3] = {b.u(x) - node.x, b.w(x) - node.z, -b.phi(x) - node.phi};
+            const double force[3] = {b.N(x), b.Q(x), b.M(x)};
+            for(int j = 0; j < 3; j++)
+            {
+                const int joint = right ? 3 + j : j;
+                if(!b.joint(joint))
+                    NEAR(gap[j], 0, LENGTH);
+                else if(b.spring(joint) == 0)
+                    NEAR(force[j], 0, FORCE);
+            }
+        }
+    }
+    nodes << whole;
+    for(const vec &sum : nodes)
+    {
+        NEAR(sum.x, 0, FORCE);
+        NEAR(sum.z, 0, FORCE);
+        NEAR(sum.phi, 0, FORCE);
     }
 }
 
@@ -2356,6 +2405,8 @@ void tst_wgv::examples()
     QVERIFY(open(&s.tw, file.readAll()));
     QCOMPARE(s.solve(), stable);
     QCOMPARE(s.tw.steps().movable >= 0, !stable);
+    if(stable)
+        checkResults(s.tw);
 }
 
 void tst_wgv::beamWithoutLength()
