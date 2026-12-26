@@ -127,7 +127,9 @@ private:
     void showSet(QTreeWidgetItem *item, const wgv_load &l);
     void chooseColor(const int &bls);
     void popupBLSMenu(const QPoint &p, const int &bls);
-    void popupCLSMenu(const QPoint &p, const int &cls, const int &part);
+    void addLoadSetMenu(QMenu *menu, const int &cls);
+    void popupCLSMenu(const QPoint &p, const int &cls);
+    void popupCLSBLSMenu(const QPoint &p, const int &cls, const int &part);
 
     int opencolumn;
     QTreeWidgetItem *openitem;

@@ -595,25 +595,30 @@ void treeView::popupBLSMenu(const QPoint &p, const int &bls)
         tw->removeBLS(bls);
 }
 
-void treeView::popupCLSMenu(const QPoint &p, const int &cls, const int &part)
+void treeView::addLoadSetMenu(QMenu *menu, const int &cls)
+{
+    QMenu *addM = menu->addMenu(tr("add load set"));
+    for(int i = 0; i < tw->bls_n(); i++)
+        if(!tw->cls(cls).contains(i))
+            addM->addAction(loadSetMenu::icon(tw->bls(i).color()), tw->bls(i).name(), this, [this, cls, i]
+                            {
+                                closeOpenEditor();
+                                tw->addBLStoCLS(cls, i, 1); });
+    addM->setEnabled(!addM->isEmpty());
+}
+
+void treeView::popupCLSMenu(const QPoint &p, const int &cls)
 {
     QMenu menu(this);
     QAction *newA = menu.addAction(tr("new combination"));
-    QMenu *addM = 0;
-    QAction *showA = 0, *removeA = 0, *deleteA = 0;
+    QAction *showA = 0, *deleteA = 0;
     if(cls >= 0)
     {
         menu.addSeparator();
         showA = menu.addAction(tr("show results"));
         showA->setCheckable(true);
         showA->setChecked(tw->isActiveCLS(cls));
-        addM = menu.addMenu(tr("add load set"));
-        for(int i = 0; i < tw->bls_n(); i++)
-            if(!tw->cls(cls).contains(i))
-                addM->addAction(loadSetMenu::icon(tw->bls(i).color()), tw->bls(i).name())->setData(i);
-        addM->setEnabled(!addM->isEmpty());
-        if(part >= 0)
-            removeA = menu.addAction(tr("remove %1").arg(tw->bls(tw->cls(cls).bls(part)).name()));
+        addLoadSetMenu(&menu, cls);
         menu.addSeparator();
         deleteA = menu.addAction(tr("delete"));
     }
@@ -632,12 +637,23 @@ void treeView::popupCLSMenu(const QPoint &p, const int &cls, const int &part)
     }
     else if(a == showA)
         tw->setActiveCLS(cls, showA->isChecked());
-    else if(a == removeA)
-        tw->removeBLSfromCLS(cls, part);
     else if(a == deleteA)
         tw->removeCLS(cls);
-    else if(addM && addM->actions().contains(a))
-        tw->addBLStoCLS(cls, a->data().toInt(), 1);
+}
+
+void treeView::popupCLSBLSMenu(const QPoint &p, const int &cls, const int &part)
+{
+    QMenu menu(this);
+    addLoadSetMenu(&menu, cls);
+    if(part < tw->cls(cls).count())
+    {
+        menu.addSeparator();
+        menu.addAction(tr("delete"), this, [this, cls, part]
+                       {
+                           closeOpenEditor();
+                           tw->removeBLSfromCLS(cls, part); });
+    }
+    menu.exec(viewport()->mapToGlobal(p));
 }
 
 void treeView::recount(QTreeWidgetItem *parent, const int &i)
@@ -808,14 +824,12 @@ void treeView::popupMenu(const QPoint &p)
     if(item == clsParent || item->parent() == clsParent)
     {
         const int i = clsParent->indexOfChild(item);
-        popupCLSMenu(p, i < tw->cls_n() ? i : -1, -1);
+        popupCLSMenu(p, i < tw->cls_n() ? i : -1);
         return;
     }
     if(item->parent()->parent() == clsParent)
     {
-        const int i = clsParent->indexOfChild(item->parent());
-        const int j = item->parent()->indexOfChild(item);
-        popupCLSMenu(p, i, j < tw->cls(i).count() ? j : -1);
+        popupCLSBLSMenu(p, clsParent->indexOfChild(item->parent()), item->parent()->indexOfChild(item));
         return;
     }
     const int kind = item->data(0, 32).toInt();
