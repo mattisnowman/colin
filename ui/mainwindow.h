@@ -70,11 +70,10 @@ private:
     void initToolBar();
     void initMenu();
 
-    // oldName: see shortcutSettings::addAction()
     QAction *newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
-                       bool needsFile, const QObject *receiver = 0, const char *slot = 0, const QString &oldName = QString());
+                       bool needsFile, const QObject *receiver = 0, const char *slot = 0);
     QAction *newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
-                     const QString &description, const QString &oldName = QString());
+                     const QString &description);
 
     void newToolBar(const QString &id, const QString &title, const QStringList &actions);
     QToolButton *toolButton(const QString &id) const;

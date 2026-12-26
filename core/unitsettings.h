@@ -31,7 +31,7 @@
 #define PPREFIX unitSettings::instance().Pprefix()
 #define MPREFIX unitSettings::instance().Mprefix()
 #define ANGLEPREFIX (180 / M_PI)
-#define PRECISON unitSettings::instance().precison()
+#define PRECISION unitSettings::instance().precision()
 
 class unitSettings : public QObject
 {
@@ -92,11 +92,11 @@ public:
     inline double Iprefix() const { return pow(Profprefix(), 4); }
     inline double hprefix() const { return Profprefix(); }
     double Profprefix() const;
-    int precison() const { return prec; }
+    int precision() const { return prec; }
     QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left
     QString shortText(const double &value) const;                      // without trailing zeros, small values keep their digits
     static double toNumber(const QString &text, bool *ok);
-    void setPrecison(const int &p);
+    void setPrecision(const int &p);
     void saveSettings();
     void loadSettings();
 public slots:

@@ -27,7 +27,7 @@
 shortcutSettings *shortcutSettings::instance_ = NULL;
 
 void shortcutSettings::addAction(QAction *a, const QString &id, const bool &needsFile,
-                                 const QString &name, const QString &oldName)
+                                 const QString &name)
 {
     Q_ASSERT(!action(id));
 
@@ -39,20 +39,13 @@ void shortcutSettings::addAction(QAction *a, const QString &id, const bool &need
     n.reqFile = needsFile;
     actions_.append(n);
 
-    // older versions saved the shortcuts with the visible text of the action
-    QSettings settings("clazzes.org", "Colin");
-    const QStringList keys = {"keys/" + id, "shortcuts/" + oldName, "shortcuts/" + a->text()};
-    for(const QString &key : keys)
-    {
-        if(!key.endsWith('/') && settings.contains(key))
-        {
-            a->setShortcut(QKeySequence(settings.value(key).toString()));
-            return;
-        }
-    }
+    const QSettings settings("clazzes.org", "Colin");
+    const QString key = "keys/" + id;
+    if(settings.contains(key))
+        a->setShortcut(QKeySequence(settings.value(key).toString()));
 }
 
-void shortcutSettings::setShortut(const int &i, const QKeySequence &c)
+void shortcutSettings::setShortcut(const int &i, const QKeySequence &c)
 {
     actions_.at(i).a->setShortcut(c);
 }

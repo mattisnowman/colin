@@ -583,7 +583,7 @@ QPixmap beamResults(const QWidget *w, const wgv_tw *tw, const int &beam, const d
     const QPixmap picture = drawing(w, beamDrawingHeight, [&](QPainter *p)
                                     { paintBeam(p, tw, beam, x); });
     const int rows = 2 + 2 * valueRows(tw);
-    return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', PRECISON), picture, nameWidth(tw, ""), rows * rowHeight() + gap,
+    return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', PRECISION), picture, nameWidth(tw, ""), rows * rowHeight() + gap,
                    [&](QPainter *p)
                    { writeBeam(p, tw, beam, x); });
 }

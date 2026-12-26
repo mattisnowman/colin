@@ -127,7 +127,7 @@ void unitSettings::loadSettings()
     EUnit = static_cast<EEH>(settings.value("EH/EUnit", 1).toInt());
     ProfUnit = static_cast<ProfEH>(settings.value("EH/ProfUnit", 1).toInt());
     PMUnit = static_cast<PMEH>(settings.value("EH/PMUnit", 1).toInt());
-    prec = settings.value("EH/precison", 3).toInt();
+    prec = settings.value("EH/precision", 3).toInt();
     emit settingschanged();
 }
 
@@ -137,7 +137,7 @@ void unitSettings::saveSettings()
     settings.setValue("EH/EUnit", static_cast<int>(EUnit));
     settings.setValue("EH/ProfUnit", static_cast<int>(ProfUnit));
     settings.setValue("EH/PMUnit", static_cast<int>(PMUnit));
-    settings.setValue("EH/precison", prec);
+    settings.setValue("EH/precision", prec);
 }
 
 void unitSettings::setPEh(unitSettings::PMEH eh)
@@ -158,7 +158,7 @@ void unitSettings::setIEh(unitSettings::ProfEH eh)
     emit settingschanged();
 }
 
-void unitSettings::setPrecison(const int &p)
+void unitSettings::setPrecision(const int &p)
 {
     prec = p;
     emit settingschanged();

@@ -50,10 +50,9 @@ public:
         return *instance_;
     }
 
-    // oldName: the name in the settings of older versions, if it is not the text of the action
     void addAction(QAction *a, const QString &id, const bool &needsFile = false,
-                   const QString &name = QString(), const QString &oldName = QString());
-    void setShortut(const int &i, const QKeySequence &c);
+                   const QString &name = QString());
+    void setShortcut(const int &i, const QKeySequence &c);
     void restore(const int &i);
     void restoreAll();
     void saveSettings() const;

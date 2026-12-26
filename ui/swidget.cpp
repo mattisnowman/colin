@@ -53,8 +53,8 @@ static void addUnits(settingsForm *form)
     QList<QPair<QString, int>> digits;
     for(int i = 2; i <= 8; i++)
         digits.append({QString::number(i), i});
-    form->addList(QObject::tr("precision"), digits, uS.precison(), [&uS](int p)
-                  { uS.setPrecison(p); });
+    form->addList(QObject::tr("precision"), digits, uS.precision(), [&uS](int p)
+                  { uS.setPrecision(p); });
 }
 
 static void addLook(settingsForm *form)

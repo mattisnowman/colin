@@ -90,21 +90,21 @@ void MainWindow::init()
 }
 
 QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
-                               bool needsFile, const QObject *receiver, const char *slot, const QString &oldName)
+                               bool needsFile, const QObject *receiver, const char *slot)
 {
     QAction *a = new QAction(icon, name, this);
     a->setShortcut(shortcut);
     if(receiver)
         connect(a, SIGNAL(triggered()), receiver, slot);
-    shortcutSettings::instance().addAction(a, id, needsFile, QString(), oldName);
+    shortcutSettings::instance().addAction(a, id, needsFile);
     addAction(a); // the shortcuts also have to work if the menu bar is hidden
     return a;
 }
 
 QAction *MainWindow::newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
-                             const QString &description, const QString &oldName)
+                             const QString &description)
 {
-    QAction *a = newAction(id, name, colinIcons::instance().icon(tool), shortcut, true, NULL, NULL, oldName);
+    QAction *a = newAction(id, name, colinIcons::instance().icon(tool), shortcut, true);
     a->setData(int(tool));
     a->setCheckable(true);
     a->setWhatsThis(description);
@@ -168,7 +168,7 @@ void MainWindow::initActions()
     newAction("invert", tr("invert selection"), none, QKeySequence(tr("Ctrl+I", "action | invert selection")), true,
               this, SLOT(invertSelection()));
     newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
-              this, SLOT(deselectAll()), "deselct all");
+              this, SLOT(deselectAll()));
     a = newAction("delete", tr("delete"), none, QKeySequence::Delete, true);
     connect(a, &QAction::triggered, this, [this]
             { page->tree()->deleteSelection(); });
@@ -184,22 +184,17 @@ void MainWindow::initActions()
     newTool("nodes", tr("nodes"), Colin::drawNode, QKeySequence(tr("Ctrl+K", "Action | drawNode")),
             tr("Create new nodes by clicking on the designated position. "
                "Furthermore you might use this action to split a beam "
-               "or to unite two crossing beams."),
-            "draw Nodes");
+               "or to unite two crossing beams."));
     newTool("beams", tr("beams"), Colin::drawBeam, QKeySequence(tr("Ctrl+F", "Action | drawBeam")),
-            tr("Connect nodes with beams or simply create new beams."),
-            "draw beams");
+            tr("Connect nodes with beams or simply create new beams."));
     newTool("supports", tr("supports"), Colin::drawBearingHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
             tr("Add supports to existing nodes. "
-               "Click on the arrow for more options."),
-            "draw support");
+               "Click on the arrow for more options."));
     newTool("hinges", tr("hinges"), Colin::drawJointM, QKeySequence(tr("Ctrl+J", "Action | drawHinge")),
-            tr("Add hinges to the ends of beams."),
-            "draw joints");
+            tr("Add hinges to the ends of beams."));
     newTool("loads", tr("loads"), Colin::drawNLoad, QKeySequence(tr("Ctrl+L", "Action | drawLoad")),
             tr("Add loads to existing beams and nodes. "
-               "Click on the arrow for more options."),
-            "draw loads");
+               "Click on the arrow for more options."));
     stdA = newTool("move", tr("move"), Colin::drawMove, QKeySequence(),
                    tr("move nodes and loads, or the view."));
     newTool("select", tr("select"), Colin::drawSelec, QKeySequence(tr("Ctrl+D", "action | select")),
@@ -214,7 +209,7 @@ void MainWindow::initActions()
 
     // view
     a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true,
-                  this, SLOT(zoomAll()), "zoom all");
+                  this, SLOT(zoomAll()));
     a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
     a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
     a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
