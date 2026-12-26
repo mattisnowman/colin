@@ -882,11 +882,11 @@ void MainWindow::autoCalculate()
 void MainWindow::calculateQuietly()
 {
     wgv_tw *tw = filelist::instance().currentFile();
-    const bool nothingShown = (tw->uMax() == 0); // e.g. without loads
+    const bool nothingShown = !tw->hasDeformation(); // e.g. without loads
     wgv *w = new wgv(tw);
     connect(w, &wgv::calcFinished, this, [=, this]
             {
-                if(nothingShown && tw == currentTw && tw->uMax() > 0)
+                if(nothingShown && tw == currentTw && tw->hasDeformation())
                     scales->autoScale(); });
     if(tw->node_n() > maxNodes)
         startThread(w);

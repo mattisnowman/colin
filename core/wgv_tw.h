@@ -209,6 +209,7 @@ public:
     double pMax() const;
     double lineLoadMax() const; // N/m
     double uMax() const;
+    bool hasDeformation() const { return globalUMax > 0; } // in the last results
 
     void deleteSelection();
     bool isSelectionEmpty() const;
