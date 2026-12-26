@@ -899,6 +899,38 @@ void treeView::editSelection()
     openNextEditor(1);
 }
 
+// the selection of the drawing, and the load sets and combinations that are only selected here
+void treeView::deleteSelection()
+{
+    const QList<QTreeWidgetItem *> rows = selectedItems(); // every step can change the selection
+    const bool hasSets = std::any_of(rows.begin(), rows.end(), [](const QTreeWidgetItem *row)
+                                     { return row->data(0, 32) == wgv_tw::ID_bls || row->data(0, 32) == wgv_tw::ID_cls ||
+                                              row->data(1, 32) == wgv_tw::CLSBLS; });
+    if(!hasSets || !isVisible()) // nobody sees that they are selected
+    {
+        tw->deleteSelection();
+        return;
+    }
+
+    closeOpenEditor();
+    tw->beginScript(tr("delete"));
+    tw->deleteSelection();
+    for(int i = tw->cls_n() - 1; i >= 0; i--)
+    {
+        QTreeWidgetItem *set = clsParent->child(i);
+        for(int j = tw->cls(i).count() - 1; j >= 0; j--)
+            if(rows.contains(set->child(j)))
+                tw->removeBLSfromCLS(i, j);
+        if(rows.contains(set))
+            tw->removeCLS(i);
+    }
+    for(int i = tw->bls_n() - 1; i >= 0; i--)
+        if(rows.contains(blsParent->child(i)))
+            tw->removeBLS(i);
+    tw->endScript();
+    clearSelection(); // the rows of a combination are reused, the next one would be selected
+}
+
 void treeView::nextItem()
 {
     closeOpenEditor();

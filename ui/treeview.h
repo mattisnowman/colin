@@ -56,6 +56,7 @@ public slots:
 
     void popupEditor(const QModelIndex &index);
     void editSelection();
+    void deleteSelection();
     void popupMenu(const QPoint &p);
 
     void addNode(const int &i);

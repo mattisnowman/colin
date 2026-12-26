@@ -169,7 +169,9 @@ void MainWindow::initActions()
               this, SLOT(invertSelection()));
     newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
               this, SLOT(deselectAll()), "deselct all");
-    newAction("delete", tr("delete"), none, QKeySequence::Delete, true, this, SLOT(deleteSelection()));
+    a = newAction("delete", tr("delete"), none, QKeySequence::Delete, true);
+    connect(a, &QAction::triggered, this, [this]
+            { page->tree()->deleteSelection(); });
     a = newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true);
     connect(a, &QAction::triggered, this, [this]
             {
