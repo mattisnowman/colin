@@ -1150,6 +1150,7 @@ void tst_wgv::checkResults(const wgv_tw &tw)
 {
     vec whole; // loads and reactions, the moment is about the origin
     QVector<vec> nodes(tw.node_n());
+    QVector<vec> atHinges(2 * tw.beam_n()); // double loads at the left and right ends
     const auto addToWhole = [&](const QPointF &at, const vec &f)
     { whole = whole + vec(f.x, f.z, f.phi + at.y() * f.x - at.x() * f.z); };
 
@@ -1161,11 +1162,16 @@ void tst_wgv::checkResults(const wgv_tw &tw)
         nodes[i] = vec(n.Ax(), n.Az(), n.Am());
         addToWhole(n.toQPointF(), nodes[i]);
 
-        const vec moved = vec(n.u(), n.w(), n.phi()).to(n.angle());
+        const vec moved = vec(n.u(), n.w(), n.phi()).to(n.angle()), reaction = nodes[i].to(n.angle());
         const double u[3] = {moved.x, moved.z, moved.phi};
+        const double force[3] = {reaction.x, reaction.z, reaction.phi};
         for(int j = 0; j < 3; j++)
+        {
             if(n.bearing().fixed(j))
                 NEAR(u[j], 0, LENGTH);
+            else // 0 without a spring
+                NEAR(force[j], -n.bearing().c(j) * u[j], FORCE);
+        }
     }
     for(int i = 0; i < tw.load_n(); i++)
     {
@@ -1176,7 +1182,12 @@ void tst_wgv::checkResults(const wgv_tw &tw)
             nodes[ld.at()] = nodes[ld.at()] + f;
             addToWhole(tw.node(ld.at()).toQPointF(), f);
         }
-        else if(ld.isDistributed()) // the others have no resultant
+        else if(ld.isDouble())
+        {
+            vec &end = atHinges[2 * ld.at() + !ld.isLeft()];
+            end = end + f;
+        }
+        else if(ld.isDistributed()) // temperatures are no forces
         {
             const bool uniform = ld.typ() == wgv_load::uniformlyDistibutedLoad;
             const double centre = uniform ? 1 / 2. : ld.typ() == wgv_load::increasingLinearLoad ? 2 / 3. : 1 / 3.;
@@ -1197,17 +1208,19 @@ void tst_wgv::checkResults(const wgv_tw &tw)
             // the section forces act on the nodes
             nodes[at] = nodes[at] + vec(side * b.N(x), side * b.Q(x), side * b.M(x)).from(b.angle());
 
-            // a beam moves with its node, only at a hinge it can't and has no force
+            // a beam moves with its node, only a hinge can open against its spring
             const vec node = vec(n.u(), n.w(), n.phi()).to(b.angle());
             const double gap[3] = {b.u(x) - node.x, b.w(x) - node.z, -b.phi(x) - node.phi};
             const double force[3] = {b.N(x), b.Q(x), b.M(x)};
+            const vec &pair = atHinges.at(2 * i + right);
+            const double given[3] = {pair.x, pair.z, side * pair.phi};
             for(int j = 0; j < 3; j++)
             {
                 const int joint = right ? 3 + j : j;
                 if(!b.joint(joint))
                     NEAR(gap[j], 0, LENGTH);
-                else if(b.spring(joint) == 0)
-                    NEAR(force[j], 0, FORCE);
+                else
+                    NEAR(force[j], side * b.spring(joint) * gap[j] + given[j], FORCE);
             }
         }
     }

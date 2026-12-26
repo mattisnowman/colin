@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ColinStruct version="0.01">
+    <material name="steel" E="2.1e+11" alphaT="1.2e-05" rho="7850"/>
+    <profile name="HEB 240" A="0.0106" I="0.0001126" h="0.24"/>
+    <node X="0" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="5" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="10" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="0" Z="-3"/>
+    <node X="5" Z="-3"/>
+    <node X="10" Z="-3"/>
+    <beam from="0" to="3" material="steel" profile="HEB 240">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="2e+06" s3="0" s4="0" s5="2e+06"/>
+    </beam>
+    <beam from="1" to="4" material="steel" profile="HEB 240">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="2e+06" s3="0" s4="0" s5="2e+06"/>
+    </beam>
+    <beam from="2" to="5" material="steel" profile="HEB 240">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="2e+06" s3="0" s4="0" s5="2e+06"/>
+    </beam>
+    <beam from="3" to="4" material="steel" profile="HEB 240">
+        <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <beam from="4" to="5" material="steel" profile="HEB 240">
+        <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <load type="0" position="3" Px="5000" Pz="0" M="0"/>
+    <load type="2" position="3" Px="0" Pz="5000" M="0"/>
+</ColinStruct>
