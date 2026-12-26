@@ -867,11 +867,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
         addNLoad(p);
         return;
     case Colin::drawILoad:
-        addSLoad(p);
-        return;
     case Colin::drawULoad:
-        addSLoad(p);
-        return;
     case Colin::drawDLoad:
         addSLoad(p);
         return;
@@ -879,17 +875,11 @@ void viewport::mousePressEvent(QMouseEvent *e)
         addTemp(p);
         return;
     case Colin::drawZoomIn:
-        zoomClick(p);
-        return;
     case Colin::drawZoomOut:
         zoomClick(p);
         return;
     case Colin::drawJointN:
-        addJoint(p);
-        return;
     case Colin::drawJointQ:
-        addJoint(p);
-        return;
     case Colin::drawJointM:
         addJoint(p);
         return;
