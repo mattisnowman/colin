@@ -1754,6 +1754,15 @@ void tst_wgv::supportForDisplacement()
     QCOMPARE(s.tw.load_n(), 1);
     s.support(1, true, false, false, M_PI / 2);
     QCOMPARE(s.tw.load_n(), 0);
+
+    // only the part in the held direction stays if the support is rotated
+    s.support(1, false, true, false);
+    s.load(wgv_load::forcedDisplacement, 1, vec(0, LENGTH));
+    s.tw.setAngle(1, M_PI / 4);
+    NEAR(std::hypot(s.tw.load(0).Px(), s.tw.load(0).Pz()), LENGTH / M_SQRT2, LENGTH);
+    s.stack.undo();
+    QCOMPARE(s.tw.load(0).Pz(), LENGTH);
+    QCOMPARE(s.tw.node(1).angle(), 0.);
 }
 
 void tst_wgv::nearestBeam()

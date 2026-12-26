@@ -386,9 +386,9 @@ void wgv_tw::setZ(const int &o, const double &zn)
 void wgv_tw::setAngle(const int &o, const double &alphan)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    wgv_node n(nodes[o]);
-    n.bearing_editable().setAngle(alphan);
-    emit edited(o, n);
+    wgv_bearing b = node(o).bearing();
+    b.setAngle(alphan);
+    setBearing(o, b);
 }
 
 void wgv_tw::moveNode(const int &o, const QPointF &p)
