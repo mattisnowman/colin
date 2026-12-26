@@ -14,6 +14,11 @@ qt=~/Qt/6.12.1
 build=~/colin-build-wasm
 pages=~/colin-pages
 
+if [ "$(git -C "$source" branch --show-current)" != main ]; then
+    echo "Only the branch main is published." >&2
+    exit 1
+fi
+
 source ~/emsdk/emsdk_env.sh
 sh $qt/wasm_singlethread/bin/qt-cmake -S "$source" -B $build -G Ninja \
     -DQT_HOST_PATH=$qt/gcc_64 -DBUILD_TESTING=OFF
