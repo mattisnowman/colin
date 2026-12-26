@@ -114,11 +114,11 @@ static void addMouseWheel(settingsForm *form)
 {
     viewPortSettings &vS = viewPortSettings::instance();
     const QList<QPair<QString, int>> zooms = {{QObject::tr("zoom deformation"), int(Colin::u)}, {QObject::tr("zoom force"), int(Colin::N)}, {QObject::tr("zoom moment"), int(Colin::M)}};
-    form->addList(wheelWith(QObject::tr("Ctrl", "mousewheel modificator | Control"), form), zooms, vS.wheelMod(Qt::ControlModifier), [&vS](int e)
+    form->addList(wheelWith(QObject::tr("Ctrl", "mouse wheel modifier | Control"), form), zooms, vS.wheelMod(Qt::ControlModifier), [&vS](int e)
                   { vS.setCtrlMod(Colin::Elements(e)); });
-    form->addList(wheelWith(QObject::tr("Shift", "mousewheel modificator | Shift"), form), zooms, vS.wheelMod(Qt::ShiftModifier), [&vS](int e)
+    form->addList(wheelWith(QObject::tr("Shift", "mouse wheel modifier | Shift"), form), zooms, vS.wheelMod(Qt::ShiftModifier), [&vS](int e)
                   { vS.setShiftMod(Colin::Elements(e)); });
-    form->addList(wheelWith(QObject::tr("Alt", "mousewheel modificator | Alt"), form), zooms, vS.wheelMod(Qt::AltModifier), [&vS](int e)
+    form->addList(wheelWith(QObject::tr("Alt", "mouse wheel modifier | Alt"), form), zooms, vS.wheelMod(Qt::AltModifier), [&vS](int e)
                   { vS.setAltMod(Colin::Elements(e)); });
 }
 

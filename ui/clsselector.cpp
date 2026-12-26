@@ -74,7 +74,7 @@ QList<clsSelector::row> clsSelector::rows() const
         const int others = r.size() - (maxCases - 1);
         while(r.size() > maxCases - 1)
             r.removeLast();
-        r.append(row(tr("and %1 other!").arg(others), -1));
+        r.append(row(tr("and %1 more").arg(others), -1));
     }
     return r;
 }

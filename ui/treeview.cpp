@@ -507,7 +507,7 @@ void treeView::addCLS(const int &i)
     set->setData(1, 32, wgv_tw::CLSname);
     set->setData(2, 32, wgv_tw::CLSactive);
     set->setIcon(0, loadSetMenu::setsIcon(true));
-    set->addChild(newRow(wgv_tw::newCLSBLS, {tr("add bls")}, loadSetMenu::setsIcon(false, true)));
+    set->addChild(newRow(wgv_tw::newCLSBLS, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
 
     clsParent->insertChild(i, set);
     set->setExpanded(true);
@@ -682,7 +682,7 @@ void treeView::setHeader()
     nodeParent->setText(0, tr("nodes"));
     nodeParent->setText(1, "X[m]");
     nodeParent->setText(2, "Z[m]");
-    nodeParent->setText(3, QString(QChar(0x03B1)) + "[grad]");
+    nodeParent->setText(3, QString(QChar(0x03B1)) + "[°]");
     beamParent->setText(0, tr("beams"));
     beamParent->setText(1, tr("left node"));
     beamParent->setText(2, tr("right node"));
@@ -725,8 +725,8 @@ void treeView::fill()
     newLoad->setData(0, treeDelegate::hintRole, tr("type"));
     showHint(newLoad, 0);
     loadParent->addChild(newLoad);
-    blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add BLS")}, loadSetMenu::setsIcon(false, true)));
-    clsParent->addChild(newRow(wgv_tw::newCLS, {tr("add CLS")}, loadSetMenu::setsIcon(true, true)));
+    blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
+    clsParent->addChild(newRow(wgv_tw::newCLS, {tr("add combination")}, loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->node_n(); i++)
         addNode(i);
     for(int i = 0; i < tw->beam_n(); i++)

@@ -153,15 +153,15 @@ void MainWindow::initActions()
 
     // clipboard
     a = newAction("copy", tr("copy"), icons.icon(Colin::Copy), QKeySequence::Copy, true, this, SLOT(copy()));
-    a->setWhatsThis(tr("copy selection into clipboard."));
+    a->setWhatsThis(tr("copy the selection to the clipboard."));
     newAction("copybase", tr("copy with basepoint"), icons.icon(Colin::Copy), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true,
               this, SLOT(copyBase()));
     a = newAction("cut", tr("cut"), icons.icon(Colin::Cut), QKeySequence::Cut, true, this, SLOT(cut()));
-    a->setWhatsThis(tr("move selection into clipboard."));
+    a->setWhatsThis(tr("move the selection to the clipboard."));
     newAction("cutbase", tr("cut with basepoint"), icons.icon(Colin::Cut), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true,
               this, SLOT(cutBase()));
     a = newAction("paste", tr("paste"), icons.icon(Colin::Paste), QKeySequence::Paste, true, this, SLOT(paste()));
-    a->setWhatsThis(tr("paste from clipboard"));
+    a->setWhatsThis(tr("paste from the clipboard."));
 
     // selection
     newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, SLOT(selectAll()));
@@ -194,7 +194,7 @@ void MainWindow::initActions()
                "Click on the arrow for more options."),
             "draw support");
     newTool("hinges", tr("hinges"), Colin::drawJointM, QKeySequence(tr("Ctrl+J", "Action | drawHinge")),
-            tr("define hinges."),
+            tr("Add hinges to the ends of beams."),
             "draw joints");
     newTool("loads", tr("loads"), Colin::drawNLoad, QKeySequence(tr("Ctrl+L", "Action | drawLoad")),
             tr("Add loads to existing beams and nodes. "
@@ -225,10 +225,10 @@ void MainWindow::initActions()
     a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
     a->setCheckable(true);
     a->setChecked(true);
-    a->setWhatsThis(tr("object-, grid- and orthogonalsnap. "
+    a->setWhatsThis(tr("snaps to objects, to the grid and to orthogonal directions. "
                        "Click on the arrow for more options."));
     a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true);
-    a->setWhatsThis(tr("adjust viewports."));
+    a->setWhatsThis(tr("choose the visible viewports."));
     a = newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     connect(a, &QAction::triggered, this, [this]
             { page->viewports()->showAll(); });
@@ -281,7 +281,7 @@ static void showActions(QWidget *w, const QStringList &ids)
 
 void MainWindow::initMenu()
 {
-    QMenu *filem = new QMenu(tr("&file", "menu | filemenu(don't remve the \"&\""), this);
+    QMenu *filem = new QMenu(tr("&file", "menu | filemenu, keep the \"&\""), this);
     showActions(filem, {"new", "open"});
     QMenu *recentm = filem->addMenu(tr("open recent"));
     connect(filem, &QMenu::aboutToShow, recentm, [=, this]
@@ -294,16 +294,16 @@ void MainWindow::initMenu()
     showActions(filem, {"", "save", "saveas", "", "closetab", "quit"});
     menuBar()->addMenu(filem);
 
-    QMenu *editm = new QMenu(tr("&edit", "menu | editmenu(don't remve the \"&\""), this);
+    QMenu *editm = new QMenu(tr("&edit", "menu | editmenu, keep the \"&\""), this);
     showActions(editm, {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
                         "selectall", "invert", "deselect", "", "delete", "", "calculate", "autocalculate", "", "library", "settings"});
     menuBar()->addMenu(editm);
 
-    QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu(don't remve the \"&\""), this);
+    QMenu *viewm = new QMenu(tr("&view", "menu | viewmenu, keep the \"&\""), this);
     showActions(viewm, {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
     menuBar()->addMenu(viewm);
 
-    QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu(don't remve the \"&\""), this);
+    QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), this);
     aboutm->addAction("Colin", this, SLOT(aboutMe()));
     aboutm->addAction("Qt", this, SLOT(aboutQt()));
     menuBar()->addMenu(aboutm);
@@ -638,7 +638,7 @@ void MainWindow::openT()
 {
     QString fileName = QFileDialog::getOpenFileName(
         this, tr("open file"), QDir::homePath(),
-        tr("colin structs (*.xcs)"));
+        tr("structures (*.xcs)"));
     if(!fileName.isEmpty())
         openFile(fileName, this);
 }
@@ -749,7 +749,7 @@ void MainWindow::launchToolTip()
             description.append("\n\n" + tr("structure is statically indeterminate."));
         else
             description.append("\n\n" + tr("structure is unstable, it can move."));
-        description.append(" (n = " + QString::number(statBestimmt) + " )");
+        description.append(" (n = " + QString::number(statBestimmt) + ")");
     }
 
     if(description.isEmpty()) // separators

@@ -76,7 +76,7 @@ bool saveFile(const int &i, QWidget *parent)
 bool saveFileAs(const int &i, QWidget *parent)
 {
     QString name = QFileDialog::getSaveFileName(
-        parent, QObject::tr("save file"), QDir::homePath(), QObject::tr("colin structs") + " (*.xcs)");
+        parent, QObject::tr("save file"), QDir::homePath(), QObject::tr("structures") + " (*.xcs)");
     if(name.isEmpty())
         return false;
     if(!name.endsWith(".xcs") && !QFileInfo::exists(name + ".xcs"))

@@ -82,11 +82,11 @@ namespace Colin
         case Colin::C_Beam:
             return QObject::tr("beams");
         case Colin::C_Bearing:
-            return QObject::tr("support");
+            return QObject::tr("supports");
         case Colin::C_Load1:
             return QObject::tr("loads");
         case Colin::C_Load2:
-            return QObject::tr("loads hotspot");
+            return QObject::tr("handles of the loads");
         case Colin::C_Reaction:
             return QObject::tr("reactions");
         case Colin::C_Background:
@@ -98,7 +98,7 @@ namespace Colin
         case Colin::C_BeamRef:
             return QObject::tr("beams (reference configuration)");
         case Colin::C_BearingRef:
-            return QObject::tr("support (reference configuration)");
+            return QObject::tr("supports (reference configuration)");
         case Colin::C_Grid:
             return QObject::tr("grid");
         case Colin::C_Np:

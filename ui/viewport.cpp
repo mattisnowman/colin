@@ -309,26 +309,26 @@ void viewport::drawCursorAxes(QPainter *p)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Copy),
                      coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("enter base point to copy selection!"));
+                     tr("click on the base point to copy the selection"));
     }
     else if(vS->toClip() == Colin::cutbasePointRequest)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Cut),
                      coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("enter base point to cut selection!"));
+                     tr("click on the base point to cut the selection"));
     }
     else if(vS->toClip() == Colin::pasteRequest)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Paste),
                      coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("enter base point to paste from clipboard!"));
+                     tr("click where the base point should be"));
     }
     else if(vS->toClip() == Colin::pasteLoadRequestBeam ||
             vS->toClip() == Colin::pasteLoadRequestNode)
     {
         tooltip->set(colinIcons::instance().icon(Colin::Paste),
                      coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("enter base object to paste a load from clipboard!"));
+                     tr("click on the node or beam that gets the load"));
     }
     else if(vS->toDraw() == Colin::drawTemp && termoValueWidget::hasInstance())
     {
@@ -361,7 +361,7 @@ void viewport::drawCursorAxes(QPainter *p)
                 switch(cC)
                 {
                 case catcher::CatchedNode:
-                    extend = tr("press and move mouse to move node!");
+                    extend = tr("drag to move the node");
                     if(!tw->activeResults().isEmpty())
                         results = nodeResults(this, tw, first);
                     break;
@@ -371,13 +371,13 @@ void viewport::drawCursorAxes(QPainter *p)
                                               tw->beam(first).transform().inverted().map(globalMatrix().inverted().map(cursorpos)).x());
                     break;
                 case catcher::CatchedLoadHotSpot:
-                    extend = tr("press and move mouse to change load!");
+                    extend = tr("drag to change the load");
                     break;
                 case catcher::CatchedLoad:
-                    extend = tr("press and move mouse to move load!");
+                    extend = tr("drag to move the load");
                     break;
                 case catcher::CatchedTemp:
-                    extend = tr("press and move mouse to move temperature!");
+                    extend = tr("drag to move the temperature");
                     break;
                 default:
                     break;
@@ -400,38 +400,38 @@ void viewport::drawCursorAxes(QPainter *p)
             break;
         case catcher::CatchedNode:
             tooltip->set(colinIcons::instance().icon(cC),
-                         tr("node # ") + QString::number(first),
+                         tr("node #") + QString::number(first),
                          extend, results);
             break;
         case catcher::CatchedBeam:
             tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam # ") + QString::number(first),
+                         tr("beam #") + QString::number(first),
                          extend, results);
             break;
         case catcher::CatchedLoadHotSpot:
             tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
-                         tr("load # ") + QString::number(first),
+                         tr("load #") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedLoad:
             tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
-                         tr("load # ") + QString::number(first),
+                         tr("load #") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedCrossing:
             tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam # ") + QString::number(first) +
-                             "\n" + tr("beam # ") + QString::number(aditional),
+                         tr("beam #") + QString::number(first) +
+                             "\n" + tr("beam #") + QString::number(aditional),
                          extend);
             break;
         case catcher::CatchedMiddle:
             tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam # ") + QString::number(first),
+                         tr("beam #") + QString::number(first),
                          "");
             break;
         case catcher::CatchedTemp:
             tooltip->set(colinIcons::instance().icon(cC),
-                         tr("temperature # ") + QString::number(first),
+                         tr("temperature #") + QString::number(first),
                          extend);
             break;
         case catcher::CatchedOrthoGlob:
@@ -447,28 +447,16 @@ void viewport::drawCursorAxes(QPainter *p)
                 const loadValue v(l, wgv_load::X);
                 size = unitSettings::instance().text(QLineF(tw->lastObjectClick(), pos).length() * v.factor / fabs(catcher::instance().loadScale())) + " " + v.unit;
             }
-            tooltip->set(colinIcons::instance().icon(cC), tr("orthogonal! ") + size, "");
+            tooltip->set(colinIcons::instance().icon(cC), tr("orthogonal: ") + size, "");
             break;
         }
         case catcher::CatchedBeamEnd:
-            if((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint)
-            {
-                tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                             tr("add joint @ ") +
-                                 ((aditional == 0) ? tr("left") : tr("right")) +
-                                 tr("side of beam #") +
-                                 QString::number(first),
-                             "");
-            }
-            else
-            {
-                tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                             tr("add double force or moment @ ") +
-                                 ((aditional == 0) ? tr("left") : tr("right")) +
-                                 tr("side of beam #") +
-                                 QString::number(first),
-                             "");
-            }
+            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
+                         tr("%1 at the %2 end of beam #%3")
+                             .arg((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint ? tr("add hinge") : tr("add double force or moment"),
+                                  aditional == 0 ? tr("left") : tr("right"),
+                                  QString::number(first)),
+                         "");
             break;
         }
     }
@@ -1355,7 +1343,7 @@ void viewport::addJoint(QPointF p)
     }
     else if(cC == catcher::CatchedMiddle || cC == catcher::CatchedBeam)
     {
-        tw->beginScript(tr("added hinge on beam"));
+        tw->beginScript(tr("add hinge"));
         nodeAt(p, cC, catched);
         tw->setJoint(tw->beam_n() - 1, joint, true); // the new beam starts at the new node
         tw->endScript();
