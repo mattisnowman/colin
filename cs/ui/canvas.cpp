@@ -363,9 +363,10 @@ void canvas::roundCorners()
 {
     const QList<corner> rounded = chosenCorners();
     const double most = maxRadius(rounded);
+    const int decimals = 6 - qRound(std::log10(lengthUnit.factor)); // to 1/1000 mm
     bool ok;
     const double number = QInputDialog::getDouble(this, tr("round corners"), tr("Radius in %1, up to %2:").arg(lengthUnit.name, lengthUnit.text(most)),
-                                                  lengthUnit.value(qMin(radius, most)), 0.001, lengthUnit.value(most), 3, &ok);
+                                                  lengthUnit.value(qMin(radius, most)), lengthUnit.value(1e-6), lengthUnit.value(most), decimals, &ok);
     chosen.clear();
     if(!ok)
         return;
