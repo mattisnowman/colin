@@ -24,9 +24,11 @@
 
 #include "report.h"
 
+#include <QMap>
 #include <QRegularExpression>
 #include <QtMath>
 #include <cmath>
+#include <functional>
 
 namespace
 {
@@ -39,6 +41,8 @@ namespace
             for(const part &p : s.parts)
                 for(const QPointF &c : p.cornerPoints())
                     size = qMax(size, length(c));
+            for(const image &m : s.images())
+                counts[m.original]++;
         }
 
         QString results() const;
@@ -50,7 +54,8 @@ namespace
         const section &s;
         const unit &u;
         const areaValues total;
-        double size = 0; // to know what is only a rounding error
+        QMap<int, int> counts; // of each part with its mirror images
+        double size = 0;       // to know what is only a rounding error
 
         QString n(double v, int power = 1) const { return u.text(std::abs(v) < 1e-12 * std::pow(size, power) ? 0 : v, power); }
         // to stand behind another sign
@@ -73,10 +78,10 @@ namespace
         }
 
         // like "1" or "3.2" for the second triangle of the third part
-        static QString number(const image &m, int k)
+        QString number(int i, int k) const
         {
-            const bool several = m.shape.type() == part::Polygon;
-            return m.number() + (several ? "." + QString::number(k + 1) : "");
+            const bool several = s.parts[i].type() == part::Polygon;
+            return QString::number(i + 1) + (several ? "." + QString::number(k + 1) : "");
         }
 
         QString turned(const areaValues &v) const; // from u and v to x and y
@@ -139,50 +144,89 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
     const QString begin = "<table cellspacing=\"0\" cellpadding=\"4\" style=\"border-collapse:collapse\">";
     const QString unitOf = "<p>All values in %1.</p>";
 
-    QString first = begin + titles({"", math("A"), math("x"), math("y"), math("A·x"), math("A·y")}),
-            second = begin + titles({"", math(Ix), math("A·d<sub>y</sub>²"), math(Iy), math("A·d<sub>x</sub>²"), math(Ixy), math("A·d<sub>x</sub>·d<sub>y</sub>")});
-    double sums[9] = {};
-    for(const image &m : s.images())
+    // what is 0 because of the symmetry is left out
+    const bool symmetric = s.symmetricX || s.symmetricY;
+    const QString times = symmetric ? "n·" : "", A = times + "A";
+    const QStringList names = {A, A + "·x", A + "·y",
+                               times + Ix, A + "·d<sub>y</sub>²",
+                               times + Iy, A + "·d<sub>x</sub>²",
+                               times + Ixy, A + "·d<sub>x</sub>·d<sub>y</sub>"};
+    QList<int> moments, inertia = {3, 4, 5, 6};
+    if(!s.symmetricY)
+        moments << 1;
+    if(!s.symmetricX)
+        moments << 2;
+    if(!symmetric)
+        inertia << 7 << 8;
+
+    const QStringList start = symmetric ? QStringList{"", math("n")} : QStringList{""};
+    const auto cells = [&](const QList<int> &columns, const std::function<QString(int)> &cell)
     {
-        const part &p = m.shape;
+        QStringList list;
+        for(const int j : columns)
+            list << cell(j);
+        return list;
+    };
+    const auto title = [&](int j)
+    { return math(names[j]); };
+    QString first = begin + titles(start + QStringList{math(A), math("x"), math("y")} + cells(moments, title)),
+            second = begin + titles(start + cells(inertia, title));
+    double sums[9] = {};
+    for(int i = 0; i < s.parts.size(); i++)
+    {
+        const part &p = s.parts[i];
         const QList<piece> pieces = p.pieces();
         for(int k = 0; k < pieces.size(); k++)
         {
             const areaValues &v = pieces[k].values;
-            const double a = p.sign() * v.A;
+            const int count = counts[i] * p.sign();
+            const double a = count * v.A;
             const QPointF d = v.c - total.c;
             const double values[9] = {a, a * v.c.x(), a * v.c.y(),
-                                      p.sign() * v.Ix, a * d.y() * d.y(),
-                                      p.sign() * v.Iy, a * d.x() * d.x(),
-                                      p.sign() * v.Ixy, a * d.x() * d.y()};
+                                      count * v.Ix, a * d.y() * d.y(),
+                                      count * v.Iy, a * d.x() * d.x(),
+                                      count * v.Ixy, a * d.x() * d.y()};
             for(int j = 0; j < 9; j++)
                 sums[j] += values[j];
-            const QString name = QString("<a href=\"%1\">#%2</a>").arg(QString::number(m.original), number(m, k));
-            const QString color = selection.contains(m.original) ? selectionColor : "";
-            first += row({name, n(values[0], 2), n(v.c.x()), n(v.c.y()), n(values[1], 3), n(values[2], 3)}, "", color);
-            QStringList cells = {name};
-            for(int j = 3; j < 9; j++)
-                cells << n(values[j], 4);
-            second += row(cells, "", color);
+            QStringList name = {QString("<a href=\"%1\">#%2</a>").arg(QString::number(i), number(i, k))};
+            if(symmetric)
+                name << QString::number(counts[i]);
+            const QString color = selection.contains(i) ? selectionColor : "";
+            first += row(name + QStringList{n(a, 2), n(v.c.x()), n(v.c.y())} + cells(moments, [&](int j)
+                                                                                    { return n(values[j], 3); }),
+                         "", color);
+            second += row(name + cells(inertia, [&](int j)
+                                       { return n(values[j], 4); }),
+                          "", color);
         }
     }
     const QString sum = "border-top:1px solid gray;";
-    first += row({"Σ", n(sums[0], 2), "", "", n(sums[1], 3), n(sums[2], 3)}, sum, "") + "</table>";
-    QStringList cells = {"Σ"};
-    for(int j = 3; j < 9; j++)
-        cells << n(sums[j], 4);
-    second += row(cells, sum, "") + "</table>";
+    const QStringList sumStart = symmetric ? QStringList{"Σ", ""} : QStringList{"Σ"};
+    first += row(sumStart + QStringList{n(sums[0], 2), "", ""} + cells(moments, [&](int j)
+                                                                       { return n(sums[j], 3); }),
+                 sum, "") +
+             "</table>";
+    second += row(sumStart + cells(inertia, [&](int j)
+                                   { return n(sums[j], 4); }),
+                  sum, "") +
+              "</table>";
 
-    const auto steiner = [&](const QString &name, const QString &term, int j, double v)
-    { return line(name, QString("Σ%1 + Σ(%2)").arg(name, term), n(sums[j], 4) + " + " + brackets(n(sums[j + 1], 4)), v, 4); };
+    const auto zero = [](const QString &name)
+    { return math(name) + " = <b>0</b> because of the symmetry<br>"; };
+    const auto sumOf = [&](int j)
+    { return symmetric ? "Σ(" + names[j] + ")" : "Σ" + names[j]; };
+    const auto centre = [&](const QString &name, int j, double v)
+    { return line(name, "Σ(" + names[j] + ")/" + sumOf(0), n(sums[j], 3) + "/" + n(sums[0], 2), v, 1); };
+    const auto steiner = [&](const QString &name, int j, double v)
+    { return line(name, sumOf(j) + " + Σ(" + names[j + 1] + ")", n(sums[j], 4) + " + " + brackets(n(sums[j + 1], 4)), v, 4); };
     return "<h2>2&emsp;Area and centre</h2>" + unitOf.arg(QStringList{u.name, u.powerName(2), u.powerName(3)}.join(", ")) + first + "<p>" +
-           line(xS, "Σ(A·x)/ΣA", n(sums[1], 3) + "/" + n(sums[0], 2), total.c.x(), 1) +
-           line(yS, "Σ(A·y)/ΣA", n(sums[2], 3) + "/" + n(sums[0], 2), total.c.y(), 1) +
+           (s.symmetricY ? zero(xS) : centre(xS, 1, total.c.x())) +
+           (s.symmetricX ? zero(yS) : centre(yS, 2, total.c.y())) +
            "</p><h2>3&emsp;Moments of inertia about the centre</h2><p>" +
            math(QString("d<sub>x</sub> = x − %1, d<sub>y</sub> = y − %2").arg(xS, yS)) + "</p>" + unitOf.arg(u.powerName(4)) + second + "<p>" +
-           steiner(Ix, "A·d<sub>y</sub>²", 3, total.Ix) +
-           steiner(Iy, "A·d<sub>x</sub>²", 5, total.Iy) +
-           steiner(Ixy, "A·d<sub>x</sub>·d<sub>y</sub>", 7, total.Ixy) + "</p>";
+           steiner(Ix, 3, total.Ix) +
+           steiner(Iy, 5, total.Iy) +
+           (symmetric ? zero(Ixy) : steiner(Ixy, 7, total.Ixy)) + "</p>";
 }
 
 QString writer::turned(const areaValues &v) const
@@ -264,8 +308,8 @@ QString writer::formulas(const QString &selectionColor, const QList<int> &select
     if(s.symmetricY)
         axes << "<i>y</i>";
     if(!axes.isEmpty())
-        html += QString("<p>Symmetric about %1: the mirror images, like #1′, have the same <i>A</i>, %2 and %3. Each reflection changes the sign of %4.</p>")
-                    .arg(axes.join(" and "), math(Ix), math(Iy), math(Ixy));
+        html += QString("<p>Symmetric about %1: every part is counted <i>n</i> times, once for itself and once for each mirror image.</p>")
+                    .arg(axes.join(" and "));
     for(int i = 0; i < s.parts.size(); i++)
     {
         const part &p = s.parts[i];
@@ -275,7 +319,7 @@ QString writer::formulas(const QString &selectionColor, const QList<int> &select
         for(int k = 0; k < pieces.size(); k++)
         {
             html += QString("<p><a href=\"%1\"><b style=\"%2\">#%3 %4</b></a>%5<br>")
-                        .arg(QString::number(i), style, number({p, i, 0}, k), p.type() == part::Polygon ? "triangle" : p.name(),
+                        .arg(QString::number(i), style, number(i, k), p.type() == part::Polygon ? "triangle" : p.name(),
                              p.isHole() ? " (hole, is subtracted)" : "");
             switch(p.type())
             {

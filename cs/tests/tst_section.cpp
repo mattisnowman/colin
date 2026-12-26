@@ -809,7 +809,9 @@ void tst_section::symmetry()
     QCOMPARE(h.extent(), QRectF(-3, -3, 6, 6));
     QVERIFY(describeMistakes(h).isEmpty());
     QCOMPARE(symmetric({flange, web}, true, true).images().size(), 3);
-    QVERIFY(report(h, unit::all()[0], "").contains("#1′"));
+    const QString text = report(h, unit::all()[0], "");
+    QVERIFY(!text.contains("′")); // the drawn half is counted twice
+    QCOMPARE(text.count("because of the symmetry"), 2);
 
     // it crosses the axis, but not in the middle
     QCOMPARE(describeMistakes(symmetric({rect(-1, 0, 3, 1)}, false, true)),
