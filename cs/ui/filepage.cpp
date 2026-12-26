@@ -41,7 +41,7 @@ filePage::filePage(QWidget *parent) :
     addWidget(sideBar_);
     addWidget(view_);
     setStretchFactor(1, 1); // the side bar keeps its width
-    setSizes({440, 900});
+    setSizes({560, 800});
     setChildrenCollapsible(false);
 }
 

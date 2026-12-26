@@ -44,7 +44,7 @@ static QColor faded(QColor color, int alpha)
     return color;
 }
 
-static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to)
+void drawArrow(QPainter *p, const QPointF &from, const QPointF &to)
 {
     const double head = 11;
     const QPointF d = (to - from) / length(to - from);

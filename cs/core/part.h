@@ -161,4 +161,6 @@ struct sectorSteps
     double Iu, Iv;
 };
 
+bool isQuarterCircle(const part &sector); // its lines have the directions of x and y
+
 #endif // PART_H

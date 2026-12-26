@@ -43,6 +43,8 @@ public:
 
     const QList<int> &selection() const { return selection_; } // sorted
     void select(QList<int> parts);
+    int hovered() const { return hovered_; } // the part below the mouse in any view, or -1
+    void hover(int i);
 
     void deleteSelection();
     void switchHoles();                   // the selected areas become holes and the other way round
@@ -61,6 +63,7 @@ public:
 signals:
     void changed(); // the selection might be different too
     void selectionChanged();
+    void hoveredChanged();
 
 private:
     friend class changeCommand;
@@ -69,6 +72,7 @@ private:
     section section_;
     QUndoStack undo_;
     QList<int> selection_;
+    int hovered_ = -1;
     QString path_;
 };
 

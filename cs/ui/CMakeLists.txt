@@ -1,6 +1,8 @@
 # The program: window, drawing and printing.
 
 qt_add_executable(Colin-cs
+    calculationpaper.cpp
+    calculationpaper.h
     calculationview.cpp
     calculationview.h
     canvas.cpp

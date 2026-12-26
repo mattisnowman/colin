@@ -54,6 +54,7 @@ canvas::canvas(document *doc, QWidget *parent) :
                 findCorners();
                 update(); });
     connect(doc, &document::selectionChanged, this, qOverload<>(&QWidget::update));
+    connect(doc, &document::hoveredChanged, this, qOverload<>(&QWidget::update));
     connect(&appearance::instance(), &appearance::changed, this, qOverload<>(&QWidget::update));
 }
 
@@ -107,6 +108,7 @@ void canvas::resizeEvent(QResizeEvent *)
 void canvas::wheelEvent(QWheelEvent *e)
 {
     zoom(std::pow(1.2, e->angleDelta().y() / 120.), e->position());
+    findHovered();
 }
 
 // ---------------------------------------------------------------- what is where
@@ -175,6 +177,13 @@ std::pair<int, int> canvas::handleAt(const QPointF &pixel) const
     return found;
 }
 
+// the part that a click would select
+void canvas::findHovered()
+{
+    const int handle = handleAt(mouse).first;
+    doc->hover(tool || roundTool || drag != Nothing ? -1 : (handle >= 0 ? handle : partAt(mouse)));
+}
+
 void canvas::selectAt(const QPointF &pixel, bool add)
 {
     const int i = partAt(pixel);
@@ -220,6 +229,7 @@ void canvas::setTool(std::optional<part::Type> type)
     chosen.clear();
     drawn.reset();
     drag = Nothing;
+    doc->hover(-1);
     if(tool)
     {
         doc->select({});
@@ -468,6 +478,13 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
     }
     else if(!tool && !selectTool)
         setCursor((roundTool ? cornerAt(mouse) : handleAt(mouse).first) >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    findHovered();
+    update();
+}
+
+void canvas::leaveEvent(QEvent *)
+{
+    doc->hover(-1);
     update();
 }
 
@@ -499,6 +516,7 @@ void canvas::mouseReleaseEvent(QMouseEvent *e)
         if(valid)
             doc->change(dragged, tr("move"), doc->selection());
     }
+    findHovered();
     update();
 }
 
@@ -624,6 +642,12 @@ void canvas::paintEvent(QPaintEvent *)
     grid::drawOrigin(&p, t);
     grid::drawScale(&p, t.m11(), c);
     drawSection(&p, t, shown, c, doc->selection(), triangles);
+    if(doc->hovered() >= 0)
+    {
+        QColor highlight = c.ink;
+        highlight.setAlpha(40);
+        p.fillPath(t.map(shown.parts[doc->hovered()].path()), highlight);
+    }
     drawResults(&p, size(), shown, lengthUnit, c);
 
     if(drawn)
@@ -645,7 +669,6 @@ void canvas::paintEvent(QPaintEvent *)
     else if(underMouse())
     {
         const QStringList kind = {hole ? tr("hole") : tr("area")}; // of what is drawn
-        const int handle = handleAt(mouse).first, hovered = handle >= 0 ? handle : partAt(mouse);
         if(drawn)
             drawMouseTip(&p, drawn->name(), kind + dimensionLines(*drawn, nextPoint));
         else if(tool)
@@ -657,10 +680,10 @@ void canvas::paintEvent(QPaintEvent *)
         }
         else if(drag == Point)
             drawMouseTip(&p, shown.parts[dragPart].name(), dimensionLines(shown.parts[dragPart], dragPoint));
-        else if(drag == Nothing && hovered >= 0)
+        else if(doc->hovered() >= 0)
         {
-            const part &q = shown.parts[hovered];
-            QStringList lines = {QString("#%1 %2").arg(hovered + 1).arg(q.isHole() ? tr("hole") : tr("area"))};
+            const part &q = shown.parts[doc->hovered()];
+            QStringList lines = {QString("#%1 %2").arg(doc->hovered() + 1).arg(q.isHole() ? tr("hole") : tr("area"))};
             if(q.type() != part::Polygon)
                 lines << dimensionLines(q, 0);
             lines << "A = " + lengthUnit.text(q.area(), 2) + " " + lengthUnit.powerName(2);

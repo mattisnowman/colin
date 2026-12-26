@@ -60,7 +60,7 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent *) override;
-    void leaveEvent(QEvent *) override { update(); }
+    void leaveEvent(QEvent *) override;
     void resizeEvent(QResizeEvent *) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
@@ -88,6 +88,7 @@ private:
     QPointF drawingPoint(const QPointF &pixel, const QList<part> &others) const;
     int partAt(const QPointF &pixel) const;                   // -1 if there is none
     std::pair<int, int> handleAt(const QPointF &pixel) const; // part and its point, or -1
+    void findHovered();
     void selectAt(const QPointF &pixel, bool add);
     void selectInFrame(bool add); // a click selects a single part
     // drawn to the right it selects what is completely inside, to the left also what it only touches

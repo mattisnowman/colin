@@ -94,6 +94,7 @@ void document::set(const section &s)
 {
     section_ = s;
     selection_.clear();
+    hovered_ = -1;
     emit changed();
 }
 
@@ -123,6 +124,14 @@ void document::select(QList<int> parts)
         return;
     selection_ = parts;
     emit selectionChanged();
+}
+
+void document::hover(int i)
+{
+    if(i == hovered_)
+        return;
+    hovered_ = i;
+    emit hoveredChanged();
 }
 
 void document::deleteSelection()

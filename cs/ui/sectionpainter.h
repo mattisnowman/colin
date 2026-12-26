@@ -42,6 +42,8 @@ void drawResults(QPainter *p, const QSize &size, const section &s, const unit &u
 // so that rect is in the middle of the size, beside the results. The y axis goes up
 QTransform fit(const QRectF &rect, const QSize &widget);
 
+void drawArrow(QPainter *p, const QPointF &from, const QPointF &to);
+
 // a white circle that can be dragged, in the color of the pen
 void drawHandle(QPainter *p, const QPointF &po, const colors &c);
 

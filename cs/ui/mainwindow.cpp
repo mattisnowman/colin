@@ -24,6 +24,7 @@
 
 #include "mainwindow.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
@@ -33,12 +34,16 @@
 #include <QMessageBox>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QScreen>
 #include <QSettings>
+#include <QTextBlock>
 #include <QTextDocument>
 #include <QToolButton>
+#include <memory>
 
 #include "appearance.h"
 #include "svgicons.h"
+#include "calculationpaper.h"
 #include "report.h"
 #include "sectionpainter.h"
 
@@ -350,7 +355,7 @@ void MainWindow::applySwitches()
     holeA->setIcon(svgIcons::svgIcon(hole ? "subtract" : "add"));
     holeA->setText(hole ? tr("draw holes") : tr("draw areas"));
     holeA->setWhatsThis(hole ? tr("What you draw is subtracted. Click to draw areas again, or keep Shift pressed.")
-                                  : tr("What you draw is added. Click to draw holes instead, or keep Shift pressed."));
+                             : tr("What you draw is added. Click to draw holes instead, or keep Shift pressed."));
     page->view()->setHole(hole);
     page->view()->setSnap(snapA->isChecked());
     page->sideBar()->setVisible(treeA->isChecked());
@@ -505,6 +510,30 @@ void MainWindow::print()
         printTo(&printer);
 }
 
+// A heading at the end of a page goes to the next one, to its text. The pages are the ones of QTextDocument::print()
+static void keepHeadings(QTextDocument *text, QPrinter *printer)
+{
+    const std::unique_ptr<QTextDocument> printed(text->clone());
+    printed->documentLayout()->setPaintDevice(printer);
+    QTextFrameFormat format = printed->rootFrame()->frameFormat();
+    format.setMargin(int(2 / 2.54 * QGuiApplication::primaryScreen()->logicalDotsPerInchX())); // 2 cm
+    printed->rootFrame()->setFrameFormat(format);
+    printed->setPageSize(QSizeF(printer->width(), printer->height()));
+    const auto pageOf = [&](const QTextBlock &b) // a line that does not fit moves to the next page, its block does not
+    {
+        printed->pageCount(); // finishes the layout
+        return int((printed->documentLayout()->blockBoundingRect(b).top() + b.layout()->lineAt(0).y()) / printer->height());
+    };
+    for(QTextBlock b = printed->begin(); b.next().isValid(); b = b.next())
+        if(b.blockFormat().headingLevel() > 0 && pageOf(b) != pageOf(b.next()))
+        {
+            QTextBlockFormat onNextPage;
+            onNextPage.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+            QTextCursor(b).mergeBlockFormat(onNextPage);
+            QTextCursor(text->findBlockByNumber(b.blockNumber())).mergeBlockFormat(onNextPage);
+        }
+}
+
 void MainWindow::printTo(QPrinter *printer)
 {
     const section &s = page->doc()->current();
@@ -522,14 +551,16 @@ void MainWindow::printTo(QPrinter *printer)
     p.end();
 
     QTextDocument text;
-    text.setDefaultFont(QFont(font().family(), 8));
-    text.setDefaultStyleSheet("a { text-decoration: none; color: black; }");
+    text.setDefaultFont(calculationPaper::font(9));
+    text.setDefaultStyleSheet(calculationPaper::styleSheet(onPaper, text.defaultFont()));
+    calculationPaper::addSketches(&text, s, onPaper);
     text.addResource(QTextDocument::ImageResource, QUrl("section"), picture);
     text.setHtml(QString("<h2>%1</h2><p><img src=\"section\" width=\"%2\" height=\"%3\"></p>")
                      .arg(page->doc()->name().toHtmlEscaped())
                      .arg(size.width())
                      .arg(size.height()) +
                  report(s, u, ""));
+    keepHeadings(&text, printer);
     text.print(printer);
 }
 

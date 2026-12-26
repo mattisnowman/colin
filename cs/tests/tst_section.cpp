@@ -758,7 +758,7 @@ void tst_section::rotate()
     turned.rotate({0, 0}, 90);
     QCOMPARE(turned.bounds(), QRectF(-2, 0, 2, 4));
     QVERIFY(!isRotated(values({turned})));
-    QVERIFY(report(section{{turned}}, unit::all()[0], "").contains("turned by"));
+    QVERIFY(report(section{{turned}}, unit::all()[0], "").contains("is rotated by"));
 }
 
 void tst_section::rotateSelection()
@@ -927,14 +927,29 @@ void tst_section::numbers()
 
 void tst_section::reports()
 {
+    // a quarter of a circle has formulas of its own
+    for(const double from : {0., 90., 180., 270., 30.})
+    {
+        const part quarter = part::sector(false, QPointF(3, 5), 2, from, from + 90);
+        const bool alongAxes = from != 30;
+        QCOMPARE(report(section{{quarter}}, unit::all()[0], "").contains("A quarter of a circle"), alongAxes);
+        if(!alongAxes)
+            continue;
+        const double x = from == 0 || from == 270 ? 1 : -1, y = from < 180 ? 1 : -1, s = 4 * 2 / (3 * M_PI);
+        const double I = 16 * (M_PI / 16 - 4 / (9 * M_PI));
+        QVERIFY(same(values({quarter}), {M_PI, QPointF(3 + x * s, 5 + y * s), I, I, x * y * 16 * (1. / 8 - 4 / (9 * M_PI))}));
+    }
+    QVERIFY(!report(section{{part::sector(false, QPointF(), 2, 0, 180)}}, unit::all()[0], "").contains("A quarter"));
+
     for(const double angle : {180, 360})
         QVERIFY(!report(section{{part::sector(false, QPointF(), 0.1, 0, angle)}}, unit::all()[1], "").contains("⁻")); // rounding errors
 
     const section s{{rect(0, 0, 0.05, 0.01), polygon({{0, 0.01}, {0.01, 0.01}, {0, 0.09}}),
                      part::sector(true, {0.02, 0.005}, 0.002, 0, 90), part(part::Circle, true, {{0.03, 0.005}, {0.03, 0.007}})}};
     const QString html = report(s, unit::all()[1], "#ff0000", {0});
-    QVERIFY(html.contains("#2.1 triangle") && html.contains("#ff0000") && html.contains("Axis 1"));
+    QVERIFY(html.contains("triangle #2.1") && html.contains("#ff0000") && html.contains("Axis 1"));
     QVERIFY(!html.contains("nan") && !html.contains("%"));
+    QVERIFY(report(section{{part(part::Circle, false, {{0.09, 0.21}, {0.1, 0.21}})}}, unit::all()[1], "").contains("= <b>21 cm</b>"));
     QVERIFY(report(section(), unit::all()[0], "").contains("Draw"));
     QCOMPARE(describeMistakes(section{{rect(0, 0, 2, 2), rect(1, 0, 2, 2), rect(2, 1, 2, 1, true)}}),
              QStringList({"The areas #1, #2 overlap, this is counted more than once.", "The hole #3 is not fully covered by an area."}));

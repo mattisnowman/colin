@@ -118,6 +118,12 @@ sectorSteps::sectorSteps(const part &sector)
     Iv = std::pow(r, 4) / 4 * (alpha + std::sin(alpha) * std::cos(alpha)) - A * s * s;
 }
 
+bool isQuarterCircle(const part &sector)
+{
+    const sectorSteps q(sector);
+    return std::abs(q.alpha - M_PI / 4) < 1e-6 && std::abs(std::remainder(q.phi - 45, 90)) < 1e-4;
+}
+
 static areaValues sectorValues(const part &p)
 {
     const sectorSteps q(p);
