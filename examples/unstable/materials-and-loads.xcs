@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ColinStruct version="0.01">
+    <material name="concrete" E="3.1e+10" alphaT="1e-05" rho="2500"/>
+    <profile name="rectangle 40/30" A="0.12" I="9e-04" h="0.3"/>
+    <material name="timber" E="1.1e+10" alphaT="5e-06" rho="500"/>
+    <profile name="rectangle 20/40" A="0.08" I="0.0010667" h="0.4"/>
+    <node X="0" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="5" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="10" Z="0">
+        <bearing form="7" angle="0">
+            <springs cX="0" cZ="0" cPhi="0"/>
+        </bearing>
+    </node>
+    <node X="0" Z="-3.5"/>
+    <node X="5" Z="-3.5"/>
+    <node X="10" Z="-3.5"/>
+    <beam from="0" to="3" material="concrete" profile="rectangle 40/30">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <beam from="1" to="4" material="concrete" profile="rectangle 40/30">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <beam from="2" to="5" material="concrete" profile="rectangle 40/30">
+        <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <beam from="3" to="4" material="timber" profile="rectangle 20/40">
+        <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <beam from="4" to="5" material="timber" profile="rectangle 20/40">
+        <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
+        <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
+    </beam>
+    <load type="0" position="3" Px="8000" Pz="0" M="0"/>
+    <load type="1" position="5" Px="0" Pz="0" M="3000"/>
+    <load type="2" position="3" Px="0" Pz="4000" M="0"/>
+    <load type="3" position="4" Px="0" Pz="5000" M="0"/>
+    <load type="4" position="0" Px="2000" Pz="0" M="0"/>
+    <load type="5" position="4" Px="25" Pz="0" M="0"/>
+    <load type="6" position="3" Px="0" Pz="30" M="0"/>
+    <load type="9" position="2" Px="0" Pz="0" M="1000"/>
+    <load type="10" position="1" Px="0" Pz="0" M="1000"/>
+    <load type="11" position="2" Px="0" Pz="0.01" M="0"/>
+    <load type="12" position="1" Px="0" Pz="0" M="0.002"/>
+</ColinStruct>

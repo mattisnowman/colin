@@ -83,6 +83,7 @@ struct vec
     vec to(double angle) const { return vec(cos(angle) * x + sin(angle) * z, -sin(angle) * x + cos(angle) * z, phi); }
     vec from(double angle) const { return to(-angle); }
     vec operator+(const vec &v) const { return vec(x + v.x, z + v.z, phi + v.phi); }
+    vec operator-(const vec &v) const { return vec(x - v.x, z - v.z, phi - v.phi); }
 };
 
 // N, Q, M, u, w and phi along a beam
@@ -260,7 +261,9 @@ private slots:
     void largestMomentInside();
 
     // a structure with everything in it
+    void equilibrium_data();
     void equilibrium();
+    void materials();
     void rotatedStructure_data();
     void rotatedStructure();
     void reciprocity();
@@ -346,6 +349,11 @@ void tst_wgv::initTestCase()
     QCOMPARE(LIB.profiles_n(), 2);
     QCOMPARE(LIB.mat(LIB.IndexFromMatByName("steel")).E(), E);
     QCOMPARE(LIB.Profile(LIB.IndexFromProfileByName("profile")).I(), I);
+
+    LIB.addMat(wgv_mat(1.1e10, 5e-6, 500, "timber"));
+    LIB.addMat(wgv_mat(3.1e10, 1e-5, 2500, "concrete"));
+    LIB.addProfile(wgv_profile(8e-2, 1.07e-3, 0.4, "20/40"));
+    LIB.addProfile(wgv_profile(0.12, 9e-4, 0.3, "30/40"));
 }
 
 /**************
@@ -1110,6 +1118,13 @@ void tst_wgv::frame(structure &s)
     s.beam(n3, n2, 5);
     s.beam(n4, n3, 2, 3e6);
     s.beam(n1, n3);
+    for(int i : {1, 2})
+    {
+        s.tw.setMat(i, "timber");
+        s.tw.setProfile(i, "20/40");
+    }
+    s.tw.setMat(3, "concrete");
+    s.tw.setProfile(3, "30/40");
 }
 
 void tst_wgv::everyLoad(structure &s, int set0, int set1, int set2, int only)
@@ -1136,13 +1151,63 @@ void tst_wgv::everyLoad(structure &s, int set0, int set1, int set2, int only)
     }
 }
 
+void tst_wgv::equilibrium_data()
+{
+    QTest::addColumn<int>("first");
+    QTest::addColumn<int>("last");
+    for(int typ = 0; typ <= int(wgv_load::forcedRotation); typ++)
+        QTest::newRow(qPrintable(QString("load type %1").arg(typ))) << typ << typ;
+    QTest::newRow("all loads") << 0 << int(wgv_load::forcedRotation);
+}
+
 void tst_wgv::equilibrium()
 {
-    structure s;
-    frame(s);
-    everyLoad(s, -1, -1, -1);
-    QVERIFY(s.solve());
-    checkResults(s.tw);
+    // the loads are at all beams, nodes or supports
+    QFETCH(int, first);
+    QFETCH(int, last);
+    for(const double rot : rotations)
+    {
+        structure s(rot);
+        frame(s);
+        for(int typ = first; typ <= last; typ++)
+        {
+            const wgv_load load(wgv_load::form(typ), 0, 0, 0, 0);
+            const vec p = load.isDisplacement() ? vec(3e-3, -2e-3, 1e-3) : load.isTemperature() ? vec(dT, gT) : vec(P, -2 * P, M);
+            const bool turns = QList{wgv_load::moment, wgv_load::doubleMomentLeft, wgv_load::doubleMomentRight, wgv_load::forcedRotation}.contains(load.typ());
+            for(int i = 0; i < (load.isOnBeam() ? s.tw.beam_n() : s.tw.node_n()); i++)
+                if(!load.isDisplacement() || s.tw.node(i).hasbearing())
+                    s.load(load.typ(), i, turns ? vec(0, 0, p.phi) : vec(p.x, p.z));
+        }
+        QVERIFY(s.solve());
+        const QVector<double> results = s.results();
+        QVERIFY(difference(results, QVector<double>(results.size(), 0)) > 1e-3);
+        checkResults(s.tw);
+        QVERIFY2(!QTest::currentTestFailed(), qPrintable(QString::number(rot)));
+    }
+}
+
+void tst_wgv::materials()
+{
+    // cantilevers of every material with every cross section
+    for(const QString m : {"steel", "timber", "concrete"})
+    {
+        for(const QString p : {"profile", "20/40", "30/40"})
+        {
+            structure s;
+            s.clamp(s.node(0, 0));
+            s.node(l, 0);
+            s.beam(0, 1);
+            s.tw.setMat(0, m);
+            s.tw.setProfile(0, p);
+            s.load(wgv_load::nodeLoad, 1, vec(P, P));
+            s.load(wgv_load::tempChange, 0, vec(dT, 0));
+            QVERIFY(s.solve());
+            const wgv_mat &mat = LIB.mat(LIB.IndexFromMatByName(m));
+            const wgv_profile &profile = LIB.Profile(LIB.IndexFromProfileByName(p));
+            NEAR(s.displacement(1).x, P * l / mat.E() / profile.A() + mat.alphaT() * dT * l, LENGTH);
+            NEAR(s.displacement(1).z, P * pow(l, 3) / 3 / mat.E() / profile.I(), LENGTH);
+        }
+    }
 }
 
 // what every result has to fulfill, without the matrices of the solver
@@ -1150,34 +1215,18 @@ void tst_wgv::checkResults(const wgv_tw &tw)
 {
     vec whole; // loads and reactions, the moment is about the origin
     QVector<vec> nodes(tw.node_n());
+    QVector<vec> forced(tw.node_n()); // displacements of the supports
     QVector<vec> atHinges(2 * tw.beam_n()); // double loads at the left and right ends
     const auto addToWhole = [&](const QPointF &at, const vec &f)
     { whole = whole + vec(f.x, f.z, f.phi + at.y() * f.x - at.x() * f.z); };
 
-    for(int i = 0; i < tw.node_n(); i++)
-    {
-        const wgv_node &n = tw.node(i);
-        if(!n.hasbearing())
-            continue;
-        nodes[i] = vec(n.Ax(), n.Az(), n.Am());
-        addToWhole(n.toQPointF(), nodes[i]);
-
-        const vec moved = vec(n.u(), n.w(), n.phi()).to(n.angle()), reaction = nodes[i].to(n.angle());
-        const double u[3] = {moved.x, moved.z, moved.phi};
-        const double force[3] = {reaction.x, reaction.z, reaction.phi};
-        for(int j = 0; j < 3; j++)
-        {
-            if(n.bearing().fixed(j))
-                NEAR(u[j], 0, LENGTH);
-            else // 0 without a spring
-                NEAR(force[j], -n.bearing().c(j) * u[j], FORCE);
-        }
-    }
     for(int i = 0; i < tw.load_n(); i++)
     {
         const wgv_load &ld = tw.load(i);
         const vec f(ld.Px(), ld.Pz(), ld.M());
-        if(!ld.isOnBeam())
+        if(ld.isDisplacement())
+            forced[ld.at()] = forced[ld.at()] + f;
+        else if(!ld.isOnBeam())
         {
             nodes[ld.at()] = nodes[ld.at()] + f;
             addToWhole(tw.node(ld.at()).toQPointF(), f);
@@ -1195,6 +1244,28 @@ void tst_wgv::checkResults(const wgv_tw &tw)
             const QPointF left = tw.node(tw.beam(ld.at()).leftNodeI()).toQPointF();
             const QPointF right = tw.node(tw.beam(ld.at()).rightNodeI()).toQPointF();
             addToWhole(left + (right - left) * centre, vec(f.x * length, f.z * length));
+        }
+    }
+    for(int i = 0; i < tw.node_n(); i++)
+    {
+        const wgv_node &n = tw.node(i);
+        if(!n.hasbearing())
+            continue;
+        const vec reaction(n.Ax(), n.Az(), n.Am());
+        nodes[i] = nodes[i] + reaction;
+        addToWhole(n.toQPointF(), reaction);
+
+        // without the forced displacement, in the directions of the support
+        const vec moved = (vec(n.u(), n.w(), n.phi()) - forced[i]).to(n.angle());
+        const vec held = reaction.to(n.angle());
+        const double u[3] = {moved.x, moved.z, moved.phi};
+        const double force[3] = {held.x, held.z, held.phi};
+        for(int j = 0; j < 3; j++)
+        {
+            if(n.bearing().fixed(j))
+                NEAR(u[j], 0, LENGTH);
+            else // 0 without a spring
+                NEAR(force[j], -n.bearing().c(j) * u[j], FORCE);
         }
     }
     for(int i = 0; i < tw.beam_n(); i++)
@@ -1396,7 +1467,7 @@ void tst_wgv::gravity()
     frame(s);
     s.tw.addBLS(wgv_bls("weight"));
     for(int i = 0; i < s.tw.beam_n(); i++)
-        s.load(wgv_load::uniformlyDistibutedLoad, i, vec(0, 7850 * 9.81 * s.tw.beam(i).A()), 0);
+        s.load(wgv_load::uniformlyDistibutedLoad, i, vec(0, s.tw.beam(i).Mat().rho() * 9.81 * s.tw.beam(i).A()), 0);
     s.tw.addCLS(combination("loads", 1.35, 0, 0));
     s.tw.addCLS(wgv_cls("gravity"));
     s.tw.addBLStoCLS(1, wgv_bls::gravity, 1.35);
