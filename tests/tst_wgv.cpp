@@ -255,6 +255,8 @@ private slots:
     void forcedDisplacementAsLoad();
     void largestForce();
     void largestMoment();
+    void largestMomentInside_data();
+    void largestMomentInside();
 
     // a structure with everything in it
     void equilibriumOfNodes();
@@ -1043,6 +1045,43 @@ void tst_wgv::largestMoment()
     s.load(wgv_load::nodeLoad, 1, vec(0, P));
     QVERIFY(s.solve());
     NEAR(s.tw.mMax(), P * l + small * l * l / 2, FORCE);
+}
+
+void tst_wgv::largestMomentInside_data()
+{
+    QTest::addColumn<double>("rot");
+    QTest::addColumn<bool>("reversed");
+    for(int i = 0; i < 24; i++)
+        for(bool reversed : {false, true})
+            QTest::newRow(qPrintable(QString("turned by %1 degrees%2").arg(15 * i).arg(reversed ? ", drawn from right to left" : "")))
+                << i * M_PI / 12 << reversed;
+}
+
+void tst_wgv::largestMomentInside()
+{
+    QFETCH(double, rot);
+    QFETCH(bool, reversed);
+    const auto largest = [&](const QList<wgv_load::form> &typs, const vec &load, bool uniform)
+    {
+        structure s(rot);
+        s.support(s.node(0, 0), true, true, false);
+        s.support(s.node(l, 0), false, true, false);
+        s.beam(reversed, !reversed);
+        for(const wgv_load::form &typ : typs)
+            s.load(typ, 0, load);
+        if(uniform)
+            s.load(wgv_load::uniformlyDistibutedLoad, 0, vec(0, q));
+        return s.solve() ? s.tw.mMax() : NAN;
+    };
+    const wgv_load::form more = wgv_load::increasingLinearLoad, less = wgv_load::decreasingLinearLoad;
+    for(const wgv_load::form &typ : {more, less})
+    {
+        // the load along the beam only adds a rounding error to the moment
+        NEAR(largest({typ}, vec(q, 0), true), q * l * l / 8, FORCE);
+        NEAR(largest({typ}, vec(0, q), false), q * l * l / 9 / sqrt(3), FORCE);
+        NEAR(largest({typ}, vec(0, -q), false), q * l * l / 9 / sqrt(3), FORCE);
+    }
+    NEAR(largest({more, less}, vec(0, q), false), q * l * l / 8, FORCE);
 }
 
 /*************************************

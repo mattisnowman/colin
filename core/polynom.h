@@ -189,23 +189,17 @@ inline void polynom<2>::calcMax()
 template <>
 inline void polynom<3>::calcMax()
 {
-    if(a[3] == 0)
-    {
-        max_[0] = -a[1] / 2 / a[2];
-        max_[1] = 0;
-        return;
-    }
-    double d = 4 * a[2] * a[2] - 12 * a[3] * a[1];
+    const double d = a[2] * a[2] - 3 * a[3] * a[1];
     if(d <= 0) // with 0 it is no maximum, the curve goes on in the same direction
     {
         max_[0] = 0;
         max_[1] = 0;
+        return;
     }
-    else
-    {
-        max_[0] = (-2 * a[2] + sqrt(d)) / 6 / a[3];
-        max_[1] = (-2 * a[2] - sqrt(d)) / 6 / a[3];
-    }
+    // no difference of almost equal numbers, a[3] can be a rounding error instead of 0
+    const double r = -a[2] - copysign(sqrt(d), a[2]);
+    max_[0] = a[1] / r;
+    max_[1] = r / 3 / a[3];
 }
 
 #endif // POLYNOM_H
