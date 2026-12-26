@@ -920,19 +920,15 @@ void MainWindow::calcFinished()
         return;
 
     QString title;
-    QString description;
-
     if(filelist::instance().file(calculatedTw)->isCalculated())
     {
-        title.append(tr("successfully calculated!"));
+        title.append(tr("calculation finished"));
         if(cW->file() == currentTw)
             scales->autoScale();
     }
     else
-        title.append(tr("calculation failed!"));
-    description = tr("calculation finished");
-    description.append(" - " + filelist::instance().filename(calculatedTw));
-    showToolTip(calcInfo, calcA, title, description, QKeySequence());
+        title.append(tr("calculation failed"));
+    showToolTip(calcInfo, calcA, title, filelist::instance().filename(calculatedTw), QKeySequence());
     calcInfoHider->start(4000);
 }
 
