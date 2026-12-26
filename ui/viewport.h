@@ -107,6 +107,7 @@ private:
     QTransform viewToPixels() const;
     void setGlobalMatrix(const QTransform &m);
 
+    QPointF basePointAt(QPointF p) const;
     int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
     void addNode(QPointF p);
     void addBeam(QPointF p);

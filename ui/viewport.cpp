@@ -749,6 +749,25 @@ void viewport::resizeEvent(QResizeEvent *)
     combinations->allowToShow(isTopLeft());
 }
 
+// for copy and paste: a node, a point of the grid or just where the mouse is
+QPointF viewport::basePointAt(QPointF p) const
+{
+    catcher::CatchCases cC = catcher::CatchedNode | catcher::CatchedGrid;
+    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
+    if(cC == catcher::CatchedNode)
+        return tw->node(catched).toQPointF();
+    p = globalMatrix().inverted().map(p);
+    if(cC == catcher::CatchedGrid)
+    {
+        // without the rounding errors of the view
+        if(qFuzzyCompare(p.x(), int(p.x())))
+            p.setX(int(p.x()));
+        if(qFuzzyCompare(p.y(), int(p.y())))
+            p.setY(int(p.y()));
+    }
+    return p;
+}
+
 void viewport::mousePressEvent(QMouseEvent *e)
 {
     QPointF p = e->position();
@@ -756,26 +775,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
     {
         vS->setClipBoard(Colin::noRequest);
 
-        catcher::CatchCases cC = catcher::CatchedNode | catcher::CatchedGrid;
-        int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-
-        if(cC == catcher::CatchedNode)
-        {
-            tw->mergeWith(toPaste_, tw->node(catched).toQPointF());
-        }
-        else if(cC == catcher::CatchedGrid)
-        {
-            p = globalMatrix().inverted().map(p);
-            if(qFuzzyCompare(p.x(), static_cast<int>(p.x()) / 1))
-                p.setX(static_cast<int>(p.x()) / 1);
-            if(qFuzzyCompare(p.y(), static_cast<int>(p.y()) / 1))
-                p.setY(static_cast<int>(p.y()) / 1);
-            tw->mergeWith(toPaste_, p);
-        }
-        else
-        {
-            tw->mergeWith(toPaste_, globalMatrix().inverted().map(p));
-        }
+        tw->mergeWith(toPaste_, basePointAt(p));
         delete toPaste_;
         toPaste_ = 0;
         return;
@@ -815,23 +815,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
     else if(vS->toClip() == Colin::copybasePointRequest ||
             vS->toClip() == Colin::cutbasePointRequest)
     {
-        // copy and cut need a base point
-        catcher::CatchCases cC = catcher::CatchedNode | catcher::CatchedGrid;
-        int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
-
-        if(cC == catcher::CatchedNode)
-        {
-            emit basePoint(tw->node(catched).toQPointF());
-        }
-        else if(cC == catcher::CatchedGrid)
-        {
-            p = globalMatrix().inverted().map(p);
-            if(qFuzzyCompare(p.x(), static_cast<int>(p.x()) / 1))
-                p.setX(static_cast<int>(p.x()) / 1);
-            if(qFuzzyCompare(p.y(), static_cast<int>(p.y()) / 1))
-                p.setY(static_cast<int>(p.y()) / 1);
-            emit basePoint(p);
-        }
+        emit basePoint(basePointAt(p)); // copy and cut need one
         vS->setClipBoard(Colin::noRequest);
         return;
     }
