@@ -825,6 +825,9 @@ void viewport::mousePressEvent(QMouseEvent *e)
     if(e->button() != Qt::LeftButton && e->button() != Qt::RightButton)
         return;
 
+    if(lastMouseButtons == Qt::LeftButton && vS->toDraw() == Colin::drawMove)
+        endMove(); // another button is pressed while dragging
+
     lastMousePosition = e->pos();
     lastMouseButtons = e->button();
     if(e->deviceType() == QInputDevice::DeviceType::TouchScreen)
