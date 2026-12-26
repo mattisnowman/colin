@@ -374,7 +374,7 @@ void viewport::drawCursorAxes(QPainter *p)
                     extend = tr("press and move mouse to change load!");
                     break;
                 case catcher::CatchedLoad:
-                    extend = tr("press and mouve mouse to move load!");
+                    extend = tr("press and move mouse to move load!");
                     break;
                 case catcher::CatchedTemp:
                     extend = tr("press and move mouse to move temperature!");

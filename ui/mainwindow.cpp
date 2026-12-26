@@ -63,7 +63,7 @@ void MainWindow::init()
     wIcon.addPixmap(colinIcons::pixmap("node", true, 128));
 
     setWindowIcon(wIcon);
-    setWindowTitle(tr("Colin - 42"));
+    setWindowTitle("Colin");
 
     cStack = new QStackedWidget(this);
     setCentralWidget(cStack);
@@ -201,7 +201,7 @@ void MainWindow::initActions()
                "Click on the arrow for more options."),
             "draw loads");
     stdA = newTool("move", tr("move"), Colin::drawMove, QKeySequence(),
-                   tr("move everything you want and even sometimes things you don't want! (beta, you know..!?)"));
+                   tr("move nodes and loads, or the view."));
     newTool("select", tr("select"), Colin::drawSelec, QKeySequence(tr("Ctrl+D", "action | select")),
             tr("select single objects or create a selection area. "
                "Keep Ctrl pressed to add an object to the selection."));
@@ -240,7 +240,7 @@ void MainWindow::initActions()
     // calculation
     calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
                       this, SLOT(calculate()));
-    calcA->setWhatsThis(tr("ben thinks this is self-explanatory!"));
+    calcA->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
@@ -748,7 +748,7 @@ void MainWindow::launchToolTip()
         else if(statBestimmt > 0)
             description.append("\n\n" + tr("structure is statically indeterminate."));
         else
-            description.append("\n\n" + tr("sry, but this is a kinematic problem."));
+            description.append("\n\n" + tr("structure is unstable, it can move."));
         description.append(" (n = " + QString::number(statBestimmt) + " )");
     }
 
