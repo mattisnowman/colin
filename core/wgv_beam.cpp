@@ -53,21 +53,10 @@ wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS)
     dirty = true;
 }
 
-wgv_beam::wgv_beam(const wgv_beam &other)
+wgv_beam::wgv_beam(const wgv_beam &other) :
+    wgv_element()
 {
-    par = other.par;
-    for(int i = 0; i < 6; i++)
-    {
-        gel[i] = other.joint(i);
-        spr[i] = other.spring(i);
-    }
-    node_l = other.leftNodeI();
-    node_r = other.rightNodeI();
-    mt = other.mt;
-    qs = other.qs;
-    len = other.l();
-    alp = other.angle();
-    dirty = false;
+    *this = other;
 }
 
 wgv_beam &wgv_beam::operator=(const wgv_beam &other)
