@@ -1080,38 +1080,13 @@ QRectF wgv_tw::boundingRect(const bool &alsoLoads) const
     calculateShapes();
     if(node_n() < 1)
         return QRectF(0, 0, 0, 0);
-    QRectF bound(node(0).toQPointF(), QSizeF(0.0001, 0.0001));
-    foreach(wgv_node n, nodes)
-    {
-        bound.setLeft(qMin(bound.left(), n.x()));
-        bound.setRight(qMax(bound.right(), n.x()));
-        bound.setTop(qMin(bound.top(), n.z()));
-        bound.setBottom(qMax(bound.bottom(), n.z()));
-    }
-    if(alsoLoads)
-    {
-        for(int i = 0; i < load_n(); i++)
-        {
-            if(load(i).isDistributed())
-            {
-                for(int n = 1; n < 3; n++)
-                {
-                    bound.setLeft(qMin(bound.left(), load(i).shape()[n].x()));
-                    bound.setRight(qMax(bound.right(), load(i).shape()[n].x()));
-                    bound.setTop(qMin(bound.top(), load(i).shape()[n].y()));
-                    bound.setBottom(qMax(bound.bottom(), load(i).shape()[n].y()));
-                }
-            }
-            if(!load(i).isOnBeam() && !load(i).shape().isEmpty())
-            {
-                bound.setLeft(qMin(bound.left(), load(i).shape()[1].x()));
-                bound.setRight(qMax(bound.right(), load(i).shape()[1].x()));
-                bound.setTop(qMin(bound.top(), load(i).shape()[1].y()));
-                bound.setBottom(qMax(bound.bottom(), load(i).shape()[1].y()));
-            }
-        }
-    }
-    return bound.normalized();
+    const QPointF first = node(0).toQPointF();
+    QPolygonF points({first, first + QPointF(0.0001, 0.0001)}); // never empty
+    for(const wgv_node &n : nodes)
+        points << n.toQPointF();
+    for(int i = 0; i < load_n() && alsoLoads; i++)
+        points << load(i).shape();
+    return points.boundingRect();
 }
 
 double wgv_tw::mMax() const
