@@ -598,12 +598,17 @@ void treeView::popupBLSMenu(const QPoint &p, const int &bls)
 void treeView::addLoadSetMenu(QMenu *menu, const int &cls)
 {
     QMenu *addM = menu->addMenu(tr("add load set"));
-    for(int i = 0; i < tw->bls_n(); i++)
+    const auto add = [&](int i)
+    {
         if(!tw->cls(cls).contains(i))
             addM->addAction(loadSetMenu::icon(tw->bls(i).color()), tw->bls(i).name(), this, [this, cls, i]
                             {
                                 closeOpenEditor();
                                 tw->addBLStoCLS(cls, i, 1); });
+    };
+    for(int i = 0; i < tw->bls_n(); i++)
+        add(i);
+    add(wgv_bls::gravity);
     addM->setEnabled(!addM->isEmpty());
 }
 
