@@ -56,15 +56,16 @@ private:
 
 /* Solves a * x[i] = b[i] for all right hand sides at once. a and the b[i] are
  * overwritten, the solutions are written to x[i]. Returns false if there are
- * none: it is no exception, they end the program in the browser. Also if the
- * thread is asked to stop. */
+ * none, the pivot is then not larger than the rounding errors of a. It is no
+ * exception, they end the program in the browser. Also if the thread is asked
+ * to stop. */
 template <class T>
-bool solve(quadmatrix<T> &a, std::vector<std::vector<T>> &b, std::vector<std::vector<T>> &x)
+bool solve(quadmatrix<T> &a, std::vector<std::vector<T>> &b, std::vector<std::vector<T>> &x, const T &roundingError)
 {
     const int count = b.size();
     x.resize(count);
     T fak;
-    for(int n = 0; n < a.size() - 1; n++)
+    for(int n = 0; n < a.size(); n++)
     {
         if(QThread::currentThread()->isInterruptionRequested())
             return false;
@@ -76,9 +77,9 @@ bool solve(quadmatrix<T> &a, std::vector<std::vector<T>> &b, std::vector<std::ve
                 for(int i = 0; i < count; i++)
                     std::swap(b[i][m], b[i][n]);
             }
-            if(m == a.size() - 1 && !(fabs(a[n][n]) >= 1e-05)) // also for nan
-                return false;
         }
+        if(!(fabs(a[n][n]) > roundingError)) // also for nan
+            return false;
         int end = a.size(); // the rest of the row is 0, usually that is most of it
         while(a[n][end - 1] == 0)
             end--;
@@ -96,8 +97,6 @@ bool solve(quadmatrix<T> &a, std::vector<std::vector<T>> &b, std::vector<std::ve
         x[i].resize(a.size());
         for(int n = a.size() - 1; n > -1; n--)
         {
-            if(!(fabs(a[n][n]) >= 1e-05))
-                return false;
             fak = 0;
             for(int m = a.size() - 1; m > n; m--)
                 fak += x[i][m] * a[n][m];

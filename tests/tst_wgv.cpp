@@ -305,6 +305,10 @@ private slots:
 
     // running
     void mechanism();
+    void turnedMechanisms_data();
+    void turnedMechanisms();
+    void almostMechanisms_data();
+    void almostMechanisms();
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
@@ -360,7 +364,7 @@ void tst_wgv::solveSwapsRows()
     quadmatrix<double> a(3);
     fill(a, values);
     std::vector<std::vector<double>> b = {{7, 10, 6}}, x; // x = 1, 2, 3
-    QVERIFY(solve(a, b, x));
+    QVERIFY(solve(a, b, x, 1e-10));
     QCOMPARE(int(x[0].size()), 3);
     for(int i = 0; i < 3; i++)
         NEAR(x[0][i], i + 1, 1e-4);
@@ -378,7 +382,7 @@ void tst_wgv::solveSeveralRightSides()
         for(int i = 0; i < 3; i++)
             for(int j = 0; j < 3; j++)
                 b[c][i] += a[i][j] * (c == 3 ? 0 : (j + 1) * (c + 1) - c * c);
-    QVERIFY(solve(a, b, x));
+    QVERIFY(solve(a, b, x, 1e-10));
     for(int c = 0; c < 4; c++)
         for(int j = 0; j < 3; j++)
             NEAR(x[c][j], (c == 3 ? 0 : (j + 1) * (c + 1) - c * c), 1e-4);
@@ -392,7 +396,7 @@ void tst_wgv::solveRejectsSingularMatrix()
     quadmatrix<double> a(3);
     fill(a, values);
     std::vector<std::vector<double>> b(1, std::vector<double>(3)), x;
-    QVERIFY(!solve(a, b, x));
+    QVERIFY(!solve(a, b, x, 1e-10));
 }
 
 /****************
@@ -2228,6 +2232,109 @@ void tst_wgv::mechanism()
     QCOMPARE(steps.movable, -1);
 }
 
+void tst_wgv::turnedMechanisms_data()
+{
+    QTest::addColumn<double>("stiffness");
+    QTest::newRow("thin") << 1e-4;
+    QTest::newRow("normal") << 1.;
+    QTest::newRow("thick") << 1e2;
+}
+
+void tst_wgv::turnedMechanisms()
+{
+    // at most angles the stiffness against the movement is not 0, but a rounding error
+    QFETCH(double, stiffness);
+    const QString name = QTest::currentDataTag();
+    LIB.addProfile(wgv_profile(A * stiffness, I * stiffness * stiffness, 0.2, name));
+    const int profile = LIB.IndexFromProfileByName(name);
+    const auto beam = [&](structure &s, int from, int to, bool hinges)
+    {
+        wgv_beam b(&s.tw, from, to, LIB.IndexFromMatByName("steel"), profile);
+        b.setJoint(wgv_beam::Ml, hinges);
+        b.setJoint(wgv_beam::Mr, hinges);
+        s.tw.addBeam(b);
+    };
+
+    for(int i = 0; i < 500; i++)
+    {
+        const double rot = 0.0123 + i * 2 * M_PI / 500;
+
+        // slides on its supports
+        structure slides(rot);
+        for(int j = 0; j < 4; j++)
+        {
+            slides.support(slides.node(j * (1 + 0.01 * i), 0), false, true, false);
+            if(j > 0)
+                beam(slides, j - 1, j, false);
+        }
+        slides.load(wgv_load::nodeLoad, 1, vec(P, P));
+
+        // turns about the point in which the directions of all supports meet
+        structure turns(rot);
+        for(int j = 0; j < 3; j++)
+        {
+            const double x = j * (1 + 0.01 * i);
+            turns.support(turns.node(x, 0), false, true, false, atan2(5, 2 - x) - M_PI / 2);
+            if(j > 0)
+                beam(turns, j - 1, j, false);
+        }
+        turns.load(wgv_load::nodeLoad, 1, vec(P, P));
+
+        // the columns of the lower storey are hinged at both ends
+        structure sways(rot);
+        for(int j = 0; j < 9; j++)
+        {
+            sways.node(j % 3 * 5, j / 3 * -3);
+            if(j < 3)
+                sways.clamp(j);
+            else
+                beam(sways, j - 3, j, j < 6);
+            if(j % 3 > 0 && j > 3)
+                beam(sways, j - 1, j, false);
+        }
+        sways.load(wgv_load::nodeLoad, 8, vec(P, P));
+
+        for(structure *s : {&slides, &turns, &sways})
+        {
+            QVERIFY2(s->tw.bestimmt() >= 0, qPrintable(QString::number(rot)));
+            QVERIFY2(!s->solve(), qPrintable(QString("rot = %1, u = %2 m").arg(rot).arg(s->tw.uMax())));
+            QVERIFY(s->tw.steps().movable >= 0);
+        }
+    }
+}
+
+void tst_wgv::almostMechanisms_data()
+{
+    QTest::addColumn<double>("spring");
+    for(double c : {1e-1, 1., 1e3, 1e9, 1e12, 1e20})
+        QTest::newRow(qPrintable(QString::number(c))) << c;
+}
+
+void tst_wgv::almostMechanisms()
+{
+    // weak springs are enough to hold a structure, and very stiff ones are like a support
+    QFETCH(double, spring);
+    for(const double &rot : rotations)
+    {
+        structure s(rot);
+        for(int j = 0; j < 3; j++)
+            s.node(j * l, 0);
+        s.beam(0, 1);
+        s.beam(1, 2);
+        wgv_bearing b;
+        b.setCx(spring);
+        b.setZ(true);
+        s.bearing(0, b);
+        s.support(1, false, true, false);
+        s.support(2, false, true, false);
+        s.load(wgv_load::nodeLoad, 0, vec(P, 0));
+        QVERIFY(s.solve());
+        const double u = s.displacement(0).x; // the stiffness of the beam has rounding errors
+        QVERIFY2(fabs(u * spring / P - 1) < 1e-5, qPrintable(QString("u = %1, expected %2").arg(u).arg(P / spring)));
+        NEAR(s.reaction(0).x, -P, 1e3 * FORCE);
+    }
+}
+
 void tst_wgv::beamWithoutLength()
 {
     // one node was moved onto the other one
@@ -2310,7 +2417,7 @@ void tst_wgv::newCalculationStopsTheOldOne()
         quadmatrix<double> a(2);
         a[0][0] = a[1][1] = 1;
         std::vector<std::vector<double>> b(1, std::vector<double>(2)), x;
-        solved = solve(a, b, x); }));
+        solved = solve(a, b, x, 1e-10); }));
     thread->start();
     thread->requestInterruption();
     QVERIFY(thread->wait(10000));

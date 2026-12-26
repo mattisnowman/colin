@@ -104,12 +104,12 @@ void wgv::run()
                 P[c][i] -= K[i][f_n - a_n + j] * ua[j];
     }
 
-    success = solve(K, P, U);
+    success = solve(K, P, U, roundingError);
     if(!success)
     {
-        // it stopped at a pivot that is 0
+        // it stopped at this pivot
         for(int i = 0; i < K.size() && steps.movable < 0; i++)
-            if(fabs(K[i][i]) < 1e-05)
+            if(fabs(K[i][i]) <= roundingError)
                 steps.movable = i;
         return;
     }
@@ -437,6 +437,7 @@ void wgv::make_k()
                     // call only after u_formal()!
     steps.beams.resize(beam_n);
 
+    double stiffest = 0;
     for(int n = 0; n < beam_n; n++)
     {
         auto &[k, A, Ke, Ks, dof] = steps.beams[n];
@@ -484,6 +485,7 @@ void wgv::make_k()
         {
             if(dof[a] < 0)
                 continue;
+            stiffest = qMax(stiffest, Ke[a][a] + Ks[a][a]);
             for(int b = 0; b < 12; b++)
             {
                 if(dof[b] < 0)
@@ -492,6 +494,9 @@ void wgv::make_k()
             }
         }
     }
+
+    // that of a single element is 1e-16, they add up in large structures
+    roundingError = 1e-13 * stiffest;
 
     // springs in the bearings
     for(int n = 0; n < node_n; n++)

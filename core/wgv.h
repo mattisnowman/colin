@@ -107,6 +107,7 @@ private:
     std::vector<int> joint_index; // and of 6 joints for each beam, -1 if there is none
 
     quadmatrix<double> K;
+    double roundingError; // of the elements of K
 
     wgv_tw *tw;
     std::vector<wgv_node> nodes;
