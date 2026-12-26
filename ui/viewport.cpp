@@ -830,7 +830,8 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
     lastMousePosition = e->pos();
     lastMouseButtons = e->button();
-    if(e->deviceType() == QInputDevice::DeviceType::TouchScreen)
+    if(e->deviceType() == QInputDevice::DeviceType::TouchScreen &&
+       (vS->toDraw() == Colin::drawMove || vS->toDraw() == Colin::drawSelec)) // the others draw at once
         hold.start(QApplication::styleHints()->mousePressAndHoldInterval(), this);
 
     // right click: open the menus
