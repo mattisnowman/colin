@@ -26,6 +26,7 @@
 #include <QStyleHints>
 #include "viewport.h"
 
+#include "gridlines.h"
 #include "loadvalue.h"
 #include "objectmenu.h"
 #include "resultpixmap.h"
@@ -539,14 +540,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawSelec:
     case Colin::drawZoomRect:
         if(this->lastMouseButtons == Qt::LeftButton)
-        {
-            QLinearGradient gradm(lastMousePosition, mapFromGlobal(QCursor::pos()));
-            gradm.setColorAt(0, QColor(255, 138, 0, 100));
-            gradm.setColorAt(1, QColor(120, 52, 75, 100));
-            p->setPen(QColor(255, 138, 0));
-            p->setBrush(QBrush(gradm));
-            p->drawRect(QRectF(gradm.start(), gradm.finalStop()));
-        }
+            gridLines::drawFrame(p, lastMousePosition, mapFromGlobal(QCursor::pos()));
         return;
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:

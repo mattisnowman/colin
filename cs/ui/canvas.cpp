@@ -36,6 +36,7 @@
 #include "appearance.h"
 #include "coverage.h"
 #include "grid.h"
+#include "gridlines.h"
 #include "sectionpainter.h"
 #include "svgicons.h"
 
@@ -180,11 +181,33 @@ void canvas::selectAt(const QPointF &pixel, bool add)
         doc->select(i >= 0 ? QList<int>{i} : QList<int>());
 }
 
+void canvas::selectInFrame(bool add)
+{
+    if(!add)
+        doc->select({});
+    if(length(mouse - pressed) < QApplication::startDragDistance())
+    {
+        selectAt(pressed, add);
+        return;
+    }
+    const QRectF frame = QRectF(pressed, mouse).normalized();
+    QList<int> selection = doc->selection();
+    for(int i = 0; i < doc->current().parts.size(); i++)
+    {
+        const part &q = doc->current().parts[i];
+        const bool caught = selectsTouched() ? t.map(q.path()).intersects(frame) : frame.contains(t.mapRect(q.bounds()));
+        if(caught && !selection.contains(i))
+            selection.append(i);
+    }
+    doc->select(selection);
+}
+
 // ----------------------------------------------------------------- drawing
 
 void canvas::setTool(std::optional<part::Type> type)
 {
     tool = type;
+    selectTool = false;
     roundTool = false;
     chosen.clear();
     drawn.reset();
@@ -197,6 +220,12 @@ void canvas::setTool(std::optional<part::Type> type)
     else
         unsetCursor();
     update();
+}
+
+void canvas::setSelecting()
+{
+    setTool(std::nullopt);
+    selectTool = true;
 }
 
 void canvas::setRounding()
@@ -213,7 +242,7 @@ bool canvas::escape()
         drawn.reset();
     else if(!chosen.isEmpty())
         chosen.clear();
-    else if(drag == Parts || drag == Point)
+    else if(drag == Parts || drag == Point || drag == Frame)
         drag = Nothing;
     else if(!doc->selection().isEmpty())
         doc->select({});
@@ -348,6 +377,8 @@ static bool isAdding(const QMouseEvent *e)
 
 void canvas::mousePressEvent(QMouseEvent *e)
 {
+    if(e->button() == Qt::RightButton) // opens the menu or cancels, see contextMenuEvent()
+        return;
     pressed = mouse = e->position();
     if(e->button() == Qt::MiddleButton)
         drag = View;
@@ -363,6 +394,12 @@ void canvas::mousePressEvent(QMouseEvent *e)
     if(roundTool)
     {
         drag = cornerAt(pressed) >= 0 ? Nothing : View;
+        return;
+    }
+
+    if(selectTool)
+    {
+        drag = Frame;
         return;
     }
 
@@ -420,13 +457,15 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
             }
         }
     }
-    else if(!tool)
+    else if(!tool && !selectTool)
         setCursor((roundTool ? cornerAt(mouse) : handleAt(mouse).first) >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
     update();
 }
 
 void canvas::mouseReleaseEvent(QMouseEvent *e)
 {
+    if(e->button() == Qt::RightButton)
+        return;
     // a part can also be drawn with the button held down
     if(tool && drawn && e->button() == Qt::LeftButton && length(e->position() - pressed) > 2 * catchRange)
         click(e->position());
@@ -441,6 +480,8 @@ void canvas::mouseReleaseEvent(QMouseEvent *e)
         if(!isAdding(e))
             roundCorners();
     }
+    if(finished == Frame)
+        selectInFrame(isAdding(e));
     if(finished == Parts || finished == Point)
     {
         bool valid = true;
@@ -483,7 +524,7 @@ void canvas::keyPressEvent(QKeyEvent *e)
 
 void canvas::contextMenuEvent(QContextMenuEvent *e)
 {
-    if(drawn || drag == Parts || drag == Point)
+    if(drawn || drag == Parts || drag == Point || drag == Frame)
     {
         escape();
         return;
@@ -582,6 +623,12 @@ void canvas::paintEvent(QPaintEvent *)
         p.setPen(QPen(open || drawn->isValid() ? (hole ? c.ink : c.area(shown.parts.size())) : c.selection, 1.5, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawPath(t.map(drawn->path()));
+    }
+
+    if(drag == Frame)
+    {
+        gridLines::drawFrame(&p, pressed, mouse, selectsTouched() ? Qt::DashLine : Qt::SolidLine);
+        drawMouseTip(&p, "select", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
     }
 
     if(roundTool)

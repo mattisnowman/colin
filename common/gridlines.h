@@ -34,6 +34,8 @@ namespace gridLines
     // the cells, and paler lines at the distance fine
     void draw(QPainter *p, const QPointF &origin, const QRect &rect, double cell, double fine, const QColor &background, const QColor &color);
     // a bracket as long as a cell of 10^exponent meters, its length is to the right
+    // while objects are selected or an area to zoom is dragged
+    void drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline = Qt::SolidLine);
     void drawScale(QPainter *p, double cell, int exponent, const QColor &ink);
     void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, QColor color); // squared
 } // namespace gridLines

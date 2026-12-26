@@ -42,6 +42,7 @@ public:
     explicit canvas(document *doc, QWidget *parent = nullptr);
 
     void setTool(std::optional<part::Type> type); // what to draw, or nothing to move and select
+    void setSelecting();                          // the tool to select with a frame
     void setRounding();                           // the tool to round corners
     bool escape();                                // stops the last thing the user started, false if there is none
     void setHole(bool on) { hole = on; }
@@ -75,7 +76,8 @@ private:
         Nothing,
         View,
         Parts,
-        Point
+        Point,
+        Frame // to select
     };
 
     void zoom(double factor, const QPointF &centre);
@@ -87,6 +89,9 @@ private:
     int partAt(const QPointF &pixel) const;                   // -1 if there is none
     std::pair<int, int> handleAt(const QPointF &pixel) const; // part and its point, or -1
     void selectAt(const QPointF &pixel, bool add);
+    void selectInFrame(bool add); // a click selects a single part
+    // drawn to the right it selects what is completely inside, to the left also what it only touches
+    bool selectsTouched() const { return mouse.x() < pressed.x(); }
 
     void click(const QPointF &pixel);  // the next point of the drawn part
     void moveTo(const QPointF &pixel); // the next point is not fixed yet
@@ -114,6 +119,8 @@ private:
     bool snap = true;
     std::optional<part> drawn;
     int nextPoint = 0;
+
+    bool selectTool = false;
 
     bool roundTool = false;
     QList<corner> corners;

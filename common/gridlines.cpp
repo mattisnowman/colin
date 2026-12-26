@@ -83,3 +83,13 @@ void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, 
     p->setPen(color);
     drawLines(p, origin, rect, 20);
 }
+
+void gridLines::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)
+{
+    QLinearGradient gradient(from, to);
+    gradient.setColorAt(0, QColor(255, 138, 0, 100));
+    gradient.setColorAt(1, QColor(120, 52, 75, 100));
+    p->setPen(QPen(QColor(255, 138, 0), 1, outline));
+    p->setBrush(gradient);
+    p->drawRect(QRectF(from, to));
+}

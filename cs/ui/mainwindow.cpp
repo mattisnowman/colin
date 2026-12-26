@@ -179,9 +179,11 @@ void MainWindow::initActions()
     newDrawTool(part::Polygon, tr("Ctrl+G"), tr("Click on all corners. A click on the first one, a double click or Enter closes it. It is split into triangles."));
     roundA = newTool(tr("round corners"), "round", QKeySequence(tr("Ctrl+F")), [this]
                      { page->view()->setRounding(); }, tr("Click on a corner, or on several with Ctrl. An inner one gets a square, or two triangles, minus a sector. From an outer one the square is subtracted and the sector is added."));
-    moveA = newTool(tr("move and select"), "move", QKeySequence(), [this]
+    moveA = newTool(tr("move"), "move", QKeySequence(), [this]
                     { page->view()->setTool(std::nullopt); }, tr("Drag parts, their points or the view. Keep Ctrl pressed to add a part to the selection."));
     moveA->setChecked(true);
+    selectA = newTool(tr("select"), "select", QKeySequence(), [this]
+                      { page->view()->setSelecting(); }, tr("Click on a part or drag a frame: to the right it selects what is completely inside, to the left all it touches. Keep Ctrl pressed to add to the selection."));
 
     const auto apply = [this]
     { applySwitches(); };
@@ -287,7 +289,7 @@ void MainWindow::initToolBar()
     bar->setMovable(false);
     showActions(bar, {treeA, nullptr});
     showActions(bar, drawTools);
-    showActions(bar, {holeA, nullptr, symmetricXA, symmetricYA, nullptr, roundA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, nullptr, zoomAllA});
+    showActions(bar, {holeA, nullptr, symmetricXA, symmetricYA, nullptr, roundA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, selectA, nullptr, zoomAllA});
     QWidget *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
