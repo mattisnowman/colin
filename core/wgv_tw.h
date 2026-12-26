@@ -289,6 +289,12 @@ public slots:
     }
 
 private:
+    template<typename F>
+    void selectEach(const F &isToSelect);
+    bool isIn(const QRectF &r, const wgv_node &n) const;
+    bool isIn(const QRectF &r, const wgv_beam &b) const;
+    bool isIn(const QRectF &r, const wgv_load &l) const;
+
     // for the undo commands only. The object to remove just selects the function
     void commandEdit(const int &o, const wgv_node &n);
     void commandRemove(const int &o, const wgv_node &);

@@ -24,6 +24,8 @@
 
 #include "wgv_tw.h"
 
+#include <algorithm>
+
 wgv_tw::wgv_tw() :
     QObject()
 {
@@ -1012,170 +1014,65 @@ int wgv_tw::hinge_n() const
     return count;
 }
 
+template<typename F>
+void wgv_tw::selectEach(const F &isToSelect)
+{
+    for(wgv_node &n : nodes)
+        n.select(isToSelect(n));
+    for(wgv_beam &b : beams)
+        b.select(isToSelect(b));
+    for(wgv_load &l : loads)
+        l.select(isToSelect(l));
+    emit selectionChanged();
+}
+
 void wgv_tw::selectAll()
 {
-    for(int i = 0; i < nodes.size(); i++)
-    {
-        nodes[i].select();
-    }
-    for(int i = 0; i < beams.size(); i++)
-    {
-        beams[i].select();
-    }
-    for(int i = 0; i < loads.size(); i++)
-    {
-        loads[i].select();
-    }
-    emit selectionChanged();
+    selectEach([](const auto &)
+               { return true; });
 }
 
 void wgv_tw::deselectAll()
 {
-    {
-        for(int i = 0; i < nodes.size(); i++)
-        {
-            nodes[i].select(false);
-        }
-        for(int i = 0; i < beams.size(); i++)
-        {
-            beams[i].select(false);
-        }
-        for(int i = 0; i < loads.size(); i++)
-        {
-            loads[i].select(false);
-        }
-    }
-    emit selectionChanged();
+    selectEach([](const auto &)
+               { return false; });
 }
 
 void wgv_tw::invertSelection()
 {
-    {
-        for(int i = 0; i < nodes.size(); i++)
-        {
-            nodes[i].select(!nodes.at(i).isSelected());
-        }
-        for(int i = 0; i < beams.size(); i++)
-        {
-            beams[i].select(!beams.at(i).isSelected());
-        }
-        for(int i = 0; i < loads.size(); i++)
-        {
-            loads[i].select(!loads.at(i).isSelected());
-        }
-    }
-    emit selectionChanged();
+    selectEach([](const auto &object)
+               { return !object.isSelected(); });
 }
 
 void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
 {
-    for(int i = 0; i < node_n(); i++)
-    {
-        if(r.contains(node(i).toQPointF()))
-        {
-            nodes[i].select();
-            if(node(i).hasbearing())
-                nodes[i].bearing_editable().select();
-        }
-        else if(node(i).isSelected())
-        {
-            nodes[i].select(keepSelect);
-            if(node(i).hasbearing())
-                nodes[i].bearing_editable().select(keepSelect);
-        }
-    }
-    for(int i = 0; i < beam_n(); i++)
-    {
-        if(r.contains(beam(i).leftNode().toQPointF()) ||
-           r.contains(beam(i).rightNode().toQPointF()))
-        {
-            beams[i].select(true);
-            continue;
-        }
+    selectEach([&](const auto &object)
+               { return isIn(r, object) || (keepSelect && object.isSelected()); });
+}
 
-        QRectF bR = QRectF(beam(i).leftNode().toQPointF(),
-                           beam(i).rightNode().toQPointF());
-        bR = bR.normalized();
-        bR.adjust(-0.01, -0.01, 0.01, 0.01);
+bool wgv_tw::isIn(const QRectF &r, const wgv_node &n) const
+{
+    return r.contains(n.toQPointF());
+}
 
-        if(r.intersects(bR))
-        {
-            if(qFuzzyCompare(beam(i).leftNode().x(), beam(i).rightNode().x()) ||
-               qFuzzyCompare(beam(i).leftNode().z(), beam(i).rightNode().z()))
-            {
-                beams[i].select(true);
-                continue;
-            }
+bool wgv_tw::isIn(const QRectF &r, const wgv_beam &b) const
+{
+    const QLineF line = b.toQLineF();
+    // a line that passes through a rectangle crosses one of its diagonals
+    return r.contains(line.p1()) || r.contains(line.p2()) ||
+           line.intersects(QLineF(r.topLeft(), r.bottomRight())) == QLineF::BoundedIntersection ||
+           line.intersects(QLineF(r.topRight(), r.bottomLeft())) == QLineF::BoundedIntersection;
+}
 
-            double m = (beams[i].rightNode().z() - beams[i].leftNode().z()) /
-                       (beams[i].rightNode().x() - beams[i].leftNode().x());
-            double b = beams[i].leftNode().z() - beams[i].leftNode().x() * m;
-            double y;
-            // does the line through the beam cross a side of the rectangle?
-            y = m * r.left() + b; // y = m*x + b
-            if(y <= r.bottom() && y >= r.top())
-            {
-                beams[i].select(true);
-                continue;
-            }
-
-            y = m * r.right() + b; // y = m*x + b
-            if(y <= r.bottom() && y >= r.top())
-            {
-                beams[i].select(true);
-                continue;
-            }
-
-            double &x = y;         // reuse y as x
-            x = (r.top() - b) / m; // x = (y-b)/m
-            if(x <= r.right() && x >= r.left())
-            {
-                beams[i].select(true);
-                continue;
-            }
-
-            // a line that crosses the last side also crosses another one
-        }
-
-        if(beam(i).isSelected())
-            beams[i].select(keepSelect);
-    }
-    for(int i = 0; i < load_n(); i++)
-    {
-        if(load(i).isTemperature())
-        {
-            if(r.contains(beam(load(i).at()).middleP()))
-                loads[i].select(true);
-            else if(load(i).isSelected())
-                loads[i].select(keepSelect);
-            continue;
-        }
-        else if(load(i).isDouble())
-        {
-            const wgv_beam &b = beam(load(i).at());
-            if(r.contains((load(i).isLeft() ? b.leftNode() : b.rightNode()).toQPointF()))
-                loads[i].select(true);
-            else if(load(i).isSelected())
-                loads[i].select(keepSelect);
-        }
-        else if(!load(i).isOnBeam() && load(i).has(wgv_load::Phi))
-        {
-            if(r.contains(node(load(i).at()).toQPointF()))
-                loads[i].select(true);
-            else if(load(i).isSelected())
-                loads[i].select(keepSelect);
-        }
-        else if(load(i).shape().boundingRect().normalized().adjusted(-0.01, -0.01, 0.01, 0.01).intersects(r) ||
-                load(i).shape().boundingRect().normalized().adjusted(-0.01, -0.01, 0.01, 0.01).contains(r) ||
-                r.contains(load(i).shape().boundingRect().normalized().adjusted(-0.01, -0.01, 0.01, 0.01)))
-        {
-            loads[i].select();
-        }
-        else if(load(i).isSelected())
-            loads[i].select(keepSelect);
-    }
-
-    emit selectionChanged();
+bool wgv_tw::isIn(const QRectF &r, const wgv_load &l) const
+{
+    if(l.isTemperature())
+        return r.contains(beam(l.at()).middleP());
+    if(l.isDouble())
+        return isIn(r, l.isLeft() ? beam(l.at()).leftNode() : beam(l.at()).rightNode());
+    if(l.has(wgv_load::Phi))
+        return isIn(r, node(l.at()));
+    return l.shape().boundingRect().adjusted(-0.01, -0.01, 0.01, 0.01).intersects(r);
 }
 
 QRectF wgv_tw::boundingRect(const bool &alsoLoads) const
@@ -1264,23 +1161,15 @@ double wgv_tw::uMax() const
 
 bool wgv_tw::isSelectionEmpty() const
 {
-    for(int i = 0; i < node_n(); i++)
-    {
-        // a support can be selected alone in the tree
-        if(node(i).isSelected() || (node(i).hasbearing() && node(i).bearing().isSelected()))
-            return false;
-    }
-    for(int i = 0; i < beam_n(); i++)
-    {
-        if(beam(i).isSelected())
-            return false;
-    }
-    for(int i = 0; i < load_n(); i++)
-    {
-        if(load(i).isSelected())
-            return false;
-    }
-    return true;
+    const auto isSelected = [](const wgv_element &e)
+    { return e.isSelected(); };
+    // a support can be selected alone in the tree
+    const auto hasSelectedBearing = [](const wgv_node &n)
+    { return n.hasbearing() && n.bearing().isSelected(); };
+    return std::none_of(nodes.begin(), nodes.end(), isSelected) &&
+           std::none_of(nodes.begin(), nodes.end(), hasSelectedBearing) &&
+           std::none_of(beams.begin(), beams.end(), isSelected) &&
+           std::none_of(loads.begin(), loads.end(), isSelected);
 }
 
 void wgv_tw::deleteSelection()
@@ -1288,42 +1177,18 @@ void wgv_tw::deleteSelection()
     if(isSelectionEmpty())
         return;
     beginS(tr("delete"));
-    for(int i = 0; i < load_n();)
-    {
+    for(int i = load_n() - 1; i >= 0; i--)
         if(load(i).isSelected())
-        {
             removeLoad(i);
-        }
-        else
-        {
-            i++;
-        }
-    }
-
-    for(int i = 0; i < beam_n();)
-    {
+    for(int i = beam_n() - 1; i >= 0; i--)
         if(beam(i).isSelected())
-        {
             removeBeam(i);
-        }
-        else
-        {
-            i++;
-        }
-    }
-
-    for(int i = 0; i < node_n();)
+    for(int i = node_n() - 1; i >= 0; i--)
     {
         if(node(i).isSelected())
-        {
             removeNode(i);
-        }
-        else
-        {
-            if(node(i).hasbearing() && node(i).bearing().isSelected()) // alone, only in the tree
-                setBearing(i, wgv_bearing());
-            i++;
-        }
+        else if(node(i).hasbearing() && node(i).bearing().isSelected()) // alone, only in the tree
+            setBearing(i, wgv_bearing());
     }
     endS();
 }
