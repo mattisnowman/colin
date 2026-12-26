@@ -87,7 +87,7 @@ private:
     QList<QAction *> drawTools;
     QAction *newA, *openA, *saveA, *saveAsA, *printA, *closeA, *quitA,
         *undoA, *redoA, *cutA, *copyA, *pasteA, *deleteA, *selectAllA, *rotateA, *roundA, *switchA, *editA, *colinA,
-        *moveA, *holeA, *snapA, *zoomAllA, *zoomInA, *zoomOutA, *treeA, *fullScreenA;
+        *moveA, *holeA, *snapA, *symmetricXA, *symmetricYA, *zoomAllA, *zoomInA, *zoomOutA, *treeA, *fullScreenA;
 };
 
 #endif // MAINWINDOW_H

@@ -177,8 +177,9 @@ static QList<cell> cellsOf(const section &s)
     return cells;
 }
 
-QList<mistake> findMistakes(const section &s)
+QList<mistake> findMistakes(const section &drawn)
 {
+    const section s = drawn.whole();
     QList<mistake> mistakes;
     for(const cell &c : cellsOf(s))
     {
@@ -201,8 +202,9 @@ QList<mistake> findMistakes(const section &s)
     return mistakes;
 }
 
-QList<QList<int>> findPieces(const section &s)
+QList<QList<int>> findPieces(const section &drawn)
 {
+    const section s = drawn.whole();
     const double tolerance = s.tolerance();
     QList<cell> cells = cellsOf(s);
     cells.removeIf([](const cell &c)
@@ -261,16 +263,16 @@ QList<QList<int>> findPieces(const section &s)
     return parts;
 }
 
-static QString namesOf(const QList<int> &parts)
-{
-    QStringList names;
-    for(const int i : parts)
-        names << "#" + QString::number(i + 1);
-    return names.join(", ");
-}
-
 QStringList describeMistakes(const section &s)
 {
+    const QList<image> images = s.images();
+    const auto namesOf = [&](const QList<int> &parts)
+    {
+        QStringList names;
+        for(const int i : parts)
+            names << "#" + images[i].number();
+        return names.join(", ");
+    };
     QStringList lines;
     for(const mistake &m : findMistakes(s))
     {

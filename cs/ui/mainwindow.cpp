@@ -195,6 +195,20 @@ void MainWindow::initActions()
     treeA = newSwitch(tr("side bar"), "sidebar", QKeySequence(), apply,
                       tr("show or hide the list of all parts and the steps of the calculation."), saved.value("MainWindow/tree", true).toBool());
 
+    const auto newSymmetry = [this](const QString &name, const QString &icon, bool section::*axis, const QString &description)
+    {
+        QAction *a = newAction(name, icon, QKeySequence(), [=, this]
+                               {
+                                   section s = page->doc()->current();
+                                   s.*axis = !(s.*axis);
+                                   page->doc()->change(s, name, page->doc()->selection());
+                                   page->view()->zoomAll(); }, description);
+        a->setCheckable(true);
+        return a;
+    };
+    symmetricXA = newSymmetry(tr("symmetric about the x axis"), "symmetric_x", &section::symmetricX, tr("Draw only the upper half, the lower one is its mirror image."));
+    symmetricYA = newSymmetry(tr("symmetric about the y axis"), "symmetric_y", &section::symmetricY, tr("Draw only the right half, the left one is its mirror image."));
+
     zoomAllA = newAction(tr("zoom all"), "zoom_all", QKeySequence(tr("Ctrl+E")), [this]
                          { page->view()->zoomAll(); }, tr("Shows the entire cross section."));
     zoomInA = newAction(tr("zoom in"), "zoom_in", QKeySequence::ZoomIn, [this]
@@ -231,6 +245,7 @@ void MainWindow::initMenu()
     showActions(menuBar()->addMenu(tr("&view")), {zoomAllA, zoomInA, zoomOutA, nullptr, snapA, nullptr, treeA, fullScreenA});
 
     QMenu *settings = menuBar()->addMenu(tr("&settings"));
+    showActions(settings, {symmetricXA, symmetricYA, nullptr}); // of the file, the others are for all files
     QStringList units;
     for(const unit &u : unit::all())
         units << tr("lengths in %1").arg(u.name);
@@ -272,7 +287,7 @@ void MainWindow::initToolBar()
     bar->setMovable(false);
     showActions(bar, {treeA, nullptr});
     showActions(bar, drawTools);
-    showActions(bar, {holeA, nullptr, roundA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, nullptr, zoomAllA});
+    showActions(bar, {holeA, nullptr, symmetricXA, symmetricYA, nullptr, roundA, nullptr, undoA, redoA, nullptr, copyA, cutA, pasteA, nullptr, rotateA, nullptr, moveA, nullptr, zoomAllA});
     QWidget *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
@@ -317,6 +332,8 @@ void MainWindow::actualize()
         a->setEnabled(selected);
     colinA->setEnabled(isPossible(values));
     printA->setEnabled(values.A > 0);
+    symmetricXA->setChecked(page->doc()->current().symmetricX);
+    symmetricYA->setChecked(page->doc()->current().symmetricY);
     pasteA->setEnabled(!QApplication::clipboard()->text().isEmpty());
 
     QList<tabBar::tab> all;

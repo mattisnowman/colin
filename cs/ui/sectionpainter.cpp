@@ -121,7 +121,7 @@ static QPainterPath material(const section &s, const QTransform &t)
 
 // the smaller ones cover it
 static void drawArea(QPainter *p, const QTransform &t, const part &q, const QList<part> &smaller,
-                     const QColor &color, const QColor &outline, bool triangles)
+                     const QColor &fill, const QColor &outline, bool triangles)
 {
     const QPainterPath path = t.map(q.path());
     p->save();
@@ -134,7 +134,7 @@ static void drawArea(QPainter *p, const QTransform &t, const part &q, const QLis
             p->setClipPath(outside, Qt::IntersectClip);
         }
 
-    p->fillPath(path, faded(color, 70));
+    p->fillPath(path, fill);
     p->setBrush(Qt::NoBrush);
     if(triangles && q.type() == part::Polygon)
     {
@@ -147,9 +147,8 @@ static void drawArea(QPainter *p, const QTransform &t, const part &q, const QLis
     p->restore();
 }
 
-static void drawNumbers(QPainter *p, const QTransform &t, const part &q, int i, const colors &c, bool triangles)
+static void drawNumbers(QPainter *p, const QTransform &t, const part &q, const QString &number, const colors &c, bool triangles)
 {
-    const QString number = QString::number(i + 1);
     const QList<piece> pieces = q.pieces();
     if(triangles && q.type() == part::Polygon)
         for(int k = 0; k < pieces.size(); k++)
@@ -195,30 +194,31 @@ static void drawCentre(QPainter *p, const QTransform &t, const section &s, const
 void drawSection(QPainter *p, const QTransform &t, const section &s, const colors &c, const QList<int> &selection, bool triangles)
 {
     p->setRenderHint(QPainter::Antialiasing);
-    const auto lineColor = [&](int i)
-    { return selection.contains(i) ? c.selection : s.parts[i].isHole() ? c.ink
-                                                                       : c.area(i); };
-    QList<int> areas;
-    for(int i = 0; i < s.parts.size(); i++)
-        if(!s.parts[i].isHole())
-            areas.append(i);
-    std::sort(areas.begin(), areas.end(), [&](int i, int j)
-              { return s.parts[i].area() < s.parts[j].area(); });
+    const auto lineColor = [&](const image &m)
+    { return selection.contains(m.original) ? c.selection : m.shape.isHole() ? c.ink
+                                                                             : c.area(m.original); };
+    const QList<image> images = s.images();
+    QList<image> areas;
+    for(const image &m : images)
+        if(!m.shape.isHole())
+            areas.append(m);
+    std::sort(areas.begin(), areas.end(), [](const image &a, const image &b)
+              { return a.shape.area() < b.shape.area(); });
     p->save();
-    p->setClipPath(material(s, t));
+    p->setClipPath(material(s.whole(), t));
     QList<part> smaller;
-    for(const int i : areas)
+    for(const image &m : areas)
     {
-        drawArea(p, t, s.parts[i], smaller, c.area(i), lineColor(i), triangles);
-        smaller.append(s.parts[i]);
+        drawArea(p, t, m.shape, smaller, faded(c.area(m.original), m.primes > 0 ? 35 : 70), lineColor(m), triangles);
+        smaller.append(m.shape);
     }
     p->restore();
-    for(int i = 0; i < s.parts.size(); i++)
-        if(s.parts[i].isHole())
+    for(const image &m : images)
+        if(m.shape.isHole())
         {
-            p->setPen(QPen(lineColor(i), lineWidth));
+            p->setPen(QPen(lineColor(m), lineWidth));
             p->setBrush(Qt::NoBrush);
-            p->drawPath(t.map(s.parts[i].path()));
+            p->drawPath(t.map(m.shape.path()));
         }
 
     p->setPen(Qt::NoPen);
@@ -226,14 +226,22 @@ void drawSection(QPainter *p, const QTransform &t, const section &s, const color
     for(const mistake &m : findMistakes(s))
         p->drawPolygon(t.map(m.outline));
 
+    const QRectF view = p->window();
+    p->setPen(QPen(c.reference, 1, Qt::DashDotLine));
+    if(s.symmetricX)
+        p->drawLine(QPointF(view.left(), t.dy()), QPointF(view.right(), t.dy()));
+    if(s.symmetricY)
+        p->drawLine(QPointF(t.dx(), view.top()), QPointF(t.dx(), view.bottom()));
+
     drawCentre(p, t, s, c);
-    for(int i = 0; i < s.parts.size(); i++)
+    for(const image &m : images)
     {
-        p->setPen(QPen(lineColor(i), lineWidth));
-        for(const QPointF &h : handlePositions(s.parts[i], t))
-            drawHandle(p, h, c);
-        p->setPen(lineColor(i));
-        drawNumbers(p, t, s.parts[i], i, c, triangles);
+        p->setPen(QPen(lineColor(m), lineWidth));
+        if(m.primes == 0)
+            for(const QPointF &h : handlePositions(m.shape, t))
+                drawHandle(p, h, c);
+        p->setPen(lineColor(m));
+        drawNumbers(p, t, m.shape, m.number(), c, triangles);
     }
 }
 

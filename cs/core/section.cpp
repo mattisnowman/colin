@@ -27,11 +27,47 @@
 #include <QtMath>
 #include <cmath>
 
+QList<image> section::images() const
+{
+    QList<image> all;
+    for(int i = 0; i < parts.size(); i++)
+        all.append({parts[i], i, 0});
+    for(int i = 0; i < parts.size(); i++)
+    {
+        QList<part> shapes = {parts[i]};
+        const auto add = [&](bool aboutX, bool aboutY)
+        {
+            const part m = parts[i].mirrored(aboutX, aboutY);
+            for(const part &p : shapes)
+                if(p.hasSameShape(m))
+                    return;
+            all.append({m, i, int(shapes.size())});
+            shapes.append(m);
+        };
+        if(symmetricX)
+            add(true, false);
+        if(symmetricY)
+            add(false, true);
+        if(symmetricX && symmetricY)
+            add(true, true);
+    }
+    return all;
+}
+
+section section::whole() const
+{
+    section s;
+    for(const image &m : images())
+        s.parts.append(m.shape);
+    return s;
+}
+
 areaValues section::values() const
 {
+    const QList<part> all = whole().parts;
     areaValues sum;
     QPointF S;
-    for(const part &p : parts)
+    for(const part &p : all)
         for(const piece &q : p.pieces())
         {
             sum.A += p.sign() * q.values.A;
@@ -42,7 +78,7 @@ areaValues section::values() const
     sum.c = S / sum.A;
 
     // parallel axis theorem
-    for(const part &p : parts)
+    for(const part &p : all)
         for(const piece &q : p.pieces())
         {
             const areaValues &v = q.values;
@@ -57,7 +93,7 @@ areaValues section::values() const
 QRectF section::bounds() const
 {
     QRectF r;
-    for(const part &p : parts)
+    for(const part &p : whole().parts)
         if(!p.isHole())
             r |= p.bounds();
     return r;
@@ -66,7 +102,7 @@ QRectF section::bounds() const
 QRectF section::extent() const
 {
     QRectF r;
-    for(const part &p : parts)
+    for(const part &p : whole().parts)
         r |= p.bounds();
     return r;
 }

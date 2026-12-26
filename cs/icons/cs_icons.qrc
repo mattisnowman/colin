@@ -26,7 +26,11 @@
         <file>dark/small/sector.svg</file>
         <file>dark/small/sector_plus.svg</file>
         <file>dark/small/subtract.svg</file>
+        <file>dark/small/symmetric_x.svg</file>
+        <file>dark/small/symmetric_y.svg</file>
         <file>dark/subtract.svg</file>
+        <file>dark/symmetric_x.svg</file>
+        <file>dark/symmetric_y.svg</file>
         <file>light/add.svg</file>
         <file>light/circle.svg</file>
         <file>light/circle_plus.svg</file>
@@ -52,6 +56,10 @@
         <file>light/small/sector.svg</file>
         <file>light/small/sector_plus.svg</file>
         <file>light/small/subtract.svg</file>
+        <file>light/small/symmetric_x.svg</file>
+        <file>light/small/symmetric_y.svg</file>
         <file>light/subtract.svg</file>
+        <file>light/symmetric_x.svg</file>
+        <file>light/symmetric_y.svg</file>
     </qresource>
 </RCC>

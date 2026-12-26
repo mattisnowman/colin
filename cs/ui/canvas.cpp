@@ -223,12 +223,19 @@ bool canvas::escape()
     return true;
 }
 
+QPointF canvas::drawingPoint(const QPointF &pixel, const QList<part> &others) const
+{
+    const QPointF p = snapped(toSection(pixel), others);
+    const section &s = doc->current();
+    return QPointF(s.symmetricY ? qMax(0., p.x()) : p.x(), s.symmetricX ? qMax(0., p.y()) : p.y());
+}
+
 void canvas::moveTo(const QPointF &pixel)
 {
     QList<part> targets = doc->current().parts;
     if(*tool == part::Polygon && nextPoint > 0) // to its own points, but not to the moved one
         targets.append(part(part::Polygon, false, drawn->points().first(nextPoint)));
-    const QPointF p = snapped(toSection(pixel), targets);
+    const QPointF p = drawingPoint(pixel, targets);
     for(int i = nextPoint; i < drawn->points().size(); i++)
         drawn->setPoint(i, p);
 }
@@ -245,7 +252,7 @@ void canvas::click(const QPointF &pixel)
     {
         const QList<QPointF> &points = drawn->points();
         const QPointF p = points.last();
-        if(nextPoint > 2 && length(t.map(points.first()) - pixel) < catchRange)
+        if(nextPoint > 2 && (p == points.first() || length(t.map(points.first()) - pixel) < catchRange))
         {
             finishPolygon();
             return;
@@ -540,6 +547,22 @@ QStringList canvas::dimensionLines(const part &q, int point) const
     return lines;
 }
 
+// gray where nothing can be drawn, the mirror images are there
+void canvas::drawMirroredSide(QPainter *p, const colors &c) const
+{
+    QRectF drawingSide = rect();
+    if(doc->current().symmetricY)
+        drawingSide.setLeft(qBound(0., t.dx(), double(width())));
+    if(doc->current().symmetricX)
+        drawingSide.setBottom(qBound(0., t.dy(), double(height())));
+    QPainterPath mirrored; // the inner rectangle is a hole
+    mirrored.addRect(rect());
+    mirrored.addRect(drawingSide);
+    QColor gray = c.ink;
+    gray.setAlpha(30);
+    p->fillPath(mirrored, gray);
+}
+
 void canvas::paintEvent(QPaintEvent *)
 {
     const colors &c = colors::current();
@@ -547,6 +570,7 @@ void canvas::paintEvent(QPaintEvent *)
     const section &shown = moving ? dragged : doc->current();
     QPainter p(this);
     grid::draw(&p, t, rect(), c);
+    drawMirroredSide(&p, c);
     grid::drawOrigin(&p, t);
     grid::drawScale(&p, t.m11(), c);
     drawSection(&p, t, shown, c, doc->selection(), triangles);
@@ -569,7 +593,7 @@ void canvas::paintEvent(QPaintEvent *)
             drawMouseTip(&p, drawn->name(), dimensionLines(*drawn, nextPoint));
         else if(tool)
         {
-            const QPointF q = snapped(toSection(mouse), doc->current().parts);
+            const QPointF q = drawingPoint(mouse, doc->current().parts);
             p.setPen(QPen(hole ? c.ink : c.area(shown.parts.size()), 1.5));
             drawHandle(&p, t.map(q), c);
             drawMouseTip(&p, part::name(*tool), {lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});

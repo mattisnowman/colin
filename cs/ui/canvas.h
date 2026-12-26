@@ -82,6 +82,8 @@ private:
     QPointF toSection(const QPointF &pixel) const { return t.inverted().map(pixel); }
     // to the points of the parts in others and to the grid
     QPointF snapped(const QPointF &p, const QList<part> &others) const;
+    // snapped, and not on the side of the mirror images
+    QPointF drawingPoint(const QPointF &pixel, const QList<part> &others) const;
     int partAt(const QPointF &pixel) const;                   // -1 if there is none
     std::pair<int, int> handleAt(const QPointF &pixel) const; // part and its point, or -1
     void selectAt(const QPointF &pixel, bool add);
@@ -97,6 +99,7 @@ private:
     void roundCorners();                      // the chosen ones, asks for the radius
     void drawCorners(QPainter *p, const colors &c);
 
+    void drawMirroredSide(QPainter *p, const colors &c) const;
     void drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const;
     QStringList dimensionLines(const part &q, int point) const; // point: only this one of a polygon
 

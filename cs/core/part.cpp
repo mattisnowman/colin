@@ -26,6 +26,7 @@
 
 #include <QTransform>
 #include <QtMath>
+#include <algorithm>
 #include <cmath>
 
 double length(const QPointF &p)
@@ -271,6 +272,38 @@ void part::rotate(const QPointF &centre, double degrees)
         p = centre + t.map(p - centre);
     if(type_ == Rectangle)
         rotation_ = std::remainder(rotation_ + degrees, 360);
+}
+
+part part::mirrored(bool aboutX, bool aboutY) const
+{
+    part m = *this;
+    for(QPointF &p : m.points_)
+        p = QPointF(aboutY ? -p.x() : p.x(), aboutX ? -p.y() : p.y());
+    if(aboutX != aboutY)
+    {
+        m.rotation_ = -rotation_;
+        if(type_ == Sector) // still counter-clockwise
+            m.points_.swapItemsAt(1, 2);
+    }
+    return m;
+}
+
+bool part::hasSameShape(const part &mirrored) const
+{
+    const auto outlinePoints = [](const part &p)
+    {
+        QList<QPointF> points = p.cornerPoints();
+        for(const QLineF &l : p.lines())
+            points.append(l.center());
+        return points;
+    };
+    const double tolerance = 1e-4 * qMax(bounds().width(), bounds().height());
+    const QList<QPointF> others = outlinePoints(mirrored);
+    for(const QPointF &p : outlinePoints(*this))
+        if(std::none_of(others.begin(), others.end(), [&](const QPointF &q)
+                        { return length(q - p) < tolerance; }))
+            return false;
+    return true;
 }
 
 void part::setPoint(int i, const QPointF &p)

@@ -83,6 +83,19 @@ ICONS['round'] = ('<path d="M4 4L10.5 4L10.5 11.5A10 10 0 0 0 20.5 21.5L28 21.5L
                   '<path d="M10.5 11.5L10.5 21.5L20.5 21.5" stroke-dasharray="2 1"/>')
 
 
+# half of a profile is drawn, the other half is its mirror image
+def symmetric(half, mirrored, axis):
+    return ('<path d="%s" stroke-width="1.3" stroke-linecap="square"/>' % half +
+            '<path d="%s" stroke-dasharray="2 1"/>' % mirrored +
+            '<path d="%s" stroke-dasharray="4 1.2 1 1.2"/>' % axis)
+
+
+ICONS['symmetric_x'] = symmetric('M11 14.5L11 9L4 9L4 4L28 4L28 9L21 9L21 14.5',
+                                 'M11 17.5L11 23L4 23L4 28L28 28L28 23L21 23L21 17.5', 'M1.2 16L30.8 16')
+ICONS['symmetric_y'] = symmetric('M17.5 4L28 4L28 9L21 9L21 23L28 23L28 28L17.5 28',
+                                 'M14.5 4L4 4L4 9L11 9L11 23L4 23L4 28L14.5 28', 'M16 1.2L16 30.8')
+
+
 def gradient(name, y0, y1, top, bottom):
     return ('<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="%g" x2="0" y2="%g">'
             '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (name, y0, y1, top, bottom))

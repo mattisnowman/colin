@@ -29,7 +29,9 @@
 
 #include "section.h"
 
-/* A piece of the cross section that is not plausible. The number of areas minus the number
+/* The numbers of the parts are the ones in section::images().
+ *
+ * A piece of the cross section that is not plausible. The number of areas minus the number
  * of holes has to be 0 or 1 everywhere */
 struct mistake
 {

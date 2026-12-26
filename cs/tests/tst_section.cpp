@@ -203,6 +203,7 @@ private slots:
     void rotate();
     void rotateSelection();
     void bounds();
+    void symmetry();
     void undo();
     void files();
     void clipboard();
@@ -792,6 +793,58 @@ void tst_section::bounds()
     const QRectF r = part::sector(false, {0, 0}, 2, -45, 45).bounds();
     QVERIFY(near(r.left(), 0) && near(r.right(), 2) && near(r.height(), 2 * std::sqrt(2)));
     QCOMPARE(part(part::Circle, false, {{0, 0}, {0, 1}}).bounds(), QRectF(-1, -1, 2, 2));
+}
+
+void tst_section::symmetry()
+{
+    const auto symmetric = [](const QList<part> &parts, bool x, bool y)
+    { return section{parts, x, y}; };
+
+    // half of an H with the web drawn as a whole: it is its own image
+    const part flange = rect(2, -3, 1, 6), web = rect(-2, -0.5, 4, 1);
+    const section h = symmetric({flange, web}, false, true);
+    QCOMPARE(h.images().size(), 3);
+    QCOMPARE(h.images().last().number(), QString("1′"));
+    QVERIFY(same(h.values(), values({flange, web, rect(-3, -3, 1, 6)})));
+    QCOMPARE(h.extent(), QRectF(-3, -3, 6, 6));
+    QVERIFY(describeMistakes(h).isEmpty());
+    QCOMPARE(symmetric({flange, web}, true, true).images().size(), 3);
+    QVERIFY(report(h, unit::all()[0], "").contains("#1′"));
+
+    // it crosses the axis, but not in the middle
+    QCOMPARE(describeMistakes(symmetric({rect(-1, 0, 3, 1)}, false, true)),
+             QStringList("The areas #1, #1′ overlap, this is counted more than once."));
+
+    // every shape is reflected
+    part turned = rect(3, 1, 2, 1);
+    turned.rotate(QPointF(3, 1), 20);
+    for(const part &p : {turned, part(part::Circle, false, {QPointF(2, 3), QPointF(3, 3)}), part::sector(false, QPointF(2, 3), 1, 20, 250), polygon({{1, 1}, {4, 2}, {2, 2}, {2, 5}})})
+    {
+        const areaValues v = values({p});
+        QVERIFY(same(values({p.mirrored(true, false)}), {v.A, QPointF(v.c.x(), -v.c.y()), v.Ix, v.Iy, -v.Ixy}));
+        QVERIFY(same(values({p.mirrored(false, true)}), {v.A, QPointF(-v.c.x(), v.c.y()), v.Ix, v.Iy, -v.Ixy}));
+        QVERIFY(same(values({p.mirrored(true, true)}), {v.A, -v.c, v.Ix, v.Iy, v.Ixy}));
+        QCOMPARE(symmetric({p}, true, true).images().size(), 4);
+    }
+
+    // a quarter has one corner to round, the images are rounded too
+    section quarter = symmetric({rect(0, 0, 2, 1)}, true, true);
+    const QList<corner> corners = findCorners(quarter);
+    QCOMPARE(corners.size(), 1);
+    QVERIFY(near(maxRadius(corners), 1, 1e-3));
+    quarter.parts += rounding(corners[0], 0.5);
+    QVERIFY(near(quarter.values().A, 8 - (4 - M_PI) * 0.25));
+
+    // belongs to the file and can be undone
+    document doc;
+    doc.change(h, "a");
+    QTemporaryDir folder;
+    QVERIFY(doc.save(folder.filePath("a.colin-cs")));
+    document opened;
+    QVERIFY(opened.open(folder.filePath("a.colin-cs")));
+    QVERIFY(opened.current() == h);
+    doc.undoStack()->undo();
+    QVERIFY(!doc.current().symmetricY);
 }
 
 void tst_section::undo()

@@ -49,17 +49,17 @@ private:
 
 // ------------------------------------------------------------- file format
 
-static QByteArray toText(const QList<part> &parts)
+static QByteArray toText(const section &s)
 {
     QJsonArray list;
-    for(const part &p : parts)
+    for(const part &p : s.parts)
     {
         QJsonArray points;
         for(const QPointF &q : p.points())
             points.append(QJsonArray{q.x(), q.y()});
         list.append(QJsonObject{{"type", p.name()}, {"hole", p.isHole()}, {"points", points}, {"rotation", p.rotation()}});
     }
-    return QJsonDocument(QJsonObject{{"colin-cs", 1}, {"parts", list}}).toJson();
+    return QJsonDocument(QJsonObject{{"colin-cs", 1}, {"symmetricX", s.symmetricX}, {"symmetricY", s.symmetricY}, {"parts", list}}).toJson();
 }
 
 static std::optional<section> fromText(const QByteArray &text)
@@ -68,6 +68,8 @@ static std::optional<section> fromText(const QByteArray &text)
     if(file["colin-cs"].toInt() != 1)
         return std::nullopt;
     section s;
+    s.symmetricX = file["symmetricX"].toBool();
+    s.symmetricY = file["symmetricY"].toBool();
     for(const QJsonValue &v : file["parts"].toArray())
     {
         QList<QPointF> points;
@@ -159,10 +161,10 @@ void document::rotateSelection(double degrees)
 
 QByteArray document::selectionToText() const
 {
-    QList<part> parts;
+    section selected;
     for(const int i : selection_)
-        parts.append(section_.parts[i]);
-    return toText(parts);
+        selected.parts.append(section_.parts[i]);
+    return toText(selected);
 }
 
 bool document::paste(const QByteArray &text)
@@ -202,7 +204,7 @@ bool document::save(const QString &path)
     file.setDirectWriteFallback(true); // for folders where no new file is allowed
     if(!file.open(QIODevice::WriteOnly))
         return false;
-    file.write(toText(section_.parts));
+    file.write(toText(section_));
     if(!file.commit())
         return false;
     path_ = path;

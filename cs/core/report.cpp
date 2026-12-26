@@ -73,10 +73,10 @@ namespace
         }
 
         // like "1" or "3.2" for the second triangle of the third part
-        QString number(int i, int k) const
+        static QString number(const image &m, int k)
         {
-            const bool several = s.parts[i].type() == part::Polygon;
-            return QString::number(i + 1) + (several ? "." + QString::number(k + 1) : "");
+            const bool several = m.shape.type() == part::Polygon;
+            return m.number() + (several ? "." + QString::number(k + 1) : "");
         }
 
         QString turned(const areaValues &v) const; // from u and v to x and y
@@ -142,9 +142,9 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
     QString first = begin + titles({"", math("A"), math("x"), math("y"), math("A·x"), math("A·y")}),
             second = begin + titles({"", math(Ix), math("A·d<sub>y</sub>²"), math(Iy), math("A·d<sub>x</sub>²"), math(Ixy), math("A·d<sub>x</sub>·d<sub>y</sub>")});
     double sums[9] = {};
-    for(int i = 0; i < s.parts.size(); i++)
+    for(const image &m : s.images())
     {
-        const part &p = s.parts[i];
+        const part &p = m.shape;
         const QList<piece> pieces = p.pieces();
         for(int k = 0; k < pieces.size(); k++)
         {
@@ -157,8 +157,8 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
                                       p.sign() * v.Ixy, a * d.x() * d.y()};
             for(int j = 0; j < 9; j++)
                 sums[j] += values[j];
-            const QString name = QString("<a href=\"%1\">#%2</a>").arg(QString::number(i), number(i, k));
-            const QString color = selection.contains(i) ? selectionColor : "";
+            const QString name = QString("<a href=\"%1\">#%2</a>").arg(QString::number(m.original), number(m, k));
+            const QString color = selection.contains(m.original) ? selectionColor : "";
             first += row({name, n(values[0], 2), n(v.c.x()), n(v.c.y()), n(values[1], 3), n(values[2], 3)}, "", color);
             QStringList cells = {name};
             for(int j = 3; j < 9; j++)
@@ -258,6 +258,14 @@ QString writer::triangle(const piece &p) const
 QString writer::formulas(const QString &selectionColor, const QList<int> &selection) const
 {
     QString html = "<h2>1&emsp;Parts</h2><p>Every part about its own centre, polygons are split into triangles.</p>";
+    QStringList axes;
+    if(s.symmetricX)
+        axes << "<i>x</i>";
+    if(s.symmetricY)
+        axes << "<i>y</i>";
+    if(!axes.isEmpty())
+        html += QString("<p>Symmetric about %1: the mirror images, like #1′, have the same <i>A</i>, %2 and %3. Each reflection changes the sign of %4.</p>")
+                    .arg(axes.join(" and "), math(Ix), math(Iy), math(Ixy));
     for(int i = 0; i < s.parts.size(); i++)
     {
         const part &p = s.parts[i];
@@ -267,7 +275,7 @@ QString writer::formulas(const QString &selectionColor, const QList<int> &select
         for(int k = 0; k < pieces.size(); k++)
         {
             html += QString("<p><a href=\"%1\"><b style=\"%2\">#%3 %4</b></a>%5<br>")
-                        .arg(QString::number(i), style, number(i, k), p.type() == part::Polygon ? "triangle" : p.name(),
+                        .arg(QString::number(i), style, number({p, i, 0}, k), p.type() == part::Polygon ? "triangle" : p.name(),
                              p.isHole() ? " (hole, is subtracted)" : "");
             switch(p.type())
             {

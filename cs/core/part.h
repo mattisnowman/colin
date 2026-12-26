@@ -101,6 +101,8 @@ public:
     double rotation() const { return rotation_; } // in degrees, 0 if it is not a rectangle
     void translate(const QPointF &d);
     void rotate(const QPointF &centre, double degrees); // counter-clockwise
+    part mirrored(bool aboutX, bool aboutY) const;      // about the axes of the coordinate system
+    bool hasSameShape(const part &mirrored) const;      // with a tolerance for rounded numbers
 
     static part standard(Type type);     // to set its dimensions, a polygon has only one point
     QList<dimension> dimensions() const; // of a polygon x and y of each corner

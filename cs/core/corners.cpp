@@ -173,7 +173,7 @@ static double maxRadiusBetween(const QPointF &p, double from, double span, const
     return most;
 }
 
-QList<corner> findCorners(const section &s)
+static QList<corner> allCorners(const section &s)
 {
     QList<QLineF> lines;
     for(const part &p : s.parts)
@@ -224,6 +224,31 @@ double maxRadius(const QList<corner> &corners)
         }
     }
     return most;
+}
+
+QList<corner> findCorners(const section &s)
+{
+    const double tolerance = s.tolerance();
+    const auto inside = [&](const corner &c) // others can be at the same point
+    { return c.p + polar(10 * tolerance, c.from + c.angle / 2); };
+    const auto isImage = [&](const corner &a, const corner &b)
+    {
+        const QPointF p = inside(a), q = inside(b);
+        return (s.symmetricX && length(q - QPointF(p.x(), -p.y())) < tolerance) ||
+               (s.symmetricY && length(q - QPointF(-p.x(), p.y())) < tolerance) ||
+               (s.symmetricX && s.symmetricY && length(q + p) < tolerance);
+    };
+    QList<corner> corners;
+    for(const corner &c : allCorners(s.whole()))
+    {
+        const auto original = std::find_if(corners.begin(), corners.end(), [&](const corner &o)
+                                           { return isImage(o, c); });
+        if(original == corners.end())
+            corners.append(c);
+        else // both are rounded
+            original->maxRadius = maxRadius({*original, c});
+    }
+    return corners;
 }
 
 QList<part> rounding(const corner &c, double radius)
