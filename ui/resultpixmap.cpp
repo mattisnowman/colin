@@ -290,16 +290,12 @@ static void writeHeading(QPainter *p, const wgv_tw *tw, const QString &place, co
     const QStringList names = tw->activeCLSNames();
     if(names.isEmpty())
         return;
-    const QString cls = QObject::tr("cls") + ": ";
-    const int start = p->fontMetrics().horizontalAdvance(cls);
-    const int end = width - placeWidth - border;
-    p->drawText(line, Qt::AlignLeft | Qt::AlignVCenter, cls);
     p->save();
     QFont bold = p->font();
     bold.setBold(true);
     p->setFont(bold);
-    p->drawText(line.adjusted(start, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
-                p->fontMetrics().elidedText(names.join(", "), Qt::ElideRight, end - start));
+    p->drawText(line, Qt::AlignLeft | Qt::AlignVCenter,
+                p->fontMetrics().elidedText(names.join(", "), Qt::ElideRight, width - placeWidth - border));
     p->restore();
 }
 

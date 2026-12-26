@@ -68,7 +68,7 @@ QList<clsSelector::row> clsSelector::rows() const
         if(mouseOver || tw->isActiveCLS(i))
             r.append(row(tw->cls(i).name(), i));
     if(r.isEmpty())
-        r.append(row(tr("cls"), -1));
+        r.append(row(tr("no combination"), -1));
     if(!mouseOver && r.size() > maxCases)
     {
         const int others = r.size() - (maxCases - 1);
