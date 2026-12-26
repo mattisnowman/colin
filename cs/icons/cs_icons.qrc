@@ -4,6 +4,7 @@
         <file>dark/add.svg</file>
         <file>dark/circle.svg</file>
         <file>dark/circle_plus.svg</file>
+        <file>dark/colin-cs.svg</file>
         <file>dark/cut_profile.svg</file>
         <file>dark/hole.svg</file>
         <file>dark/polygon.svg</file>
@@ -16,6 +17,7 @@
         <file>dark/small/add.svg</file>
         <file>dark/small/circle.svg</file>
         <file>dark/small/circle_plus.svg</file>
+        <file>dark/small/colin-cs.svg</file>
         <file>dark/small/cut_profile.svg</file>
         <file>dark/small/hole.svg</file>
         <file>dark/small/polygon.svg</file>
@@ -34,6 +36,7 @@
         <file>light/add.svg</file>
         <file>light/circle.svg</file>
         <file>light/circle_plus.svg</file>
+        <file>light/colin-cs.svg</file>
         <file>light/cut_profile.svg</file>
         <file>light/hole.svg</file>
         <file>light/polygon.svg</file>
@@ -46,6 +49,7 @@
         <file>light/small/add.svg</file>
         <file>light/small/circle.svg</file>
         <file>light/small/circle_plus.svg</file>
+        <file>light/small/colin-cs.svg</file>
         <file>light/small/cut_profile.svg</file>
         <file>light/small/hole.svg</file>
         <file>light/small/polygon.svg</file>

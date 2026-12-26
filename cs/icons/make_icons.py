@@ -96,6 +96,27 @@ ICONS['symmetric_y'] = symmetric('M17.5 4L28 4L28 9L21 9L21 23L28 23L28 28L17.5 
                                  'M14.5 4L4 4L4 9L11 9L11 23L4 23L4 28L14.5 28', 'M16 1.2L16 30.8')
 
 
+# Like the node of Colin: solid, with an outline around it at the distance d
+def profile(d):
+    left, right, top, bottom, web, flange = 5 - d, 27 + d, 5 - d, 27 + d, 3 + d, 4.6 + 2 * d
+    outer, inner = 0.3 + d, 2.8 - d  # radii
+    points = [(left, top), (right, top), (right, top + flange), (16 + web, top + flange),
+              (16 + web, bottom - flange), (right, bottom - flange), (right, bottom), (left, bottom),
+              (left, bottom - flange), (16 - web, bottom - flange), (16 - web, top + flange), (left, top + flange)]
+    path = ''
+    for i, (x, y) in enumerate(points):
+        (x0, y0), (x1, y1) = points[i - 1], points[(i + 1) % len(points)]
+        concave = i in (3, 4, 9, 10)
+        r = inner if concave else outer
+        before, after = math.hypot(x - x0, y - y0), math.hypot(x1 - x, y1 - y)
+        path += '%s%.2f %.2fA%.2f %.2f 0 0 %d %.2f %.2f' % ('L' if path else 'M', x + (x0 - x) / before * r, y + (y0 - y) / before * r,
+                                                            r, r, not concave, x + (x1 - x) / after * r, y + (y1 - y) / after * r)
+    return path + 'Z'
+
+
+ICONS['colin-cs'] = '<path d="%s" fill="INK" stroke="none"/><path d="%s"/>' % (profile(0), profile(2))
+
+
 def gradient(name, y0, y1, top, bottom):
     return ('<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="%g" x2="0" y2="%g">'
             '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (name, y0, y1, top, bottom))

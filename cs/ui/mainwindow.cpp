@@ -49,13 +49,13 @@ MainWindow::MainWindow()
     QSettings saved;
     unitIndex = qBound(0, saved.value("unit", 1).toInt(), int(unit::all().size()) - 1);
 
-    setWindowIcon(svgIcons::svgIcon("prof"));
+    setWindowIcon(svgIcons::svgIcon("colin-cs"));
     setWindowTitle("Colin-cs");
     tip = new colinToolTip(this);
     stack = new QStackedWidget(this);
     setCentralWidget(stack);
 
-    tabs = new tabBar("Colin-cs", svgIcons::svgIcon("prof"), this);
+    tabs = new tabBar("Colin-cs", svgIcons::svgIcon("colin-cs"), this);
     tabs->setMovable(false);
     addToolBar(Qt::BottomToolBarArea, tabs);
     connect(tabs, &tabBar::selected, this, &MainWindow::selectTab);
@@ -338,7 +338,7 @@ void MainWindow::actualize()
 
     QList<tabBar::tab> all;
     for(filePage *p : pages)
-        all.append({p->doc()->name() + (p->doc()->undoStack()->isClean() ? "" : "*"), svgIcons::svgIcon("prof")});
+        all.append({p->doc()->name() + (p->doc()->undoStack()->isClean() ? "" : "*"), svgIcons::svgIcon("colin-cs")});
     tabs->setTabs(all, pages.indexOf(page));
 }
 
