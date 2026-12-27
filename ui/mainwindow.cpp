@@ -520,8 +520,10 @@ void MainWindow::removeTab(QWidget *w)
     else
         pages.removeOne(w);
     // the current tab stays. The file before follows if it is closed itself
-    const bool current = w == cStack->currentWidget();
-    showTab(current ? files[qBound(0, i - 1, int(files.size()) - 1)] : cStack->currentWidget());
+    filePage *before = files[qBound(0, i - 1, int(files.size()) - 1)];
+    showTab(w == cStack->currentWidget() ? before : cStack->currentWidget());
+    if(w == page) // behind the settings or the library
+        setPage(before);
 }
 
 void MainWindow::changeTab(int step)
