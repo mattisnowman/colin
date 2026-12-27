@@ -147,7 +147,7 @@ static void drawNumbers(QPainter *p, const QTransform &t, const part &q, const Q
     if(triangles && q.type() == part::Polygon)
         for(int k = 0; k < pieces.size(); k++)
             drawLabel(p, numberPosition(q, pieces[k], t), number + "." + QString::number(k + 1), c, 3);
-    else // the centre of a polygon can be outside of it
+    else if(!pieces.isEmpty()) // it is while a triangle is dragged flat. The centre of a polygon can be outside of it
         drawLabel(p, numberPosition(q, *std::max_element(pieces.begin(), pieces.end(), [](const piece &a, const piece &b)
                                                          { return a.values.A < b.values.A; }),
                                     t),
