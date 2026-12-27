@@ -279,6 +279,7 @@ private slots:
     void undoWhileDrawing();
 
     // library and files
+    void loadWithoutLoadSet();
     void editLibrary();
     void openWithOtherLibrary();
     void openWithoutDensity();
@@ -2058,6 +2059,29 @@ void tst_structure::undoWhileDrawing()
     QCOMPARE(s.tw.lastObjectLoad(), 1);
     s.tw.addNode(Node(9, 0)); // behind it
     QCOMPARE(s.tw.lastObjectNode(), 2);
+}
+
+void tst_structure::loadWithoutLoadSet()
+{
+    structure s;
+    s.node(0, 0);
+    s.node(1, 0);
+    s.clamp(0);
+    s.beam(0, 1);
+    s.load(Load::nodeLoad, 1, vec(0, 1));
+    s.load(Load::nodeLoad, 1, vec(0, 1));
+    QVERIFY(s.tw.warnings().isEmpty()); // without combinations all loads act
+
+    s.tw.addLoadSet(LoadSet("set"));
+    s.tw.addCombination(Combination("combination"));
+    s.tw.addLoadSetToCombination(0, 0, 1);
+    QVERIFY(s.tw.warnings().value(0).contains("#0 and 1 more"));
+    s.tw.setLoadSet(0, 0);
+    QVERIFY(s.tw.warnings().value(0).contains("#1 has"));
+    s.tw.setLoadSet(1, 0);
+    QVERIFY(s.tw.warnings().isEmpty());
+    s.tw.removeLoadSet(0);
+    QCOMPARE(s.tw.warnings().size(), 1);
 }
 
 void tst_structure::editLibrary()

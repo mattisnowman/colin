@@ -915,15 +915,26 @@ int Structure::hinge_n() const
 
 QStringList Structure::warnings() const
 {
+    QStringList all;
     if(indeterminacy() < 0)
-        return {tr("The structure is unstable: there are not enough supports or beams, or too many hinges.")};
-    if(steps_.movable < 0)
-        return {};
-    const Dof &d = steps_.dofs[steps_.movable];
-    const QString what = d.beam < 0      ? tr("node #%1").arg(d.node) :
-                         d.direction < 3 ? tr("the left end of beam #%1").arg(d.beam) :
-                                           tr("the right end of beam #%1").arg(d.beam);
-    return {tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("turn") : tr("move"))};
+        all << tr("The structure is unstable: there are not enough supports or beams, or too many hinges.");
+    else if(steps_.movable >= 0)
+    {
+        const Dof &d = steps_.dofs[steps_.movable];
+        const QString what = d.beam < 0 ? tr("node #%1").arg(d.node) : d.direction < 3 ? tr("the left end of beam #%1").arg(d.beam)
+                                                                                       : tr("the right end of beam #%1").arg(d.beam);
+        all << tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("turn") : tr("move"));
+    }
+
+    QStringList unused;
+    for(int i = 0; i < load_n() && combination_n() > 0; i++)
+        if(load(i).set() < 0)
+            unused << QString("#%1").arg(i);
+    if(unused.size() == 1)
+        all << tr("Load %1 has no load set, so no load combination uses it.").arg(unused.first());
+    else if(unused.size() > 1)
+        all << tr("Load %1 and %2 more have no load set, so no load combination uses them.").arg(unused.first()).arg(unused.size() - 1);
+    return all;
 }
 
 template <typename F>
