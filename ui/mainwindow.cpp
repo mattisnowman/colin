@@ -480,84 +480,25 @@ void MainWindow::initToolBar()
 
 void MainWindow::keyPressEvent(QKeyEvent *e)
 {
-    if(filelist::instance().currentIndex() < 0)
+    if(filelist::instance().currentIndex() < 0 || e->key() != Qt::Key_Escape)
     {
         QMainWindow::keyPressEvent(e);
         return;
     }
 
-    if(e->key() == Qt::Key_Escape)
+    wgv_tw *tw = filelist::instance().currentFile();
+    if(viewPortSettings::instance().toClip() != Colin::noRequest)
+        viewport::removeToPaste();
+    else if(viewPortSettings::instance().toDraw() == Colin::drawMove)
+        tw->deselectAll();
+    else if(tw->lastObjectNode() != -1 || tw->lastObjectBeam() != -1) // the first of two clicks
     {
-        if(viewPortSettings::instance().toClip() != Colin::noRequest)
-        {
-            viewport::removeToPaste();
-            return;
-        }
-
-        const Colin::Action toD = viewPortSettings::instance().toDraw();
-
-        if(!filelist::instance().currentFile()->isSelectionEmpty())
-        {
-            filelist::instance().currentFile()->deselectAll();
-            return;
-        }
-        if(toD == Colin::drawMove)
-            return;
-        if(toD == Colin::drawBeam || Colin::testForNLoad(toD))
-        {
-            // everything that is drawn with two clicks
-            if(filelist::instance().currentFile()->lastObjectNode() != -1)
-            {
-                filelist::instance().currentFile()->setlastObjectNode(-1);
-                page->viewports()->repaintyourChildren();
-                // back to the first drawing step
-            }
-            else
-            {
-                stdA->trigger(); // a second Escape selects the standard action
-            }
-            return;
-        }
-        else if(toD == Colin::drawULoad ||
-                toD == Colin::drawDLoad ||
-                toD == Colin::drawILoad ||
-                toD == Colin::drawTemp)
-        {
-            // everything that is drawn with two clicks on a beam
-            if(filelist::instance().currentFile()->lastObjectBeam() != -1)
-            {
-                filelist::instance().currentFile()->setlastObjectBeam(-1);
-                page->viewports()->repaintyourChildren();
-                // back to the first drawing step
-            }
-            else
-            {
-                stdA->trigger();
-            }
-            return;
-        }
-        else if(Colin::testForDoubleLoad(toD))
-        {
-            if(filelist::instance().currentFile()->lastObjectBeam() != -1)
-            {
-                filelist::instance().currentFile()->setlastObjectBeam(-1);
-                filelist::instance().currentFile()->setlastObjectNode(-1);
-                page->viewports()->repaintyourChildren();
-            }
-            else
-            {
-                stdA->trigger();
-            }
-            return;
-        }
-        else
-        {
-            stdA->trigger();
-            return;
-        }
+        tw->setlastObjectNode(-1);
+        tw->setlastObjectBeam(-1);
+        page->viewports()->repaintyourChildren();
     }
-
-    QMainWindow::keyPressEvent(e);
+    else
+        stdA->trigger();
 }
 
 void MainWindow::setTw(wgv_tw *tw)
