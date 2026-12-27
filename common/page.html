@@ -21,6 +21,16 @@
       const message = document.querySelector("#message");
       const screen_ = document.querySelector("#screen");
 
+      // outside of Chrome Qt expects the pasted text at its canvas, the browser sends it somewhere else
+      if (!window.chrome)
+        document.addEventListener("paste", event => {
+          event.preventDefault();
+          const paste = new Event("paste");
+          paste.clipboardData = new DataTransfer(); // Qt reads it later, the one of the event is empty then
+          paste.clipboardData.setData("text/plain", event.clipboardData.getData("text/plain"));
+          document.querySelector("#qt-shadow-container").shadowRoot.querySelector("canvas").dispatchEvent(paste);
+        });
+
       // Qt draws without the graphics card, the full resolution of a phone is too slow
       Object.defineProperty(window, "devicePixelRatio", { value: Math.min(window.devicePixelRatio, 2) });
 
