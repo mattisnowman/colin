@@ -59,7 +59,9 @@ private:
 
     QTreeWidgetItem *nodeParent;
     QTreeWidgetItem *beamParent;
-    QTreeWidgetItem *loadParent;
+    QTreeWidgetItem *forceParent;
+    QTreeWidgetItem *temperatureParent;
+    QTreeWidgetItem *displacementParent;
     QTreeWidgetItem *loadSetParent;
     QTreeWidgetItem *combinationParent;
 

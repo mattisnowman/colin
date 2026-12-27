@@ -32,7 +32,7 @@ public:
             return QItemDelegate::createEditor(parent, option, index);
         QComboBox *combo = new QComboBox(parent);
         for(int i = 0; i < cell.choices.size(); i++)
-            combo->addItem(cell.choiceIcon ? cell.choiceIcon(i) : QIcon(), cell.choices.at(i));
+            combo->addItem(cell.choiceIcon ? cell.choiceIcon(cell.choices.at(i)) : QIcon(), cell.choices.at(i));
         combo->setEditable(cell.otherText);
         cellDelegate *self = const_cast<cellDelegate *>(this);
         connect(combo, &QComboBox::activated, self, [=]
@@ -94,7 +94,9 @@ treeView::treeView(Structure *tw, QWidget *parent) :
     const colinIcons &icons = colinIcons::instance();
     nodeParent = addList<nodeRow>(icons.icon(Colin::drawNode), tw->node_n(), &Structure::addedNode, &Structure::changedNode, &Structure::erasedNode);
     beamParent = addList<beamRow>(icons.icon(Colin::drawBeam), tw->beam_n(), &Structure::addedBeam, &Structure::changedBeam, &Structure::erasedBeam);
-    loadParent = addList<loadRow>(icons.icon(Colin::drawNLoad), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    forceParent = addList<forceRow>(icons.icon(Load::nodeLoad), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    temperatureParent = addList<temperatureRow>(icons.icon(Colin::drawTemp), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    displacementParent = addList<displacementRow>(icons.icon(Load::forcedDisplacement), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
     loadSetParent = addList<loadSetRow>(loadSetMenu::setsIcon(false), tw->loadSet_n(), &Structure::addedLoadSet, &Structure::changedLoadSet, &Structure::erasedLoadSet);
     combinationParent = addList<combinationRow>(loadSetMenu::setsIcon(true), tw->combination_n(), &Structure::addedCombination, &Structure::changedCombination, &Structure::erasedCombination);
     setHeader();
@@ -151,10 +153,12 @@ void treeView::updateRow(treeRow *row)
         deleteRow(row->child(row->childCount() - 1));
     while(row->childCount() < row->partCount())
         row->addChild(new treeRow(tw));
+    if(row->isHidden() == row->isShown()) // Qt would arrange all rows again
+        row->setHidden(!row->isShown());
     storeWidth(row);
     for(int i = 0; i < row->childCount(); i++)
         storeWidth(row->child(i));
-    viewport()->update(); // other rows can show the number or the name of this one
+    viewport()->update();   // other rows can show the number or the name of this one
 }
 
 // Qt measures the whole first column again when this changes, it takes long
@@ -165,7 +169,11 @@ void treeView::storeWidth(QTreeWidgetItem *row)
 
 void treeView::deleteRow(QTreeWidgetItem *row)
 {
-    QTreeWidgetItem *parent = row->parent(), *next = parent->child(parent->indexOfChild(row) + 1);
+    QTreeWidgetItem *parent = row->parent(), *next;
+    int i = parent->indexOfChild(row);
+    do
+        next = parent->child(++i);
+    while(next && next->isHidden());
     if(currentItem() == row || (currentItem() && currentItem()->parent() == row)) // Qt would also select the next one
         setCurrentItem(next ? next : parent, currentColumn(), QItemSelectionModel::NoUpdate);
     delete row;
@@ -279,12 +287,23 @@ void treeView::setHeader()
     beamParent->setText(2, tr("right node"));
     beamParent->setText(3, tr("material"));
     beamParent->setText(4, tr("cross section"));
-    loadParent->setText(0, tr("loads"));
-    loadParent->setText(1, tr("position"));
-    loadParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
-    loadParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
-    loadParent->setText(4, QString("M[%1]").arg(unitSettings::instance().unitM()));
-    loadParent->setText(5, tr("load set"));
+    forceParent->setText(0, tr("loads"));
+    forceParent->setText(1, tr("position"));
+    forceParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
+    forceParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
+    forceParent->setText(4, QString("M[%1]").arg(unitSettings::instance().unitM()));
+    forceParent->setText(5, tr("load set"));
+    temperatureParent->setText(0, tr("temperatures"));
+    temperatureParent->setText(1, tr("beam"));
+    temperatureParent->setText(2, QString(QChar(0x0394)) + "T[K]");
+    temperatureParent->setText(3, "dT/dz[K/m]");
+    temperatureParent->setText(4, tr("load set"));
+    displacementParent->setText(0, tr("displacements"));
+    displacementParent->setText(1, tr("node"));
+    displacementParent->setText(2, "ux[mm]");
+    displacementParent->setText(3, "uz[mm]");
+    displacementParent->setText(4, QString(QChar(0x03C6)) + "[" + QChar(0x00B0) + "]");
+    displacementParent->setText(5, tr("load set"));
     loadSetParent->setText(0, tr("load sets"));
     loadSetParent->setText(1, tr("name"));
     loadSetParent->setText(2, tr("color"));
@@ -318,7 +337,13 @@ void treeView::actualSelection()
     for(int i = 0; i < tw->beam_n(); i++)
         beamParent->child(i)->setSelected(tw->beam(i).isSelected());
     for(int i = 0; i < tw->load_n(); i++)
-        loadParent->child(i)->setSelected(tw->load(i).isSelected());
+        for(const QTreeWidgetItem *list : {forceParent, temperatureParent, displacementParent})
+        {
+            QTreeWidgetItem *row = list->child(i);
+            const bool selected = tw->load(i).isSelected() && !row->isHidden();
+            if(row->isSelected() != selected)
+                row->setSelected(selected);
+        }
     selectionisUpToDate = false;
 }
 
@@ -336,7 +361,7 @@ void treeView::selectedStructChanged()
     for(int i = 0; i < tw->beam_n(); i++)
         tw->selectBeam(i, beamParent->child(i)->isSelected());
     for(int i = 0; i < tw->load_n(); i++)
-        tw->selectLoad(i, loadParent->child(i)->isSelected());
+        tw->selectLoad(i, forceParent->child(i)->isSelected() || temperatureParent->child(i)->isSelected() || displacementParent->child(i)->isSelected());
     selectionisUpToDate = true;
     tw->blockSignals(false);
     tw->emitSelectionChanged();
@@ -368,12 +393,6 @@ void treeView::popupMenu(const QPoint &p)
     QTreeWidgetItem *item = itemAt(p);
     if(!item)
         return;
-    if(item == nodeParent)
-        return;
-    if(item == beamParent)
-        return;
-    if(item == loadParent)
-        return;
     if(item == loadSetParent || item->parent() == loadSetParent)
     {
         const int i = loadSetParent->indexOfChild(item);
@@ -386,18 +405,20 @@ void treeView::popupMenu(const QPoint &p)
         popupCombinationMenu(p, i < tw->combination_n() ? i : -1);
         return;
     }
-    if(item->parent()->parent() == combinationParent)
+    if(item->parent() && item->parent()->parent() == combinationParent)
     {
         popupCombinedSetMenu(p, combinationParent->indexOfChild(item->parent()), item->parent()->indexOfChild(item));
         return;
     }
+    if(!item->parent() || item->parent()->parent()) // a title, a support or a hinge
+        return;
     const int i = item->parent()->indexOfChild(item);
     const QPoint pos = viewport()->mapToGlobal(p);
     if(item->parent() == nodeParent && i < tw->node_n())
         objectMenu::openNode(tw, i, pos, this);
     else if(item->parent() == beamParent && i < tw->beam_n())
         objectMenu::openBeam(tw, i, pos, this);
-    else if(item->parent() == loadParent && i < tw->load_n())
+    else if(item->parent() != nodeParent && item->parent() != beamParent && i < tw->load_n())
         objectMenu::openLoad(tw, i, pos, this);
 }
 

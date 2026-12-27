@@ -21,7 +21,7 @@ struct treeCell
     bool editable = false;
     QStringList choices = {}; // for a combo box
     bool otherText = false;   // than the choices
-    QIcon (*choiceIcon)(int) = nullptr;
+    QIcon (*choiceIcon)(const QString &) = nullptr;
     bool bold = false;
     std::optional<bool> checked = {};
 };
@@ -42,6 +42,7 @@ public:
     // the last row of a list adds a new object
     bool isNew() const { return !isPart() && number() == parent()->childCount() - 1; }
     virtual int partCount() const { return 0; }
+    virtual bool isShown() const { return true; }
 
     QVariant data(int column, int role) const override
     {
@@ -362,31 +363,43 @@ protected:
     void edit(int i, const Beam &b) override { tw->editBeam(i, b); }
 };
 
+/* Loads, temperatures and displacements have their own lists. Each list has a row
+ * for every load, so that all have the same numbers, but only shows its types. */
 class loadRow : public objectRow<Load>
 {
 public:
-    explicit loadRow(Structure *tw) :
-        objectRow(tw, Load(Load::form(-1), -1, 0, 0, 0), "load_plus") {}
+    loadRow(Structure *tw, const QList<Load::form> &types, const QString &place, const QString &addIcon) :
+        objectRow(tw, Load(Load::form(-1), -1, 0, 0, 0), addIcon), types(types), place(place) {}
+    bool isShown() const override { return isNew() || types.contains(at(number()).typ()); }
 
 protected:
     int count() const override { return tw->load_n(); }
     const Load &at(int i) const override { return tw->load(i); }
 
     static bool hasTyp(const Load &l) { return int(l.typ()) >= 0; }
-    static QIcon typIcon(int typ) { return colinIcons::instance().icon(Load::form(typ)); }
+    static QIcon typIcon(const QString &name) { return colinIcons::instance().icon(Load::form(loadNames().indexOf(name))); }
+    int setColumn() const { return types.contains(Load::tempChange) ? 4 : 5; } // temperatures have two values, the others three
 
     treeCell show(const Load &l, int, int column) const override
     {
         if(column == 0)
-            return {.text = loadNames().value(int(l.typ())), .icon = hasTyp(l) ? typIcon(int(l.typ())) : QIcon(), .hint = tr("type"), .editable = true, .choices = loadNames(), .choiceIcon = typIcon};
+        {
+            const QString name = loadNames().value(int(l.typ()));
+            QStringList names;
+            for(const Load::form &typ : types)
+                names << loadNames().at(int(typ));
+            return {.text = name, .icon = hasTyp(l) ? typIcon(name) : QIcon(), .hint = tr("type"), .editable = true, .choices = names, .choiceIcon = typIcon};
+        }
         if(column == 1)
         {
-            treeCell c = indexCell(l.at(), tr("node or beam"));
+            treeCell c = indexCell(l.at(), place);
             if(hasTyp(l))
                 c.icon = colinIcons::instance().icon(l.isOnBeam() ? Colin::drawBeam : Colin::drawNode);
             return c;
         }
-        if(column == 5)
+        if(column > setColumn())
+            return {};
+        if(column == setColumn())
         {
             const LoadSet none(tr("none")), &set = l.set() < 0 ? none : tw->loadSet(l.set());
             return {.text = set.name(), .icon = l.set() < 0 ? QIcon() : loadSetMenu::icon(set.color()), .editable = true, .choices = QStringList(none.name()) + loadSetNames(tw)};
@@ -400,7 +413,7 @@ protected:
         const Load::component c = Load::component(column - 2);
         if(column == 0)
             l->changeTyp(Load::form(loadNames().indexOf(text)));
-        else if(column == 5)
+        else if(column == setColumn())
             l->setSet(tw->getLoadSetIDbyName(text));
         else if(column > 1)
             l->setValue(c, toNumber(text) / loadValue(*l, c).factor);
@@ -421,6 +434,32 @@ protected:
         else
             tw->changeLoad(i, l);
     }
+
+private:
+    const QList<Load::form> types;
+    const QString place;
+};
+
+class forceRow : public loadRow
+{
+public:
+    explicit forceRow(Structure *tw) :
+        loadRow(tw, {Load::nodeLoad, Load::moment, Load::uniformlyDistibutedLoad, Load::increasingLinearLoad, Load::decreasingLinearLoad, Load::doubleLoadLeft, Load::doubleLoadRight, Load::doubleMomentLeft, Load::doubleMomentRight},
+                tr("node or beam"), "load_plus") {}
+};
+
+class temperatureRow : public loadRow
+{
+public:
+    explicit temperatureRow(Structure *tw) :
+        loadRow(tw, {Load::tempChange, Load::tempDiffrence}, tr("beam"), "temp_plus") {}
+};
+
+class displacementRow : public loadRow
+{
+public:
+    explicit displacementRow(Structure *tw) :
+        loadRow(tw, {Load::forcedDisplacement, Load::forcedRotation}, tr("node"), "displacement_plus") {}
 };
 
 class loadSetRow : public objectRow<LoadSet>

@@ -23,6 +23,7 @@
         <file>dark/crossing.svg</file>
         <file>dark/cut.svg</file>
         <file>dark/displacement.svg</file>
+        <file>dark/displacement_plus.svg</file>
         <file>dark/doubleF.svg</file>
         <file>dark/doubleL.svg</file>
         <file>dark/doubleL_plus.svg</file>
@@ -72,6 +73,7 @@
         <file>dark/tempChange_plus.svg</file>
         <file>dark/tempDiff.svg</file>
         <file>dark/tempDiff_plus.svg</file>
+        <file>dark/temp_plus.svg</file>
         <file>dark/undo.svg</file>
         <file>dark/ustload.svg</file>
         <file>dark/ustload_plus.svg</file>
@@ -105,6 +107,7 @@
         <file>dark/small/crossing.svg</file>
         <file>dark/small/cut.svg</file>
         <file>dark/small/displacement.svg</file>
+        <file>dark/small/displacement_plus.svg</file>
         <file>dark/small/doubleF.svg</file>
         <file>dark/small/doubleL.svg</file>
         <file>dark/small/doubleL_plus.svg</file>
@@ -154,6 +157,7 @@
         <file>dark/small/tempChange_plus.svg</file>
         <file>dark/small/tempDiff.svg</file>
         <file>dark/small/tempDiff_plus.svg</file>
+        <file>dark/small/temp_plus.svg</file>
         <file>dark/small/undo.svg</file>
         <file>dark/small/ustload.svg</file>
         <file>dark/small/ustload_plus.svg</file>
@@ -187,6 +191,7 @@
         <file>light/crossing.svg</file>
         <file>light/cut.svg</file>
         <file>light/displacement.svg</file>
+        <file>light/displacement_plus.svg</file>
         <file>light/doubleF.svg</file>
         <file>light/doubleL.svg</file>
         <file>light/doubleL_plus.svg</file>
@@ -236,6 +241,7 @@
         <file>light/tempChange_plus.svg</file>
         <file>light/tempDiff.svg</file>
         <file>light/tempDiff_plus.svg</file>
+        <file>light/temp_plus.svg</file>
         <file>light/undo.svg</file>
         <file>light/ustload.svg</file>
         <file>light/ustload_plus.svg</file>
@@ -269,6 +275,7 @@
         <file>light/small/crossing.svg</file>
         <file>light/small/cut.svg</file>
         <file>light/small/displacement.svg</file>
+        <file>light/small/displacement_plus.svg</file>
         <file>light/small/doubleF.svg</file>
         <file>light/small/doubleL.svg</file>
         <file>light/small/doubleL_plus.svg</file>
@@ -318,6 +325,7 @@
         <file>light/small/tempChange_plus.svg</file>
         <file>light/small/tempDiff.svg</file>
         <file>light/small/tempDiff_plus.svg</file>
+        <file>light/small/temp_plus.svg</file>
         <file>light/small/undo.svg</file>
         <file>light/small/ustload.svg</file>
         <file>light/small/ustload_plus.svg</file>

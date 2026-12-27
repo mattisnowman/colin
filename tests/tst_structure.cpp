@@ -1850,12 +1850,12 @@ void tst_structure::typeOfLoad()
     s.stack.undo();
     QVERIFY(check(1, Load::nodeLoad, 1, 2));
 
-    // a force is no temperature, but the two temperatures keep their value
-    s.tw.setLoadTyp(1, Load::tempChange);
-    QVERIFY(check(1, Load::tempChange, 0, 0));
-    s.tw.setLoadValue(1, Load::X, 30);
-    s.tw.setLoadTyp(1, Load::tempDiffrence);
-    QVERIFY(check(1, Load::tempDiffrence, 0, 30));
+    // the two temperatures keep their value
+    s.load(Load::tempChange, 1, vec(30, 0));
+    s.tw.setLoadTyp(2, Load::tempDiffrence);
+    QVERIFY(check(2, Load::tempDiffrence, 0, 30));
+    s.tw.setLoadTyp(2, Load::tempChange);
+    QVERIFY(check(2, Load::tempChange, 30, 0));
 }
 
 void tst_structure::hingeForDoubleLoad()

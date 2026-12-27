@@ -2153,6 +2153,16 @@ def _tempChange_plus():
                             closed=True, join='miter'))
 
 
+@icon('temp_plus')
+def _temp_plus():
+    return with_plus(thermometer(10.2))
+
+
+@icon('displacement_plus')
+def _displacement_plus():
+    return with_plus(move(_displacement(), 0.0, -6.5))
+
+
 @icon('temp')
 def _temp():
     return thermometer(16.0)
