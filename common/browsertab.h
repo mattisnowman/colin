@@ -38,7 +38,7 @@ void watchTab(Window *w)
         static_cast<Window *>(w)->saveSettings();
         // Firefox could stop a second save halfway, that would destroy the settings
         emscripten_set_visibilitychange_callback(nullptr, false, nullptr);
-        return nullptr; });
+        return static_cast<Window *>(w)->hasUnsavedFiles() ? "unsaved" : nullptr; }); // the browser asks with its own text
     // often the last sign on a phone
     emscripten_set_visibilitychange_callback(w, false, [](int, const EmscriptenVisibilityChangeEvent *e, void *w)
                                              {

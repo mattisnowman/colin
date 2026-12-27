@@ -46,6 +46,7 @@ public:
     void open(const QString &path); // with a message if it is not possible
     void printTo(QPrinter *printer);
     void saveSettings() const;
+    bool hasUnsavedFiles() const;
 
 protected:
     void closeEvent(QCloseEvent *e) override;

@@ -657,19 +657,17 @@ void MainWindow::saveAsT()
     saveFileAs(filelist::instance().currentIndex(), this);
 }
 
+bool MainWindow::hasUnsavedFiles() const
+{
+    for(int i = 0; i < filelist::instance().filecount(); i++)
+        if(filelist::instance().isChanged(i))
+            return true;
+    return false;
+}
+
 void MainWindow::closeEvent(QCloseEvent *e)
 {
-    bool somethingToSave(false);
-
-    filelist &fL = filelist::instance();
-    for(int i = 0; i < fL.filecount(); i++)
-    {
-        if(fL.isChanged(i))
-        {
-            somethingToSave = true;
-        }
-    }
-    if(somethingToSave)
+    if(hasUnsavedFiles())
     {
         closeDialog *dia = new closeDialog(this);
         dia->exec();

@@ -64,6 +64,7 @@ public:
 
     void autoOpen();
     void saveSettings() const;
+    bool hasUnsavedFiles() const;
 
 private:
     void init();

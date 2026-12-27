@@ -483,6 +483,12 @@ bool MainWindow::mayClose(filePage *p)
     return answer == QMessageBox::Discard || (answer == QMessageBox::Save && save(false));
 }
 
+bool MainWindow::hasUnsavedFiles() const
+{
+    return std::any_of(pages.cbegin(), pages.cend(), [](filePage *p)
+                       { return !p->doc()->undoStack()->isClean(); });
+}
+
 void MainWindow::closeEvent(QCloseEvent *e)
 {
     for(filePage *p : pages)
