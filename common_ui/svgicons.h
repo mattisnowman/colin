@@ -5,8 +5,6 @@
 
 #include <QIcon>
 #include <QKeySequence>
-#include <QLabel>
-#include <functional>
 
 #include "appearance.h"
 
@@ -23,8 +21,6 @@ public:
     static QIcon svgIcon(const QString &name);
     //! An SVG icon rendered for a size x size area of the screen.
     static QPixmap pixmap(const QString &name, bool darkArt = !appearance::isDark(), int size = 64);
-    //! Shows pixmap() in label, again whenever the artwork changes.
-    static void showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap);
     //! A key with its name on it
     static QPixmap key(const QString &name);
     //! The keys of a shortcut

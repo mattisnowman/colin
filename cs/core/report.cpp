@@ -6,7 +6,6 @@
 #include <QRegularExpression>
 #include <QtMath>
 #include <cmath>
-#include <functional>
 
 namespace
 {
@@ -177,7 +176,7 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
         inertia << 7 << 8;
 
     const QStringList start = symmetric ? QStringList{"", math("n")} : QStringList{""};
-    const auto cells = [&](const QList<int> &columns, const std::function<QString(int)> &cell)
+    const auto cells = [&](const QList<int> &columns, const auto &cell)
     {
         QStringList list;
         for(const int j : columns)

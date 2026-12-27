@@ -110,14 +110,6 @@ QPixmap svgIcons::pixmap(const QString &name, bool darkArt, int size)
     return pm;
 }
 
-void svgIcons::showPixmap(QLabel *label, const std::function<QPixmap()> &pixmap)
-{
-    label->setPixmap(pixmap());
-    QObject::connect(&appearance::instance(), &appearance::changed,
-                     label, [=]()
-                     { label->setPixmap(pixmap()); });
-}
-
 // for the text on the keys
 static QPen keyPen()
 {

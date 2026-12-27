@@ -17,8 +17,7 @@ static QString tr(const char *text)
 }
 
 // the last entries of all menus
-static void addCommands(QMenu *menu, const std::function<void()> &copy, const std::function<void()> &cut,
-                        const std::function<void()> &remove)
+static void addCommands(QMenu *menu, const auto &copy, const auto &cut, const auto &remove)
 {
     menu->addSeparator();
     menu->addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), menu, copy);
@@ -28,8 +27,7 @@ static void addCommands(QMenu *menu, const std::function<void()> &copy, const st
 }
 
 // a submenu with a stiffness for each name, 0 for no spring
-static void addSprings(formMenu *menu, const QStringList &names, const std::function<double(int)> &get,
-                       const std::function<void(int, double)> &set, const std::function<bool(int)> &isLocked)
+static void addSprings(formMenu *menu, const QStringList &names, const auto &get, const auto &set, const auto &isLocked)
 {
     formMenu *springs = new formMenu(tr("springs"), menu);
     for(int j = 0; j < names.size(); j++)

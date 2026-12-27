@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <functional>
 #include <QPainter>
 #include <QWidget>
 
@@ -170,7 +169,7 @@ static int nameWidth(const Structure *tw, const QString &name)
 
 // three values, or the smallest and biggest ones with several active combinations
 static void writeValues(QPainter *p, const Structure *tw, const QString &name, const char &format,
-                        const std::function<std::array<double, 3>(const Result &)> &values)
+                        const auto &values)
 {
     QStringList min, max;
     for(int i = 0; i < 3; i++)
@@ -219,7 +218,7 @@ static void writeReactions(QPainter *p, const Structure *tw, const int &node)
 }
 
 // u, w and phi in rad
-static void writeDeformation(QPainter *p, const Structure *tw, const std::function<std::array<double, 3>(const Result &)> &values)
+static void writeDeformation(QPainter *p, const Structure *tw, const auto &values)
 {
     p->translate(0, gap);
     writeNames(p, {notebook::symbol("u") + " [m]", notebook::symbol("w") + " [m]", notebook::symbol(phi) + " [" + degree + "]"},
@@ -240,7 +239,7 @@ static QPixmap emptyPixmap(const QWidget *w, const QSize &size)
     return pixmap;
 }
 
-static void paintOn(QPixmap *pixmap, const QWidget *w, const std::function<void(QPainter *)> &paint)
+static void paintOn(QPixmap *pixmap, const QWidget *w, const auto &paint)
 {
     QPainter p(pixmap);
     p.setRenderHint(QPainter::Antialiasing);
@@ -249,7 +248,7 @@ static void paintOn(QPixmap *pixmap, const QWidget *w, const std::function<void(
 }
 
 // a drawing with its center at 0, 0
-static QPixmap drawing(const QWidget *w, const int &height, const std::function<void(QPainter *)> &paint)
+static QPixmap drawing(const QWidget *w, const int &height, const auto &paint)
 {
     QPixmap pixmap = emptyPixmap(w, QSize(drawingSize, height));
     paintOn(&pixmap, w, [&](QPainter *p)
@@ -280,7 +279,7 @@ static void writeHeading(QPainter *p, const Structure *tw, const QString &place,
 
 // the drawing and the table next to each other below the heading
 static QPixmap compose(const QWidget *w, const Structure *tw, const QString &place, const QPixmap &drawing,
-                       const int &nameWidth, const int &tableHeight, const std::function<void(QPainter *)> &paintTable)
+                       const int &nameWidth, const int &tableHeight, const auto &paintTable)
 {
     const int top = tw->combination_n() > 0 || !place.isEmpty() ? rowHeight() + gap : 0;
     const int drawingHeight = qCeil(drawing.deviceIndependentSize().height());

@@ -74,11 +74,14 @@ static QWidget *wheelWith(const QString &key, QWidget *parent)
     const int size = colinIcons::iconSize().height();
     QWidget *both = new QWidget(parent);
     QLabel *keyLabel = new QLabel(both);
-    colinIcons::showPixmap(keyLabel, [=]()
-                           { return colinIcons::key(key).scaledToHeight(size, Qt::SmoothTransformation); });
     QLabel *wheelLabel = new QLabel(both);
-    colinIcons::showPixmap(wheelLabel, [=]()
-                           { return colinIcons::pixmap("mouse_wheel", !appearance::isDark(), size); });
+    const auto showPixmaps = [=]()
+    {
+        keyLabel->setPixmap(colinIcons::key(key).scaledToHeight(size, Qt::SmoothTransformation));
+        wheelLabel->setPixmap(colinIcons::pixmap("mouse_wheel", !appearance::isDark(), size));
+    };
+    showPixmaps();
+    QObject::connect(&appearance::instance(), &appearance::changed, both, showPixmaps);
 
     QHBoxLayout *row = new QHBoxLayout(both);
     row->setContentsMargins(0, 0, 0, 0);
