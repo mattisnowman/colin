@@ -72,7 +72,7 @@ static QPolygonF zigzag(const QPointF &from, const QPointF &to, const double &wi
 // the corners start and end in the distance size, one that is there twice stays sharp
 static QPolygonF rounded(const QPolygonF &line, const double &size)
 {
-    const double step = size > 3 ? 0.25 : 0.5; // more would not be visible
+    const int pieces = qCeil(sqrt(2 * size)); // more would not be visible
     QPolygonF points;
     points.append(line.first());
     // Qt fills shapes with long sloped edges very slowly
@@ -91,8 +91,11 @@ static QPolygonF rounded(const QPolygonF &line, const double &size)
         { return corner + (po - corner) * qMin(0.5, size / qMax(0.01, QLineF(corner, po).length())); };
         const QPointF start = towards(line[i - 1]), end = towards(line[i + 1]);
         lineTo(start);
-        for(double t = step; t <= 1; t += step)
+        for(int j = 1; j <= pieces; j++)
+        {
+            const double t = double(j) / pieces;
             points.append(start * (1 - t) * (1 - t) + corner * 2 * t * (1 - t) + end * t * t);
+        }
     }
     lineTo(line.last());
     return points;
