@@ -29,6 +29,7 @@
 #include <QTabWidget>
 
 #include "cwidget.h"
+#include "newslabel.h"
 #include "treeview.h"
 
 /* The page of one file: its side bar with the tree and the calculation, and its viewports.
@@ -42,6 +43,7 @@ public:
     QTabWidget *sideBar() const { return sideBar_; }
     treeView *tree() const { return tree_; }
     cWidget *viewports() const { return viewports_; }
+    newsLabel *news() const { return news_; }
 
     void loadLayout();
     void saveLayout() const;
@@ -52,6 +54,7 @@ private:
     QTabWidget *sideBar_;
     treeView *tree_;
     cWidget *viewports_;
+    newsLabel *news_;
 };
 
 #endif // FILEPAGE_H

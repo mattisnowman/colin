@@ -25,6 +25,8 @@
 #ifndef NEWSLABEL_H
 #define NEWSLABEL_H
 
+#include <QTimer>
+
 #include "abstractcolintooltip.h"
 
 /* News of the program in the lower right corner of the drawing, e.g. mistakes in the
@@ -49,9 +51,22 @@ public:
         if(n == news)
             return;
         news = n;
-        setText("<b>" + tr("warnings") + "</b><br>" + news.join("<br>"));
+        if(news.isEmpty())
+            hide();
+        else
+            showNews(tr("warnings"));
+    }
+
+    // the title alone disappears after a while
+    void showNews(const QString &title)
+    {
+        setText((QStringList("<b>" + title + "</b>") + news).join("<br>"));
         place();
-        setVisible(!news.isEmpty());
+        show();
+        QTimer::singleShot(4000, this, [this]
+                           {
+                               if(news.isEmpty())
+                                   hide(); });
     }
 
 protected:

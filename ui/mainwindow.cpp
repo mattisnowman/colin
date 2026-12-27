@@ -71,14 +71,10 @@ void MainWindow::init()
     libraryWidget = new libWidget(this);
     cStack->addWidget(libraryWidget);
 
-    calcInfo = new colinToolTip(this);
-    calcInfoHider = new QTimer(this);
     calcPause = new QTimer(this);
     calcPause->setSingleShot(true);
     calcPause->setInterval(300);
 
-    connect(calcInfoHider, SIGNAL(timeout()),
-                                  calcInfo, SLOT(hide()));
     connect(calcPause, SIGNAL(timeout()),
                               this, SLOT(calculateQuietly()));
 
@@ -641,16 +637,6 @@ void MainWindow::saveSettings() const
     settings.setValue("MainWindow/tree", treeA->isChecked());
 }
 
-// below a button of the toolbar
-void MainWindow::showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
-                             const QKeySequence &shortcut)
-{
-    const QToolButton *button = toolButton(a);
-    tip->popup(title, description, a->icon(), shortcut,
-               button->mapToGlobal(QPoint(0, button->height())),
-               button->mapTo(this, button->rect().center()).x() > width() / 2);
-}
-
 void MainWindow::launchToolTip()
 {
     // the menus have the same actions, but no tooltips
@@ -693,9 +679,14 @@ void MainWindow::launchToolTip()
     }
 
     if(description.isEmpty()) // separators
+    {
         toolBarTip->hide();
-    else
-        showToolTip(toolBarTip, a, title, description, shortcut);
+        return;
+    }
+    const QToolButton *button = toolButton(a);
+    toolBarTip->popup(title, description, a->icon(), shortcut,
+                      button->mapToGlobal(QPoint(0, button->height())),
+                      button->mapTo(this, button->rect().center()).x() > width() / 2);
 }
 
 void MainWindow::aboutMe()
@@ -799,14 +790,21 @@ static void startThread(Solver *w)
 
 void MainWindow::calculate()
 {
-    if(filelist::instance().currentFile()->indeterminacy() < 0)
+    Structure *tw = filelist::instance().currentFile();
+    newsLabel *news = page->news();
+    if(tw->indeterminacy() < 0)
+    {
+        news->showNews(tr("calculation failed"));
         return;
+    }
 
-    Solver *cW = new Solver(filelist::instance().currentFile());
-
-    connect(cW, SIGNAL(calcFinished()),
-                       this, SLOT(calcFinished()));
-    startThread(cW);
+    Solver *w = new Solver(tw);
+    connect(w, &Solver::calcFinished, news, [=, this]
+            {
+                if(tw->isCalculated() && tw == currentTw)
+                    scales->autoScale();
+                news->showNews(tw->isCalculated() ? tr("calculation finished") : tr("calculation failed")); });
+    startThread(w);
 }
 
 static const int maxNodes = 150; // more would block the window, they need a thread
@@ -840,36 +838,6 @@ void MainWindow::calculateQuietly()
         w->run(); // without a thread, drawing the structure takes longer
         w->writeBack();
     }
-}
-
-void MainWindow::calcFinished()
-{
-    Solver *cW = dynamic_cast<Solver *>(sender());
-    if(!cW)
-        return;
-    int calculatedTw = -1;
-    for(int i = 0; i < filelist::instance().filecount(); i++)
-    {
-        if(cW->file() == filelist::instance().file(i))
-        {
-            calculatedTw = i;
-            break;
-        }
-    }
-    if(calculatedTw == -1)
-        return;
-
-    QString title;
-    if(filelist::instance().file(calculatedTw)->isCalculated())
-    {
-        title.append(tr("calculation finished"));
-        if(cW->file() == currentTw)
-            scales->autoScale();
-    }
-    else
-        title.append(tr("calculation failed"));
-    showToolTip(calcInfo, calcA, title, filelist::instance().filename(calculatedTw), QKeySequence());
-    calcInfoHider->start(4000);
 }
 
 static void copySelection(const QPointF &base)

@@ -89,9 +89,6 @@ private:
 
     void showFile(Structure *tw);
 
-    void showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
-                     const QKeySequence &shortcut);
-
 public slots:
     void setTw(Structure *tw); // changes the current file
     void closeTab();        // closes the current tab
@@ -101,7 +98,6 @@ public slots:
     void calculate();
     void autoCalculate();
     void calculateQuietly();
-    void calcFinished();
 
     void saveCurrent();
     void openT();
@@ -151,10 +147,8 @@ private:
         *treeA, // shows the side bar
         *fullScreenA;
 
-    colinToolTip *toolBarTip,
-        *calcInfo;
+    colinToolTip *toolBarTip;
 
-    QTimer *calcInfoHider;
     QTimer *calcPause;
     scalePanel *scales;
 
