@@ -33,7 +33,7 @@ void cTabBar::actualize()
         else if(t == filelist::LibraryPage)
             all.append({tr("library"), QIcon()});
         else
-            all.append({files.filename(t), colinIcons::svgIcon("calc")}); // TODO: replace with a tab icon
+            all.append({files.file(t)->name(), colinIcons::svgIcon("calc")}); // TODO: replace with a tab icon
     }
     setTabs(all, files.tabs().indexOf(files.currentIndex()));
 }

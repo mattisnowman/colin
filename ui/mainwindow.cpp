@@ -502,8 +502,8 @@ void MainWindow::actionSelected(QAction *a)
     bool hasEnum;
     for(int i = 0; i < filelist::instance().filecount(); i++)
     {
-        filelist::instance().file(i)->setlastObjectBeam(-1);
-        filelist::instance().file(i)->setlastObjectNode(-1);
+        filelist::instance().file(i)->structure()->setlastObjectBeam(-1);
+        filelist::instance().file(i)->structure()->setlastObjectNode(-1);
     }
     const Colin::Action cA = static_cast<Colin::Action>(a->data().toInt(&hasEnum));
     if(hasEnum)
@@ -543,7 +543,7 @@ void MainWindow::saveAsT()
 bool MainWindow::hasUnsavedFiles() const
 {
     for(int i = 0; i < filelist::instance().filecount(); i++)
-        if(filelist::instance().isChanged(i))
+        if(filelist::instance().file(i)->isChanged())
             return true;
     return false;
 }

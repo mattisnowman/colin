@@ -10,17 +10,8 @@
 #include <QObject>
 #include <QList>
 #include <QUndoGroup>
-#include <QUndoStack>
-#include <QPair>
 
-#include "structure.h"
-
-struct cfile
-{
-    Structure *tw;
-    QString filename;
-    QString filepath;
-};
+#include "document.h"
 
 class filelist : public QObject
 {
@@ -42,12 +33,8 @@ public:
     }
 
     Structure *currentFile();
-    Structure *file(const int &i) const { return files.at(i).tw; }
+    document *file(const int &i) const { return files.at(i); }
     const int &currentIndex() const;
-    QString filename(const int &i) const;
-    QString filepath(const int &i) const;
-
-    void append(Structure *f, QString name = "", QString path = "");
 
     void removeAt(int i);
 
@@ -55,8 +42,7 @@ public:
     QList<int> tabs() const; // the indexes of the files and the open pages, in the order of the tab bar
 
     QUndoGroup *undoGroup() { return g; }
-    bool isChanged(const int &i) const { return !stacks.at(i)->isClean(); } // since it was saved
-    bool onlyNewFiles() const;                                              // nothing was opened, saved or drawn
+    bool onlyNewFiles() const;
 
     const QStringList &recentFiles() const { return recUsed; }
 
@@ -67,10 +53,9 @@ signals:
     void fileClosed();
 
 public slots:
-    void changeCurrentTo(Structure *f);
     void changeCurrentTo(int i);
 
-    void newFile() { append(new Structure()); }
+    void newFile() { append(new document(tr("untitled") + QString("_%1.xcs").arg(newfilecount++))); }
     void showSettings() { showPage(SettingsPage); }
     void showLibrary() { showPage(LibraryPage); }
 
@@ -82,10 +67,6 @@ public slots:
 
     void saveSettings();
 
-private slots:
-    void beginSkript(const QString &text) const { g->activeStack()->beginMacro(text); }
-    void endSkript() const { g->activeStack()->endMacro(); }
-
 private:
     Q_DISABLE_COPY(filelist)
     filelist() :
@@ -96,13 +77,13 @@ private:
         g = new QUndoGroup(this);
         loadRecUsed();
     }
+    void append(document *f);
     void showPage(const Page &page);
     void changeTab(const int &step);
     void loadRecUsed();
     void appendtoRecUsed(const QString &url);
 
-    QList<cfile> files;
-    QList<QUndoStack *> stacks;
+    QList<document *> files;
     QStringList recUsed;
     QUndoGroup *g;
     QList<int> pages;

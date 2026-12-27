@@ -9,13 +9,13 @@
 
 static bool save(const int &i, const QString &path, QWidget *parent)
 {
-    return saveWithDialog(parent, path, filelist::instance().filename(i), QObject::tr("structures"), ".xcs",
+    return saveWithDialog(parent, path, filelist::instance().file(i)->name(), QObject::tr("structures"), ".xcs",
                           [i](const QString &p) { return filelist::instance().saveAs(i, p); });
 }
 
 bool saveFile(const int &i, QWidget *parent)
 {
-    return save(i, filelist::instance().filepath(i), parent);
+    return save(i, filelist::instance().file(i)->path(), parent);
 }
 
 bool saveFileAs(const int &i, QWidget *parent)
@@ -32,10 +32,10 @@ void openFile(const QString &path, QWidget *parent)
 void closeFile(const int &i, QWidget *parent)
 {
     filelist &files = filelist::instance();
-    if(i >= 0 && files.isChanged(i)) // the pages are < 0
+    if(i >= 0 && files.file(i)->isChanged()) // the pages are < 0
     {
         QMessageBox question(parent);
-        question.setText(QObject::tr("The file \"%1\" has been modified.").arg(files.filename(i)));
+        question.setText(QObject::tr("The file \"%1\" has been modified.").arg(files.file(i)->name()));
         question.setInformativeText(QObject::tr("Do you want to save your changes?"));
         question.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
         question.setDefaultButton(QMessageBox::Save);

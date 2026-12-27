@@ -29,8 +29,8 @@ closeDialog::closeDialog(QWidget *parent) :
 
     for(int i = 0; i < fL.filecount(); i++)
     {
-        checker.append(new QCheckBox(fL.filename(i)));
-        if(!fL.isChanged(i))
+        checker.append(new QCheckBox(fL.file(i)->name()));
+        if(!fL.file(i)->isChanged())
         {
             checker[i]->setDisabled(true);
             checker[i]->setText(checker[i]->text() + " - " + tr("unchanged"));
@@ -65,7 +65,7 @@ void closeDialog::saveAll()
 {
     for(int i = 0; i < checker.count(); i++)
     {
-        if(filelist::instance().isChanged(i) && !saveFile(i, this))
+        if(filelist::instance().file(i)->isChanged() && !saveFile(i, this))
             return;
     }
     accept();

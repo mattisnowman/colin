@@ -2304,16 +2304,16 @@ void tst_structure::savedFileIsUnchanged()
     while(files.filecount() > 1)
         files.removeAt(0);
     Structure *tw = files.currentFile();
-    QVERIFY(!files.isChanged(0));
+    QVERIFY(!files.file(0)->isChanged());
     tw->addNode(Node(1, 2));
-    QVERIFY(files.isChanged(0));
+    QVERIFY(files.file(0)->isChanged());
     QVERIFY(!files.saveAs(0, dir.filePath("missing/test.xcs")));
-    QVERIFY(files.filepath(0).isEmpty());
-    QVERIFY(files.isChanged(0));
+    QVERIFY(files.file(0)->path().isEmpty());
+    QVERIFY(files.file(0)->isChanged());
     QVERIFY(files.saveAs(0, dir.filePath("test.xcs")));
-    QVERIFY(!files.isChanged(0));
+    QVERIFY(!files.file(0)->isChanged());
     files.undoGroup()->undo();
-    QVERIFY(files.isChanged(0));
+    QVERIFY(files.file(0)->isChanged());
     files.removeAt(0);
 
     // an opened file replaces the empty one

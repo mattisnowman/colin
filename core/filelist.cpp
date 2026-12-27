@@ -1,13 +1,11 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "filelist.h"
-#include "undocommandmaker.h"
-#include "xmlreader.h"
-#include "xmlwriter.h"
 
-#include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
+#include <QSettings>
+
+#include <algorithm>
 
 filelist *filelist::instance_ = NULL;
 
@@ -15,7 +13,7 @@ Structure *filelist::currentFile()
 {
     if(current_ < 0)
         return NULL;
-    return files.at(current_).tw;
+    return files.at(current_)->structure();
 }
 
 const int &filelist::currentIndex() const
@@ -23,31 +21,10 @@ const int &filelist::currentIndex() const
     return current_;
 }
 
-QString filelist::filename(const int &i) const
+void filelist::append(document *f)
 {
-    return files.at(i).filename;
-}
-
-QString filelist::filepath(const int &i) const
-{
-    return files.at(i).filepath;
-}
-
-void filelist::append(Structure *f, QString name, QString path)
-{
-    if(name == "")
-        name = QString(tr("untitled") + "_%1.xcs").arg(newfilecount++);
-
-    cfile c = {f, name, path};
-    files.append(c);
-    QUndoStack *us = new QUndoStack(g);
-    stacks.append(us);
-    new UndoCommander(f, us, f);
-
-    connect(f, &Structure::beginS, this, &filelist::beginSkript);
-    connect(f, &Structure::endS, this, &filelist::endSkript);
-
-    g->addStack(us);
+    files.append(f);
+    g->addStack(f->undoStack());
     changeCurrentTo(files.size() - 1);
 }
 
@@ -62,12 +39,10 @@ void filelist::removeAt(int i)
     {
         if(filecount() == 1)
             newFile();
-        Structure *tw = files.takeAt(i).tw;
-        QUndoStack *stack = stacks.takeAt(i);
+        document *closed = files.takeAt(i);
         // the current tab stays, its index can change. The one before follows if it is closed itself
         changeCurrentTo(current_ > i || (current_ == i && i > 0) ? current_ - 1 : current_);
-        delete tw;
-        g->removeStack(stack);
+        delete closed;
     }
 
     emit fileClosed();
@@ -80,36 +55,20 @@ int filelist::filecount() const
 
 bool filelist::onlyNewFiles() const
 {
-    for(int i = 0; i < files.size(); i++)
-    {
-        if(!files.at(i).filepath.isEmpty() || stacks.at(i)->count() > 0)
-            return false;
-    }
-    return true;
-}
-
-void filelist::changeCurrentTo(Structure *f)
-{
-    for(int i = 0; i < files.size(); i++)
-    {
-        if(files.at(i).tw == f)
-        {
-            changeCurrentTo(i);
-            return;
-        }
-    }
+    return std::all_of(files.begin(), files.end(), [](const document *f)
+                       { return f->isNew(); });
 }
 
 void filelist::changeCurrentTo(int i)
 {
     current_ = i;
 
-    emit currentChanged(i > -1 ? files.at(i).tw : static_cast<Structure *>(0));
+    emit currentChanged(i > -1 ? files.at(i)->structure() : nullptr);
     emit currentChanged(i);
 
     if(i > -1)
     {
-        g->setActiveStack(stacks.at(i));
+        g->setActiveStack(files.at(i)->undoStack());
     }
     else
     {
@@ -141,53 +100,33 @@ void filelist::changeTab(const int &step)
 
 bool filelist::openT(const QString &url)
 {
-    QFile f(url);
-    if(!f.open(QIODevice::ReadOnly | QIODevice::Text))
-        return false;
-    foreach(cfile file, files)
+    for(int i = 0; i < files.size(); i++)
     {
-        if(file.filepath == url)
+        if(files.at(i)->path() == url)
         {
-            this->changeCurrentTo(file.tw);
+            changeCurrentTo(i);
             return true;
         }
     }
 
-    Structure *tw = new Structure();
-
-    XmlReader Xr(tw);
-
-    if(Xr.read(&f))
+    document *f = new document();
+    if(!f->open(url))
     {
-        const bool replace = filecount() == 1 && onlyNewFiles(); // e.g. the file of the program start
-        this->append(tw, QFileInfo(url).fileName(), url);
-        if(replace)
-            removeAt(0);
-    }
-    else
-    {
-        delete tw;
+        delete f;
         return false;
     }
-
+    const bool replace = filecount() == 1 && onlyNewFiles(); // e.g. the file of the program start
+    append(f);
+    if(replace)
+        removeAt(0);
     appendtoRecUsed(url);
     return true;
 }
 
 bool filelist::saveAs(const int &i, const QString &url)
 {
-    QSaveFile f(url); // the old file stays if this fails
-    f.setDirectWriteFallback(true); // for folders where no new file is allowed
-    if(!f.open(QIODevice::WriteOnly | QIODevice::Text))
+    if(!files.at(i)->save(url))
         return false;
-    XmlWriter Xw(&f);
-    Xw.writeTw(*files.at(i).tw);
-    if(!f.commit())
-        return false;
-
-    files[i].filepath = url;
-    files[i].filename = QFileInfo(url).fileName();
-    stacks.at(i)->setClean();
     appendtoRecUsed(url);
     return true;
 }
