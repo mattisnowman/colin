@@ -209,7 +209,6 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(steps);
-    build();
 
     connect(tw, &Structure::selectionChanged, this, &calculationView::refresh); // also after a calculation
     connect(tw, &Structure::outdated, this, &calculationView::refreshLater);
@@ -217,7 +216,7 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &calculationView::refresh);
     connect(&viewPortSettings::instance(), &viewPortSettings::notebookChanged, this, [this]()
             {
-                build();
+                delete steps->takeWidget();
                 refresh(); });
 }
 
@@ -512,6 +511,8 @@ void calculationView::refresh()
     isRefreshing = false;
     if(!isVisible())
         return;
+    if(!steps->widget())
+        build();
     dofs = tw->dofs(&free_n);
     combination = qBound(0, combination, qMax(0, tw->combination_n() - 1));
     chooseMarked();

@@ -23,6 +23,7 @@ filePage::filePage(document *doc, QWidget *parent) :
     addWidget(sideBar_);
     addWidget(viewports_);
     setStretchFactor(1, 1); // the side bar keeps its width
+    setSizes({500, 800});
     setChildrenCollapsible(false);
 
     news_ = new newsLabel(viewports_);

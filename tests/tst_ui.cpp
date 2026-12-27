@@ -11,6 +11,7 @@
 #include "document.h"
 #include "loadvalue.h"
 #include "mainwindow.h"
+#include "matrixview.h"
 #include "shortcutsettings.h"
 #include "uitest.h"
 
@@ -790,6 +791,19 @@ private slots:
         QTRY_VERIFY(structure().isCalculated());
         enter(cell({nodes, 1, 1}), "5"); // the results are gone
         QVERIFY(!structure().isCalculated());
+    }
+
+    void calculationPage()
+    {
+        const QWidget *calculation = page()->sideBar()->widget(1);
+        drawBeamWithLoads();
+        QVERIFY(calculation->findChildren<matrixView *>().isEmpty()); // opening a file would be slow
+        page()->sideBar()->setCurrentIndex(1);
+        trigger("calculate");
+        const auto matrices = calculation->findChildren<matrixView *>();
+        QVERIFY(!matrices.isEmpty());
+        QTRY_VERIFY(std::any_of(matrices.begin(), matrices.end(), [](const matrixView *m)
+                                { return m->isVisible() && m->get().columns.size() == 6; })); // k of the beam
     }
 };
 
