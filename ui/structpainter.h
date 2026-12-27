@@ -3,8 +3,8 @@
 #ifndef STRUCTPAINTER_H
 #define STRUCTPAINTER_H
 
-#include <QObject>
 #include <QPainter>
+#include <QPainterPath>
 
 #include "structure.h"
 #include "viewportsettings.h"

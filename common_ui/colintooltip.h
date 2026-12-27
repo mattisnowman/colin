@@ -4,8 +4,6 @@
 #define COLINTOOLTIP_H
 
 #include <QWidget>
-#include <QPainter>
-#include <QLinearGradient>
 #include <QLabel>
 #include <QGridLayout>
 

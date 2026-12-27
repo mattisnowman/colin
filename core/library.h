@@ -3,7 +3,6 @@
 #ifndef LIBRARY_H
 #define LIBRARY_H
 
-#include <QCoreApplication>
 #include <QObject>
 #include <QSettings>
 

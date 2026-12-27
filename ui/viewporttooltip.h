@@ -4,7 +4,6 @@
 #define VIEWPORTTOOLTIP_H
 
 #include <QEvent>
-#include <QMoveEvent>
 
 #include "abstractcolintooltip.h"
 #include <QGridLayout>

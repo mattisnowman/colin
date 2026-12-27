@@ -5,9 +5,6 @@
 
 #include <QWheelEvent>
 #include <QBasicTimer>
-#include <QStyle>
-#include <QTime>
-#include <QBitmap>
 #include <QApplication>
 
 #include "grid.h"

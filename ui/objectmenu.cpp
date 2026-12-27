@@ -2,6 +2,8 @@
 
 #include "objectmenu.h"
 
+#include <QApplication>
+
 #include "colinicons.h"
 #include "formmenu.h"
 #include "loadvalue.h"

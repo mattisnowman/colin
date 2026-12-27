@@ -4,7 +4,9 @@
 #define BEAM_H
 
 #include <cmath>
+#include <QLineF>
 #include <QRectF>
+#include <QTransform>
 #include "node.h"
 #include "library.h"
 

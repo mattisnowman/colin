@@ -3,7 +3,6 @@
 #ifndef COLIN_NAMESPACE_H
 #define COLIN_NAMESPACE_H
 
-#include <QIcon>
 #include <QObject>
 
 namespace Colin

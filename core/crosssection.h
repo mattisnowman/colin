@@ -4,11 +4,6 @@
 #define CROSSSECTION_H
 
 #include <QString>
-#include <QPixmap>
-#include <QIcon>
-#include <QPointF>
-#include <QPainterPath>
-#include <QList>
 
 class CrossSection
 {

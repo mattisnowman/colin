@@ -4,7 +4,6 @@
 #define MATERIAL_H
 
 #include <QString>
-#include <QIcon>
 
 class Material
 {

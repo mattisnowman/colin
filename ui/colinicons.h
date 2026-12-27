@@ -4,8 +4,6 @@
 #define COLINICONS_H
 
 #include <QIcon>
-#include <QLabel>
-#include <QPainter>
 
 #include "colin_namespace.h"
 #include "svgicons.h"

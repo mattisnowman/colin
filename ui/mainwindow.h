@@ -6,14 +6,12 @@
 #include <QMainWindow>
 #include <QActionGroup>
 #include <QToolButton>
-#include <QToolBar>
 #include <QApplication>
+#include <QClipboard>
 #include <QMenuBar>
-#include <QPushButton>
 #include <QStackedWidget>
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QClipboard>
 #include <QUndoGroup>
 
 #include "swidget.h"    // settings
