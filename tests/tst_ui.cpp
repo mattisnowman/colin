@@ -6,13 +6,20 @@
  * not touched.
  */
 
+#include <QColorDialog>
+#include <QComboBox>
 #include <QLineEdit>
 #include <QScrollBar>
 #include <QtTest>
 
 #include "document.h"
+#include "loadvalue.h"
 #include "mainwindow.h"
 #include "shortcutsettings.h"
+
+// reads one value of the structure, for the tables of the tests
+using reader = QVariant (*)(const Structure &);
+Q_DECLARE_METATYPE(reader)
 
 class tst_ui : public QObject
 {
@@ -48,6 +55,27 @@ private:
 
     void click(const QPointF &meters) { QTest::mouseClick(view(), Qt::LeftButton, {}, view()->globalMatrix().map(meters).toPoint()); }
 
+    // a tool in the panel of the loads
+    void pickLoad(const QString &name)
+    {
+        const auto buttons = window->findChildren<QToolButton *>();
+        const auto button = std::find_if(buttons.begin(), buttons.end(), [](QToolButton *b)
+                                         { return b->defaultAction() == shortcutSettings::instance().action("loads"); });
+        for(QAbstractButton *b : (*button)->menu()->findChildren<QAbstractButton *>())
+            if(b->text() == name)
+                b->click();
+    }
+
+    void drag(const QPointF &from, const QPointF &to) // meters
+    {
+        const QTransform toPixels = view()->globalMatrix();
+        const QPoint start = toPixels.map(from).toPoint(), end = toPixels.map(to).toPoint();
+        QTest::mousePress(view(), Qt::LeftButton, {}, start);
+        QTest::mouseMove(view(), (start + end) / 2);
+        QTest::mouseMove(view(), end);
+        QTest::mouseRelease(view(), Qt::LeftButton, {}, end);
+    }
+
     void draw(const QString &tool, const QList<QPointF> &clicks)
     {
         trigger(tool);
@@ -60,34 +88,105 @@ private:
     {
         draw("beams", {{0, 2}, {4, 2}});
         draw("supports", {{0, 2}, {4, 2}});
+        pickLoad("load on node");
         draw("loads", {{0, 2}, {0, 1}, {4, 2}, {4, 1}});
         QCOMPARE(structure().beam_n(), 1);
         QCOMPARE(structure().load_n(), 2);
     }
 
-    QModelIndex cell(const list &l, const int &row, const int &column) const
+    // one object of each kind with all its parts, load i has the type i
+    void addEverything()
     {
-        const QAbstractItemModel *model = page()->tree()->model();
-        return model->index(row, column, model->index(l, 0));
+        Structure *tw = page()->doc()->structure();
+        for(const QPointF &p : {QPointF(0, 0), QPointF(5, 0), QPointF(5, 3)})
+            tw->addNode(Node(p.x(), p.y()));
+        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        tw->addBeam(Beam(tw, 0, 1, 0, 0));
+        tw->addBeam(Beam(tw, 1, 2, 0, 0));
+        tw->addLoadSet(LoadSet("dead"));
+        tw->addLoadSet(LoadSet("live"));
+        Combination both("both");
+        both.addLoadSet(0, 1);
+        both.addLoadSet(1, 1.5);
+        tw->addCombination(both);
+        for(int i = 0; i < loadNames().size(); i++)
+        {
+            Load l(Load::form(i), 0, 0, 0, 0);
+            for(const Load::component c : {Load::X, Load::Z, Load::Phi})
+                l.setValue(c, l.has(c) ? 1 : 0);
+            tw->addLoad(l);
+        }
     }
 
-    // clicks on a cell of the tree and writes into it, it stays open
-    void write(const QModelIndex &cell, const QString &text)
+    // {list, row, column}, or {list, row, part, column} for the rows below an object
+    QModelIndex cell(const QList<int> &path) const
     {
+        const QAbstractItemModel *model = page()->tree()->model();
+        QModelIndex row;
+        for(int i = 0; i < path.size() - 1; i++)
+            row = model->index(path.at(i), 0, row);
+        return row.siblingAtColumn(path.last());
+    }
+
+    // clicks on a cell of the tree
+    QWidget *openCell(const QModelIndex &cell)
+    {
+        window->activateWindow(); // offscreen it is not after a dialog or a list
         treeView *tree = page()->tree();
-        tree->scrollTo(cell);
+        tree->scrollTo(cell); // also opens its object
         QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
-        QLineEdit *editor = qobject_cast<QLineEdit *>(QApplication::focusWidget());
-        QVERIFY(editor);
-        editor->selectAll();
+        return tree->indexWidget(cell);
+    }
+
+    static void type(QWidget *editor, const QString &text)
+    {
+        const QComboBox *choices = qobject_cast<QComboBox *>(editor);
+        QLineEdit *line = choices ? choices->lineEdit() : qobject_cast<QLineEdit *>(editor);
+        QVERIFY(line);
+        line->selectAll();
         QTest::keyClicks(editor, text);
     }
 
+    // the cell stays open
+    void write(const QModelIndex &cell, const QString &text) { type(openCell(cell), text); }
+
+    // writes a text or picks it from the list of the cell
     void enter(const QModelIndex &cell, const QString &text)
     {
-        write(cell, text);
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QWidget *editor = openCell(cell);
+        QComboBox *choices = qobject_cast<QComboBox *>(editor);
+        const int i = choices ? choices->findText(text) : -1;
+        if(i >= 0)
+        {
+            choices->showPopup();
+            choices->view()->setCurrentIndex(choices->model()->index(i, 0));
+            QTest::keyClick(choices->view(), Qt::Key_Return);
+        }
+        else
+        {
+            type(editor, text);
+            QTest::keyClick(editor, Qt::Key_Return);
+        }
         QApplication::processEvents(); // Qt writes the value later
+    }
+
+    // the list with the loads of this type
+    static list listOf(const Load &l) { return l.isTemperature() ? temperatures : (l.isDisplacement() ? displacements : loads); }
+
+    // the new value is one step of undo
+    void enterAndUndo(const QModelIndex &cell, const QString &text, reader read, const QVariant &expected)
+    {
+        const QUndoStack *undo = page()->doc()->undoStack();
+        const int steps = undo->index();
+        const QVariant before = read(structure());
+        QVERIFY(before != expected);
+        enter(cell, text);
+        QCOMPARE(read(structure()), expected);
+        QCOMPARE(undo->index(), steps + 1);
+        trigger("undo");
+        QCOMPARE(read(structure()), before);
+        trigger("redo");
+        QCOMPARE(read(structure()), expected);
     }
 
     // does the action and answers its file dialog
@@ -100,7 +199,6 @@ private:
                                dialog->selectFile(path);
                                static_cast<QDialog *>(dialog)->accept(); });
         trigger(action);
-        window->activateWindow();
     }
 
 private slots:
@@ -109,12 +207,18 @@ private slots:
         window = new MainWindow;
         window->resize(1280, 800);
         window->show();
-        QVERIFY(QTest::qWaitForWindowActive(window));
+        LIB.addMaterial(Material(1.1e10, 5e-6, 420, "timber"));
+        LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
     }
 
     void cleanupTestCase() { delete window; }
 
-    void init() { trigger("new"); }
+    void init()
+    {
+        window->activateWindow(); // offscreen it is not after a dialog or a menu
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        trigger("new");
+    }
 
     void drawStructure()
     {
@@ -124,6 +228,87 @@ private slots:
         QVERIFY(structure().node(1).hasSupport());
         QVERIFY(structure().load(0).Pz() > 0);
         QCOMPARE(structure().load(0).Px(), 0.);
+    }
+
+    void drawLoad_data()
+    {
+        QTest::addColumn<QString>("tool");
+        QTest::addColumn<QList<QPointF>>("clicks");
+        QTest::addColumn<Load::form>("type");
+        QTest::addColumn<int>("at");
+        QTest::addColumn<Load::component>("component"); // the only one that is not 0
+
+        const QList<QPointF> onNode = {{4, 2}, {4, 1}}, onBeam = {{1, 2}, {1, 1}}, left = {{0.2, 2}, {0, 1}}, right = {{3.8, 2}, {4, 1}};
+        const auto add = [](const QString &tool, const QList<QPointF> &clicks, Load::form type, int at, Load::component c)
+        { QTest::addRow("%s %g", qPrintable(tool), clicks.first().x()) << tool << clicks << type << at << c; };
+        add("load on node", onNode, Load::nodeLoad, 1, Load::Z);
+        add("moment", {{4, 2}, {3, 2}}, Load::moment, 1, Load::Phi);
+        add("uniform load", onBeam, Load::uniformlyDistibutedLoad, 0, Load::Z);
+        add("increasing load", onBeam, Load::increasingLinearLoad, 0, Load::Z);
+        add("decreasing load", onBeam, Load::decreasingLinearLoad, 0, Load::Z);
+        add("double force", left, Load::doubleLoadLeft, 0, Load::Z);
+        add("double force", right, Load::doubleLoadRight, 0, Load::Z);
+        add("double moment", left, Load::doubleMomentLeft, 0, Load::Phi);
+        add("double moment", right, Load::doubleMomentRight, 0, Load::Phi);
+        add("forced displacement", onNode, Load::forcedDisplacement, 1, Load::Z);
+        add("forced rotation", onNode, Load::forcedRotation, 1, Load::Phi);
+    }
+
+    void drawLoad()
+    {
+        QFETCH(QString, tool);
+        QFETCH(QList<QPointF>, clicks);
+        QFETCH(Load::form, type);
+        QFETCH(int, at);
+        QFETCH(Load::component, component);
+        draw("beams", {{0, 2}, {4, 2}});
+        const int steps = page()->doc()->undoStack()->index();
+        pickLoad(tool);
+        draw("loads", clicks);
+        QCOMPARE(structure().load_n(), 1);
+        const Load l = structure().load(0);
+        QCOMPARE(l.typ(), type);
+        QCOMPARE(l.at(), at);
+        for(const Load::component c : {Load::X, Load::Z, Load::Phi})
+            QCOMPARE(l.value(c) != 0, c == component);
+        if(l.isDouble()) // with a hinge at its end of the beam
+            QVERIFY(structure().beam(0).joint(component + (l.isLeft() ? 0 : 3)));
+        if(l.isDisplacement()) // with a support
+            QVERIFY(structure().node(1).support().fixed(component));
+        QCOMPARE(page()->doc()->undoStack()->index(), steps + 1);
+        trigger("undo");
+        QCOMPARE(structure().load_n(), 0);
+        trigger("redo");
+        QCOMPARE(structure().load(0).value(component), l.value(component));
+
+        structure().calculateShapes();
+        if(structure().load(0).shape().isEmpty()) // no handle for the mouse
+            return;
+        const QPointF handle = structure().load(0).hotSpot();
+        drag(handle, handle + QPointF(0.5, -0.5));
+        QCOMPARE(structure().load(0).typ(), type);
+        QVERIFY(structure().load(0).value(component) != l.value(component));
+        trigger("undo");
+        QCOMPARE(structure().load(0).value(component), l.value(component));
+    }
+
+    void drawTemperature()
+    {
+        draw("beams", {{0, 2}, {4, 2}});
+        pickLoad("temperature");
+        click({1, 2});
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Up);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        click({1, 2});
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Right); // the difference
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Down);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QCOMPARE(structure().load_n(), 2);
+        QCOMPARE(structure().load(0).typ(), Load::tempChange);
+        QCOMPARE(structure().load(0).Px(), 30.);
+        QCOMPARE(structure().load(1).typ(), Load::tempDiffrence);
+        QCOMPARE(structure().load(1).Pz(), 10.);
+        trigger("move");
     }
 
     void splitBeamWithNode()
@@ -137,12 +322,7 @@ private slots:
     void moveNode()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        const auto pixels = [this](const QPointF &meters)
-        { return view()->globalMatrix().map(meters).toPoint(); };
-        QTest::mousePress(view(), Qt::LeftButton, {}, pixels({4, 2}));
-        QTest::mouseMove(view(), pixels({4, 2.5}));
-        QTest::mouseMove(view(), pixels({4, 3}));
-        QTest::mouseRelease(view(), Qt::LeftButton, {}, pixels({4, 3}));
+        drag({4, 2}, {4, 3});
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 3));
         trigger("undo");
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));
@@ -151,14 +331,259 @@ private slots:
     void editInTree()
     {
         drawBeamWithLoads();
-        enter(cell(loads, 1, 3), "5000");
+        enter(cell({loads, 1, 3}), "5000");
         QCOMPARE(structure().load(1).Pz(), 5000.);
-        enter(cell(loads, 1, 3), "wrong");
+        enter(cell({loads, 1, 3}), "wrong");
         QCOMPARE(structure().load(1).Pz(), 5000.);
-        enter(cell(loads, 1, 3), "20,5"); // the comma of the German number pad
+        enter(cell({loads, 1, 3}), "20,5"); // the comma of the German number pad
         QCOMPARE(structure().load(1).Pz(), 20.5);
-        enter(cell(nodes, 1, 1), "5");
+        enter(cell({nodes, 1, 1}), "5");
         QCOMPARE(structure().node(1).toQPointF(), QPointF(5, 2));
+    }
+
+    void editCell_data()
+    {
+        QTest::addColumn<QList<int>>("path");
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<reader>("read");
+        QTest::addColumn<QVariant>("expected");
+        QTest::addColumn<QString>("wrong"); // empty for a list of choices
+
+        const auto add = [](const char *name, const QList<int> &path, const QString &text, reader read, const QVariant &expected, const QString &wrong = {})
+        { QTest::newRow(name) << path << text << read << expected << wrong; };
+        add("x", {nodes, 1, 1}, "7", [](const Structure &s) -> QVariant
+            { return s.node(1).x(); }, 7., "a");
+        add("z", {nodes, 1, 2}, "7", [](const Structure &s) -> QVariant
+            { return s.node(1).z(); }, 7., " ");
+        add("angle", {nodes, 0, 3}, "180", [](const Structure &s) -> QVariant
+            { return s.node(0).angle(); }, -M_PI, "a");
+        add("support free", {nodes, 0, 0, 1}, "free", [](const Structure &s) -> QVariant
+            { return s.node(0).support().fixed(0); }, false);
+        add("support spring", {nodes, 0, 0, 2}, "5000", [](const Structure &s) -> QVariant
+            { return s.node(0).support().c(1); }, 5000., "a");
+        add("left node", {beams, 0, 1}, "2", [](const Structure &s) -> QVariant
+            { return s.beam(0).leftNodeI(); }, 2, "1");
+        add("right node", {beams, 0, 2}, "2", [](const Structure &s) -> QVariant
+            { return s.beam(0).rightNodeI(); }, 2, "9");
+        add("material", {beams, 0, 3}, "timber", [](const Structure &s) -> QVariant
+            { return s.beam(0).material().name(); }, "timber");
+        add("cross section", {beams, 0, 4}, "IPE 300", [](const Structure &s) -> QVariant
+            { return s.beam(0).crossSection().name(); }, "IPE 300");
+        add("hinge", {beams, 0, 2, 1}, "free", [](const Structure &s) -> QVariant
+            { return s.beam(0).joint(2); }, true);
+        add("spring of a hinge", {beams, 0, 5, 1}, "300", [](const Structure &s) -> QVariant
+            { return s.beam(0).spring(5); }, 300., "a");
+        add("position on node", {loads, 0, 1}, "2", [](const Structure &s) -> QVariant
+            { return s.load(0).at(); }, 2, "3");
+        add("position on beam", {loads, 2, 1}, "1", [](const Structure &s) -> QVariant
+            { return s.load(2).at(); }, 1, "2");
+        add("position of a temperature", {temperatures, 5, 1}, "1", [](const Structure &s) -> QVariant
+            { return s.load(5).at(); }, 1, "2");
+        add("position of a displacement", {displacements, 11, 1}, "2", [](const Structure &s) -> QVariant
+            { return s.load(11).at(); }, 2, "3");
+        add("name of a load set", {loadSets, 0, 1}, "snow", [](const Structure &s) -> QVariant
+            { return s.loadSet(0).name(); }, "snow", " ");
+        add("name of a combination", {combinations, 0, 1}, "ULS", [](const Structure &s) -> QVariant
+            { return s.combination(0).name(); }, "ULS", " ");
+        add("factor", {combinations, 0, 1, 2}, "1.35", [](const Structure &s) -> QVariant
+            { return s.combination(0).fac(1); }, 1.35, "a");
+        add("combined load set", {combinations, 0, 1, 1}, "gravity", [](const Structure &s) -> QVariant
+            { return s.combination(0).loadSet(1); }, int(LoadSet::gravity));
+        add("one more load set", {combinations, 0, 2, 1}, "gravity", [](const Structure &s) -> QVariant
+            { return s.combination(0).count(); }, 3);
+    }
+
+    void editCell()
+    {
+        QFETCH(QList<int>, path);
+        QFETCH(QString, text);
+        QFETCH(reader, read);
+        QFETCH(QVariant, expected);
+        QFETCH(QString, wrong);
+        addEverything();
+        enterAndUndo(cell(path), text, read, expected);
+        if(QTest::currentTestFailed() || wrong.isNull())
+            return;
+        const int steps = page()->doc()->undoStack()->index();
+        enter(cell(path), wrong);
+        QCOMPARE(read(structure()), expected);
+        QCOMPARE(page()->doc()->undoStack()->index(), steps);
+    }
+
+    void editLoads()
+    {
+        addEverything();
+        for(int i = 0; i < structure().load_n(); i++)
+        {
+            const Load before = structure().load(i);
+            for(const Load::component c : {Load::X, Load::Z, Load::Phi})
+            {
+                if(!before.has(c))
+                    continue;
+                const QModelIndex value = cell({listOf(before), i, 2 + c});
+                enter(value, "7");
+                QCOMPARE(structure().load(i).value(c) * loadValue(before, c).factor, 7.);
+                enter(value, "a");
+                QCOMPARE(structure().load(i).value(c) * loadValue(before, c).factor, 7.);
+                trigger("undo");
+                QCOMPARE(structure().load(i).value(c), before.value(c));
+            }
+            enter(cell({listOf(before), i, before.isTemperature() ? 4 : 5}), "live");
+            QCOMPARE(structure().load(i).set(), 1);
+        }
+    }
+
+    void changeTypeOfLoads()
+    {
+        addEverything();
+        for(int i = 0; i < structure().load_n(); i++)
+        {
+            const Load before = structure().load(i);
+            for(int type = 0; type < structure().load_n(); type++)
+            {
+                if(type == i || listOf(structure().load(type)) != listOf(before))
+                    continue;
+                enter(cell({listOf(before), i, 0}), loadNames().at(type));
+                const Load l = structure().load(i);
+                QCOMPARE(l.typ(), Load::form(type));
+                for(const Load::component c : {Load::X, Load::Z, Load::Phi})
+                    QVERIFY(l.has(c) || l.value(c) == 0);
+                trigger("undo");
+                QCOMPARE(structure().load(i).typ(), before.typ());
+                QCOMPARE(structure().load(i).Px(), before.Px());
+            }
+        }
+    }
+
+    void addInTree_data()
+    {
+        QTest::addColumn<int>("inList");
+        QTest::addColumn<QStringList>("texts"); // of the first columns, a - for none
+        QTest::addColumn<reader>("count");
+
+        const reader countNodes = [](const Structure &s) -> QVariant
+        { return s.node_n(); };
+        const reader countBeams = [](const Structure &s) -> QVariant
+        { return s.beam_n(); };
+        const reader countLoads = [](const Structure &s) -> QVariant
+        { return s.load_n(); };
+        QTest::newRow("node") << int(nodes) << QStringList{"-", "7", "1"} << countNodes;
+        QTest::newRow("beam") << int(beams) << QStringList{"-", "0", "2"} << countBeams;
+        for(int i = 0; i < loadNames().size(); i++)
+            QTest::newRow(qPrintable(loadNames().at(i))) << int(listOf(Load(Load::form(i), 0, 0, 0, 0))) << QStringList{loadNames().at(i), "1"} << countLoads;
+        QTest::newRow("load set") << int(loadSets) << QStringList{"-", "snow"} << reader([](const Structure &s) -> QVariant
+                                                                                         { return s.loadSet_n(); });
+        QTest::newRow("combination") << int(combinations) << QStringList{"-", "SLS"} << reader([](const Structure &s) -> QVariant
+                                                                                               { return s.combination_n(); });
+    }
+
+    void addInTree()
+    {
+        QFETCH(int, inList);
+        QFETCH(QStringList, texts);
+        QFETCH(reader, count);
+        addEverything();
+        const int before = count(structure()).toInt();
+        for(int column = 0; column < texts.size(); column++)
+        {
+            QCOMPARE(count(structure()).toInt(), before); // not before it is complete
+            if(texts.at(column) != "-")
+                enter(cell({inList, before, column}), texts.at(column));
+        }
+        QCOMPARE(count(structure()).toInt(), before + 1);
+        for(int column = 0; column < texts.size(); column++) // the new row shows the entered values
+            if(texts.at(column) != "-")
+                QVERIFY(cell({inList, before, column}).data().toString().endsWith(texts.at(column)));
+        QVERIFY(cell({inList, before + 1, 0}).isValid()); // and there is a next one, empty
+        QVERIFY(!cell({inList, before + 1, 1}).data(Qt::EditRole).toString().contains(texts.last()));
+        trigger("undo");
+        QCOMPARE(count(structure()).toInt(), before);
+        trigger("redo");
+        QCOMPARE(count(structure()).toInt(), before + 1);
+    }
+
+    void keysInTree()
+    {
+        drawBeamWithLoads();
+        draw("select", {{4, 2}}); // node 1
+        QTest::keyClick(view(), Qt::Key_F2);
+        QTest::keyClicks(QApplication::focusWidget(), "5"); // x, all is selected
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+        QTest::keyClicks(QApplication::focusWidget(), "3"); // z
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QApplication::processEvents();
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(5, 3));
+
+        write(cell({loads, 0, 3}), "10");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Down); // the same column of the next load
+        QTest::keyClicks(QApplication::focusWidget(), "20");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape); // not this one
+        QCOMPARE(structure().load(0).Pz(), 10.);
+        QVERIFY(structure().load(1).Pz() != 20);
+    }
+
+    void activeCombination()
+    {
+        addEverything();
+        treeView *tree = page()->tree();
+        const QModelIndex active = cell({combinations, 0, 2});
+        const bool before = structure().isActiveCombination(0);
+        tree->scrollTo(active);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(active).topLeft() + QPoint(10, tree->visualRect(active).height() / 2));
+        QCOMPARE(structure().isActiveCombination(0), !before);
+    }
+
+    void colorOfLoadSet()
+    {
+        addEverything();
+        QTimer::singleShot(0, this, []
+                           {
+                               QColorDialog *dialog = qobject_cast<QColorDialog *>(QApplication::activeModalWidget());
+                               QVERIFY(dialog);
+                               dialog->setCurrentColor(Qt::red);
+                               dialog->accept(); });
+        openCell(cell({loadSets, 0, 2}));
+        QCOMPARE(structure().loadSet(0).color(), QColor(Qt::red));
+    }
+
+    void contextMenusInTree_data()
+    {
+        QTest::addColumn<QList<int>>("path");
+        QTest::addColumn<reader>("count");
+        QTest::newRow("node") << QList<int>{nodes, 2, 0} << reader([](const Structure &s) -> QVariant
+                                                                   { return s.node_n(); });
+        QTest::newRow("beam") << QList<int>{beams, 1, 0} << reader([](const Structure &s) -> QVariant
+                                                                   { return s.beam_n(); });
+        QTest::newRow("load") << QList<int>{loads, 0, 0} << reader([](const Structure &s) -> QVariant
+                                                                   { return s.load_n(); });
+        QTest::newRow("load set") << QList<int>{loadSets, 1, 0} << reader([](const Structure &s) -> QVariant
+                                                                          { return s.loadSet_n(); });
+        QTest::newRow("combination") << QList<int>{combinations, 0, 0} << reader([](const Structure &s) -> QVariant
+                                                                                 { return s.combination_n(); });
+        QTest::newRow("combined load set") << QList<int>{combinations, 0, 1, 0} << reader([](const Structure &s) -> QVariant
+                                                                                          { return s.combination(0).count(); });
+    }
+
+    void contextMenusInTree()
+    {
+        QFETCH(QList<int>, path);
+        QFETCH(reader, count);
+        addEverything();
+        treeView *tree = page()->tree();
+        tree->scrollTo(cell(path));
+        const int before = count(structure()).toInt();
+        QTimer::singleShot(0, this, []
+                           {
+                               QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+                               QVERIFY(menu);
+                               for(QAction *a : menu->actions())
+                                   if(a->text() == "delete")
+                                       menu->setActiveAction(a);
+                               QTest::keyClick(menu, Qt::Key_Return); });
+        emit tree->customContextMenuRequested(tree->visualRect(cell(path)).center());
+        QTRY_COMPARE(count(structure()).toInt(), before - 1);
+        trigger("undo");
+        QCOMPARE(count(structure()).toInt(), before);
     }
 
     // the value must not get into another load
@@ -166,7 +591,7 @@ private slots:
     {
         drawBeamWithLoads();
         const double before = structure().load(1).Pz();
-        write(cell(loads, 0, 3), "777");
+        write(cell({loads, 0, 3}), "777");
         trigger("delete");
         QCOMPARE(structure().load_n(), 1);
         QCOMPARE(structure().load(0).Pz(), before);
@@ -174,24 +599,18 @@ private slots:
 
     void deleteLoadSetWithOpenFactor()
     {
-        Structure *tw = page()->doc()->structure();
-        tw->addLoadSet(LoadSet("dead"));
-        tw->addLoadSet(LoadSet("live"));
-        Combination both("both");
-        both.addLoadSet(0, 1);
-        both.addLoadSet(1, 1.5);
-        tw->addCombination(both);
-        write(cell(combinations, 0, 0).model()->index(0, 2, cell(combinations, 0, 0)), "777");
+        addEverything();
+        write(cell({combinations, 0, 0, 2}), "777");
         trigger("delete");
         page()->tree()->viewport()->setFocus(); // an open cell would write its value
-        QCOMPARE(tw->combination(0).count(), 1);
-        QCOMPARE(tw->combination(0).fac(0), 1.5);
+        QCOMPARE(structure().combination(0).count(), 1);
+        QCOMPARE(structure().combination(0).fac(0), 1.5);
     }
 
     void undoWithOpenCell()
     {
         drawBeamWithLoads();
-        write(cell(loads, 1, 3), "777");
+        write(cell({loads, 1, 3}), "777");
         trigger("undo");
         trigger("undo");
         QCOMPARE(structure().load_n(), 0);
@@ -202,12 +621,12 @@ private slots:
 
     void rowsKeepHeight()
     {
-        const int height = page()->tree()->visualRect(cell(nodes, 0, 0)).height();
+        const int height = page()->tree()->visualRect(cell({nodes, 0, 0})).height();
         QScrollBar *bar = page()->tree()->horizontalScrollBar();
         QVERIFY(bar->maximum() > 0);
         bar->setValue(bar->maximum()); // the icons are not visible
         draw("nodes", {{0, 2}});
-        QCOMPARE(page()->tree()->visualRect(cell(nodes, 0, 1)).height(), height);
+        QCOMPARE(page()->tree()->visualRect(cell({nodes, 0, 1})).height(), height);
     }
 
     void undoEverything()
@@ -282,7 +701,7 @@ private slots:
         drawBeamWithLoads();
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());
-        enter(cell(nodes, 1, 1), "5"); // the results are gone
+        enter(cell({nodes, 1, 1}), "5"); // the results are gone
         QVERIFY(!structure().isCalculated());
     }
 };
