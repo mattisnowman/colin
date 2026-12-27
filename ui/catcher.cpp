@@ -261,43 +261,14 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     if((*c & CatchedOrthoGlob) == CatchedOrthoGlob ||
        (*c & CatchedOrthoLokal) == CatchedOrthoLokal)
     {
-        QPointF oldpos;
-        QPointF newpos;
-        int catchedB(-1);
-        if(viewPortSettings::instance().toDraw() == Colin::drawBeam)
-        {
-            if(tw.lastObjectNode() > -1)
-            {
-                oldpos = t.map(tw.node(tw.lastObjectNode()).toQPointF());
-                newpos = (*mouse);
-                catchedB = orthoCatch(t, oldpos, &newpos, c);
-            }
-        }
-        else if(viewPortSettings::instance().toDraw() == Colin::drawNLoad || viewPortSettings::instance().toDraw() == Colin::drawDisplacement)
-        {
-            if(tw.lastObjectNode() > -1)
-            {
-                oldpos = t.map(tw.node(tw.lastObjectNode()).toQPointF());
-                newpos = (*mouse);
-                catchedB = orthoCatch(t, oldpos, &newpos, c);
-            }
-        }
-        else if((viewPortSettings::instance().toDraw() == Colin::drawILoad ||
-                 viewPortSettings::instance().toDraw() == Colin::drawDLoad ||
-                 viewPortSettings::instance().toDraw() == Colin::drawULoad ||
-                 viewPortSettings::instance().toDraw() == Colin::drawDoubleLoad) &&
-                tw.lastObjectBeam() > -1)
-        {
-            oldpos = t.map(tw.lastObjectClick());
-            newpos = (*mouse);
-            catchedB = orthoCatch(t, oldpos, &newpos, c);
-        }
-        else if(viewPortSettings::instance().toDraw() == Colin::drawMove && tw.lastObjectLoad() > -1)
-        {
-            oldpos = t.map(tw.lastObjectClick());
-            newpos = (*mouse);
-            catchedB = orthoCatch(t, oldpos, &newpos, c);
-        }
+        const Colin::Action a = viewPortSettings::instance().toDraw();
+        const bool fromNode = tw.lastObjectNode() > -1 && (a == Colin::drawBeam || a == Colin::drawNLoad || a == Colin::drawDisplacement);
+        const bool fromClick = (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(a) || a == Colin::drawDoubleLoad)) ||
+                               (tw.lastObjectLoad() > -1 && a == Colin::drawMove);
+        QPointF newpos = *mouse;
+        int catchedB = -1;
+        if(fromNode || fromClick)
+            catchedB = orthoCatch(t, t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()), &newpos, c);
         if(catchedB > -1)
         {
             *mouse = newpos;
@@ -342,31 +313,14 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
 
     if(c->testFlag(catcher::CatchedOrthoGlob))
     {
-        if(fabs(oldPos.x() - newPos->x()) < catchRange_)
+        const QPointF d = *newPos - oldPos;
+        const bool vertical = fabs(d.x()) < catchRange_;
+        if(vertical || fabs(d.y()) < catchRange_)
         {
-            newPos->setX(oldPos.x());
+            double length = vertical ? d.y() : d.x();
             if(testForGrid)
-            {
-                double lenght((newPos->y() - oldPos.y()));
-                if(grid::instance().gridCatch(&lenght, scale, catchRange_))
-                {
-                    newPos->setY(oldPos.y() + lenght);
-                }
-            }
-            *c = catcher::CatchedOrthoGlob;
-            return 1;
-        }
-        if(fabs(oldPos.y() - newPos->y()) < catchRange_)
-        {
-            newPos->setY(oldPos.y());
-            if(testForGrid)
-            {
-                double lenght((newPos->x() - oldPos.x()));
-                if(grid::instance().gridCatch(&lenght, scale, catchRange_))
-                {
-                    newPos->setX(oldPos.x() + lenght);
-                }
-            }
+                grid::instance().gridCatch(&length, scale, catchRange_);
+            *newPos = oldPos + (vertical ? QPointF(0, length) : QPointF(length, 0));
             *c = catcher::CatchedOrthoGlob;
             return 1;
         }
