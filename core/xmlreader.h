@@ -47,8 +47,10 @@ public:
     wgv_bearing readBearing();
 
 private:
-    double number(const QString &name) const;
-    wgv_load load() const;
+    double number(const QString &name);
+    int index(const QString &name, const int &count); // a number from 0 to count - 1
+    int libraryIndex(const QMap<QString, int> &map, const QString &name);
+    wgv_load load(); // on the first beam or node
 
     wgv_tw *tw;
 

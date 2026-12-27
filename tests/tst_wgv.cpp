@@ -316,6 +316,9 @@ private slots:
     void almostMechanisms();
     void examples_data();
     void examples();
+    void damagedFiles_data();
+    void damagedFiles();
+    void unknownMaterial();
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
@@ -2503,6 +2506,46 @@ void tst_wgv::examples()
     QCOMPARE(s.tw.steps().movable >= 0, !stable);
     if(stable)
         checkResults(s.tw);
+}
+
+void tst_wgv::damagedFiles_data()
+{
+    QTest::addColumn<QByteArray>("value");
+    for(const char *value : {"", "-1", "1", "7", "1000000", "1e300", "nan", "inf", "x"})
+        QTest::newRow(value) << QByteArray(value);
+}
+
+// each value of a file is replaced, it is opened and calculated or refused, but does not crash
+void tst_wgv::damagedFiles()
+{
+    QFETCH(QByteArray, value);
+    QFile file(EXAMPLES "/stable/materials-and-loads.xcs");
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString data = file.readAll();
+    static const QRegularExpression attribute("=\"([^\"]*)\"");
+    for(QRegularExpressionMatchIterator i = attribute.globalMatch(data); i.hasNext();)
+    {
+        const QRegularExpressionMatch m = i.next();
+        QString damaged = data;
+        damaged.replace(m.capturedStart(1), m.capturedLength(1), value);
+        structure s;
+        if(open(&s.tw, damaged.toUtf8()))
+            s.solve();
+    }
+}
+
+void tst_wgv::unknownMaterial()
+{
+    structure s;
+    s.beam(s.node(0, 0), s.node(1, 0));
+    const QByteArray data = save(s.tw);
+    structure copy;
+    QVERIFY(open(&copy.tw, data));
+    for(const QByteArray name : {"material=\"", "profile=\""})
+    {
+        structure damaged;
+        QVERIFY(!open(&damaged.tw, QByteArray(data).replace(name, name + "not ")));
+    }
 }
 
 void tst_wgv::beamWithoutLength()

@@ -895,9 +895,9 @@ void MainWindow::paste()
 {
     wgv_tw *tw = new wgv_tw();
     XmlReader reader(tw);
-    reader.read(QApplication::clipboard()->text().toUtf8());
+    const bool ok = reader.read(QApplication::clipboard()->text().toUtf8());
 
-    if(tw->node_n() == 0 && tw->load_n() > 0)
+    if(ok && tw->node_n() == 0 && tw->load_n() > 0)
     {
         if(!tw->load(0).isOnBeam())
             viewPortSettings::instance().setClipBoard(Colin::pasteLoadRequestNode);
@@ -905,7 +905,7 @@ void MainWindow::paste()
             viewPortSettings::instance().setClipBoard(Colin::pasteLoadRequestBeam);
         viewport::setToPaste(tw);
     }
-    else if(tw->node_n() == 0)
+    else if(!ok || tw->node_n() == 0)
     {
         viewPortSettings::instance().setClipBoard(Colin::noRequest);
         delete tw;

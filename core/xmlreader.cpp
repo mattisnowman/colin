@@ -29,9 +29,33 @@ XmlReader::XmlReader(wgv_tw *t)
     tw = t;
 }
 
-double XmlReader::number(const QString &name) const
+double XmlReader::number(const QString &name)
 {
-    return attributes().value(name).toDouble();
+    if(!attributes().hasAttribute(name))
+        return 0;
+    bool ok;
+    const double value = attributes().value(name).toDouble(&ok);
+    if(ok && qIsFinite(value))
+        return value;
+    raiseError();
+    return 0;
+}
+
+int XmlReader::index(const QString &name, const int &count)
+{
+    const double value = number(name);
+    if(value >= 0 && value < count)
+        return value;
+    raiseError();
+    return 0;
+}
+
+int XmlReader::libraryIndex(const QMap<QString, int> &map, const QString &name)
+{
+    const QString entry = attributes().value(name).toString();
+    if(!map.contains(entry))
+        raiseError();
+    return map.value(entry);
 }
 
 bool XmlReader::read(QIODevice *device)
@@ -66,9 +90,7 @@ bool XmlReader::read(const QByteArray &array)
         {
             if(attributes().hasAttribute("set"))
                 tw->commandInsert(0, wgv_bls(attributes().value("set").toString()));
-            wgv_load l = load();
-            l.setBeam(0);
-            tw->commandInsert(0, l);
+            tw->commandInsert(0, load());
         }
         else
             raiseError(QObject::tr("can't read file!"));
@@ -115,10 +137,10 @@ void XmlReader::readNode()
 void XmlReader::readBeam()
 {
     wgv_beam s(tw);
-    s.setLeftNode(number("from"));
-    s.setRightNode(number("to"));
-    s.setMat(materialMap.value(attributes().value("material").toString()));
-    s.setQs(profileMap.value(attributes().value("profile").toString()));
+    s.setLeftNode(index("from", tw->node_n()));
+    s.setRightNode(index("to", tw->node_n()));
+    s.setMat(libraryIndex(materialMap, "material"));
+    s.setQs(libraryIndex(profileMap, "profile"));
 
     while(readNextStartElement())
     {
@@ -142,9 +164,9 @@ void XmlReader::readBeam()
     tw->commandInsert(tw->beam_n(), s);
 }
 
-wgv_load XmlReader::load() const
+wgv_load XmlReader::load()
 {
-    return wgv_load(static_cast<wgv_load::form>(number("type")), number("position"),
+    return wgv_load(static_cast<wgv_load::form>(index("type", int(wgv_load::forcedRotation) + 1)), 0,
                     number("Px"), number("Pz"), number("M"),
                     tw->getBLSIDbyName(attributes().value("set").toString()));
 }
@@ -152,6 +174,7 @@ wgv_load XmlReader::load() const
 void XmlReader::readLoad()
 {
     wgv_load l = load();
+    l.setBeam(index("position", l.isOnBeam() ? tw->beam_n() : tw->node_n()));
     if(l.isDouble() && !l.has(wgv_load::Phi) && l.M() != 0)
     {
         // in older files a double load has forces and a moment
@@ -195,7 +218,7 @@ wgv_bearing XmlReader::readBearing()
 {
     wgv_bearing b;
 
-    b.setForm(static_cast<wgv_bearing::bearings>(int(number("form"))));
+    b.setForm(static_cast<wgv_bearing::bearings>(index("form", 2 * wgv_bearing::fphi)));
     b.setAngle(number("angle"));
     while(readNextStartElement())
     {
