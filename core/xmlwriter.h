@@ -4,7 +4,6 @@
 #define XMLWRITER_H
 
 #include <QXmlStreamWriter>
-#include <functional>
 #include "structure.h"
 
 class XmlWriter : public QXmlStreamWriter
@@ -15,7 +14,7 @@ public:
     void writeTw(const Structure &tw);
     void writeSelection(const Structure &tw, QPointF translation = QPointF());
     void writeLoad(const Structure &tw, const int &nr);
-    static void toClipboard(const std::function<void(XmlWriter &)> &write);
+    static void toClipboard(const QByteArray &xml);
 
 private:
     void writeNumber(const QString &name, const double &value);

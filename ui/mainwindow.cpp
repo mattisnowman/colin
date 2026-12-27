@@ -897,9 +897,11 @@ void MainWindow::calculateQuietly()
 
 static void copySelection(const Structure &tw, const QPointF &base)
 {
-    if(!tw.isSelectionEmpty())
-        XmlWriter::toClipboard([&](XmlWriter &w)
-                               { w.writeSelection(tw, base); });
+    if(tw.isSelectionEmpty())
+        return;
+    QByteArray xml;
+    XmlWriter(&xml).writeSelection(tw, base);
+    XmlWriter::toClipboard(xml);
 }
 
 void MainWindow::copy()

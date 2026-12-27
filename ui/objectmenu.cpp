@@ -113,8 +113,9 @@ void objectMenu::openNode(Structure *tw, const int &node, const QPoint &pos, QWi
     {
         tw->deselectAll();
         tw->selectNode(i, true);
-        XmlWriter::toClipboard([=](XmlWriter &w)
-                               { w.writeSelection(*tw, tw->node(i).toQPointF()); });
+        QByteArray xml;
+        XmlWriter(&xml).writeSelection(*tw, tw->node(i).toQPointF());
+        XmlWriter::toClipboard(xml);
     };
     const auto cut = [=]()
     {
@@ -187,8 +188,9 @@ void objectMenu::openBeam(Structure *tw, const int &beam, const QPoint &pos, QWi
     {
         tw->deselectAll();
         tw->selectBeam(i, true);
-        XmlWriter::toClipboard([=](XmlWriter &w)
-                               { w.writeSelection(*tw, tw->beam(i).leftNode().toQPointF()); });
+        QByteArray xml;
+        XmlWriter(&xml).writeSelection(*tw, tw->beam(i).leftNode().toQPointF());
+        XmlWriter::toClipboard(xml);
     };
     const auto cut = [=]()
     {
@@ -258,8 +260,9 @@ void objectMenu::openLoad(Structure *tw, const int &load, const QPoint &pos, QWi
 
     const auto copy = [=]()
     {
-        XmlWriter::toClipboard([=](XmlWriter &w)
-                               { w.writeLoad(*tw, i); });
+        QByteArray xml;
+        XmlWriter(&xml).writeLoad(*tw, i);
+        XmlWriter::toClipboard(xml);
     };
     const auto remove = [=]()
     { tw->removeLoad(i); };

@@ -16,13 +16,10 @@ XmlWriter::XmlWriter(QByteArray *array) :
 {
 }
 
-void XmlWriter::toClipboard(const std::function<void(XmlWriter &)> &write)
+void XmlWriter::toClipboard(const QByteArray &xml)
 {
-    QByteArray data;
-    XmlWriter writer(&data);
-    write(writer);
     // as text, because a browser does not pass on other formats with Ctrl+V
-    QGuiApplication::clipboard()->setText(QString::fromUtf8(data));
+    QGuiApplication::clipboard()->setText(QString::fromUtf8(xml));
 }
 
 // with all digits, so it is the same number when it is read again
