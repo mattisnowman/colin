@@ -201,7 +201,7 @@ void MainWindow::initActions()
                           drawHoles = !drawHoles;
                           applySwitches(); });
     snapA = newSwitch(tr("snap"), "magnet", QKeySequence(tr("Ctrl+U")), apply,
-                      tr("The mouse snaps to the points of the parts and to the grid."), true);
+                      tr("The mouse snaps to the grid, to the points of the parts and to orthogonal directions."), true);
     const QSettings saved;
     treeA = newSwitch(tr("side bar"), "sidebar", QKeySequence(), apply,
                       tr("show or hide the list of all parts and the steps of the calculation."), saved.value("MainWindow/tree", true).toBool());
@@ -305,6 +305,18 @@ void MainWindow::initToolBar()
     showActions(bar, {colinA, nullptr, snapA});
     addToolBar(bar);
 
+    snapPanel = new toolPanel(toolPanel::Switches, this);
+    snapPanel->addTool(canvas::Grid, svgIcons::svgIcon("grid"), tr("grid"));
+    snapPanel->addTool(canvas::Points, svgIcons::svgIcon("polygon"), tr("points"));
+    snapPanel->addTool(canvas::Orthogonal, svgIcons::svgIcon("ortho_g"), tr("orthogonal"));
+    snapPanel->setValue(QSettings().value("snap", canvas::Grid | canvas::Points | canvas::Orthogonal).toInt());
+    connect(snapPanel, &toolPanel::valueChanged, this, &MainWindow::applySwitches);
+    connect(snapA, &QAction::toggled, snapPanel, &toolPanel::setToolsEnabled);
+    connect(snapPanel, &QMenu::aboutToShow, tip, &QWidget::hide);
+    QToolButton *snapButton = qobject_cast<QToolButton *>(bar->widgetForAction(snapA));
+    snapButton->setMenu(snapPanel);
+    snapButton->setPopupMode(QToolButton::MenuButtonPopup);
+
     for(QAction *a : bar->actions())
     {
         const QToolButton *button = qobject_cast<QToolButton *>(bar->widgetForAction(a));
@@ -361,7 +373,7 @@ void MainWindow::applySwitches()
     holeA->setWhatsThis(hole ? tr("What you draw is subtracted. Click to draw areas again, or keep Shift pressed.")
                              : tr("What you draw is added. Click to draw holes instead, or keep Shift pressed."));
     page->view()->setHole(hole);
-    page->view()->setSnap(snapA->isChecked());
+    page->view()->setSnap(snapA->isChecked() ? snapPanel->value() : 0);
     page->sideBar()->setVisible(treeA->isChecked());
 }
 
@@ -505,6 +517,7 @@ void MainWindow::saveSettings() const
     page->saveLayout();
     QSettings saved;
     saved.setValue("unit", unitIndex);
+    saved.setValue("snap", snapPanel->value());
     saved.setValue("MainWindow/geometry", saveGeometry());
     saved.setValue("MainWindow/tree", treeA->isChecked());
 }

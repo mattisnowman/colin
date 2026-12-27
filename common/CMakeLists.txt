@@ -9,14 +9,19 @@ add_library(colin_common STATIC
     colintooltip.cpp
     colintooltip.h
     ctoolbar.h
+    dropdown.cpp
+    dropdown.h
     gridlines.cpp
     gridlines.h
     savedialog.cpp
     savedialog.h
+    selectorbox.h
     svgicons.cpp
     svgicons.h
     tabbar.cpp
     tabbar.h
+    toolpanel.cpp
+    toolpanel.h
     toolTipEater.h
 )
 target_include_directories(colin_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

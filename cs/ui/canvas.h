@@ -39,6 +39,13 @@ class canvas : public QWidget
 {
     Q_OBJECT
 public:
+    enum Snap // sums of them
+    {
+        Grid = 1,
+        Points = 2,
+        Orthogonal = 4
+    };
+
     explicit canvas(document *doc, QWidget *parent = nullptr);
 
     void setTool(std::optional<part::Type> type); // what to draw, or nothing to move and select
@@ -46,7 +53,7 @@ public:
     void setRounding();                           // the tool to round corners
     bool escape();                                // stops the last thing the user started, false if there is none
     void setHole(bool on);
-    void setSnap(bool on) { snap = on; }
+    void setSnap(int to) { snap = to; }
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation
 
@@ -82,8 +89,8 @@ private:
 
     void zoom(double factor, const QPointF &centre);
     QPointF toSection(const QPointF &pixel) const { return t.inverted().map(pixel); }
-    // to the points of the parts in others and to the grid
-    QPointF snapped(const QPointF &p, const QList<part> &others) const;
+    // to the points of the parts in others, orthogonal to start or to the grid
+    QPointF snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start = {}) const;
     // snapped, and not on the side of the mirror images
     QPointF drawingPoint(const QPointF &pixel, const QList<part> &others) const;
     int partAt(const QPointF &pixel) const;                   // -1 if there is none
@@ -119,7 +126,7 @@ private:
 
     std::optional<part::Type> tool;
     bool hole = false;
-    bool snap = true;
+    int snap = 0;
     std::optional<part> drawn;
     int nextPoint = 0;
 

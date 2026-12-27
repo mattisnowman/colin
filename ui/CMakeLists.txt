@@ -22,8 +22,6 @@ qt_add_executable(Colin
     cwidget.h
     drawselectionwidget.cpp
     drawselectionwidget.h
-    dropdown.cpp
-    dropdown.h
     filepage.cpp
     filepage.h
     formmenu.cpp
@@ -54,7 +52,6 @@ qt_add_executable(Colin
     scalewidget.h
     selector.cpp
     selector.h
-    selectorbox.h
     selectorbutton.cpp
     selectorbutton.h
     settingsform.cpp
@@ -69,8 +66,6 @@ qt_add_executable(Colin
     swidget.h
     termovaluewidget.cpp
     termovaluewidget.h
-    toolpanel.cpp
-    toolpanel.h
     treedelegate.cpp
     treedelegate.h
     treeview.cpp

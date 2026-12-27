@@ -33,6 +33,7 @@
 #include "ctoolbar.h"
 #include "filepage.h"
 #include "tabbar.h"
+#include "toolpanel.h"
 #include "colintooltip.h"
 
 class QPrinter;
@@ -90,6 +91,7 @@ private:
     bool drawHoles = false;
     bool shiftHeld = false;
 
+    toolPanel *snapPanel;
     QActionGroup *tools;
     QList<QAction *> drawTools;
     QAction *newA, *openA, *saveA, *saveAsA, *printA, *closeA, *quitA,

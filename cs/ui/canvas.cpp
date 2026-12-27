@@ -127,20 +127,28 @@ static QPointF nearestCorner(const QList<part> &parts, const QPointF &p, double 
     return nearest;
 }
 
-QPointF canvas::snapped(const QPointF &p, const QList<part> &others) const
+// q gets the coordinates of target that p is near to
+static void catchLines(QPointF *q, const QPointF &p, const QPointF &target, double range)
 {
-    if(!snap)
-        return p;
+    if(std::abs(target.x() - p.x()) < range)
+        q->setX(target.x());
+    if(std::abs(target.y() - p.y()) < range)
+        q->setY(target.y());
+}
+
+QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start) const
+{
     const double range = catchRange / t.m11(), cell = grid::cell(t.m11());
-    const QPointF corner = nearestCorner(others, p, range);
-    if(corner != p)
-        return corner;
-    const auto toLine = [&](double x)
-    {
-        const double line = std::round(x / cell) * cell;
-        return std::abs(line - x) < range ? line : x;
-    };
-    return QPointF(toLine(p.x()), toLine(p.y()));
+    QPointF q = p;
+    if(snap & Points)
+        q = nearestCorner(others, p, range);
+    if(q != p)
+        return q;
+    if(snap & Grid)
+        catchLines(&q, p, QPointF(std::round(p.x() / cell) * cell, std::round(p.y() / cell) * cell), range);
+    if(snap & Orthogonal && start)
+        catchLines(&q, p, *start, range);
+    return q;
 }
 
 // the smallest one, a large part would hide what is inside of it
@@ -277,7 +285,10 @@ bool canvas::escape()
 
 QPointF canvas::drawingPoint(const QPointF &pixel, const QList<part> &others) const
 {
-    const QPointF p = snapped(toSection(pixel), others);
+    std::optional<QPointF> start;
+    if(drawn && nextPoint > 0 && tool != part::Rectangle)
+        start = drawn->points()[tool == part::Polygon ? nextPoint - 1 : 0];
+    const QPointF p = snapped(toSection(pixel), others, start);
     const section &s = doc->current();
     return QPointF(s.symmetricY ? qMax(0., p.x()) : p.x(), s.symmetricX ? qMax(0., p.y()) : p.y());
 }
@@ -487,7 +498,7 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
             QList<part> others = s.parts;
             others.removeAt(dragPart);
             dragged.parts[dragPart] = s.parts[dragPart];
-            dragged.parts[dragPart].setPoint(dragPoint, snapped(toSection(mouse), others));
+            dragged.parts[dragPart].setPoint(dragPoint, snapped(toSection(mouse), others, s.parts[dragPart].handles()[dragPoint]));
         }
         else
         {
@@ -497,7 +508,7 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
             for(int i = 0; i < s.parts.size(); i++)
                 (doc->selection().contains(i) ? moved : others).append(s.parts[i]);
             const QPointF corner = nearestCorner(moved, start, INFINITY);
-            const QPointF d = snapped(corner + toSection(mouse) - start, others) - corner;
+            const QPointF d = snapped(corner + toSection(mouse) - start, others, corner) - corner;
             for(const int i : doc->selection())
             {
                 dragged.parts[i] = s.parts[i];
