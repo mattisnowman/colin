@@ -479,9 +479,11 @@ void treeView::editSelection()
     if(selectedItems().isEmpty())
         return;
     setFocus(); // an open editor writes its value
-    setCurrentItem(selectedItems().at(0), 0, QItemSelectionModel::NoUpdate);
+    const bool isSelected = selectedItems().contains(currentItem()) && cell(currentIndex()).editable;
+    if(!isSelected)
+        setCurrentItem(selectedItems().at(0), 0, QItemSelectionModel::NoUpdate);
     scrollToItem(currentItem()); // also opens its list
-    editCell(moveCursor(MoveNext, Qt::NoModifier));
+    editCell(isSelected ? currentIndex() : moveCursor(MoveNext, Qt::NoModifier));
 }
 
 // the selection of the drawing, and the load sets and combinations that are only selected here

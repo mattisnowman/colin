@@ -651,6 +651,14 @@ private slots:
         QVERIFY(tree->indexWidget(cell({loads, 0, 0})));
     }
 
+    void f2AfterReturn()
+    {
+        addEverything();
+        enter(cell({loads, 2, 3}), "5");
+        QTest::keyClick(page()->tree(), Qt::Key_F2); // the same cell again
+        QVERIFY(page()->tree()->indexWidget(cell({loads, 2, 3})));
+    }
+
     void activeCombination()
     {
         addEverything();
