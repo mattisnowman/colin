@@ -77,8 +77,8 @@ void viewPortSettings::loadSettings()
         links.append(settings.value(QString("linked/viewport%1").arg(i + 1), true).toBool());
     }
 
-    CtrlMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_ctrl", static_cast<int>(Colin::N)).toInt());
-    ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_shift", static_cast<int>(Colin::u)).toInt());
+    CtrlMod = static_cast<Colin::Elements>(settings.value("modifier/ctrl", static_cast<int>(Colin::N | Colin::M)).toInt());
+    ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/shift", static_cast<int>(Colin::u)).toInt());
     AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
 
     AAOn = (settings.value("drawing/antiAliasing", 1).toInt() == 1);
@@ -109,8 +109,8 @@ void viewPortSettings::saveSettings()
         settings.setValue(QString("linked/viewport%1").arg(i + 1), links.at(i));
     }
 
-    settings.setValue("modifier/zoom_ctrl", static_cast<int>(CtrlMod));
-    settings.setValue("modifier/zoom_shift", static_cast<int>(ShiftMod));
+    settings.setValue("modifier/ctrl", static_cast<int>(CtrlMod));
+    settings.setValue("modifier/shift", static_cast<int>(ShiftMod));
     settings.setValue("modifier/zoom_alt", static_cast<int>(AltMod));
 
     settings.setValue("drawing/antiAliasing", (AAOn ? 1 : 0));

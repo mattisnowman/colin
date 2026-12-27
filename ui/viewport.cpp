@@ -519,22 +519,18 @@ void viewport::wheelEvent(QWheelEvent *e)
     const QPoint angle = e->angleDelta();
     const double factor = wheelFactor(e->modifiers().testFlag(Qt::AltModifier) ? angle.x() + angle.y() : angle.y());
 
-    switch(Colin::Element(viewPortSettings::instance().wheelMod(e->modifiers()).toInt()))
-    {
-    case Colin::u:
+    const Colin::Elements scaled = viewPortSettings::instance().wheelMod(e->modifiers());
+    if(!scaled)
+        zoomAt(e->position(), factor);
+    if(scaled.testFlag(Colin::u))
         tw->setScaleU(factor * tw->scaleU());
-        return;
-    case Colin::N: // all loads together, their ratio is set in the scalePanel
+    if(scaled.testFlag(Colin::N)) // all loads together, their ratio is set in the scalePanel
+    {
         tw->setScaleP(factor * tw->scaleP());
         tw->setScaleLineLoad(factor * tw->scaleLineLoad());
-        return;
-    case Colin::M:
-        tw->setScaleM(factor * tw->scaleM());
-        return;
-    default:
-        break;
     }
-    zoomAt(e->position(), factor);
+    if(scaled.testFlag(Colin::M))
+        tw->setScaleM(factor * tw->scaleM());
 }
 
 // the point p of the viewport stays where it is

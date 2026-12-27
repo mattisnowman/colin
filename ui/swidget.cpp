@@ -94,7 +94,12 @@ static QWidget *wheelWith(const QString &key, QWidget *parent)
 static void addMouseWheel(settingsForm *form)
 {
     viewPortSettings &vS = viewPortSettings::instance();
-    const QList<QPair<QString, int>> zooms = {{QObject::tr("zoom deformation"), int(Colin::u)}, {QObject::tr("zoom force"), int(Colin::N)}, {QObject::tr("zoom moment"), int(Colin::M)}};
+    const QList<QPair<QString, int>> zooms = {
+        {QObject::tr("zoom deformation"), int(Colin::u)},
+        {QObject::tr("zoom forces"), int(Colin::N)},
+        {QObject::tr("zoom moments"), int(Colin::M)},
+        {QObject::tr("zoom forces and moments"), int(Colin::N | Colin::M)},
+    };
     form->addList(wheelWith(QObject::tr("Ctrl", "mouse wheel modifier | Control"), form), zooms, vS.wheelMod(Qt::ControlModifier), [&vS](int e)
                   { vS.setCtrlMod(Colin::Elements(e)); });
     form->addList(wheelWith(QObject::tr("Shift", "mouse wheel modifier | Shift"), form), zooms, vS.wheelMod(Qt::ShiftModifier), [&vS](int e)
