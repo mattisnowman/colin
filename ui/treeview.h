@@ -39,9 +39,15 @@ private:
 
     void actualSelection();
     void selectedStructChanged();
-    void disableSelection() { selectionisUpToDate = true; }
+    void disableSelection()
+    {
+        openScripts++;
+        selectionisUpToDate = true;
+    }
     void enableSelection()
     {
+        if(--openScripts > 0) // a script can contain others
+            return;
         selectionisUpToDate = false;
         actualSelection();
     }
@@ -66,6 +72,7 @@ private:
     QTreeWidgetItem *combinationParent;
 
     bool selectionisUpToDate;
+    int openScripts;
     Structure *tw;
 };
 

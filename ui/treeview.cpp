@@ -81,6 +81,7 @@ private:
 treeView::treeView(Structure *tw, QWidget *parent) :
     QTreeWidget(parent),
     selectionisUpToDate(true),
+    openScripts(1), // the lists are filled in the constructor
     tw(tw)
 {
     setColumnCount(6);
