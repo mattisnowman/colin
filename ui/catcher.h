@@ -63,6 +63,7 @@ public:
                         CatchedBeam,
 
         CatchStdDLoad = CatchedBeamEnd +
+                        CatchedOrthoGlob +
                         CatchedOrthoLokal +
                         CatchedGrid,
 
