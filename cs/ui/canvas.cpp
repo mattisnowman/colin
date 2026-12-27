@@ -275,8 +275,6 @@ bool canvas::escape()
         findCorners();
     else if(drag == Parts || drag == Point || drag == Frame)
         drag = Nothing;
-    else if(!doc->selection().isEmpty())
-        doc->select({});
     else
         return false;
     update();

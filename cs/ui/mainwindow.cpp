@@ -230,7 +230,11 @@ void MainWindow::initActions()
                             { setWindowState(windowState() ^ Qt::WindowFullScreen); });
     newAction(tr("cancel"), "", QKeySequence(Qt::Key_Escape), [this]
               {
-                  if(!page->view()->escape())
+                  if(page->view()->escape())
+                      return;
+                  if(moveA->isChecked())
+                      page->doc()->select({});
+                  else
                       moveA->trigger(); });
 }
 
