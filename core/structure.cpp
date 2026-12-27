@@ -932,6 +932,15 @@ QStringList Structure::warnings() const
         all << tr("Load %1 has no load set, so no load combination uses it.").arg(unused.first());
     else if(unused.size() > 1)
         all << tr("Load %1 and %2 more have no load set, so no load combination uses them.").arg(unused.first()).arg(unused.size() - 1);
+
+    for(int i = 0; i < loadSet_n() && combination_n() > 0; i++)
+    {
+        const bool hasLoads = std::any_of(loads.begin(), loads.end(), [=](const Load &l)
+                                          { return l.set() == i; });
+        if(hasLoads && std::none_of(combinations.begin(), combinations.end(), [=](const Combination &c)
+                                    { return c.contains(i); }))
+            all << tr("The load set \"%1\" is in no load combination, so its loads have no effect.").arg(loadSet(i).name());
+    }
     return all;
 }
 

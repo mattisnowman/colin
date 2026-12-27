@@ -2110,6 +2110,11 @@ void tst_structure::loadWithoutLoadSet()
     QVERIFY(s.tw.warnings().value(0).contains("#1 has"));
     s.tw.setLoadSet(1, 0);
     QVERIFY(s.tw.warnings().isEmpty());
+    s.tw.addLoadSet(LoadSet("other"));
+    QVERIFY(s.tw.warnings().isEmpty()); // it has no loads
+    s.tw.setLoadSet(1, 1);
+    QVERIFY(s.tw.warnings().value(0).contains("other"));
+    s.tw.setLoadSet(1, 0);
     s.tw.removeLoadSet(0);
     QCOMPARE(s.tw.warnings().size(), 1);
 }
