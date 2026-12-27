@@ -372,11 +372,11 @@ QList<corner> canvas::chosenCorners() const
 
 double canvas::mouseRadius()
 {
-    const double r = length(toSection(mouse) - corners[chosen.last()].p), most = maxRadius(chosenCorners());
-    const double steps = snapped(QPointF(r, r), {}).x(); // of the grid
-    if(steps > most)
+    const QPointF d = snapped(toSection(mouse), doc->current().parts) - corners[chosen.last()].p;
+    const double r = qMax(std::abs(d.x()), std::abs(d.y())), most = maxRadius(chosenCorners());
+    if(r > most)
         snappedTo = 0;
-    return qMin(steps, most);
+    return qMin(r, most);
 }
 
 void canvas::askRadius()

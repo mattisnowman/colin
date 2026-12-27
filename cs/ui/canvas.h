@@ -88,7 +88,7 @@ private:
     void findCorners();
     QList<corner> chosenCorners() const;
     int cornerAt(const QPointF &pixel) const; // -1 if there is none
-    double mouseRadius();                     // as far as the mouse is away from the last chosen one
+    double mouseRadius();                     // from the last chosen one to the mouse, horizontally or vertically
     void askRadius();
     void roundCorners(double r); // the chosen ones
     void drawCorners(QPainter *p, const colors &c);
