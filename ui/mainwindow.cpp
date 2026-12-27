@@ -3,8 +3,7 @@
 #include "mainwindow.h"
 #include "unitsettings.h"
 #include "closedialog.h"
-#include "filelist.h"
-#include "savefile.h"
+#include "savedialog.h"
 #include "colinversion.h"
 #include "xmlreader.h"
 #include "xmlwriter.h"
@@ -24,6 +23,10 @@ MainWindow::MainWindow(QWidget *parent) :
     QSettings settings("clazzes.org", "Colin");
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
+
+    recentFiles = settings.value("recentFileList").toStringList();
+    recentFiles.removeIf([](const QString &s)
+                         { return !QFileInfo::exists(s); });
 
     newFile();
     foreach(QString s, qApp->arguments().mid(1)) // the first one is the program
@@ -93,8 +96,10 @@ void MainWindow::initActions()
     // files and tabs
     newAction("new", tr("new"), none, QKeySequence::New, false, this, &MainWindow::newFile);
     newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, &MainWindow::openT);
-    newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, &MainWindow::saveCurrent);
-    newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, &MainWindow::saveAsT);
+    newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, [this]
+              { save(page->doc(), page->doc()->path()); });
+    newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, [this]
+              { save(page->doc(), QString()); });
     newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false, this, [this]
               { closeTab(cStack->currentWidget()); });
     newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false, this, [this]
@@ -108,12 +113,12 @@ void MainWindow::initActions()
     newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, &MainWindow::close);
 
     // undo and redo, the undo group enables them and changes their text
-    undoA = filelist::instance().undoGroup()->createUndoAction(this);
+    undoA = undo.createUndoAction(this);
     undoA->setIcon(icons.icon(Colin::Undo));
     undoA->setShortcut(QKeySequence::Undo);
     shortcutSettings::instance().addAction(undoA, "undo", false, tr("undo"));
     addAction(undoA);
-    redoA = filelist::instance().undoGroup()->createRedoAction(this);
+    redoA = undo.createRedoAction(this);
     redoA->setIcon(icons.icon(Colin::Redo));
     redoA->setShortcut(QKeySequence::Redo);
     shortcutSettings::instance().addAction(redoA, "redo", false, tr("redo"));
@@ -239,7 +244,7 @@ void MainWindow::initMenu()
     connect(filem, &QMenu::aboutToShow, recentm, [=, this]
             {
                 recentm->clear();
-                for(const QString &file : filelist::instance().recentFiles())
+                for(const QString &file : recentFiles)
                     recentm->addAction(QString(file).replace("&", "&&"), this, [=, this]
                                        { open(file); });
                 recentm->setEnabled(!recentm->isEmpty()); });
@@ -437,13 +442,13 @@ void MainWindow::initToolBar()
 
 void MainWindow::keyPressEvent(QKeyEvent *e)
 {
-    if(!filelist::instance().currentFile() || e->key() != Qt::Key_Escape)
+    if(!currentFile() || e->key() != Qt::Key_Escape)
     {
         QMainWindow::keyPressEvent(e);
         return;
     }
 
-    Structure *tw = filelist::instance().currentFile();
+    Structure *tw = currentFile();
     if(viewPortSettings::instance().toClip() != Colin::noRequest)
         viewport::removeToPaste();
     else if(viewPortSettings::instance().toDraw() == Colin::drawMove)
@@ -456,6 +461,11 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
     }
     else
         stdA->trigger();
+}
+
+Structure *MainWindow::currentFile() const
+{
+    return cStack->currentWidget() == page ? page->doc()->structure() : nullptr;
 }
 
 QList<QWidget *> MainWindow::tabs() const
@@ -472,9 +482,9 @@ void MainWindow::showTab(QWidget *w)
         setPage(file);
     cStack->setCurrentWidget(w);
 
-    filelist::instance().setCurrent(file ? file->doc() : nullptr);
+    undo.setActiveStack(file ? file->doc()->undoStack() : nullptr);
     shortcutSettings::instance().hasFile(file);
-    scales->setTw(filelist::instance().currentFile());
+    scales->setTw(currentFile());
     libraryWidget->setRemovable(std::all_of(files.begin(), files.end(), [](filePage *p)
                                             { return p->doc()->isNew(); }));
     actualizeTabs();
@@ -501,7 +511,7 @@ void MainWindow::closeTab(QWidget *w)
         question.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
         question.setDefaultButton(QMessageBox::Save);
         const int answer = question.exec();
-        if(answer == QMessageBox::Cancel || (answer == QMessageBox::Save && !saveFile(file->doc(), file->doc()->path(), this)))
+        if(answer == QMessageBox::Cancel || (answer == QMessageBox::Save && !save(file->doc(), file->doc()->path())))
             return;
     }
     removeTab(w);
@@ -552,7 +562,7 @@ void MainWindow::addFile(document *doc)
     filePage *file = new filePage(doc, this);
     files.append(file);
     cStack->addWidget(file);
-    filelist::instance().undoGroup()->addStack(doc->undoStack());
+    undo.addStack(doc->undoStack());
     connect(file->viewports(), &cWidget::basePoint, this, qOverload<const QPointF &>(&MainWindow::copyBase));
     // queued: after the change, but before it is drawn
     connect(doc->structure(), &Structure::outdated, this, &MainWindow::autoCalculate, Qt::QueuedConnection);
@@ -590,7 +600,25 @@ void MainWindow::open(const QString &path)
     addFile(doc);
     if(replace)
         removeTab(first);
-    filelist::instance().addRecentFile(path);
+    addRecentFile(path);
+}
+
+bool MainWindow::save(document *doc, const QString &path)
+{
+    const bool ok = saveWithDialog(this, path, doc->name(), tr("structures"), ".xcs", [doc](const QString &p)
+                                   { return doc->save(p); });
+    if(ok)
+        addRecentFile(doc->path());
+    actualizeTabs();
+    return ok;
+}
+
+void MainWindow::addRecentFile(const QString &path)
+{
+    recentFiles.removeAll(path);
+    recentFiles.prepend(path);
+    while(recentFiles.size() > 20)
+        recentFiles.removeLast();
 }
 
 void MainWindow::actionSelected(QAction *a)
@@ -617,18 +645,6 @@ void MainWindow::openT()
         open(fileName);
 }
 
-void MainWindow::saveCurrent()
-{
-    saveFile(page->doc(), page->doc()->path(), this);
-    actualizeTabs();
-}
-
-void MainWindow::saveAsT()
-{
-    saveFile(page->doc(), QString(), this);
-    actualizeTabs();
-}
-
 bool MainWindow::hasUnsavedFiles() const
 {
     return std::any_of(files.begin(), files.end(), [](filePage *p)
@@ -642,16 +658,18 @@ void MainWindow::closeEvent(QCloseEvent *e)
         QList<document *> docs;
         for(filePage *p : files)
             docs.append(p->doc());
-        closeDialog *dia = new closeDialog(docs, this);
-        dia->exec();
-        actualizeTabs();
-        if(dia->result() == QDialog::Rejected)
+        QList<document *> selected = docs;
+        do
         {
-            e->setAccepted(false);
-            delete dia;
-            return;
-        }
-        delete dia;
+            closeDialog dialog(docs, selected, this);
+            if(dialog.exec() == QDialog::Rejected)
+            {
+                e->ignore();
+                return;
+            }
+            selected = dialog.selected();
+        } while(!std::all_of(selected.begin(), selected.end(), [this](document *doc)
+                             { return save(doc, doc->path()); }));
     }
     fullScreenA->setChecked(false);
     saveSettings();
@@ -661,13 +679,13 @@ void MainWindow::saveSettings() const
 {
     LIB.saveSettings();
     grid::instance().saveSettings();
-    filelist::instance().saveSettings();
     viewPortSettings::instance().saveSettings();
     catcher::instance().saveSettings();
     unitSettings::instance().saveSettings();
     shortcutSettings::instance().saveSettings();
 
     QSettings settings("clazzes.org", "Colin");
+    settings.setValue("recentFileList", recentFiles);
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());
     page->saveLayout();
@@ -688,14 +706,14 @@ void MainWindow::launchToolTip()
     if(a == undoA)
     {
         title = tr("undo");
-        description = filelist::instance().undoGroup()->undoText();
+        description = undo.undoText();
         if(description == "")
             description = tr("nothing to undo");
     }
     else if(a == redoA)
     {
         title = tr("redo");
-        description = filelist::instance().undoGroup()->redoText();
+        description = undo.redoText();
         if(description == "")
             description = tr("nothing to redo");
     }
@@ -703,9 +721,9 @@ void MainWindow::launchToolTip()
     {
         shortcut = QKeySequence(Qt::Key_Escape); // see keyPressEvent()
     }
-    else if(a == calcA && filelist::instance().currentFile() != 0)
+    else if(a == calcA && currentFile() != 0)
     {
-        const int indeterminacy = filelist::instance().currentFile()->indeterminacy();
+        const int indeterminacy = currentFile()->indeterminacy();
         if(indeterminacy == 0)
             description.append("\n\n" + tr("system is statically determinate."));
         else if(indeterminacy > 0)
@@ -766,30 +784,30 @@ void MainWindow::aboutQt()
 
 void MainWindow::selectAll()
 {
-    filelist::instance().currentFile()->selectAll();
+    currentFile()->selectAll();
     page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::invertSelection()
 {
-    filelist::instance().currentFile()->invertSelection();
+    currentFile()->invertSelection();
     page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::deselectAll()
 {
-    filelist::instance().currentFile()->deselectAll();
+    currentFile()->deselectAll();
     page->viewports()->repaintyourChildren();
 }
 
 void MainWindow::zoomAll()
 {
-    page->viewports()->zoomAll(filelist::instance().currentFile()->boundingRect());
+    page->viewports()->zoomAll(currentFile()->boundingRect());
 }
 
 void MainWindow::deleteSelection()
 {
-    filelist::instance().currentFile()->deleteSelection();
+    currentFile()->deleteSelection();
 }
 
 void MainWindow::fullScreen(const bool &on)
@@ -827,7 +845,7 @@ static void startThread(Solver *w)
 
 void MainWindow::calculate()
 {
-    Structure *tw = filelist::instance().currentFile();
+    Structure *tw = currentFile();
     newsLabel *news = page->news();
     if(tw->indeterminacy() < 0)
     {
@@ -838,7 +856,7 @@ void MainWindow::calculate()
     Solver *w = new Solver(tw);
     connect(w, &Solver::calcFinished, news, [=, this]
             {
-                if(tw->isCalculated() && tw == filelist::instance().currentFile())
+                if(tw->isCalculated() && tw == currentFile())
                     scales->autoScale();
                 news->showNews(tw->isCalculated() ? tr("calculation finished") : tr("calculation failed")); });
     startThread(w);
@@ -849,7 +867,7 @@ static const int maxNodes = 150; // more would block the window, they need a thr
 void MainWindow::autoCalculate()
 {
     calcPause->stop();
-    Structure *tw = filelist::instance().currentFile();
+    Structure *tw = currentFile();
     if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->indeterminacy() < 0)
         return;
     if(tw->node_n() > maxNodes)
@@ -861,12 +879,12 @@ void MainWindow::autoCalculate()
 // without a message, and the scales only change if there were no results to see before
 void MainWindow::calculateQuietly()
 {
-    Structure *tw = filelist::instance().currentFile();
+    Structure *tw = currentFile();
     const bool nothingShown = !tw->hasDeformation(); // e.g. without loads
     Solver *w = new Solver(tw);
     connect(w, &Solver::calcFinished, this, [=, this]
             {
-                if(nothingShown && tw == filelist::instance().currentFile() && tw->hasDeformation())
+                if(nothingShown && tw == currentFile() && tw->hasDeformation())
                     scales->autoScale(); });
     if(tw->node_n() > maxNodes)
         startThread(w);
@@ -877,9 +895,8 @@ void MainWindow::calculateQuietly()
     }
 }
 
-static void copySelection(const QPointF &base)
+static void copySelection(const Structure &tw, const QPointF &base)
 {
-    const Structure &tw = *filelist::instance().currentFile();
     if(!tw.isSelectionEmpty())
         XmlWriter::toClipboard([&](XmlWriter &w)
                                { w.writeSelection(tw, base); });
@@ -887,7 +904,7 @@ static void copySelection(const QPointF &base)
 
 void MainWindow::copy()
 {
-    copySelection(QPointF());
+    copySelection(*currentFile(), QPointF());
 }
 
 void MainWindow::cut()
@@ -936,7 +953,7 @@ void MainWindow::cutBase()
 
 void MainWindow::copyBase(const QPointF &p)
 {
-    copySelection(p);
+    copySelection(*currentFile(), p);
     if(removeSelectionAfterCopy)
         deleteSelection();
 }

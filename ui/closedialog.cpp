@@ -5,9 +5,8 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include "colinicons.h"
-#include "savefile.h"
 
-closeDialog::closeDialog(const QList<document *> &files, QWidget *parent) :
+closeDialog::closeDialog(const QList<document *> &files, const QList<document *> &selected, QWidget *parent) :
     QDialog(parent), files(files)
 {
     QGridLayout *layout = new QGridLayout(this);
@@ -23,35 +22,33 @@ closeDialog::closeDialog(const QList<document *> &files, QWidget *parent) :
     QWidget *area = new QWidget(this);
     QVBoxLayout *list = new QVBoxLayout(area);
 
-    for(int i = 0; i < files.size(); i++)
+    for(document *file : files)
     {
-        checker.append(new QCheckBox(files[i]->name()));
-        if(!files[i]->isChanged())
-        {
-            checker[i]->setDisabled(true);
-            checker[i]->setText(checker[i]->text() + " - " + tr("unchanged"));
-        }
-        else
-        {
-            checker[i]->setChecked(true);
-        }
-        list->addWidget(checker[i]);
+        const bool changed = file->isChanged();
+        QCheckBox *check = new QCheckBox(changed ? file->name() : file->name() + " - " + tr("unchanged"));
+        check->setEnabled(changed);
+        check->setChecked(changed && selected.contains(file));
+        checker.append(check);
+        list->addWidget(check);
     }
     scrollArea->setWidget(area); // at last, the dialog gets the size of it
     setWindowIcon(colinIcons::instance().icon(Colin::Save));
     setWindowTitle(tr("save changed files?"));
 
-    connect(ok, &QPushButton::clicked, this, &closeDialog::oke);
+    connect(ok, &QPushButton::clicked, this, &closeDialog::accept);
     connect(escape, &QPushButton::clicked, this, &closeDialog::reject);
-    connect(wS, &QPushButton::clicked, this, &closeDialog::accept);
+    connect(wS, &QPushButton::clicked, this, [this]
+            {
+                for(QCheckBox *check : checker)
+                    check->setChecked(false);
+                accept(); });
 }
 
-void closeDialog::oke()
+QList<document *> closeDialog::selected() const
 {
-    for(int i = 0; i < checker.count(); i++)
-    {
-        if(checker[i]->isChecked() && !saveFile(files[i], files[i]->path(), this))
-            return;
-    }
-    accept();
+    QList<document *> all;
+    for(int i = 0; i < files.size(); i++)
+        if(checker[i]->isChecked())
+            all.append(files[i]);
+    return all;
 }

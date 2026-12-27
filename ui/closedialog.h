@@ -9,14 +9,13 @@
 
 #include "document.h"
 
+/* Asks which of the changed files should be saved before Colin quits */
 class closeDialog : public QDialog
 {
     Q_OBJECT
 public:
-    closeDialog(const QList<document *> &files, QWidget *parent);
-
-private slots:
-    void oke();
+    closeDialog(const QList<document *> &files, const QList<document *> &selected, QWidget *parent);
+    QList<document *> selected() const;
 
 private:
     const QList<document *> files;

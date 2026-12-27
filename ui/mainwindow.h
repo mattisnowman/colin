@@ -14,6 +14,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QClipboard>
+#include <QUndoGroup>
 
 #include "swidget.h"    // settings
 #include "libwidget.h"  // materials and cross sections
@@ -82,6 +83,10 @@ private:
     void addFile(document *doc);
     void setPage(filePage *file);
     void open(const QString &path); // with a message if it is not possible
+    // asks for a name if the path is empty. false: it was canceled or the file can't be written
+    bool save(document *doc, const QString &path);
+    void addRecentFile(const QString &path);
+    Structure *currentFile() const; // 0 in the settings and the library
 
 public slots:
     void newFile();
@@ -91,9 +96,7 @@ public slots:
     void autoCalculate();
     void calculateQuietly();
 
-    void saveCurrent();
     void openT();
-    void saveAsT();
 
     void launchToolTip();
     void aboutMe();
@@ -150,6 +153,8 @@ private:
     QList<QWidget *> pages;  // the settings and the library, if they are open
     filePage *page;          // the current file, still there behind the settings and the library
     int newFileCount = 0;
+    QStringList recentFiles;
+    QUndoGroup undo;
 
     QRect geometryBeforeFullScreen;
     bool wasMaximized;
