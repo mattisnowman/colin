@@ -6,6 +6,8 @@
 #include <QTimer>
 
 #include "abstractcolintooltip.h"
+#include "gridlines.h"
+#include "svgicons.h"
 
 /* News of the program in the lower right corner of the drawing, e.g. mistakes in the
  * structure or in the cross section. Only visible if there are any, a click closes it
@@ -35,9 +37,11 @@ public:
             showNews(tr("warnings"));
     }
 
-    // the title alone disappears after a while
-    void showNews(const QString &title)
+    // the title alone has no icon and disappears after a while
+    void showNews(const QString &title, const QString &iconName = "warning")
     {
+        icon = news.isEmpty() ? QString() : iconName;
+        setContentsMargins(icon.isEmpty() ? 0 : svgIcons::iconSize().width() + margin(), 0, 0, 0);
         setText((QStringList("<b>" + title + "</b>") + news).join("<br>"));
         place();
         show();
@@ -59,6 +63,14 @@ protected:
     {
         QPainter p(this);
         abstractColinToolTip::drawPanel(&p, rect(), palette());
+        if(icon == "error")
+        {
+            QPalette tint = palette();
+            tint.setColor(QPalette::Window, faded(QColor(224, 72, 62), 35));
+            abstractColinToolTip::drawPanel(&p, rect(), tint);
+        }
+        if(!icon.isEmpty())
+            svgIcons::svgIcon(icon).paint(&p, margin(), 0, svgIcons::iconSize().width(), height());
         p.end();
 
         QLabel::paintEvent(e);
@@ -76,6 +88,7 @@ private:
     }
 
     QStringList news;
+    QString icon;
 };
 
 #endif // NEWSLABEL_H

@@ -849,7 +849,7 @@ void MainWindow::calculate()
     newsLabel *news = page->news();
     if(tw->indeterminacy() < 0)
     {
-        news->showNews(tr("calculation failed"));
+        news->showNews(tr("calculation failed"), "error");
         return;
     }
 
@@ -858,7 +858,10 @@ void MainWindow::calculate()
             {
                 if(tw->isCalculated() && tw == currentFile())
                     scales->autoScale();
-                news->showNews(tw->isCalculated() ? tr("calculation finished") : tr("calculation failed")); });
+                if(tw->isCalculated())
+                    news->showNews(tr("calculation finished"));
+                else
+                    news->showNews(tr("calculation failed"), "error"); });
     startThread(w);
 }
 

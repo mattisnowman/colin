@@ -85,6 +85,7 @@ VARIANTS = {
 ACCENTS = {                       # (top, bottom[, where the gradient starts])
     'red': ('#ff1f1f', '#a40808', 7.5),
     'green': ('#1ee01e', '#00a300', 7.5),
+    'yellow': ('#ffd23c', '#eba000', 7.5),
 }
 GRADIENT_Y = (0.0, 32.0)
 SHADOW_OFFSET = (0.45, 0.6)
@@ -1525,7 +1526,7 @@ def swoosh(cx, cy, half_w, sag, thick, head_len, head_half, grow=0.4, head_off=0
     return solid(*pts, grow=grow)
 
 
-def star(c, angles, length, half, core='ink', r_end=0.5, r_in=0.5):
+def star(c, angles, length, half, core='ink', r_end=0.5, r_in=0.5, ring=False):
     """Solid arms of width 2*half from c (an X or a plus), their ends'
     corners rounded by r_end, the corners between them by r_in."""
     pts = []
@@ -1536,7 +1537,7 @@ def star(c, angles, length, half, core='ink', r_end=0.5, r_in=0.5):
         end = add(c, mul(u, length))
         pts.append(sub(end, mul(n, half)))
         pts.append(add(end, mul(n, half)))
-    return Shape(round_corners(pts, r_end, r_in), 'area', core=core, ring=False)
+    return Shape(round_corners(pts, r_end, r_in), 'area', core=core, ring=ring)
 
 
 def ground(x0, x1, y, depth=4.3, radius=23.6, soft=1.4, step=4 / 3, phase=0.64, w=0.75):
@@ -2596,6 +2597,17 @@ def _ok(pts=((2.6, 20.0), (6.8, 15.8), (11.0, 19.5), (21.9, 8.6), (30.6, 8.6), (
     """A tick: the short arm's end, the corner inside, the long arm's flat top
     end and the bottom point; corners rounded by grow."""
     return [solid(*pts, grow=grow)]
+
+
+@icon('warning')
+def _warning(c=16.0):
+    return [area((c - 4.6, 2.6), (c + 4.6, 2.6), (c + 2.7, 20.2), (c - 2.7, 20.2), core='yellow'),
+            node((c, 26.0), 3.4, core='yellow')]
+
+
+@icon('error')
+def _error():
+    return [star((16.0, 16.0), (-45, 45, 135, 225), 14.2, 4.6, core='red', r_end=0.0, r_in=CORNER + OUT, ring=True)]
 
 
 @icon('close')
