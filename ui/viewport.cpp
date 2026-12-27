@@ -629,6 +629,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
         if(cC != catcher::CatchedNothing)
         {
+            tw->beginScript(tr("paste"));
             Load l = toPaste_->load(0);
             l.setBeam(catched);
             if(l.set() >= 0)
@@ -640,7 +641,6 @@ void viewport::mousePressEvent(QMouseEvent *e)
                     set = tw->addLoadSet(b);
                 l.setSet(set);
             }
-            tw->beginScript(tr("paste"));
             tw->addLoad(l);
             tw->prepareFor(l);
             tw->endScript();
