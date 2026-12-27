@@ -630,7 +630,7 @@ void viewport::resizeEvent(QResizeEvent *)
 QPointF viewport::basePointAt(QPointF p) const
 {
     catcher::CatchCases cC = catcher::CatchedNode | catcher::CatchedGrid;
-    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
+    const int catched = catcher::instance().doYourWork(&p, &cC, globalMatrix());
     if(cC == catcher::CatchedNode)
         return tw->node(catched).toQPointF();
     p = globalMatrix().inverted().map(p);
