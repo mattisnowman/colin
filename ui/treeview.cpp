@@ -324,26 +324,30 @@ void treeView::actualSelection()
     if(selectionisUpToDate)
         return;
     selectionisUpToDate = true;
-    if(!tw->isSelectionEmpty())
-        clearSelection(); // also the rows that are not in the drawing, like the load sets
+    // few ranges at once, Qt compares each one with all others
+    QItemSelection selected, others;
+    const auto add = [&](QTreeWidgetItem *row, const bool &isSelected)
+    {
+        QItemSelection &ranges = isSelected && !row->isHidden() ? selected : others;
+        const QModelIndex index = indexFromItem(row);
+        const bool isNext = !ranges.isEmpty() && ranges.last().bottomRight() == index.siblingAtRow(index.row() - 1);
+        ranges.select(isNext ? QModelIndex(ranges.takeLast().topLeft()) : index, index);
+    };
     for(int i = 0; i < tw->node_n(); i++)
     {
-        nodeParent->child(i)->setSelected(tw->node(i).isSelected());
+        add(nodeParent->child(i), tw->node(i).isSelected());
         if(tw->node(i).hasSupport())
-        {
-            nodeParent->child(i)->child(0)->setSelected(tw->node(i).support().isSelected());
-        }
+            add(nodeParent->child(i)->child(0), tw->node(i).support().isSelected());
     }
     for(int i = 0; i < tw->beam_n(); i++)
-        beamParent->child(i)->setSelected(tw->beam(i).isSelected());
-    for(int i = 0; i < tw->load_n(); i++)
-        for(const QTreeWidgetItem *list : {forceParent, temperatureParent, displacementParent})
-        {
-            QTreeWidgetItem *row = list->child(i);
-            const bool selected = tw->load(i).isSelected() && !row->isHidden();
-            if(row->isSelected() != selected)
-                row->setSelected(selected);
-        }
+        add(beamParent->child(i), tw->beam(i).isSelected());
+    for(const QTreeWidgetItem *list : {forceParent, temperatureParent, displacementParent})
+        for(int i = 0; i < tw->load_n(); i++)
+            add(list->child(i), tw->load(i).isSelected());
+    if(selected.isEmpty()) // the rows that are not in the drawing stay selected, like the load sets
+        selectionModel()->select(others, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    else
+        selectionModel()->select(selected, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     selectionisUpToDate = false;
 }
 
