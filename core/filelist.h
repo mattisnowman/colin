@@ -35,11 +35,11 @@
 #include <QUndoStack>
 #include <QPair>
 
-#include "wgv_tw.h"
+#include "structure.h"
 
 struct cfile
 {
-    wgv_tw *tw;
+    Structure *tw;
     QString filename;
     QString filepath;
 };
@@ -63,13 +63,13 @@ public:
         return *instance_;
     }
 
-    wgv_tw *currentFile();
-    wgv_tw *file(const int &i) const { return files.at(i).tw; }
+    Structure *currentFile();
+    Structure *file(const int &i) const { return files.at(i).tw; }
     const int &currentIndex() const;
     QString filename(const int &i) const;
     QString filepath(const int &i) const;
 
-    void append(wgv_tw *f, QString name = "", QString path = "");
+    void append(Structure *f, QString name = "", QString path = "");
 
     void removeAt(int i);
 
@@ -83,16 +83,16 @@ public:
     const QStringList &recentFiles() const { return recUsed; }
 
 signals:
-    void currentChanged(wgv_tw *);
+    void currentChanged(Structure *);
     void currentChanged(int i);
     void recUsedCanged();
     void fileClosed();
 
 public slots:
-    void changeCurrentTo(wgv_tw *f);
+    void changeCurrentTo(Structure *f);
     void changeCurrentTo(int i);
 
-    void newFile() { append(new wgv_tw()); }
+    void newFile() { append(new Structure()); }
     void showSettings() { showPage(SettingsPage); }
     void showLibrary() { showPage(LibraryPage); }
 

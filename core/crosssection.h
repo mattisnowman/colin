@@ -22,39 +22,42 @@
  *
  ***********************************************************/
 
-#ifndef WGV_MAT_H
-#define WGV_MAT_H
+#ifndef CROSSSECTION_H
+#define CROSSSECTION_H
 
 #include <QString>
+#include <QPixmap>
 #include <QIcon>
+#include <QPointF>
+#include <QPainterPath>
+#include <QList>
 
-class wgv_mat
+class CrossSection
 {
 public:
-    wgv_mat() {}
-    wgv_mat(const double &_E, const double &_alphaT, const double &_rho, const QString &_name)
+    CrossSection() {}
+    CrossSection(const double &_A, const double &_I, const double &_h, const QString &_name)
     {
-        e = _E;
-        at = _alphaT;
-        r = _rho;
+        a = _A;
+        i = _I;
+        height = _h;
         n = _name;
     }
+    const inline double &A() const { return a; }
+    const inline double &I() const { return i; }
+    const inline double &h() const { return height; }
+    const inline QString &name() const { return n; }
 
-    const double &E() const { return e; }
-    const double &alphaT() const { return at; }
-    const double &rho() const { return r; } // density
-    const QString &name() const { return n; }
-
-    void setName(const QString &_name) { n = _name; }
+    inline void setName(const QString &name_) { n = name_; }
 
     // everything but the name
-    bool operator==(const wgv_mat &other) const { return e == other.e && at == other.at && r == other.r; }
+    bool operator==(const CrossSection &other) const { return a == other.a && i == other.i && height == other.height; }
 
 private:
-    double e;
-    double at;
-    double r;
+    double a;
+    double i;
+    double height;
     QString n;
 };
 
-#endif // WGV_MAT_H
+#endif // CROSSSECTION_H

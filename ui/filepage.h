@@ -37,7 +37,7 @@ class filePage : public QSplitter
 {
     Q_OBJECT
 public:
-    filePage(wgv_tw *tw, QWidget *parent = 0);
+    filePage(Structure *tw, QWidget *parent = 0);
 
     QTabWidget *sideBar() const { return sideBar_; }
     treeView *tree() const { return tree_; }

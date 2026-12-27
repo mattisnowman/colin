@@ -33,7 +33,7 @@
 
 filelist *filelist::instance_ = NULL;
 
-wgv_tw *filelist::currentFile()
+Structure *filelist::currentFile()
 {
     if(current_ < 0)
         return NULL;
@@ -55,7 +55,7 @@ QString filelist::filepath(const int &i) const
     return files.at(i).filepath;
 }
 
-void filelist::append(wgv_tw *f, QString name, QString path)
+void filelist::append(Structure *f, QString name, QString path)
 {
     if(name == "")
         name = QString(tr("untitled") + "_%1.xcs").arg(newfilecount++);
@@ -87,7 +87,7 @@ void filelist::removeAt(int i)
     {
         if(filecount() == 1)
             newFile();
-        wgv_tw *tw = files.takeAt(i).tw;
+        Structure *tw = files.takeAt(i).tw;
         QUndoStack *stack = stacks.takeAt(i);
         // the current tab stays, its index can change. The one before follows if it is closed itself
         changeCurrentTo(current_ > i || (current_ == i && i > 0) ? current_ - 1 : current_);
@@ -113,7 +113,7 @@ bool filelist::onlyNewFiles() const
     return true;
 }
 
-void filelist::changeCurrentTo(wgv_tw *f)
+void filelist::changeCurrentTo(Structure *f)
 {
     for(int i = 0; i < files.size(); i++)
     {
@@ -129,7 +129,7 @@ void filelist::changeCurrentTo(int i)
 {
     current_ = i;
 
-    emit currentChanged(i > -1 ? files.at(i).tw : static_cast<wgv_tw *>(0));
+    emit currentChanged(i > -1 ? files.at(i).tw : static_cast<Structure *>(0));
     emit currentChanged(i);
 
     if(i > -1)
@@ -178,7 +178,7 @@ bool filelist::openT(const QString &url)
         }
     }
 
-    wgv_tw *tw = new wgv_tw();
+    Structure *tw = new Structure();
 
     XmlReader Xr(tw);
 

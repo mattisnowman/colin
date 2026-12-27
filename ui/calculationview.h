@@ -41,7 +41,7 @@ class calculationView : public QWidget
 {
     Q_OBJECT
 public:
-    explicit calculationView(wgv_tw *tw, QWidget *parent = 0);
+    explicit calculationView(Structure *tw, QWidget *parent = 0);
 
 signals:
     void pointed(const calculationMarks &marks);
@@ -91,17 +91,17 @@ private:
     void showLoadVector();
     // adds the vectors of all loads from this row on. Returns the equation
     QString showSum(matrixView *view, const QString &symbol, const std::vector<QMap<int, double>> &ofLoads,
-                    const int &firstRow, std::vector<double> wgv_result::*sum) const;
+                    const int &firstRow, std::vector<double> Result::*sum) const;
     void showGlobal();
     void showVectors();
     QString integralFormulas() const;
     QString functions() const;
 
-    wgv_tw *tw;
+    Structure *tw;
     int beam; // that is shown
     int load; // the weight of the beams is behind the loads
     int combination; // no matter which ones are shown in the viewports
-    std::vector<wgv_dof> dofs; // also without results
+    std::vector<Dof> dofs; // also without results
     int free_n;
     QList<int> marked; // rows of K
     calculationMarks movable; // of an unstable structure

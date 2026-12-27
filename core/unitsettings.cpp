@@ -34,40 +34,40 @@ struct unit
     double factor; // from the SI unit
 };
 
-// in the order of EEH
+// in the order of EUnits
 static const unit stresses[] = {{"N/m\u00b2", 1}, {"kN/m\u00b2", 1e-3}, {"kN/cm\u00b2", 1e-7}, {"N/cm\u00b2", 1e-4}};
 static const unit springs[] = {{"N/m", 1}, {"kN/m", 1e-3}, {"kN/cm", 1e-5}, {"N/cm", 1e-2}};
 static const unit momentSprings[] = {{"Nm/rad", 1}, {"kNm/rad", 1e-3}, {"kNm/rad", 1e-3}, {"Nm/rad", 1}};
-// in the order of PMEH
+// in the order of PMUnits
 static const unit forces[] = {{"N", 1}, {"N", 1}, {"kN", 1e-3}, {"kN", 1e-3}};
 static const unit moments[] = {{"Nm", 1}, {"Ncm", 100}, {"kNm", 1e-3}, {"kNcm", 0.1}};
-// in the order of ProfEH
+// in the order of crossSectionUnits
 static const unit lengths[] = {{"m", 1}, {"cm", 100}, {"mm", 1000}};
 
 // the enums start with 1
-QString unitSettings::Eeh() const
+QString unitSettings::unitE() const
 {
     return stresses[EUnit - 1].name;
 }
-QString unitSettings::Feh() const
+QString unitSettings::unitF() const
 {
     return springs[EUnit - 1].name;
 }
-QString unitSettings::FMeh() const
+QString unitSettings::unitFM() const
 {
     return momentSprings[EUnit - 1].name;
 }
-QString unitSettings::Peh() const
+QString unitSettings::unitP() const
 {
     return forces[PMUnit - 1].name;
 }
-QString unitSettings::Meh() const
+QString unitSettings::unitM() const
 {
     return moments[PMUnit - 1].name;
 }
-QString unitSettings::Profeh() const
+QString unitSettings::unitLength() const
 {
-    return lengths[ProfUnit - 1].name;
+    return lengths[crossSectionUnit - 1].name;
 }
 
 double unitSettings::Eprefix() const
@@ -92,7 +92,7 @@ double unitSettings::Mprefix() const
 }
 double unitSettings::Profprefix() const
 {
-    return lengths[ProfUnit - 1].factor;
+    return lengths[crossSectionUnit - 1].factor;
 }
 
 // the digits before the decimal point without the first one
@@ -124,9 +124,9 @@ QString unitSettings::shortText(const double &value) const
 void unitSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
-    EUnit = static_cast<EEH>(settings.value("EH/EUnit", 1).toInt());
-    ProfUnit = static_cast<ProfEH>(settings.value("EH/ProfUnit", 1).toInt());
-    PMUnit = static_cast<PMEH>(settings.value("EH/PMUnit", 1).toInt());
+    EUnit = static_cast<EUnits>(settings.value("EH/EUnit", 1).toInt());
+    crossSectionUnit = static_cast<crossSectionUnits>(settings.value("EH/ProfUnit", 1).toInt());
+    PMUnit = static_cast<PMUnits>(settings.value("EH/PMUnit", 1).toInt());
     prec = settings.value("EH/precision", 3).toInt();
     emit settingschanged();
 }
@@ -135,26 +135,26 @@ void unitSettings::saveSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
     settings.setValue("EH/EUnit", static_cast<int>(EUnit));
-    settings.setValue("EH/ProfUnit", static_cast<int>(ProfUnit));
+    settings.setValue("EH/ProfUnit", static_cast<int>(crossSectionUnit));
     settings.setValue("EH/PMUnit", static_cast<int>(PMUnit));
     settings.setValue("EH/precision", prec);
 }
 
-void unitSettings::setPEh(unitSettings::PMEH eh)
+void unitSettings::setPMUnit(unitSettings::PMUnits unit)
 {
-    PMUnit = eh;
+    PMUnit = unit;
     emit settingschanged();
 }
 
-void unitSettings::setEEh(unitSettings::EEH eh)
+void unitSettings::setEUnit(unitSettings::EUnits unit)
 {
-    EUnit = eh;
+    EUnit = unit;
     emit settingschanged();
 }
 
-void unitSettings::setIEh(unitSettings::ProfEH eh)
+void unitSettings::setCrossSectionUnit(unitSettings::crossSectionUnits unit)
 {
-    ProfUnit = eh;
+    crossSectionUnit = unit;
     emit settingschanged();
 }
 

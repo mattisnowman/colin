@@ -35,7 +35,7 @@
 #include <QHeaderView>
 #include <QSignalBlocker>
 
-treeView::treeView(wgv_tw *tw, QWidget *parent) :
+treeView::treeView(Structure *tw, QWidget *parent) :
     QTreeWidget(parent),
     tw(tw)
 {
@@ -56,19 +56,19 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     loadParent = new QTreeWidgetItem(this);
     loadParent->setIcon(0, colinIcons::instance().icon(Colin::drawNLoad));
 
-    blsParent = new QTreeWidgetItem(this);
-    blsParent->setIcon(0, loadSetMenu::setsIcon(false));
+    loadSetParent = new QTreeWidgetItem(this);
+    loadSetParent->setIcon(0, loadSetMenu::setsIcon(false));
 
-    clsParent = new QTreeWidgetItem(this);
-    clsParent->setIcon(0, loadSetMenu::setsIcon(true));
+    combinationParent = new QTreeWidgetItem(this);
+    combinationParent->setIcon(0, loadSetMenu::setsIcon(true));
 
     setHeader();
 
     this->addTopLevelItem(nodeParent);
     this->addTopLevelItem(beamParent);
     this->addTopLevelItem(loadParent);
-    this->addTopLevelItem(blsParent);
-    this->addTopLevelItem(clsParent);
+    this->addTopLevelItem(loadSetParent);
+    this->addTopLevelItem(combinationParent);
 
     for(int i = 0; i < topLevelItemCount(); i++)
         topLevelItem(i)->setExpanded(true);
@@ -84,11 +84,11 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
 
     for(int i = 0; i < columnCount(); i++)
     {
-        nodeParent->setData(i, 32, wgv_tw::uneditable);
-        beamParent->setData(i, 32, wgv_tw::uneditable);
-        loadParent->setData(i, 32, wgv_tw::uneditable);
-        blsParent->setData(i, 32, wgv_tw::uneditable);
-        clsParent->setData(i, 32, wgv_tw::uneditable);
+        nodeParent->setData(i, 32, Structure::uneditable);
+        beamParent->setData(i, 32, Structure::uneditable);
+        loadParent->setData(i, 32, Structure::uneditable);
+        loadSetParent->setData(i, 32, Structure::uneditable);
+        combinationParent->setData(i, 32, Structure::uneditable);
     }
 
     fill();
@@ -96,14 +96,14 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     setContextMenuPolicy(Qt::CustomContextMenu);
 
     connect(&unitSettings::instance(), SIGNAL(settingschanged()),
-                                              this, SLOT(actualEH()));
+                                              this, SLOT(actualizeUnits()));
 
     // the beams show the names of their material and cross section
-    connect(&LIB, SIGNAL(matEdited(int)),
-                  this, SLOT(actualizeBeams()));
+    connect(&LIB, SIGNAL(materialEdited(int)),
+                         this, SLOT(actualizeBeams()));
 
-    connect(&LIB, SIGNAL(profileEdited(int)),
-                  this, SLOT(actualizeBeams()));
+    connect(&LIB, SIGNAL(crossSectionEdited(int)),
+                         this, SLOT(actualizeBeams()));
 
     connect(tw, SIGNAL(selectionChanged()),
                        this, SLOT(actualSelection()));
@@ -141,29 +141,29 @@ treeView::treeView(wgv_tw *tw, QWidget *parent) :
     connect(tw, SIGNAL(erasedLoad(int)),
                        this, SLOT(removeLoad(int)));
 
-    connect(tw, SIGNAL(addedBLS(int)),
-                       this, SLOT(addBLS(int)));
+    connect(tw, SIGNAL(addedLoadSet(int)),
+                       this, SLOT(addLoadSet(int)));
 
-    connect(tw, SIGNAL(addedCLS(int)),
-                       this, SLOT(addCLS(int)));
+    connect(tw, SIGNAL(addedCombination(int)),
+                       this, SLOT(addCombination(int)));
 
-    connect(tw, SIGNAL(changedBLS(int)),
-                       this, SLOT(setBLS(int)));
+    connect(tw, SIGNAL(changedLoadSet(int)),
+                       this, SLOT(setLoadSet(int)));
 
-    connect(tw, SIGNAL(changedCLS(int)),
-                       this, SLOT(setCLS(int)));
+    connect(tw, SIGNAL(changedCombination(int)),
+                       this, SLOT(setCombination(int)));
 
-    connect(tw, SIGNAL(erasedBLS(int)),
-                       this, SLOT(removeBLS(int)));
+    connect(tw, SIGNAL(erasedLoadSet(int)),
+                       this, SLOT(removeLoadSet(int)));
 
-    connect(tw, SIGNAL(erasedCLS(int)),
-                       this, SLOT(removeCLS(int)));
+    connect(tw, SIGNAL(erasedCombination(int)),
+                       this, SLOT(removeCombination(int)));
 
-    connect(tw, SIGNAL(changedCurrentBLS()),
-                       this, SLOT(actualizeBLS()));
+    connect(tw, SIGNAL(changedCurrentLoadSet()),
+                       this, SLOT(actualizeLoadSet()));
 
-    connect(tw, SIGNAL(changedActiveCLS()),
-                       this, SLOT(actualizeCLS()));
+    connect(tw, SIGNAL(changedActiveCombination()),
+                       this, SLOT(actualizeCombination()));
 
     connect(this, SIGNAL(itemSelectionChanged()),
                          this, SLOT(selectedStructChanged()));
@@ -198,9 +198,9 @@ void treeView::addNode(const int &i)
     QTreeWidgetItem *node = new QTreeWidgetItem();
     node->setIcon(0, colinIcons::instance().icon(Colin::drawNode));
 
-    node->setData(0, 32, wgv_tw::ID_node);
-    node->setData(1, 32, wgv_tw::x);
-    node->setData(2, 32, wgv_tw::z);
+    node->setData(0, 32, Structure::ID_node);
+    node->setData(1, 32, Structure::x);
+    node->setData(2, 32, Structure::z);
 
     insertRow(nodeParent, i, node);
     setNode(i);
@@ -212,18 +212,18 @@ void treeView::addBeam(const int &i)
 {
     QTreeWidgetItem *beam = new QTreeWidgetItem();
     beam->setIcon(0, colinIcons::instance().icon(Colin::drawBeam));
-    beam->setData(0, 32, wgv_tw::ID_beam);
-    beam->setData(1, 32, wgv_tw::leftNode);
-    beam->setData(2, 32, wgv_tw::rightNode);
-    beam->setData(3, 32, wgv_tw::Mat);
-    beam->setData(4, 32, wgv_tw::Profile);
+    beam->setData(0, 32, Structure::ID_beam);
+    beam->setData(1, 32, Structure::leftNode);
+    beam->setData(2, 32, Structure::rightNode);
+    beam->setData(3, 32, Structure::material);
+    beam->setData(4, 32, Structure::crossSection);
 
     QTreeWidgetItem *joints;
 
     for(int j = 0; j < 6; j++)
     {
         joints = new QTreeWidgetItem(beam);
-        joints->setData(1, 32, wgv_tw::Spring);
+        joints->setData(1, 32, Structure::Spring);
     }
 
     insertRow(beamParent, i, beam); // with its hinges, changes of a shown row are taken as an input
@@ -235,9 +235,9 @@ void treeView::addBeam(const int &i)
 void treeView::addLoad(const int &i)
 {
     QTreeWidgetItem *load = new QTreeWidgetItem();
-    load->setData(0, 32, wgv_tw::ID_load);
-    load->setData(1, 32, wgv_tw::theLoadsBeam);
-    load->setData(5, 32, wgv_tw::LoadSet);
+    load->setData(0, 32, Structure::ID_load);
+    load->setData(1, 32, Structure::theLoadsBeam);
+    load->setData(5, 32, Structure::theLoadsSet);
 
     insertRow(loadParent, i, load);
     setLoad(i);
@@ -291,7 +291,7 @@ QString treeView::springText(const bool &locked, const double &c)
     return c == 0 ? tr("free") : "c = " + unitSettings::instance().shortText(c);
 }
 
-void treeView::setNode(const int &i, const wgv_node &n)
+void treeView::setNode(const int &i, const Node &n)
 {
     blockSignals(true);
     QTreeWidgetItem *node = nodeParent->child(i);
@@ -300,24 +300,24 @@ void treeView::setNode(const int &i, const wgv_node &n)
     node->setText(1, unitSettings::instance().shortText(n.x()));
     node->setText(2, unitSettings::instance().shortText(n.z()));
     // the angle belongs to the support, without one there is nothing to rotate
-    node->setData(3, 32, n.hasbearing() ? wgv_tw::alpha_k : wgv_tw::uneditable);
-    node->setText(3, n.hasbearing() ? unitSettings::instance().shortText(-n.angle() * ANGLEPREFIX) : QString());
-    if(n.hasbearing())
+    node->setData(3, 32, n.hasSupport() ? Structure::alpha_k : Structure::uneditable);
+    node->setText(3, n.hasSupport() ? unitSettings::instance().shortText(-n.angle() * ANGLEPREFIX) : QString());
+    if(n.hasSupport())
     {
         if(node->childCount() == 0)
         {
             bear = new QTreeWidgetItem(node);
-            bear->setData(1, 32, wgv_tw::Bearing_h);
-            bear->setData(2, 32, wgv_tw::Bearing_v);
-            bear->setData(3, 32, wgv_tw::Bearing_m);
+            bear->setData(1, 32, Structure::Support_h);
+            bear->setData(2, 32, Structure::Support_v);
+            bear->setData(3, 32, Structure::Support_m);
         }
         else
             bear = node->child(0);
-        bear->setIcon(0, colinIcons::instance().icon(n.bearing().simpleform()));
-        bear->setSelected(n.bearing().isSelected());
+        bear->setIcon(0, colinIcons::instance().icon(n.support().simpleform()));
+        bear->setSelected(n.support().isSelected());
 
         for(int j = 0; j < 3; j++)
-            bear->setText(j + 1, springText(n.bearing().fixed(j), n.bearing().c(j) * unitSettings::instance().springFactor(j)));
+            bear->setText(j + 1, springText(n.support().fixed(j), n.support().c(j) * unitSettings::instance().springFactor(j)));
     }
     else
     {
@@ -331,7 +331,7 @@ void treeView::setNode(const int &i, const wgv_node &n)
     blockSignals(false);
 }
 
-void treeView::showEnds(QTreeWidgetItem *item, const wgv_beam &b)
+void treeView::showEnds(QTreeWidgetItem *item, const Beam &b)
 {
     item->setText(1, QString::number(b.leftNodeI()));
     item->setText(2, QString::number(b.rightNodeI()));
@@ -347,14 +347,14 @@ void treeView::actualizePositions()
         loadParent->child(i)->setText(1, QString::number(tw->load(i).at()));
 }
 
-void treeView::setBeam(const int &i, const wgv_beam &b)
+void treeView::setBeam(const int &i, const Beam &b)
 {
     blockSignals(true);
     QTreeWidgetItem *beam = beamParent->child(i);
     beam->setSelected(b.isSelected());
     showEnds(beam, b);
-    beam->setText(3, QString("%1").arg(b.Mat().name()));
-    beam->setText(4, QString("%1").arg(b.Profile().name()));
+    beam->setText(3, QString("%1").arg(b.material().name()));
+    beam->setText(4, QString("%1").arg(b.crossSection().name()));
 
     const colinIcons &icons = colinIcons::instance();
     const QIcon hinges[3] = {icons.icon(Colin::drawJointN), icons.icon(Colin::drawJointQ), icons.icon(Colin::drawJointM)};
@@ -371,12 +371,12 @@ void treeView::setBeam(const int &i, const wgv_beam &b)
     blockSignals(false);
 }
 
-QString treeView::loadTitle(const int &i, const wgv_load &l)
+QString treeView::loadTitle(const int &i, const Load &l)
 {
     return QString("#%1 %2").arg(i).arg(loadNames().value(int(l.typ())));
 }
 
-void treeView::setLoad(const int &i, const wgv_load &l)
+void treeView::setLoad(const int &i, const Load &l)
 {
     blockSignals(true);
     QTreeWidgetItem *load = loadParent->child(i);
@@ -385,9 +385,9 @@ void treeView::setLoad(const int &i, const wgv_load &l)
     load->setText(0, loadTitle(i, l));
     showPlace(load, l);
     load->setText(1, QString::number(l.at()));
-    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
     {
-        load->setData(2 + c, 32, l.has(c) ? wgv_tw::Px + int(c) : wgv_tw::uneditable);
+        load->setData(2 + c, 32, l.has(c) ? Structure::Px + int(c) : Structure::uneditable);
         load->setText(2 + c, l.has(c) ? unitSettings::instance().shortText(l.value(c) * loadValue(l, c).factor) : "-");
     }
     showSet(load, l);
@@ -395,7 +395,7 @@ void treeView::setLoad(const int &i, const wgv_load &l)
 }
 
 // if the position is the number of a node or of a beam
-void treeView::showPlace(QTreeWidgetItem *item, const wgv_load &l)
+void treeView::showPlace(QTreeWidgetItem *item, const Load &l)
 {
     const QSignalBlocker blocker(this);
     item->setIcon(1, colinIcons::instance().icon(l.isOnBeam() ? Colin::drawBeam : Colin::drawNode));
@@ -405,17 +405,17 @@ void treeView::showPlace(QTreeWidgetItem *item, const wgv_load &l)
  *  LOAD SETS AND LOAD COMBINATIONS   *
  **************************************/
 
-void treeView::showSet(QTreeWidgetItem *item, const wgv_load &l)
+void treeView::showSet(QTreeWidgetItem *item, const Load &l)
 {
-    item->setText(5, l.set() < 0 ? treeDelegate::tr("none") : tw->bls(l.set()).name());
-    item->setIcon(5, l.set() < 0 ? QIcon() : loadSetMenu::icon(tw->bls(l.set()).color()));
+    item->setText(5, l.set() < 0 ? treeDelegate::tr("none") : tw->loadSet(l.set()).name());
+    item->setIcon(5, l.set() < 0 ? QIcon() : loadSetMenu::icon(tw->loadSet(l.set()).color()));
 }
 
 QTreeWidgetItem *treeView::newRow(const int &kind, const QStringList &hints, const QIcon &icon)
 {
     QTreeWidgetItem *row = new QTreeWidgetItem();
     for(int j = 0; j < columnCount(); j++)
-        row->setData(j, 32, wgv_tw::uneditable);
+        row->setData(j, 32, Structure::uneditable);
     row->setIcon(0, icon);
     for(int j = 0; j < hints.size(); j++)
     {
@@ -423,7 +423,7 @@ QTreeWidgetItem *treeView::newRow(const int &kind, const QStringList &hints, con
         row->setData(j + 1, treeDelegate::hintRole, hints.at(j));
         showHint(row, j + 1);
     }
-    if(kind == wgv_tw::newCLSBLS)
+    if(kind == Structure::newCombinedSet)
         row->setText(2, tr("factor"));
     for(int j = 0; j < columnCount(); j++)
         row->setForeground(j, palette().brush(QPalette::Disabled, QPalette::Text));
@@ -441,78 +441,78 @@ void treeView::closeOpenEditor()
     openitem = 0;
 }
 
-void treeView::addBLS(const int &i)
+void treeView::addLoadSet(const int &i)
 {
     QTreeWidgetItem *set = new QTreeWidgetItem();
-    set->setData(0, 32, wgv_tw::ID_bls);
-    set->setData(1, 32, wgv_tw::BLSname);
+    set->setData(0, 32, Structure::ID_loadSet);
+    set->setData(1, 32, Structure::loadSetName);
 
     set->setIcon(0, loadSetMenu::setsIcon(false));
-    blsParent->insertChild(i, set);
-    actualizeBLS();
+    loadSetParent->insertChild(i, set);
+    actualizeLoadSet();
 }
 
-void treeView::removeBLS(const int &i)
+void treeView::removeLoadSet(const int &i)
 {
     closeOpenEditor();
-    deleteRow(blsParent->child(i));
-    actualizeBLS();
+    deleteRow(loadSetParent->child(i));
+    actualizeLoadSet();
 }
 
-void treeView::setBLS(const int &)
+void treeView::setLoadSet(const int &)
 {
     // the name is also shown by the loads and the combinations
-    actualizeBLS();
+    actualizeLoadSet();
 }
 
-void treeView::actualizeBLS()
+void treeView::actualizeLoadSet()
 {
     const QSignalBlocker blocker(this);
-    for(int i = 0; i < rowCount(blsParent); i++)
+    for(int i = 0; i < rowCount(loadSetParent); i++)
     {
-        QTreeWidgetItem *set = blsParent->child(i);
+        QTreeWidgetItem *set = loadSetParent->child(i);
         set->setText(0, QString("#%1").arg(i));
-        set->setText(1, tw->bls(i).name());
-        set->setIcon(2, loadSetMenu::icon(tw->bls(i).color()));
-        set->setText(2, tw->bls(i).color().name());
+        set->setText(1, tw->loadSet(i).name());
+        set->setIcon(2, loadSetMenu::icon(tw->loadSet(i).color()));
+        set->setText(2, tw->loadSet(i).color().name());
         QFont f(font());
-        f.setBold(i == tw->currentBLS()); // new loads get this set
+        f.setBold(i == tw->currentLoadSet()); // new loads get this set
         set->setFont(1, f);
     }
     for(int i = 0; i < rowCount(loadParent); i++)
         showSet(loadParent->child(i), tw->load(i));
-    actualizeCLS();
+    actualizeCombination();
 }
 
-void treeView::addCLS(const int &i)
+void treeView::addCombination(const int &i)
 {
     QTreeWidgetItem *set = new QTreeWidgetItem();
-    set->setData(0, 32, wgv_tw::ID_cls);
-    set->setData(1, 32, wgv_tw::CLSname);
-    set->setData(2, 32, wgv_tw::CLSactive);
+    set->setData(0, 32, Structure::ID_combination);
+    set->setData(1, 32, Structure::combinationName);
+    set->setData(2, 32, Structure::combinationActive);
     set->setIcon(0, loadSetMenu::setsIcon(true));
-    set->addChild(newRow(wgv_tw::newCLSBLS, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
+    set->addChild(newRow(Structure::newCombinedSet, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
 
-    clsParent->insertChild(i, set);
+    combinationParent->insertChild(i, set);
     set->setExpanded(true);
-    actualizeCLS();
+    actualizeCombination();
 }
 
-void treeView::removeCLS(const int &i)
+void treeView::removeCombination(const int &i)
 {
     closeOpenEditor();
-    deleteRow(clsParent->child(i));
-    actualizeCLS();
+    deleteRow(combinationParent->child(i));
+    actualizeCombination();
 }
 
-void treeView::setCLS(const int &i)
+void treeView::setCombination(const int &i)
 {
     const QSignalBlocker blocker(this);
-    const wgv_cls &c = tw->cls(i);
-    QTreeWidgetItem *set = clsParent->child(i);
+    const Combination &c = tw->combination(i);
+    QTreeWidgetItem *set = combinationParent->child(i);
     set->setText(0, QString("#%1").arg(i));
     set->setText(1, c.name());
-    set->setCheckState(2, tw->isActiveCLS(i) ? Qt::Checked : Qt::Unchecked); // its results are shown
+    set->setCheckState(2, tw->isActiveCombination(i) ? Qt::Checked : Qt::Unchecked); // its results are shown
 
     // the rows are reused, one of them may just be edited
     if(rowCount(set) > c.count())
@@ -523,44 +523,44 @@ void treeView::setCLS(const int &i)
     {
         QTreeWidgetItem *part = new QTreeWidgetItem();
         for(int j = 0; j < columnCount(); j++)
-            part->setData(j, 32, wgv_tw::uneditable);
-        part->setData(1, 32, wgv_tw::CLSBLS);
-        part->setData(2, 32, wgv_tw::CLSBLSfac);
+            part->setData(j, 32, Structure::uneditable);
+        part->setData(1, 32, Structure::combinedSet);
+        part->setData(2, 32, Structure::combinedSetFactor);
         set->insertChild(rowCount(set), part);
     }
     for(int j = 0; j < c.count(); j++)
     {
-        set->child(j)->setIcon(1, loadSetMenu::icon(tw->bls(c.bls(j)).color()));
-        set->child(j)->setText(1, tw->bls(c.bls(j)).name());
+        set->child(j)->setIcon(1, loadSetMenu::icon(tw->loadSet(c.loadSet(j)).color()));
+        set->child(j)->setText(1, tw->loadSet(c.loadSet(j)).name());
         set->child(j)->setText(2, unitSettings::instance().shortText(c.fac(j)));
     }
 }
 
-void treeView::actualizeCLS()
+void treeView::actualizeCombination()
 {
-    for(int i = 0; i < rowCount(clsParent); i++)
-        setCLS(i);
+    for(int i = 0; i < rowCount(combinationParent); i++)
+        setCombination(i);
 }
 
-void treeView::chooseColor(const int &bls)
+void treeView::chooseColor(const int &loadSet)
 {
-    const QColor color = QColorDialog::getColor(tw->bls(bls).color(), this, tw->bls(bls).name());
-    if(color.isValid() && color != tw->bls(bls).color())
-        tw->setBLSColor(bls, color);
+    const QColor color = QColorDialog::getColor(tw->loadSet(loadSet).color(), this, tw->loadSet(loadSet).name());
+    if(color.isValid() && color != tw->loadSet(loadSet).color())
+        tw->setLoadSetColor(loadSet, color);
 }
 
-void treeView::popupBLSMenu(const QPoint &p, const int &bls)
+void treeView::popupLoadSetMenu(const QPoint &p, const int &loadSet)
 {
     QMenu menu(this);
     QAction *newA = menu.addAction(tr("new load set"));
     QAction *colorA = 0, *currentA = 0, *deleteA = 0;
-    if(bls >= 0)
+    if(loadSet >= 0)
     {
         menu.addSeparator();
         colorA = menu.addAction(tr("color"));
         currentA = menu.addAction(tr("use for new loads"));
         currentA->setCheckable(true);
-        currentA->setChecked(bls == tw->currentBLS());
+        currentA->setChecked(loadSet == tw->currentLoadSet());
         menu.addSeparator();
         deleteA = menu.addAction(tr("delete"));
     }
@@ -570,44 +570,44 @@ void treeView::popupBLSMenu(const QPoint &p, const int &bls)
         return;
     closeOpenEditor();
     if(a == newA)
-        tw->addBLS(wgv_bls(tr("load set %1").arg(tw->bls_n() + 1)));
+        tw->addLoadSet(LoadSet(tr("load set %1").arg(tw->loadSet_n() + 1)));
     else if(a == colorA)
-        chooseColor(bls);
+        chooseColor(loadSet);
     else if(a == currentA)
-        tw->setCurrentBLS(bls);
+        tw->setCurrentLoadSet(loadSet);
     else if(a == deleteA)
-        tw->removeBLS(bls);
+        tw->removeLoadSet(loadSet);
 }
 
-void treeView::addLoadSetMenu(QMenu *menu, const int &cls)
+void treeView::addLoadSetMenu(QMenu *menu, const int &combination)
 {
     QMenu *addM = menu->addMenu(tr("add load set"));
     const auto add = [&](int i)
     {
-        if(!tw->cls(cls).contains(i))
-            addM->addAction(loadSetMenu::icon(tw->bls(i).color()), tw->bls(i).name(), this, [this, cls, i]
+        if(!tw->combination(combination).contains(i))
+            addM->addAction(loadSetMenu::icon(tw->loadSet(i).color()), tw->loadSet(i).name(), this, [this, combination, i]
                             {
                                 closeOpenEditor();
-                                tw->addBLStoCLS(cls, i, 1); });
+                                tw->addLoadSetToCombination(combination, i, 1); });
     };
-    for(int i = 0; i < tw->bls_n(); i++)
+    for(int i = 0; i < tw->loadSet_n(); i++)
         add(i);
-    add(wgv_bls::gravity);
+    add(LoadSet::gravity);
     addM->setEnabled(!addM->isEmpty());
 }
 
-void treeView::popupCLSMenu(const QPoint &p, const int &cls)
+void treeView::popupCombinationMenu(const QPoint &p, const int &combination)
 {
     QMenu menu(this);
     QAction *newA = menu.addAction(tr("new combination"));
     QAction *showA = 0, *deleteA = 0;
-    if(cls >= 0)
+    if(combination >= 0)
     {
         menu.addSeparator();
         showA = menu.addAction(tr("show results"));
         showA->setCheckable(true);
-        showA->setChecked(tw->isActiveCLS(cls));
-        addLoadSetMenu(&menu, cls);
+        showA->setChecked(tw->isActiveCombination(combination));
+        addLoadSetMenu(&menu, combination);
         menu.addSeparator();
         deleteA = menu.addAction(tr("delete"));
     }
@@ -619,28 +619,28 @@ void treeView::popupCLSMenu(const QPoint &p, const int &cls)
     if(a == newA)
     {
         // start with all load sets, the factors are edited afterwards
-        wgv_cls c(tr("combination %1").arg(tw->cls_n() + 1));
-        for(int i = 0; i < tw->bls_n(); i++)
-            c.addBLS(i, 1);
-        tw->addCLS(c);
+        Combination c(tr("combination %1").arg(tw->combination_n() + 1));
+        for(int i = 0; i < tw->loadSet_n(); i++)
+            c.addLoadSet(i, 1);
+        tw->addCombination(c);
     }
     else if(a == showA)
-        tw->setActiveCLS(cls, showA->isChecked());
+        tw->setActiveCombination(combination, showA->isChecked());
     else if(a == deleteA)
-        tw->removeCLS(cls);
+        tw->removeCombination(combination);
 }
 
-void treeView::popupCLSBLSMenu(const QPoint &p, const int &cls, const int &part)
+void treeView::popupCombinedSetMenu(const QPoint &p, const int &combination, const int &part)
 {
     QMenu menu(this);
-    addLoadSetMenu(&menu, cls);
-    if(part < tw->cls(cls).count())
+    addLoadSetMenu(&menu, combination);
+    if(part < tw->combination(combination).count())
     {
         menu.addSeparator();
-        menu.addAction(tr("delete"), this, [this, cls, part]
+        menu.addAction(tr("delete"), this, [this, combination, part]
                        {
                            closeOpenEditor();
-                           tw->removeBLSfromCLS(cls, part); });
+                           tw->removeLoadSetFromCombination(combination, part); });
     }
     menu.exec(viewport()->mapToGlobal(p));
 }
@@ -654,7 +654,7 @@ void treeView::recount(QTreeWidgetItem *parent, const int &i)
     }
 }
 
-void treeView::actualEH()
+void treeView::actualizeUnits()
 {
     setHeader();
     for(int i = 0; i < tw->node_n(); i++)
@@ -662,7 +662,7 @@ void treeView::actualEH()
     actualizeBeams();
     for(int i = 0; i < tw->load_n(); i++)
         setLoad(i);
-    actualizeCLS();
+    actualizeCombination();
 }
 
 void treeView::setHeader()
@@ -679,16 +679,16 @@ void treeView::setHeader()
     beamParent->setText(4, tr("cross section"));
     loadParent->setText(0, tr("loads"));
     loadParent->setText(1, tr("position"));
-    loadParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().Peh()));
-    loadParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().Peh()));
-    loadParent->setText(4, QString("M[%1]").arg(unitSettings::instance().Meh()));
+    loadParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
+    loadParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
+    loadParent->setText(4, QString("M[%1]").arg(unitSettings::instance().unitM()));
     loadParent->setText(5, tr("load set"));
-    blsParent->setText(0, tr("load sets"));
-    blsParent->setText(1, tr("name"));
-    blsParent->setText(2, tr("color"));
-    clsParent->setText(0, tr("combinations"));
-    clsParent->setText(1, tr("name"));
-    clsParent->setText(2, tr("active"));
+    loadSetParent->setText(0, tr("load sets"));
+    loadSetParent->setText(1, tr("name"));
+    loadSetParent->setText(2, tr("color"));
+    combinationParent->setText(0, tr("combinations"));
+    combinationParent->setText(1, tr("name"));
+    combinationParent->setText(2, tr("active"));
 
     int width = 0; // of the longest title, no column gets narrower
     for(int i = 0; i < topLevelItemCount(); i++)
@@ -707,25 +707,25 @@ void treeView::fill()
 {
     selectionisUpToDate = true;
     openitem = 0;
-    nodeParent->addChild(newRow(wgv_tw::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
-    beamParent->addChild(newRow(wgv_tw::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
-    QTreeWidgetItem *newLoad = newRow(wgv_tw::newLoad, {tr("node or beam")}, colinIcons::svgIcon("load_plus"));
-    newLoad->setData(0, 32, wgv_tw::newLoadTyp);
+    nodeParent->addChild(newRow(Structure::newNode, {tr("x"), tr("z")}, colinIcons::svgIcon("node_plus")));
+    beamParent->addChild(newRow(Structure::newBeam, {tr("from"), tr("to")}, colinIcons::svgIcon("beam_plus")));
+    QTreeWidgetItem *newLoad = newRow(Structure::newLoad, {tr("node or beam")}, colinIcons::svgIcon("load_plus"));
+    newLoad->setData(0, 32, Structure::newLoadTyp);
     newLoad->setData(0, treeDelegate::hintRole, tr("type"));
     showHint(newLoad, 0);
     loadParent->addChild(newLoad);
-    blsParent->addChild(newRow(wgv_tw::newBLS, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
-    clsParent->addChild(newRow(wgv_tw::newCLS, {tr("add combination")}, loadSetMenu::setsIcon(true, true)));
+    loadSetParent->addChild(newRow(Structure::newLoadSet, {tr("add load set")}, loadSetMenu::setsIcon(false, true)));
+    combinationParent->addChild(newRow(Structure::newCombination, {tr("add combination")}, loadSetMenu::setsIcon(true, true)));
     for(int i = 0; i < tw->node_n(); i++)
         addNode(i);
     for(int i = 0; i < tw->beam_n(); i++)
         addBeam(i);
     for(int i = 0; i < tw->load_n(); i++)
         addLoad(i);
-    for(int i = 0; i < tw->bls_n(); i++)
-        addBLS(i);
-    for(int i = 0; i < tw->cls_n(); i++)
-        addCLS(i);
+    for(int i = 0; i < tw->loadSet_n(); i++)
+        addLoadSet(i);
+    for(int i = 0; i < tw->combination_n(); i++)
+        addCombination(i);
 
     enableSelection();
 }
@@ -740,9 +740,9 @@ void treeView::actualSelection()
     for(int i = 0; i < tw->node_n(); i++)
     {
         nodeParent->child(i)->setSelected(tw->node(i).isSelected());
-        if(tw->node(i).hasbearing())
+        if(tw->node(i).hasSupport())
         {
-            nodeParent->child(i)->child(0)->setSelected(tw->node(i).bearing().isSelected());
+            nodeParent->child(i)->child(0)->setSelected(tw->node(i).support().isSelected());
         }
     }
     for(int i = 0; i < tw->beam_n(); i++)
@@ -761,7 +761,7 @@ void treeView::selectedStructChanged()
     {
         tw->selectNode(i, nodeParent->child(i)->isSelected());
         if(nodeParent->child(i)->childCount() > 0)
-            tw->selectBearing(i, nodeParent->child(i)->child(0)->isSelected());
+            tw->selectSupport(i, nodeParent->child(i)->child(0)->isSelected());
     }
     for(int i = 0; i < tw->beam_n(); i++)
         tw->selectBeam(i, beamParent->child(i)->isSelected());
@@ -804,31 +804,31 @@ void treeView::popupMenu(const QPoint &p)
         return;
     if(item == loadParent)
         return;
-    if(item == blsParent || item->parent() == blsParent)
+    if(item == loadSetParent || item->parent() == loadSetParent)
     {
-        const int i = blsParent->indexOfChild(item);
-        popupBLSMenu(p, i < tw->bls_n() ? i : -1);
+        const int i = loadSetParent->indexOfChild(item);
+        popupLoadSetMenu(p, i < tw->loadSet_n() ? i : -1);
         return;
     }
-    if(item == clsParent || item->parent() == clsParent)
+    if(item == combinationParent || item->parent() == combinationParent)
     {
-        const int i = clsParent->indexOfChild(item);
-        popupCLSMenu(p, i < tw->cls_n() ? i : -1);
+        const int i = combinationParent->indexOfChild(item);
+        popupCombinationMenu(p, i < tw->combination_n() ? i : -1);
         return;
     }
-    if(item->parent()->parent() == clsParent)
+    if(item->parent()->parent() == combinationParent)
     {
-        popupCLSBLSMenu(p, clsParent->indexOfChild(item->parent()), item->parent()->indexOfChild(item));
+        popupCombinedSetMenu(p, combinationParent->indexOfChild(item->parent()), item->parent()->indexOfChild(item));
         return;
     }
     const int kind = item->data(0, 32).toInt();
     const int i = item->parent()->indexOfChild(item);
     const QPoint pos = viewport()->mapToGlobal(p);
-    if(kind == wgv_tw::ID_node)
+    if(kind == Structure::ID_node)
         objectMenu::openNode(tw, i, pos, this);
-    else if(kind == wgv_tw::ID_beam)
+    else if(kind == Structure::ID_beam)
         objectMenu::openBeam(tw, i, pos, this);
-    else if(kind == wgv_tw::ID_load)
+    else if(kind == Structure::ID_load)
         objectMenu::openLoad(tw, i, pos, this);
 }
 
@@ -837,7 +837,7 @@ void treeView::popupEditor(const QModelIndex &index)
     if(QGuiApplication::keyboardModifiers()) // selects several rows
         return;
     QTreeWidgetItem *item = itemFromIndex(index);
-    if(index.column() == 2 && item->parent() == blsParent && index.row() < tw->bls_n())
+    if(index.column() == 2 && item->parent() == loadSetParent && index.row() < tw->loadSet_n())
     {
         closeOpenEditor();
         chooseColor(index.row());
@@ -850,8 +850,8 @@ bool treeView::isEditable(const QTreeWidgetItem *item, const int &column)
 {
     const int kind = item->data(column, 32).toInt();
     if(column == 0) // the numbers, but the loads also have their type there
-        return kind == wgv_tw::ID_load || kind == wgv_tw::newLoadTyp;
-    return kind != wgv_tw::uneditable && kind != wgv_tw::CLSactive;
+        return kind == Structure::ID_load || kind == Structure::newLoadTyp;
+    return kind != Structure::uneditable && kind != Structure::combinationActive;
 }
 
 void treeView::openEditor(QTreeWidgetItem *item, const int &column)
@@ -893,8 +893,8 @@ void treeView::deleteSelection()
 {
     const QList<QTreeWidgetItem *> rows = selectedItems(); // every step can change the selection
     const bool hasSets = std::any_of(rows.begin(), rows.end(), [](const QTreeWidgetItem *row)
-                                     { return row->data(0, 32) == wgv_tw::ID_bls || row->data(0, 32) == wgv_tw::ID_cls ||
-                                              row->data(1, 32) == wgv_tw::CLSBLS; });
+                                     { return row->data(0, 32) == Structure::ID_loadSet || row->data(0, 32) == Structure::ID_combination ||
+                                              row->data(1, 32) == Structure::combinedSet; });
     if(!hasSets || !isVisible()) // nobody sees that they are selected
     {
         tw->deleteSelection();
@@ -904,18 +904,18 @@ void treeView::deleteSelection()
     closeOpenEditor();
     tw->beginScript(tr("delete"));
     tw->deleteSelection();
-    for(int i = tw->cls_n() - 1; i >= 0; i--)
+    for(int i = tw->combination_n() - 1; i >= 0; i--)
     {
-        QTreeWidgetItem *set = clsParent->child(i);
-        for(int j = tw->cls(i).count() - 1; j >= 0; j--)
+        QTreeWidgetItem *set = combinationParent->child(i);
+        for(int j = tw->combination(i).count() - 1; j >= 0; j--)
             if(rows.contains(set->child(j)))
-                tw->removeBLSfromCLS(i, j);
+                tw->removeLoadSetFromCombination(i, j);
         if(rows.contains(set))
-            tw->removeCLS(i);
+            tw->removeCombination(i);
     }
-    for(int i = tw->bls_n() - 1; i >= 0; i--)
-        if(rows.contains(blsParent->child(i)))
-            tw->removeBLS(i);
+    for(int i = tw->loadSet_n() - 1; i >= 0; i--)
+        if(rows.contains(loadSetParent->child(i)))
+            tw->removeLoadSet(i);
     tw->endScript();
     clearSelection(); // the rows of a combination are reused, the next one would be selected
 }
@@ -965,27 +965,27 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         /****************
          *     NODES    *
          ****************/
-    case wgv_tw::x:
+    case Structure::x:
         if(isNumber)
             tw->setX(row, number);
         setNode(row); // the old value after a wrong input
         break;
-    case wgv_tw::z:
+    case Structure::z:
         if(isNumber)
             tw->setZ(row, number);
         setNode(row); // the old value after a wrong input
         break;
-    case wgv_tw::alpha_k:
+    case Structure::alpha_k:
         if(isNumber)
             tw->setAngle(row, -number / ANGLEPREFIX);
         setNode(row); // the old value after a wrong input
         break;
-    case wgv_tw::Bearing_h:
-    case wgv_tw::Bearing_v:
-    case wgv_tw::Bearing_m:
+    case Structure::Support_h:
+    case Structure::Support_v:
+    case Structure::Support_m:
     {
         const int direction = column - 1;
-        wgv_bearing b = tw->node(parentRow).bearing();
+        Support b = tw->node(parentRow).support();
         if(text == tr("free") || text == tr("locked"))
             b.setFixed(direction, text == tr("locked"));
         else if(isNumber)
@@ -995,13 +995,13 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             setNode(parentRow);
             break;
         }
-        tw->setBearing(parentRow, b);
+        tw->setSupport(parentRow, b);
         break;
     }
-    case wgv_tw::newNode:
+    case Structure::newNode:
     {
         bool hasX, hasZ;
-        const wgv_node n(unitSettings::toNumber(item->text(1), &hasX), unitSettings::toNumber(item->text(2), &hasZ));
+        const Node n(unitSettings::toNumber(item->text(1), &hasX), unitSettings::toNumber(item->text(2), &hasZ));
         if(!isNumber)
             showHint(item, column);
         else if(hasX && hasZ)
@@ -1015,27 +1015,27 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         /****************
          *     BEAMS    *
          ****************/
-    case wgv_tw::leftNode:
+    case Structure::leftNode:
         if(node >= 0 && node != tw->beam(row).rightNodeI())
             tw->setLeft(row, node);
         else
             setBeam(row);
         break;
-    case wgv_tw::rightNode:
+    case Structure::rightNode:
         if(node >= 0 && node != tw->beam(row).leftNodeI())
             tw->setRight(row, node);
         else
             setBeam(row);
         break;
-    case wgv_tw::Mat:
+    case Structure::material:
         if(!text.isEmpty())
-            tw->setMat(row, text);
+            tw->setMaterial(row, text);
         break;
-    case wgv_tw::Profile:
+    case Structure::crossSection:
         if(!text.isEmpty())
-            tw->setProfile(row, text);
+            tw->setCrossSection(row, text);
         break;
-    case wgv_tw::Spring:
+    case Structure::Spring:
         if(text == tr("free") || text == tr("locked"))
             tw->setJoint(parentRow, row, text == tr("free"));
         else if(isNumber)
@@ -1043,7 +1043,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         else
             setBeam(parentRow);
         break;
-    case wgv_tw::newBeam:
+    case Structure::newBeam:
     {
         const int left = toIndex(item->text(1), tw->node_n());
         const int right = toIndex(item->text(2), tw->node_n());
@@ -1053,18 +1053,18 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         {
             showHint(item, 1);
             showHint(item, 2);
-            tw->addBeam(wgv_beam(tw, left, right, LIB.currentMaterial(), LIB.currentProfile()));
+            tw->addBeam(Beam(tw, left, right, LIB.currentMaterial(), LIB.currentCrossSection()));
         }
         break;
     }
         /****************
          *     LOADS    *
          ****************/
-    case wgv_tw::ID_load:
-        tw->setLoadTyp(row, wgv_load::form(loadNames().indexOf(text)));
+    case Structure::ID_load:
+        tw->setLoadTyp(row, Load::form(loadNames().indexOf(text)));
         setLoad(row); // the old type if the new one is not possible
         break;
-    case wgv_tw::theLoadsBeam:
+    case Structure::theLoadsBeam:
     {
         const int at = toIndex(text, tw->placeCount(tw->load(row)));
         if(at >= 0)
@@ -1078,28 +1078,28 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
             setLoad(row);
         break;
     }
-    case wgv_tw::Px:
-    case wgv_tw::Pz:
-    case wgv_tw::M:
+    case Structure::Px:
+    case Structure::Pz:
+    case Structure::M:
     {
-        const wgv_load::component c = wgv_load::component(column - 2);
+        const Load::component c = Load::component(column - 2);
         if(isNumber)
             tw->setLoadValue(row, c, number / loadValue(tw->load(row), c).factor);
         else
             setLoad(row);
         break;
     }
-    case wgv_tw::LoadSet:
+    case Structure::theLoadsSet:
     {
-        const int set = tw->getBLSIDbyName(text);
+        const int set = tw->getLoadSetIDbyName(text);
         if((set >= 0 || text == treeDelegate::tr("none")) && set != tw->load(row).set())
             tw->setLoadSet(row, set);
         else
             setLoad(row);
         break;
     }
-    case wgv_tw::newLoad:
-    case wgv_tw::newLoadTyp:
+    case Structure::newLoad:
+    case Structure::newLoadTyp:
     {
         const int typ = loadNames().indexOf(item->text(0));
         if(typ < 0)
@@ -1108,7 +1108,7 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
                 showHint(item, column);
             break;
         }
-        wgv_load l(wgv_load::form(typ), -1, 0, 0, 0, tw->currentBLS());
+        Load l(Load::form(typ), -1, 0, 0, 0, tw->currentLoadSet());
         l.setBeam(toIndex(item->text(1), tw->placeCount(l)));
         showHint(item, 1); // also if there is no such node or beam
         if(l.at() >= 0)
@@ -1123,49 +1123,49 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
         /****************
          *  LOAD SETS   *
          ****************/
-    case wgv_tw::BLSname:
-        tw->setBLSName(row, text.trimmed());
-        setBLS(row);
+    case Structure::loadSetName:
+        tw->setLoadSetName(row, text.trimmed());
+        setLoadSet(row);
         break;
-    case wgv_tw::newBLS:
+    case Structure::newLoadSet:
         showHint(item, column);
         if(!text.trimmed().isEmpty())
-            tw->addBLS(wgv_bls(text.trimmed()));
+            tw->addLoadSet(LoadSet(text.trimmed()));
         break;
         /****************
          * COMBINATIONS *
          ****************/
-    case wgv_tw::CLSname:
-        tw->setCLSName(row, text.trimmed());
-        setCLS(row);
+    case Structure::combinationName:
+        tw->setCombinationName(row, text.trimmed());
+        setCombination(row);
         break;
-    case wgv_tw::CLSactive:
-        tw->setActiveCLS(row, item->checkState(column) == Qt::Checked);
+    case Structure::combinationActive:
+        tw->setActiveCombination(row, item->checkState(column) == Qt::Checked);
         break;
-    case wgv_tw::newCLS:
+    case Structure::newCombination:
         showHint(item, column);
         if(!text.trimmed().isEmpty())
-            tw->addCLS(wgv_cls(text.trimmed()));
+            tw->addCombination(Combination(text.trimmed()));
         break;
-    case wgv_tw::CLSBLS:
+    case Structure::combinedSet:
     {
-        const int set = tw->getCLSBLSbyName(text);
-        if(set != -1 && set != tw->cls(parentRow).bls(row))
-            tw->setCLSBLS(parentRow, row, set);
-        setCLS(parentRow);
+        const int set = tw->getCombinedSetByName(text);
+        if(set != -1 && set != tw->combination(parentRow).loadSet(row))
+            tw->setCombinedSet(parentRow, row, set);
+        setCombination(parentRow);
         break;
     }
-    case wgv_tw::CLSBLSfac:
+    case Structure::combinedSetFactor:
         if(isNumber)
-            tw->setCLSFactor(parentRow, row, number);
-        setCLS(parentRow);
+            tw->setCombinationFactor(parentRow, row, number);
+        setCombination(parentRow);
         break;
-    case wgv_tw::newCLSBLS:
+    case Structure::newCombinedSet:
     {
-        const int set = tw->getCLSBLSbyName(text);
+        const int set = tw->getCombinedSetByName(text);
         showHint(item, column);
         if(set != -1)
-            tw->addBLStoCLS(parentRow, set, 1);
+            tw->addLoadSetToCombination(parentRow, set, 1);
         break;
     }
     }

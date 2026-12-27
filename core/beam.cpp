@@ -22,10 +22,10 @@
  *
  ***********************************************************/
 
-#include "wgv_beam.h"
-#include "wgv_tw.h"
+#include "beam.h"
+#include "structure.h"
 
-wgv_beam::wgv_beam(wgv_tw *parent)
+Beam::Beam(Structure *parent)
 {
     par = parent;
     for(int i = 0; i < 6; i++)
@@ -38,7 +38,7 @@ wgv_beam::wgv_beam(wgv_tw *parent)
     dirty = true;
 }
 
-wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS)
+Beam::Beam(Structure *parent, int leftN, int rightN, int material, int qS)
 {
     par = parent;
     for(int i = 0; i < 6; i++)
@@ -48,18 +48,18 @@ wgv_beam::wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS)
     }
     node_l = leftN;
     node_r = rightN;
-    mt = Mat;
+    mt = material;
     qs = qS;
     dirty = true;
 }
 
-wgv_beam::wgv_beam(const wgv_beam &other) :
-    wgv_element()
+Beam::Beam(const Beam &other) :
+    Element()
 {
     *this = other;
 }
 
-wgv_beam &wgv_beam::operator=(const wgv_beam &other)
+Beam &Beam::operator=(const Beam &other)
 {
     par = other.par;
     for(int i = 0; i < 6; i++)
@@ -77,7 +77,7 @@ wgv_beam &wgv_beam::operator=(const wgv_beam &other)
     return *this;
 }
 
-QTransform wgv_beam::transform() const
+QTransform Beam::transform() const
 {
     QTransform t;
     t.translate(leftNode().x(), leftNode().z());
@@ -85,17 +85,17 @@ QTransform wgv_beam::transform() const
     return t;
 }
 
-const wgv_node &wgv_beam::leftNode() const
+const Node &Beam::leftNode() const
 {
     return (par->node(node_l));
 }
 
-const wgv_node &wgv_beam::rightNode() const
+const Node &Beam::rightNode() const
 {
     return (par->node(node_r));
 }
 
-void wgv_beam::calcLen() const
+void Beam::calcLen() const
 {
     if(leftNode().x() < rightNode().x())
         alp = atan((leftNode().z() - rightNode().z()) / (leftNode().x() - rightNode().x()));
@@ -109,7 +109,7 @@ void wgv_beam::calcLen() const
     dirty = false;
 }
 
-const double &wgv_beam::angle() const
+const double &Beam::angle() const
 {
     if(dirty)
         calcLen();
@@ -117,23 +117,22 @@ const double &wgv_beam::angle() const
     return (alp);
 }
 
-const double &wgv_beam::l() const
+const double &Beam::l() const
 {
     if(dirty)
         calcLen();
     return len;
 }
 
-void wgv_beam::setJoint(const int &pos, const bool &thereIsAJoint)
+void Beam::setJoint(const int &pos, const bool &thereIsAJoint)
 {
     gel[pos] = thereIsAJoint;
     if(!thereIsAJoint)
         spr[pos] = 0;
 }
 
-void wgv_beam::setSpring(const int &pos, const double &c_f)
+void Beam::setSpring(const int &pos, const double &c_f)
 {
     spr[pos] = c_f;
     gel[pos] = true;
 }
-

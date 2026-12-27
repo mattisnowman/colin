@@ -1,4 +1,4 @@
-# Everything that works without a window: the structure and its solver (wgv*),
+# Everything that works without a window: the structure and its solver,
 # undo, the file format, the open files and the units.
 #
 # The library is linked by Colin and by the tests. It must not use QtWidgets or
@@ -19,25 +19,25 @@ add_library(colin_core STATIC
     undocommandmaker.h
     unitsettings.cpp
     unitsettings.h
-    wgv.cpp
-    wgv.h
-    wgv_beam.cpp
-    wgv_beam.h
-    wgv_bearing.cpp
-    wgv_bearing.h
-    wgv_bls.h
-    wgv_cls.h
-    wgv_element.h
-    wgv_lib.cpp
-    wgv_lib.h
-    wgv_load.cpp
-    wgv_load.h
-    wgv_mat.h
-    wgv_node.h
-    wgv_profile.h
-    wgv_results.h
-    wgv_tw.cpp
-    wgv_tw.h
+    solver.cpp
+    solver.h
+    beam.cpp
+    beam.h
+    support.cpp
+    support.h
+    loadset.h
+    combination.h
+    element.h
+    library.cpp
+    library.h
+    load.cpp
+    load.h
+    material.h
+    node.h
+    crosssection.h
+    results.h
+    structure.cpp
+    structure.h
     xmlreader.cpp
     xmlreader.h
     xmlwriter.cpp

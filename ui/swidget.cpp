@@ -41,15 +41,15 @@ static void addUnits(settingsForm *form)
     form->addList(QObject::tr("material constants"),
                   {{"N/m\u00b2", unitSettings::N_m2}, {"kN/m\u00b2", unitSettings::kN_m2}, {"kN/cm\u00b2", unitSettings::kN_cm2}, {"N/cm\u00b2", unitSettings::N_cm2}},
                   uS.EU(), [&uS](int u)
-                  { uS.setEEh(unitSettings::EEH(u)); });
+                  { uS.setEUnit(unitSettings::EUnits(u)); });
     form->addList(QObject::tr("cross sections"),
                   {{"m", unitSettings::m}, {"cm", unitSettings::cm}, {"mm", unitSettings::mm}},
                   uS.IU(), [&uS](int u)
-                  { uS.setIEh(unitSettings::ProfEH(u)); });
+                  { uS.setCrossSectionUnit(unitSettings::crossSectionUnits(u)); });
     form->addList(QObject::tr("forces and moments"),
                   {{"N, N/m & Nm", unitSettings::Nm}, {"N, N/m & Ncm", unitSettings::Ncm}, {"kN, kN/m & kNm", unitSettings::kNm}, {"kN, kN/m & kNcm", unitSettings::kNcm}},
                   uS.PU(), [&uS](int u)
-                  { uS.setPEh(unitSettings::PMEH(u)); });
+                  { uS.setPMUnit(unitSettings::PMUnits(u)); });
     QList<QPair<QString, int>> digits;
     for(int i = 2; i <= 8; i++)
         digits.append({QString::number(i), i});

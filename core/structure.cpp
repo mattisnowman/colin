@@ -22,15 +22,15 @@
  *
  ***********************************************************/
 
-#include "wgv_tw.h"
+#include "structure.h"
 
 #include <algorithm>
 
-wgv_tw::wgv_tw() :
+Structure::Structure() :
     QObject()
 {
     isCalc = false;
-    currentBls = -1;
+    currentSet = -1;
 
     lOBeam = -1;
     lONode = -1;
@@ -45,14 +45,14 @@ wgv_tw::wgv_tw() :
 
     calculationThread = 0;
 
-    connect(&LIB, SIGNAL(matEdited(int)),
+    connect(&LIB, SIGNAL(materialEdited(int)),
                          this, SLOT(resetCals()));
 
-    connect(&LIB, SIGNAL(profileEdited(int)),
+    connect(&LIB, SIGNAL(crossSectionEdited(int)),
                          this, SLOT(resetCals()));
 }
 
-bool wgv_tw::isCalculated() const
+bool Structure::isCalculated() const
 {
     return isCalc;
 }
@@ -72,7 +72,7 @@ static void followInsert(int *last, const int &inserted)
         (*last)++;
 }
 
-void wgv_tw::commandEdit(const int &k, const wgv_node &n)
+void Structure::commandEdit(const int &k, const Node &n)
 {
     resetCals();
     nodes[k] = n;
@@ -84,7 +84,7 @@ void wgv_tw::commandEdit(const int &k, const wgv_node &n)
     emit changedNode(k);
 }
 
-void wgv_tw::commandRemove(const int &k, const wgv_node &)
+void Structure::commandRemove(const int &k, const Node &)
 {
     resetCals();
     for(int i = 0; i < load_n();)
@@ -120,7 +120,7 @@ void wgv_tw::commandRemove(const int &k, const wgv_node &)
     emit erasedNode(k);
 }
 
-void wgv_tw::commandInsert(const int &o, const wgv_node &n)
+void Structure::commandInsert(const int &o, const Node &n)
 {
     resetCals();
     nodes.insert(o, n);
@@ -143,14 +143,14 @@ void wgv_tw::commandInsert(const int &o, const wgv_node &n)
     emit addedNode(o);
 }
 
-void wgv_tw::commandEdit(const int &o, const wgv_beam &n)
+void Structure::commandEdit(const int &o, const Beam &n)
 {
     resetCals();
     beams[o] = n;
     emit changedBeam(o);
 }
 
-void wgv_tw::commandRemove(const int &o, const wgv_beam &)
+void Structure::commandRemove(const int &o, const Beam &)
 {
     resetCals();
     for(int i = 0; i < load_n();)
@@ -175,7 +175,7 @@ void wgv_tw::commandRemove(const int &o, const wgv_beam &)
     emit erasedBeam(o);
 }
 
-void wgv_tw::commandInsert(const int &o, const wgv_beam &n)
+void Structure::commandInsert(const int &o, const Beam &n)
 {
     resetCals();
     for(int i = 0; i < load_n();)
@@ -194,14 +194,14 @@ void wgv_tw::commandInsert(const int &o, const wgv_beam &n)
     emit addedBeam(o);
 }
 
-void wgv_tw::commandEdit(const int &o, const wgv_load &n)
+void Structure::commandEdit(const int &o, const Load &n)
 {
     resetCals();
     loads[o] = n;
     emit changedLoad(o);
 }
 
-void wgv_tw::commandRemove(const int &o, const wgv_load &)
+void Structure::commandRemove(const int &o, const Load &)
 {
     resetCals();
     loads.removeAt(o);
@@ -209,7 +209,7 @@ void wgv_tw::commandRemove(const int &o, const wgv_load &)
     emit erasedLoad(o);
 }
 
-void wgv_tw::commandInsert(const int &o, const wgv_load &n)
+void Structure::commandInsert(const int &o, const Load &n)
 {
     resetCals();
     loads.insert(o, n);
@@ -217,100 +217,100 @@ void wgv_tw::commandInsert(const int &o, const wgv_load &n)
     emit addedLoad(o);
 }
 
-void wgv_tw::commandEdit(const int &o, const wgv_bls &n)
+void Structure::commandEdit(const int &o, const LoadSet &n)
 {
     // only name and color, the results stay valid
-    basicloadsets[o] = n;
-    emit changedBLS(o);
+    loadSets[o] = n;
+    emit changedLoadSet(o);
 }
 
-void wgv_tw::commandRemove(const int &o, const wgv_bls &)
+void Structure::commandRemove(const int &o, const LoadSet &)
 {
     // the loads of this set lose it, the combinations drop it (undoable)
     for(int i = 0; i < load_n(); i++)
     {
         if(load(i).set() == o)
         {
-            wgv_load l(load(i));
+            Load l(load(i));
             l.setSet(-1);
             emit edited(i, l);
         }
     }
-    for(int i = 0; i < cls_n(); i++)
+    for(int i = 0; i < combination_n(); i++)
     {
-        if(cls(i).contains(o))
+        if(combination(i).contains(o))
         {
-            wgv_cls c(cls(i));
+            Combination c(combination(i));
             for(int j = c.count() - 1; j >= 0; j--)
-                if(c.bls(j) == o)
-                    c.removeBLS(j);
+                if(c.loadSet(j) == o)
+                    c.removeLoadSet(j);
             emit edited(i, c);
         }
     }
 
     // the following sets move down
     // (all of it before any signal, the indices have to fit to the list)
-    basicloadsets.removeAt(o);
+    loadSets.removeAt(o);
     for(int i = 0; i < load_n(); i++)
         if(load(i).set() > o)
             loads[i].setSet(load(i).set() - 1);
-    for(int i = 0; i < cls_n(); i++)
-        for(int j = 0; j < cls(i).count(); j++)
-            if(cls(i).bls(j) > o)
-                combinedloadsets[i].setBLS(j, cls(i).bls(j) - 1);
-    if(currentBls > o || currentBls >= bls_n())
-        currentBls--; //-1 after the last one
-    emit erasedBLS(o);
+    for(int i = 0; i < combination_n(); i++)
+        for(int j = 0; j < combination(i).count(); j++)
+            if(combination(i).loadSet(j) > o)
+                combinations[i].setLoadSet(j, combination(i).loadSet(j) - 1);
+    if(currentSet > o || currentSet >= loadSet_n())
+        currentSet--; //-1 after the last one
+    emit erasedLoadSet(o);
 }
 
-void wgv_tw::commandInsert(const int &o, const wgv_bls &n)
+void Structure::commandInsert(const int &o, const LoadSet &n)
 {
-    basicloadsets.insert(o, n);
+    loadSets.insert(o, n);
 
     // the following sets move up
     for(int i = 0; i < load_n(); i++)
         if(!(load(i).set() < o))
             loads[i].setSet(load(i).set() + 1);
-    for(int i = 0; i < cls_n(); i++)
-        for(int j = 0; j < cls(i).count(); j++)
-            if(!(cls(i).bls(j) < o))
-                combinedloadsets[i].setBLS(j, cls(i).bls(j) + 1);
-    if(currentBls >= o || currentBls == -1)
-        currentBls++; // 0 for the first one
-    emit addedBLS(o);
+    for(int i = 0; i < combination_n(); i++)
+        for(int j = 0; j < combination(i).count(); j++)
+            if(!(combination(i).loadSet(j) < o))
+                combinations[i].setLoadSet(j, combination(i).loadSet(j) + 1);
+    if(currentSet >= o || currentSet == -1)
+        currentSet++; // 0 for the first one
+    emit addedLoadSet(o);
 }
 
-void wgv_tw::commandEdit(const int &o, const wgv_cls &n)
+void Structure::commandEdit(const int &o, const Combination &n)
 {
-    bool sameCombination = (cls(o).count() == n.count());
+    bool sameCombination = (combination(o).count() == n.count());
     for(int j = 0; sameCombination && j < n.count(); j++)
-        sameCombination = (cls(o).bls(j) == n.bls(j) && cls(o).fac(j) == n.fac(j));
+        sameCombination = (combination(o).loadSet(j) == n.loadSet(j) && combination(o).fac(j) == n.fac(j));
     if(!sameCombination)
     {
         resetCals();
     }
-    combinedloadsets[o] = n;
-    emit changedCLS(o);
+    combinations[o] = n;
+    emit changedCombination(o);
 }
 
-void wgv_tw::commandRemove(const int &o, const wgv_cls &)
+void Structure::commandRemove(const int &o, const Combination &)
 {
     resetCals();
-    combinedloadsets.removeAt(o);
-    if(activeCls.takeAt(o) && !activeCls.contains(true) && cls_n() > 0)
-        activeCls[qMin(o, cls_n() - 1)] = true; // show its neighbour instead
-    emit erasedCLS(o);
+    combinations.removeAt(o);
+    if(activeCombinations.takeAt(o) && !activeCombinations.contains(true) && combination_n() > 0)
+        activeCombinations[qMin(o, combination_n() - 1)] = true; // show its neighbour instead
+    emit erasedCombination(o);
 }
 
-void wgv_tw::commandInsert(const int &o, const wgv_cls &n)
+void Structure::commandInsert(const int &o, const Combination &n)
 {
     resetCals();
-    combinedloadsets.insert(o, n);
-    activeCls.insert(o, cls_n() == 1); // the first one is shown at once
-    emit addedCLS(o);
+    combinations.insert(o, n);
+    activeCombinations.insert(o, combination_n() == 1); // the first one is shown at once
+    emit addedCombination(o);
 }
 
-int wgv_tw::addNode(const wgv_node &n)
+int Structure::addNode(const Node &n)
 {
     isCalc = false;
     calculationThread = 0;
@@ -318,25 +318,25 @@ int wgv_tw::addNode(const wgv_node &n)
     return node_n() - 1;
 }
 
-void wgv_tw::editNode(const int &k, const wgv_node &n)
+void Structure::editNode(const int &k, const Node &n)
 {
     Q_ASSERT(!(k < 0 || k >= node_n()));
     emit edited(k, n);
 }
 
-void wgv_tw::setBearing(const int &k, const wgv_bearing &b)
+void Structure::setSupport(const int &k, const Support &b)
 {
     Q_ASSERT(!(k < 0 || k >= node_n()));
-    wgv_node after = nodes[k];
-    if(b.form() == wgv_bearing::NoBear)
-        after.removeBearing();
+    Node after = nodes[k];
+    if(b.form() == Support::NoBear)
+        after.removeSupport();
     else
-        after.setBearing(b);
+        after.setSupport(b);
     beginScript(tr("edit node %1").arg(k));
     emit edited(k, after);
     for(int i = load_n() - 1; i >= 0; i--)
     {
-        const wgv_load l = load(i);
+        const Load l = load(i);
         if(!l.isDisplacement() || l.at() != k)
             continue;
         std::array<double, 3> d = l.turned(b.angle());
@@ -350,16 +350,16 @@ void wgv_tw::setBearing(const int &k, const wgv_bearing &b)
         }
         if(!changed)
             continue;
-        d = wgv_load(l.typ(), k, d[0], d[1], d[2]).turned(-b.angle());
+        d = Load(l.typ(), k, d[0], d[1], d[2]).turned(-b.angle());
         if(qFuzzyIsNull(d[0]) && qFuzzyIsNull(d[1]) && qFuzzyIsNull(d[2]))
             removeLoad(i);
         else
-            editLoad(i, wgv_load(l.typ(), k, d[0], d[1], d[2], l.set()));
+            editLoad(i, Load(l.typ(), k, d[0], d[1], d[2], l.set()));
     }
     endScript();
 }
 
-void wgv_tw::removeNode(const int &o)
+void Structure::removeNode(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
     emit beginS(tr("remove node %1").arg(o));
@@ -367,40 +367,40 @@ void wgv_tw::removeNode(const int &o)
     emit endS();
 }
 
-void wgv_tw::setX(const int &o, const double &xn)
+void Structure::setX(const int &o, const double &xn)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    wgv_node n(node(o));
+    Node n(node(o));
     n.setX(xn);
     emit edited(o, n);
 }
 
-void wgv_tw::setZ(const int &o, const double &zn)
+void Structure::setZ(const int &o, const double &zn)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    wgv_node n(node(o));
+    Node n(node(o));
     n.setZ(zn);
     emit edited(o, n);
 }
 
-void wgv_tw::setAngle(const int &o, const double &alphan)
+void Structure::setAngle(const int &o, const double &alphan)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    wgv_bearing b = node(o).bearing();
+    Support b = node(o).support();
     b.setAngle(alphan);
-    setBearing(o, b);
+    setSupport(o, b);
 }
 
-void wgv_tw::moveNode(const int &o, const QPointF &p)
+void Structure::moveNode(const int &o, const QPointF &p)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    wgv_node after = nodes[o];
+    Node after = nodes[o];
     after.setX(p.x());
     after.setZ(p.y());
     emit edited(o, after);
 }
 
-int wgv_tw::addBeam(const wgv_beam &n)
+int Structure::addBeam(const Beam &n)
 {
     if(n.leftNodeI() == n.rightNodeI())
         return -1;
@@ -408,13 +408,13 @@ int wgv_tw::addBeam(const wgv_beam &n)
     return beam_n() - 1;
 }
 
-void wgv_tw::editBeam(const int &o, const wgv_beam &n)
+void Structure::editBeam(const int &o, const Beam &n)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     emit edited(o, n);
 }
 
-void wgv_tw::removeBeam(const int &o)
+void Structure::removeBeam(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     emit beginS(tr("remove beam %1").arg(o));
@@ -422,83 +422,83 @@ void wgv_tw::removeBeam(const int &o)
     emit endS();
 }
 
-void wgv_tw::setLeft(const int &o, const int &Ln)
+void Structure::setLeft(const int &o, const int &Ln)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     Q_ASSERT(!(Ln < 0 || Ln >= node_n()));
-    wgv_beam b(beam(o));
+    Beam b(beam(o));
     b.setLeftNode(Ln);
     emit edited(o, b);
 }
 
-void wgv_tw::setRight(const int &o, const int &Rn)
+void Structure::setRight(const int &o, const int &Rn)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     Q_ASSERT(!(Rn < 0 || Rn >= node_n()));
-    wgv_beam b(beam(o));
+    Beam b(beam(o));
     b.setRightNode(Rn);
     emit edited(o, b);
 }
 
-void wgv_tw::setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint)
+void Structure::setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint)
 {
     Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
-    wgv_beam b(beams[beamnr]);
+    Beam b(beams[beamnr]);
     b.setJoint(pos, thereIsAJoint);
     emit edited(beamnr, b);
 }
 
-void wgv_tw::setSpring(const int &beamnr, const int &pos, const double &c_f)
+void Structure::setSpring(const int &beamnr, const int &pos, const double &c_f)
 {
     Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
-    wgv_beam b(beams[beamnr]);
+    Beam b(beams[beamnr]);
     b.setSpring(pos, c_f);
     emit edited(beamnr, b);
 }
 
-void wgv_tw::setMat(const int &o, const int &matIndex)
+void Structure::setMaterial(const int &o, const int &index)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
-    wgv_beam b(beams[o]);
-    b.setMat(matIndex);
+    Beam b(beams[o]);
+    b.setMaterial(index);
     emit edited(o, b);
 }
 
-void wgv_tw::setProfile(const int &o, const int &QsIndex)
+void Structure::setCrossSection(const int &o, const int &index)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
-    wgv_beam b(beams[o]);
-    b.setQs(QsIndex);
+    Beam b(beams[o]);
+    b.setCrossSection(index);
     emit edited(o, b);
 }
 
-void wgv_tw::setMat(const int &o, const QString &matName)
+void Structure::setMaterial(const int &o, const QString &name)
 {
-    setMat(o, LIB.IndexFromMatByName(matName));
+    setMaterial(o, LIB.IndexFromMaterialByName(name));
 }
 
-void wgv_tw::setProfile(const int &o, const QString &QsName)
+void Structure::setCrossSection(const int &o, const QString &name)
 {
-    setProfile(o, LIB.IndexFromProfileByName(QsName));
+    setCrossSection(o, LIB.IndexFromCrossSectionByName(name));
 }
 
 // All these beams get the same new node at p, its number is returned. The old
 // beam is the left part, the right one is new. The hinges stay at the outer ends
 // and the loads where they are.
-int wgv_tw::splitBeams(const QList<int> &which, const QPointF &p)
+int Structure::splitBeams(const QList<int> &which, const QPointF &p)
 {
     beginScript(tr("insert node into beam"));
-    const int newNode = addNode(wgv_node(p.x(), p.y()));
+    const int newNode = addNode(Node(p.x(), p.y()));
     for(const int &i : which)
     {
         const double at = QLineF(beam(i).leftNode().toQPointF(), p).length() / beam(i).l();
-        wgv_beam left(beam(i)), right(beam(i));
+        Beam left(beam(i)), right(beam(i));
         left.setRightNode(newNode);
         right.setLeftNode(newNode);
         for(int j = 0; j < 3; j++)
         {
-            left.setJoint(wgv_beam::Nr + j, false);
-            right.setJoint(wgv_beam::Nl + j, false);
+            left.setJoint(Beam::Nr + j, false);
+            right.setJoint(Beam::Nl + j, false);
         }
         editBeam(i, left);
         splitLoads(i, addBeam(right), at);
@@ -507,7 +507,7 @@ int wgv_tw::splitBeams(const QList<int> &which, const QPointF &p)
     return newNode;
 }
 
-static wgv_load partOfLoad(wgv_load l, const int &beam, const wgv_load::form &typ, const double &factor)
+static Load partOfLoad(Load l, const int &beam, const Load::form &typ, const double &factor)
 {
     l.setBeam(beam);
     l.setTyp(typ);
@@ -517,30 +517,30 @@ static wgv_load partOfLoad(wgv_load l, const int &beam, const wgv_load::form &ty
 
 // The loads of the beam left, that was split at (0 to 1) of its old length.
 // A triangle is a triangle on one part and a trapezoid on the other one.
-void wgv_tw::splitLoads(const int &left, const int &right, const double &at)
+void Structure::splitLoads(const int &left, const int &right, const double &at)
 {
     const int n = load_n(); // the new loads are behind the old ones
     for(int i = 0; i < n; i++)
     {
-        const wgv_load l(load(i));
+        const Load l(load(i));
         if(!l.isOnBeam() || l.at() != left)
             continue;
         switch(l.typ())
         {
-        case wgv_load::doubleLoadLeft:
-        case wgv_load::doubleMomentLeft:
+        case Load::doubleLoadLeft:
+        case Load::doubleMomentLeft:
             break;
-        case wgv_load::doubleLoadRight:
-        case wgv_load::doubleMomentRight:
+        case Load::doubleLoadRight:
+        case Load::doubleMomentRight:
             setPos(i, right);
             break;
-        case wgv_load::increasingLinearLoad:
+        case Load::increasingLinearLoad:
             editLoad(i, partOfLoad(l, left, l.typ(), at));
-            addLoad(partOfLoad(l, right, wgv_load::uniformlyDistibutedLoad, at));
+            addLoad(partOfLoad(l, right, Load::uniformlyDistibutedLoad, at));
             addLoad(partOfLoad(l, right, l.typ(), 1 - at));
             break;
-        case wgv_load::decreasingLinearLoad:
-            editLoad(i, partOfLoad(l, left, wgv_load::uniformlyDistibutedLoad, 1 - at));
+        case Load::decreasingLinearLoad:
+            editLoad(i, partOfLoad(l, left, Load::uniformlyDistibutedLoad, 1 - at));
             addLoad(partOfLoad(l, left, l.typ(), at));
             addLoad(partOfLoad(l, right, l.typ(), 1 - at));
             break;
@@ -550,30 +550,30 @@ void wgv_tw::splitLoads(const int &left, const int &right, const double &at)
     }
 }
 
-int wgv_tw::addLoad(const wgv_load &n)
+int Structure::addLoad(const Load &n)
 {
     emit appended(n);
     return load_n() - 1;
 }
 
-void wgv_tw::editLoad(const int &o, const wgv_load &n)
+void Structure::editLoad(const int &o, const Load &n)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
     emit edited(o, n);
 }
 
-void wgv_tw::removeLoad(const int &o)
+void Structure::removeLoad(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
     emit removed(o, loads.at(o));
 }
 
-void wgv_tw::prepareFor(const wgv_load &l)
+void Structure::prepareFor(const Load &l)
 {
     if(l.isDisplacement())
     {
-        wgv_node n(node(l.at()));
-        wgv_bearing b = n.hasbearing() ? n.bearing() : wgv_bearing();
+        Node n(node(l.at()));
+        Support b = n.hasSupport() ? n.support() : Support();
         const std::array<double, 3> d = l.turned(b.angle());
         bool changed = false;
         for(int i = 0; i < 3; i++)
@@ -584,14 +584,14 @@ void wgv_tw::prepareFor(const wgv_load &l)
             changed = true;
         }
         if(changed)
-            setBearing(l.at(), b);
+            setSupport(l.at(), b);
         return;
     }
     if(!l.isDouble())
         return;
-    wgv_beam b(beam(l.at()));
+    Beam b(beam(l.at()));
     bool changed = false;
-    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
     {
         const int j = c + (l.isLeft() ? 0 : 3);
         if(l.value(c) == 0 || b.joint(j))
@@ -603,10 +603,10 @@ void wgv_tw::prepareFor(const wgv_load &l)
         editBeam(l.at(), b);
 }
 
-void wgv_tw::setLoadValue(const int &o, const wgv_load::component &c, const double &v)
+void Structure::setLoadValue(const int &o, const Load::component &c, const double &v)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    wgv_load l(load(o));
+    Load l(load(o));
     l.setValue(c, v);
     beginScript(tr("edit load %1").arg(o));
     editLoad(o, l);
@@ -614,11 +614,11 @@ void wgv_tw::setLoadValue(const int &o, const wgv_load::component &c, const doub
     endScript();
 }
 
-void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
+void Structure::setLoadTyp(const int &o, const Load::form &Typn)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    const wgv_load &old = load(o);
-    wgv_load l(old);
+    const Load &old = load(o);
+    Load l(old);
     l.setTyp(Typn);
     if(l.typ() == old.typ() || l.at() >= placeCount(l))
         return;
@@ -629,7 +629,7 @@ void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
         l.setP(QPointF()); // a force is no temperature and no displacement
         l.setM(0);
     }
-    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
         if(!l.has(c))
             l.setValue(c, 0); // it would still act on a node
     beginScript(tr("edit load %1").arg(o));
@@ -638,248 +638,248 @@ void wgv_tw::setLoadTyp(const int &o, const wgv_load::form &Typn)
     endScript();
 }
 
-void wgv_tw::setPos(const int &o, const int &Pos)
+void Structure::setPos(const int &o, const int &Pos)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    wgv_load l(load(o));
+    Load l(load(o));
     l.setBeam(Pos);
     emit edited(o, l);
 }
 
-void wgv_tw::setLoadSet(const int &o, const int &bls)
+void Structure::setLoadSet(const int &o, const int &loadSet)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    Q_ASSERT(!(bls < -1 || bls >= bls_n()));
-    wgv_load l(load(o));
-    l.setSet(bls);
+    Q_ASSERT(!(loadSet < -1 || loadSet >= loadSet_n()));
+    Load l(load(o));
+    l.setSet(loadSet);
     emit edited(o, l);
 }
 
-QString wgv_tw::uniqueName(const QString &name, bool cls) const
+QString Structure::uniqueName(const QString &name, bool combination) const
 {
     // load sets are referenced by name in files, so names have to be unique
     QString n = name;
-    for(int nr = 2; (cls ? getCLSIDbyName(n) : getCLSBLSbyName(n)) != -1; nr++)
+    for(int nr = 2; (combination ? getCombinationIDbyName(n) : getCombinedSetByName(n)) != -1; nr++)
         n = name + " (" + QString::number(nr) + ")";
     return n;
 }
 
-int wgv_tw::addBLS(const wgv_bls &n)
+int Structure::addLoadSet(const LoadSet &n)
 {
-    wgv_bls b(n);
+    LoadSet b(n);
     b.setName(uniqueName(n.name(), false));
     if(!b.color().isValid())
-        b.setColor(wgv_bls::standardColor(bls_n()));
+        b.setColor(LoadSet::standardColor(loadSet_n()));
     emit appended(b);
-    return bls_n() - 1;
+    return loadSet_n() - 1;
 }
 
-void wgv_tw::removeBLS(const int &i)
+void Structure::removeLoadSet(const int &i)
 {
-    Q_ASSERT(!(i < 0 || i >= bls_n()));
-    emit beginS(tr("remove load set %1").arg(bls(i).name()));
-    emit removed(i, bls(i));
+    Q_ASSERT(!(i < 0 || i >= loadSet_n()));
+    emit beginS(tr("remove load set %1").arg(loadSet(i).name()));
+    emit removed(i, loadSet(i));
     emit endS();
 }
 
-void wgv_tw::setBLSName(const int &i, const QString &name)
+void Structure::setLoadSetName(const int &i, const QString &name)
 {
-    Q_ASSERT(!(i < 0 || i >= bls_n()));
-    if(name.isEmpty() || name == bls(i).name())
+    Q_ASSERT(!(i < 0 || i >= loadSet_n()));
+    if(name.isEmpty() || name == loadSet(i).name())
         return;
-    wgv_bls b(bls(i));
+    LoadSet b(loadSet(i));
     b.setName(uniqueName(name, false));
     emit edited(i, b);
 }
 
-void wgv_tw::setBLSColor(const int &i, const QColor &color)
+void Structure::setLoadSetColor(const int &i, const QColor &color)
 {
-    Q_ASSERT(!(i < 0 || i >= bls_n()));
-    wgv_bls b(bls(i));
+    Q_ASSERT(!(i < 0 || i >= loadSet_n()));
+    LoadSet b(loadSet(i));
     b.setColor(color);
     emit edited(i, b);
 }
 
-int wgv_tw::getBLSIDbyName(const QString &name) const
+int Structure::getLoadSetIDbyName(const QString &name) const
 {
-    for(int i = 0; i < bls_n(); i++)
-        if(bls(i).name() == name)
+    for(int i = 0; i < loadSet_n(); i++)
+        if(loadSet(i).name() == name)
             return i;
     return -1;
 }
 
-int wgv_tw::getCLSBLSbyName(const QString &name) const
+int Structure::getCombinedSetByName(const QString &name) const
 {
-    const int i = getBLSIDbyName(name); // first, older files can have their own "gravity"
-    return i == -1 && name == wgv_bls::gravitySet().name() ? wgv_bls::gravity : i;
+    const int i = getLoadSetIDbyName(name); // first, older files can have their own "gravity"
+    return i == -1 && name == LoadSet::gravitySet().name() ? LoadSet::gravity : i;
 }
 
-int wgv_tw::addCLS(const wgv_cls &n)
+int Structure::addCombination(const Combination &n)
 {
-    wgv_cls c(n);
+    Combination c(n);
     c.setName(uniqueName(n.name(), true));
     emit appended(c);
-    return cls_n() - 1;
+    return combination_n() - 1;
 }
 
-void wgv_tw::removeCLS(const int &i)
+void Structure::removeCombination(const int &i)
 {
-    Q_ASSERT(!(i < 0 || i >= cls_n()));
-    emit removed(i, cls(i));
+    Q_ASSERT(!(i < 0 || i >= combination_n()));
+    emit removed(i, combination(i));
 }
 
-void wgv_tw::setCLSName(const int &i, const QString &name)
+void Structure::setCombinationName(const int &i, const QString &name)
 {
-    Q_ASSERT(!(i < 0 || i >= cls_n()));
-    if(name.isEmpty() || name == cls(i).name())
+    Q_ASSERT(!(i < 0 || i >= combination_n()));
+    if(name.isEmpty() || name == combination(i).name())
         return;
-    wgv_cls c(cls(i));
+    Combination c(combination(i));
     c.setName(uniqueName(name, true));
     emit edited(i, c);
 }
 
-void wgv_tw::addBLStoCLS(const int &clsi, const int &blsi, const double &fac)
+void Structure::addLoadSetToCombination(const int &combinationI, const int &loadSetI, const double &fac)
 {
-    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
-    Q_ASSERT(blsi == wgv_bls::gravity || (blsi >= 0 && blsi < bls_n()));
-    wgv_cls c(cls(clsi));
-    c.addBLS(blsi, fac);
-    emit edited(clsi, c);
+    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
+    Q_ASSERT(loadSetI == LoadSet::gravity || (loadSetI >= 0 && loadSetI < loadSet_n()));
+    Combination c(combination(combinationI));
+    c.addLoadSet(loadSetI, fac);
+    emit edited(combinationI, c);
 }
 
-void wgv_tw::removeBLSfromCLS(const int &clsi, const int &j)
+void Structure::removeLoadSetFromCombination(const int &combinationI, const int &j)
 {
-    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
-    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
-    wgv_cls c(cls(clsi));
-    c.removeBLS(j);
-    emit edited(clsi, c);
+    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
+    Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
+    Combination c(combination(combinationI));
+    c.removeLoadSet(j);
+    emit edited(combinationI, c);
 }
 
-void wgv_tw::setCLSFactor(const int &clsi, const int &j, const double &fac)
+void Structure::setCombinationFactor(const int &combinationI, const int &j, const double &fac)
 {
-    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
-    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
-    wgv_cls c(cls(clsi));
+    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
+    Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
+    Combination c(combination(combinationI));
     c.setFac(j, fac);
-    emit edited(clsi, c);
+    emit edited(combinationI, c);
 }
 
-void wgv_tw::setCLSBLS(const int &clsi, const int &j, const int &blsi)
+void Structure::setCombinedSet(const int &combinationI, const int &j, const int &loadSetI)
 {
-    Q_ASSERT(!(clsi < 0 || clsi >= cls_n()));
-    Q_ASSERT(!(j < 0 || j >= cls(clsi).count()));
-    Q_ASSERT(blsi == wgv_bls::gravity || (blsi >= 0 && blsi < bls_n()));
-    wgv_cls c(cls(clsi));
-    c.setBLS(j, blsi);
-    emit edited(clsi, c);
+    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
+    Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
+    Q_ASSERT(loadSetI == LoadSet::gravity || (loadSetI >= 0 && loadSetI < loadSet_n()));
+    Combination c(combination(combinationI));
+    c.setLoadSet(j, loadSetI);
+    emit edited(combinationI, c);
 }
 
-int wgv_tw::getCLSIDbyName(const QString &name) const
+int Structure::getCombinationIDbyName(const QString &name) const
 {
-    for(int i = 0; i < cls_n(); i++)
-        if(cls(i).name() == name)
+    for(int i = 0; i < combination_n(); i++)
+        if(combination(i).name() == name)
             return i;
     return -1;
 }
 
-void wgv_tw::setActiveCLS(const int &i)
+void Structure::setActiveCombination(const int &i)
 {
-    QList<bool> active(cls_n(), false);
-    if(cls_n() > 0)
-        active[qBound(0, i, cls_n() - 1)] = true;
-    changeActiveCLS(active);
+    QList<bool> active(combination_n(), false);
+    if(combination_n() > 0)
+        active[qBound(0, i, combination_n() - 1)] = true;
+    changeActiveCombination(active);
 }
 
-void wgv_tw::setActiveCLS(const int &i, const bool &active)
+void Structure::setActiveCombination(const int &i, const bool &active)
 {
-    Q_ASSERT(!(i < 0 || i >= cls_n()));
-    QList<bool> a = activeCls;
+    Q_ASSERT(!(i < 0 || i >= combination_n()));
+    QList<bool> a = activeCombinations;
     a[i] = active;
-    changeActiveCLS(a);
+    changeActiveCombination(a);
 }
 
-void wgv_tw::changeActiveCLS(const QList<bool> &active)
+void Structure::changeActiveCombination(const QList<bool> &active)
 {
-    if(active == activeCls)
+    if(active == activeCombinations)
         return;
-    activeCls = active;
+    activeCombinations = active;
     applyResults();
-    emit changedActiveCLS();
+    emit changedActiveCombination();
     emit selectionChanged(); // repaints the viewports
 }
 
-QStringList wgv_tw::activeCLSNames() const
+QStringList Structure::activeCombinationNames() const
 {
     QStringList names;
-    for(int i = 0; i < cls_n(); i++)
-        if(isActiveCLS(i))
-            names << cls(i).name();
+    for(int i = 0; i < combination_n(); i++)
+        if(isActiveCombination(i))
+            names << combination(i).name();
     return names;
 }
 
-bool wgv_tw::actsInActiveCLS(const wgv_load &l) const
+bool Structure::actsInActiveCombination(const Load &l) const
 {
-    // without combinations all loads act, see wgv::wgv()
-    if(activeCLS_n() == 0)
+    // without combinations all loads act, see Solver::Solver()
+    if(activeCombination_n() == 0)
         return true;
-    for(int i = 0; i < cls_n(); i++)
-        if(isActiveCLS(i) && l.set() != -1 && cls(i).facOfBLS(l.set()) != 0)
+    for(int i = 0; i < combination_n(); i++)
+        if(isActiveCombination(i) && l.set() != -1 && combination(i).facOfLoadSet(l.set()) != 0)
             return true;
     return false;
 }
 
-QList<wgv_load> wgv_tw::loadsAndWeight() const
+QList<Load> Structure::loadsAndWeight() const
 {
     const double g = 9.81; // m/s^2
-    QList<wgv_load> all = loads;
+    QList<Load> all = loads;
     // its factor is 0 in combinations without gravity
-    for(int i = 0; i < beam_n() && cls_n() > 0; i++)
-        all.append(wgv_load(wgv_load::uniformlyDistibutedLoad, i, 0, beam(i).Mat().rho() * beam(i).A() * g, 0, wgv_bls::gravity));
+    for(int i = 0; i < beam_n() && combination_n() > 0; i++)
+        all.append(Load(Load::uniformlyDistibutedLoad, i, 0, beam(i).material().rho() * beam(i).A() * g, 0, LoadSet::gravity));
     return all;
 }
 
-const wgv_result *wgv_tw::result(const int &i) const
+const Result *Structure::result(const int &i) const
 {
     if(!isCalc || i >= results.size() || results.at(i).nodes.size() != node_n() || results.at(i).beams.size() != beam_n())
         return nullptr;
     return &results.at(i);
 }
 
-QList<const wgv_result *> wgv_tw::activeResults() const
+QList<const Result *> Structure::activeResults() const
 {
-    QList<const wgv_result *> active;
+    QList<const Result *> active;
     for(int i = 0; i < results.size(); i++)
-        if(result(i) && (cls_n() == 0 || isActiveCLS(i)))
+        if(result(i) && (combination_n() == 0 || isActiveCombination(i)))
             active.append(result(i));
     return active;
 }
 
-void wgv_tw::setCurrentBLS(const int &i)
+void Structure::setCurrentLoadSet(const int &i)
 {
-    Q_ASSERT(!(i < 0 || i >= bls_n()));
-    if(i == currentBls)
+    Q_ASSERT(!(i < 0 || i >= loadSet_n()));
+    if(i == currentSet)
         return;
-    currentBls = i;
-    emit changedCurrentBLS();
+    currentSet = i;
+    emit changedCurrentLoadSet();
 }
 
-void wgv_tw::applyResults()
+void Structure::applyResults()
 {
     // copy the results of the active combination to the nodes and beams
-    if(!result(activeCLS()))
+    if(!result(activeCombination()))
         return;
-    const wgv_result &r = *result(activeCLS());
+    const Result &r = *result(activeCombination());
     for(int i = 0; i < node_n(); i++)
     {
-        const wgv_node_result &nr = r.nodes.at(i);
+        const NodeResult &nr = r.nodes.at(i);
         nodes[i].setU(nr.u, nr.w, nr.phi);
-        if(nodes[i].hasbearing())
-            nodes[i].bearing_editable().setR(nr.ax, nr.az, nr.am);
+        if(nodes[i].hasSupport())
+            nodes[i].support_editable().setR(nr.ax, nr.az, nr.am);
     }
     for(int i = 0; i < beam_n(); i++)
     {
-        const wgv_beam_result &br = r.beams.at(i);
+        const BeamResult &br = r.beams.at(i);
         beams[i].N() = br.N;
         beams[i].Q() = br.Q;
         beams[i].M() = br.M;
@@ -889,7 +889,7 @@ void wgv_tw::applyResults()
     }
 }
 
-int wgv_tw::nearestNode(const QPointF &p, const double &maxabs) const
+int Structure::nearestNode(const QPointF &p, const double &maxabs) const
 {
     int nearest = -1;
     double distance = maxabs;
@@ -923,7 +923,7 @@ static bool isNear(const QPointF &p, const QLineF &line, double *distance, QPoin
     return true;
 }
 
-int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) const
+int Structure::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) const
 {
     int nearest = -1;
     double distance = maxabs;
@@ -935,7 +935,7 @@ int wgv_tw::nearestBeam(const QPointF &p, const double &maxabs, QPointF *n) cons
     return nearest;
 }
 
-void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, int *second, QPointF *n) const
+void Structure::crossingBeams(const QPointF &p, const double &maxabs, int *first, int *second, QPointF *n) const
 {
     QVarLengthArray<int, 16> c;
     for(int i = 0; i < beam_n(); i++)
@@ -965,12 +965,12 @@ void wgv_tw::crossingBeams(const QPointF &p, const double &maxabs, int *first, i
     *second = -1;
 }
 
-int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
+int Structure::nearestLoad(const QPointF &p, const double &maxabs) const
 {
     double distance = maxabs;
     for(int i = 0; i < load_n(); i++)
     {
-        const wgv_load &l = load(i);
+        const Load &l = load(i);
         if(!l.isOnBeam() && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), &distance))
             return i;
         if(l.isDistributed() && l.shape().containsPoint(p, Qt::OddEvenFill))
@@ -979,13 +979,13 @@ int wgv_tw::nearestLoad(const QPointF &p, const double &maxabs) const
     return -1;
 }
 
-std::vector<wgv_dof> wgv_tw::dofs(int *free_n) const
+std::vector<Dof> Structure::dofs(int *free_n) const
 {
-    std::vector<wgv_dof> all, locked;
+    std::vector<Dof> all, locked;
     for(int i = 0; i < 3 * node_n(); i++)
     {
-        const wgv_node &n = node(i / 3);
-        const bool isLocked = n.hasbearing() && n.bearing().fixed(i % 3);
+        const Node &n = node(i / 3);
+        const bool isLocked = n.hasSupport() && n.support().fixed(i % 3);
         (isLocked ? locked : all).push_back({i / 3, -1, i % 3});
     }
     for(int i = 0; i < 6 * beam_n(); i++)
@@ -996,66 +996,66 @@ std::vector<wgv_dof> wgv_tw::dofs(int *free_n) const
     return all;
 }
 
-int wgv_tw::reaction_n() const
+int Structure::reaction_n() const
 {
     int count = 0;
-    for(const wgv_node &n : nodes)
-        for(int i = 0; i < 3 && n.hasbearing(); i++)
-            count += n.bearing().fixed(i) || n.bearing().c(i) != 0;
+    for(const Node &n : nodes)
+        for(int i = 0; i < 3 && n.hasSupport(); i++)
+            count += n.support().fixed(i) || n.support().c(i) != 0;
     return count;
 }
 
-int wgv_tw::hinge_n() const
+int Structure::hinge_n() const
 {
     int count = 0;
-    for(const wgv_beam &b : beams)
+    for(const Beam &b : beams)
         for(int i = 0; i < 6; i++)
             count += b.joint(i) && b.spring(i) == 0;
     return count;
 }
 
-template<typename F>
-void wgv_tw::selectEach(const F &isToSelect)
+template <typename F>
+void Structure::selectEach(const F &isToSelect)
 {
-    for(wgv_node &n : nodes)
+    for(Node &n : nodes)
         n.select(isToSelect(n));
-    for(wgv_beam &b : beams)
+    for(Beam &b : beams)
         b.select(isToSelect(b));
-    for(wgv_load &l : loads)
+    for(Load &l : loads)
         l.select(isToSelect(l));
     emit selectionChanged();
 }
 
-void wgv_tw::selectAll()
+void Structure::selectAll()
 {
     selectEach([](const auto &)
                { return true; });
 }
 
-void wgv_tw::deselectAll()
+void Structure::deselectAll()
 {
     selectEach([](const auto &)
                { return false; });
 }
 
-void wgv_tw::invertSelection()
+void Structure::invertSelection()
 {
     selectEach([](const auto &object)
                { return !object.isSelected(); });
 }
 
-void wgv_tw::selectRect(const QRectF &r, bool keepSelect)
+void Structure::selectRect(const QRectF &r, bool keepSelect)
 {
     selectEach([&](const auto &object)
                { return isIn(r, object) || (keepSelect && object.isSelected()); });
 }
 
-bool wgv_tw::isIn(const QRectF &r, const wgv_node &n) const
+bool Structure::isIn(const QRectF &r, const Node &n) const
 {
     return r.contains(n.toQPointF());
 }
 
-bool wgv_tw::isIn(const QRectF &r, const wgv_beam &b) const
+bool Structure::isIn(const QRectF &r, const Beam &b) const
 {
     const QLineF line = b.toQLineF();
     // a line that passes through a rectangle crosses one of its diagonals
@@ -1064,37 +1064,37 @@ bool wgv_tw::isIn(const QRectF &r, const wgv_beam &b) const
            line.intersects(QLineF(r.topRight(), r.bottomLeft())) == QLineF::BoundedIntersection;
 }
 
-bool wgv_tw::isIn(const QRectF &r, const wgv_load &l) const
+bool Structure::isIn(const QRectF &r, const Load &l) const
 {
     if(l.isTemperature())
         return r.contains(beam(l.at()).middleP());
     if(l.isDouble())
         return isIn(r, l.isLeft() ? beam(l.at()).leftNode() : beam(l.at()).rightNode());
-    if(l.has(wgv_load::Phi))
+    if(l.has(Load::Phi))
         return isIn(r, node(l.at()));
     return l.shape().boundingRect().adjusted(-0.01, -0.01, 0.01, 0.01).intersects(r);
 }
 
-QRectF wgv_tw::boundingRect(const bool &alsoLoads) const
+QRectF Structure::boundingRect(const bool &alsoLoads) const
 {
     calculateShapes();
     if(node_n() < 1)
         return QRectF(0, 0, 0, 0);
     const QPointF first = node(0).toQPointF();
     QPolygonF points({first, first + QPointF(0.0001, 0.0001)}); // never empty
-    for(const wgv_node &n : nodes)
+    for(const Node &n : nodes)
         points << n.toQPointF();
     for(int i = 0; i < load_n() && alsoLoads; i++)
         points << load(i).shape();
     return points.boundingRect();
 }
 
-double wgv_tw::mMax() const
+double Structure::mMax() const
 {
     double m = 0;
-    foreach(wgv_load l, loads)
+    foreach(Load l, loads)
     {
-        if(l.isDouble() || l.typ() == wgv_load::moment)
+        if(l.isDouble() || l.typ() == Load::moment)
             m = qMax(m, fabs(l.M()));
     }
     if(isCalculated())
@@ -1103,51 +1103,51 @@ double wgv_tw::mMax() const
 }
 
 // the biggest line load or the biggest force of the others
-static double biggestLoad(const QList<wgv_load> &loads, bool lineLoads)
+static double biggestLoad(const QList<Load> &loads, bool lineLoads)
 {
     double p = 0;
-    for(const wgv_load &l : loads)
+    for(const Load &l : loads)
     {
-        if(lineLoads ? l.isDistributed() : l.isDouble() || l.typ() == wgv_load::nodeLoad)
+        if(lineLoads ? l.isDistributed() : l.isDouble() || l.typ() == Load::nodeLoad)
             p = qMax(p, std::hypot(l.Px(), l.Pz()));
     }
     return p;
 }
 
-double wgv_tw::pMax() const
+double Structure::pMax() const
 {
     const double p = biggestLoad(loads, false);
     return isCalculated() ? qMax(p, globalPMax) : p;
 }
 
-double wgv_tw::lineLoadMax() const
+double Structure::lineLoadMax() const
 {
     return biggestLoad(loads, true);
 }
 
-double wgv_tw::uMax() const
+double Structure::uMax() const
 {
     double u = globalUMax;
-    for(const wgv_load &l : loads)
-        if(l.typ() == wgv_load::forcedDisplacement)
+    for(const Load &l : loads)
+        if(l.typ() == Load::forcedDisplacement)
             u = qMax(u, std::hypot(l.Px(), l.Pz()));
     return u;
 }
 
-bool wgv_tw::isSelectionEmpty() const
+bool Structure::isSelectionEmpty() const
 {
-    const auto isSelected = [](const wgv_element &e)
+    const auto isSelected = [](const Element &e)
     { return e.isSelected(); };
     // a support can be selected alone in the tree
-    const auto hasSelectedBearing = [](const wgv_node &n)
-    { return n.hasbearing() && n.bearing().isSelected(); };
+    const auto hasSelectedSupport = [](const Node &n)
+    { return n.hasSupport() && n.support().isSelected(); };
     return std::none_of(nodes.begin(), nodes.end(), isSelected) &&
-           std::none_of(nodes.begin(), nodes.end(), hasSelectedBearing) &&
+           std::none_of(nodes.begin(), nodes.end(), hasSelectedSupport) &&
            std::none_of(beams.begin(), beams.end(), isSelected) &&
            std::none_of(loads.begin(), loads.end(), isSelected);
 }
 
-void wgv_tw::deleteSelection()
+void Structure::deleteSelection()
 {
     if(isSelectionEmpty())
         return;
@@ -1162,14 +1162,14 @@ void wgv_tw::deleteSelection()
     {
         if(node(i).isSelected())
             removeNode(i);
-        else if(node(i).hasbearing() && node(i).bearing().isSelected()) // alone, only in the tree
-            setBearing(i, wgv_bearing());
+        else if(node(i).hasSupport() && node(i).support().isSelected()) // alone, only in the tree
+            setSupport(i, Support());
     }
     endS();
 }
 
 // max is the biggest value that is drawn with this scale
-void wgv_tw::setScale(double *scale, const double &max, const double &s)
+void Structure::setScale(double *scale, const double &max, const double &s)
 {
     if(!qIsFinite(s) || max * s > 5000)
         return;
@@ -1177,25 +1177,25 @@ void wgv_tw::setScale(double *scale, const double &max, const double &s)
     emit changedScale();
 }
 
-void wgv_tw::calculateShapes() const
+void Structure::calculateShapes() const
 {
-    wgv_tw *t = const_cast<wgv_tw *>(this);
+    Structure *t = const_cast<Structure *>(this);
     QMap<int, QLineF> line; // the next load on a beam is drawn on the last one
     for(int i = 0; i < load_n(); i++)
     {
-        const wgv_load &l = load(i);
+        const Load &l = load(i);
         if(l.isDistributed())
         {
             const QPolygonF shape = l.outline(line.value(l.at(), beam(l.at()).toQLineF()), scaleLineLoad());
             line.insert(l.at(), QLineF(shape[1], shape[2]));
             t->loads[i].setShape(shape);
         }
-        else if(l.typ() == wgv_load::nodeLoad)
+        else if(l.typ() == Load::nodeLoad)
         {
             const QPointF p = node(l.at()).toQPointF();
             t->loads[i].setShape(QPolygonF({p, p - QPointF(l.Px(), l.Pz()) * scaleP()}));
         }
-        else if(l.typ() == wgv_load::forcedDisplacement)
+        else if(l.typ() == Load::forcedDisplacement)
         {
             const QPointF p = node(l.at()).toQPointF();
             t->loads[i].setShape(QPolygonF({p, p + QPointF(l.Px(), l.Pz()) * scaleU()}));
@@ -1205,7 +1205,7 @@ void wgv_tw::calculateShapes() const
     }
 }
 
-void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
+void Structure::mergeWith(Structure *tw, QPointF dp)
 {
     emit beginS(tr("paste"));
     QMap<int, int> n;
@@ -1213,7 +1213,7 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
 
     for(int i = 0; i < tw->node_n(); i++)
     {
-        wgv_node pasted = tw->node(i);
+        Node pasted = tw->node(i);
         pasted.setX(pasted.x() + dp.x());
         pasted.setZ(pasted.z() + dp.y());
         const int there = nearestNode(pasted.toQPointF(), 1e-6); // up to rounding errors
@@ -1221,15 +1221,15 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
             n.insert(i, addNode(pasted));
         else
         {
-            if(pasted.hasbearing())
-                setBearing(there, pasted.bearing());
+            if(pasted.hasSupport())
+                setSupport(there, pasted.support());
             n.insert(i, there);
         }
     }
 
     for(int i = 0; i < tw->beam_n(); i++)
     {
-        wgv_beam b(tw->beam(i));
+        Beam b(tw->beam(i));
         b.setLeftNode(n.value(b.leftNodeI(), -1));
         b.setRightNode(n.value(b.rightNodeI(), -1));
 
@@ -1240,20 +1240,20 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
         addBeam(b);
     }
     // load sets of the pasted structure, matched by name
-    QMap<int, int> blsMap;
-    for(int i = 0; i < tw->bls_n(); i++)
+    QMap<int, int> loadSetMap;
+    for(int i = 0; i < tw->loadSet_n(); i++)
     {
-        int j = getBLSIDbyName(tw->bls(i).name());
+        int j = getLoadSetIDbyName(tw->loadSet(i).name());
         if(j == -1)
-            j = addBLS(tw->bls(i));
-        blsMap.insert(i, j);
+            j = addLoadSet(tw->loadSet(i));
+        loadSetMap.insert(i, j);
     }
 
     for(int i = 0; i < tw->load_n(); i++)
     {
-        wgv_load l = tw->load(i);
+        Load l = tw->load(i);
         l.setBeam(l.isOnBeam() ? l.at() + beamCount : n.value(l.at()));
-        l.setSet(blsMap.value(l.set(), -1));
+        l.setSet(loadSetMap.value(l.set(), -1));
         addLoad(l);
     }
 

@@ -22,42 +22,39 @@
  *
  ***********************************************************/
 
-#ifndef WGV_PROFILE_H
-#define WGV_PROFILE_H
+#ifndef MATERIAL_H
+#define MATERIAL_H
 
 #include <QString>
-#include <QPixmap>
 #include <QIcon>
-#include <QPointF>
-#include <QPainterPath>
-#include <QList>
 
-class wgv_profile
+class Material
 {
 public:
-    wgv_profile() {}
-    wgv_profile(const double &_A, const double &_I, const double &_h, const QString &_name)
+    Material() {}
+    Material(const double &_E, const double &_alphaT, const double &_rho, const QString &_name)
     {
-        a = _A;
-        i = _I;
-        height = _h;
+        e = _E;
+        at = _alphaT;
+        r = _rho;
         n = _name;
     }
-    const inline double &A() const { return a; }
-    const inline double &I() const { return i; }
-    const inline double &h() const { return height; }
-    const inline QString &name() const { return n; }
 
-    inline void setName(const QString &name_) { n = name_; }
+    const double &E() const { return e; }
+    const double &alphaT() const { return at; }
+    const double &rho() const { return r; } // density
+    const QString &name() const { return n; }
+
+    void setName(const QString &_name) { n = _name; }
 
     // everything but the name
-    bool operator==(const wgv_profile &other) const { return a == other.a && i == other.i && height == other.height; }
+    bool operator==(const Material &other) const { return e == other.e && at == other.at && r == other.r; }
 
 private:
-    double a;
-    double i;
-    double height;
+    double e;
+    double at;
+    double r;
     QString n;
 };
 
-#endif // WGV_PROFILE_H
+#endif // MATERIAL_H

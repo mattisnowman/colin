@@ -26,18 +26,18 @@
 #define LOADVALUE_H
 
 #include <QStringList>
-#include "wgv_load.h"
+#include "load.h"
 
 /* How one number of a load is shown */
 struct loadValue
 {
-    loadValue(const wgv_load &l, const wgv_load::component &c);
+    loadValue(const Load &l, const Load::component &c);
 
     QString name, unit;
     double factor; // from the saved number to the unit
 };
 
-QStringList loadNames(); // in the order of wgv_load::form
-QString loadText(const wgv_load &l); // all numbers with their units
+QStringList loadNames();         // in the order of Load::form
+QString loadText(const Load &l); // all numbers with their units
 
 #endif // LOADVALUE_H

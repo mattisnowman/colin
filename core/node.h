@@ -22,18 +22,19 @@
  *
  ***********************************************************/
 
-#ifndef WGV_NODE_H
-#define WGV_NODE_H
+#ifndef NODE_H
+#define NODE_H
 
 #include <QPointF>
 #include <optional>
-#include "wgv_bearing.h"
+#include "support.h"
 
-class wgv_node final : public wgv_element
+class Node final : public Element
 {
 public:
-    wgv_node() = default;
-    wgv_node(double _x, double _z) : X(_x), Z(_z) {}
+    Node() = default;
+    Node(double _x, double _z) :
+        X(_x), Z(_z) {}
 
     void select(bool s = true)
     {
@@ -55,17 +56,17 @@ public:
 
     const inline double &angle() const { return bear->angle(); }
 
-    bool hasbearing() const { return bear.has_value(); }
+    bool hasSupport() const { return bear.has_value(); }
 
-    const inline wgv_bearing &bearing() const { return *bear; }
+    const inline Support &support() const { return *bear; }
 
-    inline wgv_bearing &bearing_editable() { return *bear; }
+    inline Support &support_editable() { return *bear; }
 
     void inline setX(double Xn) { X = Xn; }
     void inline setZ(double Zn) { Z = Zn; }
 
-    void setBearing(const wgv_bearing &bn) { bear = bn; }
-    void removeBearing() { bear.reset(); }
+    void setSupport(const Support &bn) { bear = bn; }
+    void removeSupport() { bear.reset(); }
 
     void setU(const double &un, const double &wn, const double &phin)
     {
@@ -74,13 +75,13 @@ public:
         _phi = phin;
     }
 
-    friend bool operator!=(wgv_node const &one, wgv_node const &sec)
+    friend bool operator!=(Node const &one, Node const &sec)
     {
         if(one.x() != sec.x())
             return true;
         if(one.z() != sec.z())
             return true;
-        if(one.bearing() != sec.bearing())
+        if(one.support() != sec.support())
             return true;
         return false;
     }
@@ -95,7 +96,7 @@ private:
     double _w = 0;
     double _phi = 0;
 
-    std::optional<wgv_bearing> bear;
+    std::optional<Support> bear;
 };
 
-#endif // WGV_NODE_H
+#endif // NODE_H

@@ -40,39 +40,39 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
     QStringList items; // to choose from
     switch(kind)
     {
-    case wgv_tw::Mat:
-        items = LIB.matNames();
+    case Structure::material:
+        items = LIB.materialNames();
         break;
-    case wgv_tw::Profile:
-        items = LIB.profileNames();
+    case Structure::crossSection:
+        items = LIB.crossSectionNames();
         break;
-    case wgv_tw::Bearing_h:
-    case wgv_tw::Bearing_v:
-    case wgv_tw::Bearing_m:
-    case wgv_tw::Spring:
+    case Structure::Support_h:
+    case Structure::Support_v:
+    case Structure::Support_m:
+    case Structure::Spring:
         items << tr("free") << tr("locked");
         if(!items.contains(index.data(0).toString())) // the spring
             items << index.data(0).toString();
         break;
-    case wgv_tw::ID_load:
-    case wgv_tw::newLoadTyp:
+    case Structure::ID_load:
+    case Structure::newLoadTyp:
         items = loadNames();
         break;
-    case wgv_tw::LoadSet:
+    case Structure::theLoadsSet:
         items << tr("none");
         Q_FALLTHROUGH();
-    case wgv_tw::CLSBLS:
-    case wgv_tw::newCLSBLS:
+    case Structure::combinedSet:
+    case Structure::newCombinedSet:
     {
-        const wgv_tw *tw = filelist::instance().currentFile();
-        for(int i = 0; i < tw->bls_n(); i++)
-            items << tw->bls(i).name();
-        if(kind != wgv_tw::LoadSet)
-            items << wgv_bls::gravitySet().name();
+        const Structure *tw = filelist::instance().currentFile();
+        for(int i = 0; i < tw->loadSet_n(); i++)
+            items << tw->loadSet(i).name();
+        if(kind != Structure::theLoadsSet)
+            items << LoadSet::gravitySet().name();
         break;
     }
-    case wgv_tw::newBLS:
-    case wgv_tw::newCLS:
+    case Structure::newLoadSet:
+    case Structure::newCombination:
     {
         QLineEdit *edit = new QLineEdit(parent);
         edit->setPlaceholderText(tr("name"));
@@ -88,11 +88,11 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
 
     QComboBox *combo = new QComboBox(parent);
     combo->addItems(items);
-    if(kind == wgv_tw::ID_load || kind == wgv_tw::newLoadTyp)
+    if(kind == Structure::ID_load || kind == Structure::newLoadTyp)
         for(int i = 0; i < combo->count(); i++)
-            combo->setItemIcon(i, colinIcons::instance().icon(wgv_load::form(i)));
-    combo->setEditable(kind == wgv_tw::Spring || kind == wgv_tw::Bearing_h ||
-                       kind == wgv_tw::Bearing_v || kind == wgv_tw::Bearing_m);
+            combo->setItemIcon(i, colinIcons::instance().icon(Load::form(i)));
+    combo->setEditable(kind == Structure::Spring || kind == Structure::Support_h ||
+                       kind == Structure::Support_v || kind == Structure::Support_m);
     connect(combo, SIGNAL(activated(int)),
                           this, SLOT(emitCommitData()));
     combo->setFocus();
@@ -105,7 +105,7 @@ void treeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) cons
     if(combo)
     {
         QString text = index.data().toString();
-        if(index.data(32) == wgv_tw::ID_load)
+        if(index.data(32) == Structure::ID_load)
             text = text.section(' ', 1); // without the number
         combo->setCurrentIndex(combo->findText(text, Qt::MatchExactly));
     }

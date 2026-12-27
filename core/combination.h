@@ -22,60 +22,60 @@
  *
  ***********************************************************/
 
-#ifndef WGV_CLS_H
-#define WGV_CLS_H
+#ifndef COMBINATION_H
+#define COMBINATION_H
 
 #include <QString>
 #include <QList>
 
-#include "wgv_element.h"
+#include "element.h"
 
 /* combined load set: a load combination, sum of basic load sets times factor */
-class wgv_cls final : public wgv_element
+class Combination final : public Element
 {
 public:
-    wgv_cls() {}
-    explicit wgv_cls(const QString &name) :
+    Combination() {}
+    explicit Combination(const QString &name) :
         _name(name) {}
 
-    inline int count() const { return _bls.size(); }
-    inline const int &bls(const int &i) const { return _bls.at(i).bls; }
-    inline const double &fac(const int &i) const { return _bls.at(i).fac; }
+    inline int count() const { return _loadSets.size(); }
+    inline const int &loadSet(const int &i) const { return _loadSets.at(i).loadSet; }
+    inline const double &fac(const int &i) const { return _loadSets.at(i).fac; }
     const QString &name() const { return _name; }
 
-    double facOfBLS(const int &blsi) const
+    double facOfLoadSet(const int &loadSetI) const
     {
         double f = 0;
         for(int i = 0; i < count(); i++)
-            if(bls(i) == blsi)
+            if(loadSet(i) == loadSetI)
                 f += fac(i);
         return f;
     }
-    bool contains(const int &blsi) const
+    bool contains(const int &loadSetI) const
     {
         for(int i = 0; i < count(); i++)
-            if(bls(i) == blsi)
+            if(loadSet(i) == loadSetI)
                 return true;
         return false;
     }
 
     void setName(const QString &name) { _name = name; }
-    void addBLS(const int &blsi, const double &fac) { _bls.append(bls_fac(blsi, fac)); }
-    void removeBLS(const int &i) { _bls.removeAt(i); }
-    void setFac(const int &i, const double &fac) { _bls[i].fac = fac; }
-    void setBLS(const int &i, const int &blsi) { _bls[i].bls = blsi; }
+    void addLoadSet(const int &loadSetI, const double &fac) { _loadSets.append(loadSetFactor(loadSetI, fac)); }
+    void removeLoadSet(const int &i) { _loadSets.removeAt(i); }
+    void setFac(const int &i, const double &fac) { _loadSets[i].fac = fac; }
+    void setLoadSet(const int &i, const int &loadSetI) { _loadSets[i].loadSet = loadSetI; }
 
 private:
-    struct bls_fac
+    struct loadSetFactor
     {
-        bls_fac(const int &b, const double &f) :
-            bls(b), fac(f) {}
-        int bls;
+        loadSetFactor(const int &b, const double &f) :
+            loadSet(b), fac(f) {}
+        int loadSet;
         double fac;
     };
 
     QString _name;
-    QList<bls_fac> _bls;
+    QList<loadSetFactor> _loadSets;
 };
 
-#endif // WGV_CLS_H
+#endif // COMBINATION_H

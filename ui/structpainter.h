@@ -28,14 +28,14 @@
 #include <QObject>
 #include <QPainter>
 
-#include "wgv_tw.h"
+#include "structure.h"
 #include "viewportsettings.h"
 #include "colinicons.h"
 
 // a part of the calculation, to be shown in the structure
 struct calculationMarks
 {
-    QList<wgv_dof> dofs;
+    QList<Dof> dofs;
     QList<int> beams;
     bool unstable = false; // nothing holds the dofs
 };
@@ -46,15 +46,15 @@ public:
     static constexpr double momentRad = 50; // of the arcs in pixels
 
     structPainter();
-    void drawStruct(const wgv_tw &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
-    void drawMarks(const wgv_tw &t, const calculationMarks &marks); // on top of drawStruct()
-    void drawNode(const wgv_node &n, const int &i);
-    void drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf = false);
-    void drawBeam(const wgv_beam &s, const int &i);
-    void drawStLoad(const wgv_load &l);
-    void drawNodeLoad(const wgv_load &l, const QPointF &po);
-    void drawTemp(const wgv_load &l, const QLineF &line);
-    void drawDoubleLoad(const wgv_load &l, const QLineF &line);
+    void drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
+    void drawMarks(const Structure &t, const calculationMarks &marks); // on top of drawStruct()
+    void drawNode(const Node &n, const int &i);
+    void drawSupport(const Support &b, const QPointF &po, bool refconf = false);
+    void drawBeam(const Beam &s, const int &i);
+    void drawStLoad(const Load &l);
+    void drawNodeLoad(const Load &l, const QPointF &po);
+    void drawTemp(const Load &l, const QLineF &line);
+    void drawDoubleLoad(const Load &l, const QLineF &line);
 
     static QPen roundPen(const QColor &color, const double &width);
     static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head);
@@ -75,7 +75,7 @@ public:
     static void drawMSpring(QPainter *p, const QPointF &po);
 
     // the symbol with its angle and its springs
-    static void drawBearing(QPainter *p, const wgv_bearing &b, const QPointF &po);
+    static void drawSupport(QPainter *p, const Support &b, const QPointF &po);
     inline static void drawHBear(QPainter *p, const QPointF &po)
     {
         p->save();
@@ -116,30 +116,29 @@ private:
 
     bool withText;
     bool drawResults;
-    QList<const wgv_result *> results;
+    QList<const Result *> results;
 
     // the N, Q or M lines of a beam, one for every active combination
     template <class P>
     void drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
                      const double &l, const double &scale, const double &prefix);
 
-    void toBeam(const wgv_beam &s);
-    void drawDiagrams(const wgv_beam &s, const int &i);
-    void drawDeformed(const wgv_beam &s, const int &i);
-    double drawJoints(const wgv_beam &s, const int &first, const QLineF &line, const QColor &c);
-    void drawReactions(const wgv_bearing &b, const QPointF &po);
+    void toBeam(const Beam &s);
+    void drawDiagrams(const Beam &s, const int &i);
+    void drawDeformed(const Beam &s, const int &i);
+    double drawJoints(const Beam &s, const int &first, const QLineF &line, const QColor &c);
+    void drawReactions(const Support &b, const QPointF &po);
     void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
     void drawHotSpot(const QPointF &po);
-    void drawLoad(const wgv_load &l, const QPointF &po);
-    void drawMoment(const wgv_load &l, const QPointF &po);
-    void drawDisplacement(const wgv_load &l, const QPointF &po);
-    void drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows);
+    void drawLoad(const Load &l, const QPointF &po);
+    void drawMoment(const Load &l, const QPointF &po);
+    void drawDisplacement(const Load &l, const QPointF &po);
+    void drawBlocks(const Load &l, const QList<QPolygonF> &arrows);
     double momentAngle(const double &M) const;
 
-
-    const wgv_tw *struct_;
-    QColor loadColor(const wgv_load &l) const;
+    const Structure *struct_;
+    QColor loadColor(const Load &l) const;
     bool setHalo(const bool &selected, const double &width = 10);
     Colin::Elements toDraw;
 };

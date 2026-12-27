@@ -22,17 +22,17 @@
  *
  ***********************************************************/
 
-#ifndef WGV_LOAD_H
-#define WGV_LOAD_H
+#ifndef LOAD_H
+#define LOAD_H
 
 #include <array>
 #include <cmath>
 #include <QLineF>
 #include <QPointF>
 #include <QPolygonF>
-#include "wgv_element.h"
+#include "element.h"
 
-class wgv_load final : public wgv_element
+class Load final : public Element
 {
 public:
     enum class form
@@ -59,7 +59,7 @@ public:
         Phi
     };
 
-    wgv_load()
+    Load()
     {
         _Px = 0;
         _Pz = 0;
@@ -67,7 +67,7 @@ public:
         _at = -1;
         _set = -1;
     }
-    wgv_load(const form &typn, const int &atn, const double &Pxn, const double &Pzn, const double &Mn, const int &setn = -1)
+    Load(const form &typn, const int &atn, const double &Pxn, const double &Pzn, const double &Mn, const int &setn = -1)
     {
         _typ = typn;
         _at = atn;
@@ -132,11 +132,11 @@ public:
     {
         switch(_typ)
         {
-        case wgv_load::uniformlyDistibutedLoad:
+        case Load::uniformlyDistibutedLoad:
             return (1);
-        case wgv_load::increasingLinearLoad:
+        case Load::increasingLinearLoad:
             return (xi);
-        case wgv_load::decreasingLinearLoad:
+        case Load::decreasingLinearLoad:
             return (1 - xi);
         default:
             return (0);
@@ -168,4 +168,4 @@ private:
     QPolygonF _shape;
 };
 
-#endif // WGV_LOAD_H
+#endif // LOAD_H

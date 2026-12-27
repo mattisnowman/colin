@@ -48,7 +48,7 @@
 #include "colintooltip.h"
 #include "shortcutsettings.h"
 #include "filepage.h"
-#include "wgv.h"
+#include "solver.h"
 
 class MainWindow : public QMainWindow
 {
@@ -87,13 +87,13 @@ private:
                       const QList<QPair<Colin::Action, QString>> &members, const int &family = 0);
     void newSnapPanel();
 
-    void showFile(wgv_tw *tw);
+    void showFile(Structure *tw);
 
     void showToolTip(colinToolTip *tip, QAction *a, const QString &title, const QString &description,
                      const QKeySequence &shortcut);
 
 public slots:
-    void setTw(wgv_tw *tw); // changes the current file
+    void setTw(Structure *tw); // changes the current file
     void closeTab();        // closes the current tab
     void setCWidget(int i); // selects the page of cStack
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
@@ -160,9 +160,9 @@ private:
 
     viewPanel *views;
 
-    QHash<wgv_tw *, filePage *> pages; // of all files
+    QHash<Structure *, filePage *> pages; // of all files
     filePage *page;                    // of the current file, still there behind the settings and the library
-    wgv_tw *currentTw;
+    Structure *currentTw;
 
     QRect geometryBeforeFullScreen;
     bool wasMaximized;

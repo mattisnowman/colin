@@ -30,7 +30,7 @@
 #include "loadsetmenu.h"
 #include "shortcutsettings.h"
 #include "unitsettings.h"
-#include "wgv_lib.h"
+#include "library.h"
 #include "xmlwriter.h"
 
 static QString tr(const char *text)
@@ -69,7 +69,7 @@ static void addSprings(formMenu *menu, const QStringList &names, const std::func
     menu->addMenu(springs);
 }
 
-void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidget *parent)
+void objectMenu::openNode(Structure *tw, const int &node, const QPoint &pos, QWidget *parent)
 {
     const colinIcons &icons = colinIcons::instance();
     const int i = node;
@@ -85,25 +85,25 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
     const auto setZ = [=](double z)
     { tw->setZ(i, z); };
 
-    const auto bearing = [=]()
-    { return tw->node(i).hasbearing() ? tw->node(i).bearing() : wgv_bearing(); };
     const auto support = [=]()
-    { return int(bearing().simpleform()); };
-    const auto setSupport = [=](int value)
+    { return tw->node(i).hasSupport() ? tw->node(i).support() : Support(); };
+    const auto locked = [=]()
+    { return int(support().simpleform()); };
+    const auto setLocked = [=](int value)
     {
-        wgv_bearing b = bearing(); // keep the springs and the angle
+        Support b = support(); // keep the springs and the angle
         for(int j = 0; j < 3; j++)
         {
-            const bool on = value & (wgv_bearing::X << j);
+            const bool on = value & (Support::X << j);
             if(on != b.fixed(j))
                 b.setFixed(j, on);
         }
-        tw->setBearing(i, b);
+        tw->setSupport(i, b);
     };
 
     // the angle belongs to the support, without one there is nothing to rotate
     const auto angle = [=]()
-    { return tw->node(i).hasbearing() ? -tw->node(i).angle() * ANGLEPREFIX : qQNaN(); };
+    { return tw->node(i).hasSupport() ? -tw->node(i).angle() * ANGLEPREFIX : qQNaN(); };
     const auto setAngle = [=](double angle)
     { tw->setAngle(i, -angle / ANGLEPREFIX); };
     const auto noAngle = []()
@@ -113,22 +113,22 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
     form->addNumber("x", "m", x, setX);
     form->addNumber("z", "m", z, setZ);
     form->addButtons(tr("support"), menuForm::Switches,
-                     {{wgv_bearing::X, icons.icon(Colin::drawBearingH)},
-                      {wgv_bearing::Z, icons.icon(Colin::drawBearingV)},
-                      {wgv_bearing::Phi, icons.icon(Colin::drawBearingM)}},
-                     support, setSupport);
+                     {{Support::X, icons.icon(Colin::drawSupportH)},
+                      {Support::Z, icons.icon(Colin::drawSupportV)},
+                      {Support::Phi, icons.icon(Colin::drawSupportM)}},
+                     locked, setLocked);
     form->addNumber(QChar(0x03B1), QChar(0x00B0), angle, setAngle, noAngle);
 
     const auto spring = [=](int j)
-    { return bearing().c(j); };
+    { return support().c(j); };
     const auto setSpring = [=](int j, double c)
     {
-        wgv_bearing b = bearing();
+        Support b = support();
         b.setC(j, c);
-        tw->setBearing(i, b);
+        tw->setSupport(i, b);
     };
     const auto isLocked = [=](int j)
-    { return bearing().fixed(j); };
+    { return support().fixed(j); };
     addSprings(menu, {"x", "z", QChar(0x03C6)}, spring, setSpring, isLocked);
 
     const auto copy = [=]()
@@ -148,7 +148,7 @@ void objectMenu::openNode(wgv_tw *tw, const int &node, const QPoint &pos, QWidge
     menu->open(pos);
 }
 
-void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidget *parent)
+void objectMenu::openBeam(Structure *tw, const int &beam, const QPoint &pos, QWidget *parent)
 {
     const colinIcons &icons = colinIcons::instance();
     const int i = beam;
@@ -156,16 +156,16 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     menuForm *form = menu->form();
     form->addTitle(icons.icon(Colin::drawBeam), tr("beam #%1").arg(i));
 
-    const auto profile = [=]()
-    { return tw->beam(i).ProfileI(); };
+    const auto crossSection = [=]()
+    { return tw->beam(i).crossSectionI(); };
     const auto material = [=]()
-    { return tw->beam(i).MatI(); };
-    const auto setProfile = [=](int p)
-    { tw->setProfile(i, p); };
+    { return tw->beam(i).materialI(); };
+    const auto setCrossSection = [=](int p)
+    { tw->setCrossSection(i, p); };
     const auto setMaterial = [=](int m)
-    { tw->setMat(i, m); };
-    form->addList(tr("cross section"), LIB.profileNames(), profile, setProfile);
-    form->addList(tr("material"), LIB.matNames(), material, setMaterial);
+    { tw->setMaterial(i, m); };
+    form->addList(tr("cross section"), LIB.crossSectionNames(), crossSection, setCrossSection);
+    form->addList(tr("material"), LIB.materialNames(), material, setMaterial);
 
     // 0 to 2 are N, Q and M on the left, 3 to 5 on the right
     for(int left = 0; left < 6; left += 3)
@@ -222,7 +222,7 @@ void objectMenu::openBeam(wgv_tw *tw, const int &beam, const QPoint &pos, QWidge
     menu->open(pos);
 }
 
-void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidget *parent)
+void objectMenu::openLoad(Structure *tw, const int &load, const QPoint &pos, QWidget *parent)
 {
     const colinIcons &icons = colinIcons::instance();
     const int i = load;
@@ -232,24 +232,24 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
     const auto typ = [=]()
     { return int(tw->load(i).typ()); };
     const auto setTyp = [=](int t)
-    { tw->setLoadTyp(i, wgv_load::form(t)); };
+    { tw->setLoadTyp(i, Load::form(t)); };
 
-    const wgv_load &l = tw->load(i);
+    const Load &l = tw->load(i);
     QString title = tr("load #%1");
-    if(l.typ() == wgv_load::moment)
+    if(l.typ() == Load::moment)
         title = tr("moment #%1");
     else if(l.isDouble())
-        title = l.has(wgv_load::Phi) ? tr("double moment #%1") : tr("double force #%1");
+        title = l.has(Load::Phi) ? tr("double moment #%1") : tr("double force #%1");
     else if(l.isDisplacement())
-        title = l.has(wgv_load::Phi) ? tr("forced rotation #%1") : tr("forced displacement #%1");
+        title = l.has(Load::Phi) ? tr("forced rotation #%1") : tr("forced displacement #%1");
     else if(l.isTemperature())
         title = tr("temperature #%1");
     form->addTitle(icons.icon(l.typ()), title.arg(i));
 
-    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
     {
         // both temperatures have a field, because the type can be switched here
-        if(!l.has(c) && !(l.isTemperature() && c != wgv_load::Phi))
+        if(!l.has(c) && !(l.isTemperature() && c != Load::Phi))
             continue;
         const loadValue v(l, c);
         const auto value = [=]()
@@ -261,19 +261,19 @@ void objectMenu::openLoad(wgv_tw *tw, const int &load, const QPoint &pos, QWidge
 
     if(l.isDistributed())
         form->addButtons(tr("form"), menuForm::PickOne,
-                         {{int(wgv_load::increasingLinearLoad), icons.icon(Colin::drawILoad)},
-                          {int(wgv_load::uniformlyDistibutedLoad), icons.icon(Colin::drawULoad)},
-                          {int(wgv_load::decreasingLinearLoad), icons.icon(Colin::drawDLoad)}},
+                         {{int(Load::increasingLinearLoad), icons.icon(Colin::drawILoad)},
+                          {int(Load::uniformlyDistibutedLoad), icons.icon(Colin::drawULoad)},
+                          {int(Load::decreasingLinearLoad), icons.icon(Colin::drawDLoad)}},
                          typ, setTyp);
     else if(l.isDouble())
         form->addButtons(tr("end of beam"), menuForm::PickOne,
-                         {{int(l.has(wgv_load::Phi) ? wgv_load::doubleMomentLeft : wgv_load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
-                          {int(l.has(wgv_load::Phi) ? wgv_load::doubleMomentRight : wgv_load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
+                         {{int(l.has(Load::Phi) ? Load::doubleMomentLeft : Load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
+                          {int(l.has(Load::Phi) ? Load::doubleMomentRight : Load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
                          typ, setTyp);
     else if(l.isTemperature())
         form->addButtons(tr("type"), menuForm::PickOne,
-                         {{int(wgv_load::tempChange), icons.icon(wgv_load::tempChange)},
-                          {int(wgv_load::tempDiffrence), icons.icon(wgv_load::tempDiffrence)}},
+                         {{int(Load::tempChange), icons.icon(Load::tempChange)},
+                          {int(Load::tempDiffrence), icons.icon(Load::tempDiffrence)}},
                          typ, setTyp);
 
     loadSetMenu *sets = new loadSetMenu(menu);

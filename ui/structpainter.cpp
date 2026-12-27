@@ -150,11 +150,11 @@ QColor structPainter::color(Colin::Color c) const
     return v->color(c);
 }
 
-QColor structPainter::loadColor(const wgv_load &l) const
+QColor structPainter::loadColor(const Load &l) const
 {
     // struct_ is only known in drawStruct(), not for loads just being drawn
     if(struct_ && l.set() >= 0)
-        return struct_->bls(l.set()).color();
+        return struct_->loadSet(l.set()).color();
     return color(Colin::C_Load1);
 }
 
@@ -172,7 +172,7 @@ double structPainter::momentAngle(const double &M) const
     return qBound(-300., M * scaleM * trm.m11() / momentRad * 180 / M_PI, 300.);
 }
 
-void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_)
+void structPainter::drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_)
 {
     p = painter;
     trm = trans;
@@ -197,9 +197,9 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransf
         for(int i = 0; i < t.load_n(); i++)
         {
             // loads that don't act in the shown combination are faded
-            p->setOpacity(t.actsInActiveCLS(t.load(i)) ? opacity : opacity * 0.3);
+            p->setOpacity(t.actsInActiveCombination(t.load(i)) ? opacity : opacity * 0.3);
 
-            const wgv_load &l = t.load(i);
+            const Load &l = t.load(i);
             if(l.isDistributed())
                 drawStLoad(l);
             else if(!l.isOnBeam())
@@ -236,32 +236,32 @@ void structPainter::drawStruct(const wgv_tw &t, QPainter *painter, const QTransf
 }
 
 // degrees of freedom are arrows in their positive direction
-void structPainter::drawMarks(const wgv_tw &t, const calculationMarks &marks)
+void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
 {
     setHalo(true, 5 * beamWidth);
     for(const int &i : marks.beams)
         p->drawLine(trm.map(t.beam(i).toQLineF()));
     QSet<int> nodes; // each one only once, the halo is transparent
-    for(const wgv_dof &d : marks.dofs)
+    for(const Dof &d : marks.dofs)
         if(d.beam < 0)
             nodes.insert(d.node);
     for(const int &i : nodes)
         p->drawEllipse(trm.map(t.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
 
-    for(const wgv_dof &d : marks.dofs)
+    for(const Dof &d : marks.dofs)
     {
         p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : gridLines::axisColor(d.direction % 3), beamWidth));
         const double length = 50, gap = 8;
         p->save();
         if(d.beam < 0)
         {
-            const wgv_node &n = t.node(d.node);
+            const Node &n = t.node(d.node);
             p->translate(trm.map(n.toQPointF()));
-            p->rotate(n.hasbearing() ? n.angle() * 180 / M_PI : 0);
+            p->rotate(n.hasSupport() ? n.angle() * 180 / M_PI : 0);
         }
         else
         {
-            const wgv_beam &b = t.beam(d.beam);
+            const Beam &b = t.beam(d.beam);
             const bool left = d.direction < 3;
             p->translate(trm.map((left ? b.leftNode() : b.rightNode()).toQPointF()));
             p->rotate(b.angle() * 180 / M_PI);
@@ -330,12 +330,12 @@ void structPainter::drawHotSpot(const QPointF &po)
     p->drawEllipse(po, hotSpotRad, hotSpotRad);
 }
 
-void structPainter::drawNode(const wgv_node &n, const int &i)
+void structPainter::drawNode(const Node &n, const int &i)
 {
     const QPointF po = trm.map(n.toQPointF());
     const bool isMoved = drawResults && toDraw.testFlag(Colin::node);
-    if(n.hasbearing())
-        drawBearing(n.bearing(), po, drawResults && toDraw.testFlag(Colin::u));
+    if(n.hasSupport())
+        drawSupport(n.support(), po, drawResults && toDraw.testFlag(Colin::u));
 
     if(setHalo(n.isSelected()))
         p->drawEllipse(po, nodeRad, nodeRad);
@@ -343,25 +343,25 @@ void structPainter::drawNode(const wgv_node &n, const int &i)
     drawDot(po, nodeRad, c);
     p->setPen(c);
     // not on a support
-    drawLabel(po + (n.hasbearing() ? QPointF(22, 0) : QPointF(6, 6)), QPointF(1, 1), QString::number(i), 8);
+    drawLabel(po + (n.hasSupport() ? QPointF(22, 0) : QPointF(6, 6)), QPointF(1, 1), QString::number(i), 8);
 
     if(isMoved)
     {
-        foreach(const wgv_result *res, results)
+        foreach(const Result *res, results)
         {
             const QPointF moved = po + QPointF(res->nodes.at(i).u, res->nodes.at(i).w) * trm.m11() * scaleU;
-            if(n.hasbearing())
-                drawBearing(n.bearing(), moved);
+            if(n.hasSupport())
+                drawSupport(n.support(), moved);
             drawDot(moved, nodeRad, color(Colin::C_Node));
         }
     }
 
     // the reactions of several combinations would cover each other
-    if(results.size() == 1 && toDraw.testFlag(Colin::bearing) && n.hasbearing())
-        drawReactions(n.bearing(), po);
+    if(results.size() == 1 && toDraw.testFlag(Colin::support) && n.hasSupport())
+        drawReactions(n.support(), po);
 }
 
-void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
+void structPainter::drawReactions(const Support &b, const QPointF &po)
 {
     const unitSettings &units = unitSettings::instance();
     p->setPen(roundPen(color(Colin::C_Reaction), lineWidth));
@@ -381,7 +381,7 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         const QPointF tip = po - d * 30; // the support is in between
         const QPointF tail = tip - f.axis * f.value * scaleP * trm.m11();
         drawArrow(p, tail, tip, headLength);
-        drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.Peh());
+        drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.unitP());
     }
     const QString text = notebook::text(b.a_m() * MPREFIX);
     if(text != "0")
@@ -389,21 +389,21 @@ void structPainter::drawReactions(const wgv_bearing &b, const QPointF &po)
         const double angle = momentAngle(b.a_m());
         drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
-                  notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.Meh());
+                  notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.unitM());
     }
 }
 
-void structPainter::drawBearing(const wgv_bearing &b, const QPointF &po, bool refconf)
+void structPainter::drawSupport(const Support &b, const QPointF &po, bool refconf)
 {
-    QColor c = color(refconf ? Colin::C_BearingRef : Colin::C_Bearing);
+    QColor c = color(refconf ? Colin::C_SupportRef : Colin::C_Support);
     if(b.isSelected() && !refconf)
         c = color(Colin::C_Selection);
     p->setPen(roundPen(c, lineWidth));
     p->setBrush(color(Colin::C_Background));
-    drawBearing(p, b, po);
+    drawSupport(p, b, po);
 }
 
-void structPainter::drawBearing(QPainter *p, const wgv_bearing &b, const QPointF &po)
+void structPainter::drawSupport(QPainter *p, const Support &b, const QPointF &po)
 {
     p->save();
     p->translate(po);
@@ -411,38 +411,38 @@ void structPainter::drawBearing(QPainter *p, const wgv_bearing &b, const QPointF
 
     switch(b.simpleform())
     {
-    case wgv_bearing::X:
+    case Support::X:
         drawHBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::Z:
+    case Support::Z:
         drawVBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::Phi:
+    case Support::Phi:
         drawMBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::XZ:
+    case Support::XZ:
         drawHVBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::XPhi:
+    case Support::XPhi:
         drawHMBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::ZPhi:
+    case Support::ZPhi:
         drawVMBear(p, QPointF(0, 0));
         break;
-    case wgv_bearing::XZPhi:
+    case Support::XZPhi:
         drawHVMBear(p, QPointF(0, 0));
         break;
     }
 
-    if(b.form().testFlag(wgv_bearing::fx))
+    if(b.form().testFlag(Support::fx))
     {
         drawHSpring(p, QPointF(0, 0));
     }
-    if(b.form().testFlag(wgv_bearing::fz))
+    if(b.form().testFlag(Support::fz))
     {
         drawVSpring(p, QPointF(0, 0));
     }
-    if(b.form().testFlag(wgv_bearing::fphi))
+    if(b.form().testFlag(Support::fphi))
     {
         drawMSpring(p, QPointF(0, 0));
     }
@@ -524,17 +524,17 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
 }
 
 // from here on x is along the beam and 0 at its left node
-void structPainter::toBeam(const wgv_beam &s)
+void structPainter::toBeam(const Beam &s)
 {
     p->translate(trm.map(s.leftNode().toQPointF()));
     p->rotate(s.angle() * 180.0 / M_PI);
 }
 
-void structPainter::drawDiagrams(const wgv_beam &s, const int &i)
+void structPainter::drawDiagrams(const Beam &s, const int &i)
 {
     QList<polynom<2>> N, Q;
     QList<polynom<3>> M;
-    foreach(const wgv_result *res, results)
+    foreach(const Result *res, results)
     {
         N.append(res->beams.at(i).N);
         Q.append(res->beams.at(i).Q);
@@ -554,23 +554,23 @@ void structPainter::drawDiagrams(const wgv_beam &s, const int &i)
     p->restore();
 }
 
-void structPainter::drawDeformed(const wgv_beam &s, const int &i)
+void structPainter::drawDeformed(const Beam &s, const int &i)
 {
     const double dx = s.l() / roundness;
     const QColor c = color(Colin::C_Beam);
     p->save();
     toBeam(s);
-    foreach(const wgv_result *res, results)
+    foreach(const Result *res, results)
     {
-        const wgv_beam_result &b = res->beams.at(i);
+        const BeamResult &b = res->beams.at(i);
         const auto moved = [&](const double &x)
         { return (QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm.m11(); };
 
         // the line is between the joints, it is longer than the undeformed beam
         const QLineF left(moved(0), moved(dx)),
             right(moved(s.l()), moved(s.l() - dx));
-        const double xl = drawJoints(s, wgv_beam::Nl, left, c) * dx / left.length(),
-                     xr = drawJoints(s, wgv_beam::Nr, right, c) * dx / right.length();
+        const double xl = drawJoints(s, Beam::Nl, left, c) * dx / left.length(),
+                     xr = drawJoints(s, Beam::Nr, right, c) * dx / right.length();
         QPolygonF line;
         for(int j = 0; j <= roundness; j++)
             line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
@@ -582,7 +582,7 @@ void structPainter::drawDeformed(const wgv_beam &s, const int &i)
 
 // The joints at one end of a beam, first is Nl or Nr. The line is from this end into the beam.
 // Returns how much space the joints need.
-double structPainter::drawJoints(const wgv_beam &s, const int &first, const QLineF &line, const QColor &c)
+double structPainter::drawJoints(const Beam &s, const int &first, const QLineF &line, const QColor &c)
 {
     const int N = first, Q = first + 1, M = first + 2;
     if(!toDraw.testFlag(Colin::joint) || (!s.joint(N) && !s.joint(Q) && !s.joint(M)))
@@ -593,7 +593,7 @@ double structPainter::drawJoints(const wgv_beam &s, const int &first, const QLin
     p->setBrush(color(Colin::C_Background));
     p->translate(line.p1());
     p->rotate(-line.angle());
-    if(first == wgv_beam::Nr) // the right end is a mirrored left end
+    if(first == Beam::Nr) // the right end is a mirrored left end
         p->scale(1, -1);
 
     double x = nodeRad + lineWidth; // next to the node
@@ -637,7 +637,7 @@ double structPainter::drawJoints(const wgv_beam &s, const int &first, const QLin
     return x;
 }
 
-void structPainter::drawBeam(const wgv_beam &s, const int &i)
+void structPainter::drawBeam(const Beam &s, const int &i)
 {
     const bool isRef = drawResults && toDraw.testFlag(Colin::u); // the deformed beam is the important one
     const QColor c = color(isRef ? Colin::C_BeamRef : Colin::C_Beam);
@@ -649,8 +649,8 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
     const QLineF line(0, 0, len, 0);
     if(setHalo(s.isSelected()))
         p->drawLine(line);
-    const double xl = drawJoints(s, wgv_beam::Nl, line, c),
-                 xr = drawJoints(s, wgv_beam::Nr, QLineF(line.p2(), line.p1()), c);
+    const double xl = drawJoints(s, Beam::Nl, line, c),
+                 xr = drawJoints(s, Beam::Nr, QLineF(line.p2(), line.p1()), c);
 
     p->setPen(QPen(c, isRef ? lineWidth : beamWidth, Qt::SolidLine, Qt::FlatCap));
     p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
@@ -668,7 +668,7 @@ void structPainter::drawBeam(const wgv_beam &s, const int &i)
 
 // wide arrows side by side like in the icon, each one covers the edge of the next one.
 // Their axes are the beam and the load, only the heads are straight as long as there is room
-void structPainter::drawStLoad(const wgv_load &l)
+void structPainter::drawStLoad(const Load &l)
 {
     QPolygonF shape = trm.map(l.shape());
     const QPointF d(sin(l.angle()), cos(l.angle())), normal(d.y(), -d.x());
@@ -755,7 +755,7 @@ void structPainter::drawStLoad(const wgv_load &l)
 }
 
 // arrows in the color of the load
-void structPainter::drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows)
+void structPainter::drawBlocks(const Load &l, const QList<QPolygonF> &arrows)
 {
     if(setHalo(l.isSelected()))
         for(const QPolygonF &arrow : arrows)
@@ -767,25 +767,25 @@ void structPainter::drawBlocks(const wgv_load &l, const QList<QPolygonF> &arrows
         p->drawPolygon(arrow);
 }
 
-void structPainter::drawNodeLoad(const wgv_load &l, const QPointF &po)
+void structPainter::drawNodeLoad(const Load &l, const QPointF &po)
 {
-    if(l.typ() == wgv_load::nodeLoad)
+    if(l.typ() == Load::nodeLoad)
         drawLoad(l, po);
-    else if(l.typ() == wgv_load::moment)
+    else if(l.typ() == Load::moment)
         drawMoment(l, po);
     else
         drawDisplacement(l, po);
 }
 
 // a thin arrow to where the node goes
-void structPainter::drawDisplacement(const wgv_load &l, const QPointF &po)
+void structPainter::drawDisplacement(const Load &l, const QPointF &po)
 {
     const QPointF tip = po + QPointF(l.Px(), l.Pz()) * scaleU * trm.m11();
     const double length = QLineF(po, tip).length(),
                  angle = qBound(-300., l.M() * scaleU * 180 / M_PI, 300.);
     const auto draw = [&](const double &head)
     {
-        if(l.has(wgv_load::Phi))
+        if(l.has(Load::Phi))
             drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, head);
         else if(length > hotSpotRad)
             drawArrow(p, po, tip - (tip - po) * hotSpotRad / length, qMin(head, length - hotSpotRad));
@@ -794,11 +794,11 @@ void structPainter::drawDisplacement(const wgv_load &l, const QPointF &po)
         draw(0);
     p->setPen(roundPen(loadColor(l), lineWidth));
     draw(headLength);
-    if(!l.has(wgv_load::Phi))
+    if(!l.has(Load::Phi))
         drawHotSpot(tip);
 }
 
-void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
+void structPainter::drawLoad(const Load &l, const QPointF &po)
 {
     const QLineF P(po - QPointF(l.Px(), l.Pz()) * scaleP * trm.m11(), po);
     const double gap = nodeRad + 3; // the node does not cover the head
@@ -808,13 +808,13 @@ void structPainter::drawLoad(const wgv_load &l, const QPointF &po)
     drawHotSpot(P.p1());
 }
 
-void structPainter::drawMoment(const wgv_load &l, const QPointF &po)
+void structPainter::drawMoment(const Load &l, const QPointF &po)
 {
     const double angle = momentAngle(l.M());
     drawBlocks(l, {blockArcArrow(po, momentRad, 90 - angle / 2, angle)});
 }
 
-void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
+void structPainter::drawTemp(const Load &l, const QLineF &line)
 {
     const QColor hot(224, 72, 62), cold(59, 130, 246);
     const double w = 16;
@@ -822,7 +822,7 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
     QLinearGradient grad(0, w, 0, -w);
     grad.setColorAt(0, Qt::transparent);
     grad.setColorAt(1, Qt::transparent);
-    if(l.typ() == wgv_load::tempChange)
+    if(l.typ() == Load::tempChange)
         grad.setColorAt(0.5, faded(l.Px() > 0 ? hot : cold, 130));
     else // tempDiffrence
     {
@@ -838,16 +838,16 @@ void structPainter::drawTemp(const wgv_load &l, const QLineF &line)
 
     if(line.length() > 100 && withText) // only if the beam is long enough
         drawThermometer(p, QRect((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100)),
-                        (l.typ() == wgv_load::tempChange) ? l.Px() : l.Pz(), color(Colin::C_Beam), l.isSelected());
+                        (l.typ() == Load::tempChange) ? l.Px() : l.Pz(), color(Colin::C_Beam), l.isSelected());
 }
 
-void structPainter::drawDoubleLoad(const wgv_load &l, const QLineF &line)
+void structPainter::drawDoubleLoad(const Load &l, const QLineF &line)
 {
     Q_ASSERT(l.isDouble());
     const QPointF end = l.isLeft() ? line.p1() : line.p2();
     QTransform t = QTransform().translate(end.x(), end.y()).rotate(-line.angle()).translate(l.isLeft() ? 5 : -5, 0);
 
-    if(l.has(wgv_load::Phi))
+    if(l.has(Load::Phi))
     {
         const double angle = momentAngle(l.M()), gap = 12;
         drawBlocks(l, {t.map(blockArcArrow(QPointF(-momentRad - gap, 0), momentRad, -angle / 2, angle)),

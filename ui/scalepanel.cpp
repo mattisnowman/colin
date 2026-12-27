@@ -40,14 +40,14 @@ scalePanel::scalePanel(QWidget *parent) :
     box->setSpacing(space);
 
     const QChar equals(0x2259);
-    addScale(QString("u [m%1m]").arg(equals), {0, &wgv_tw::scaleU, &wgv_tw::setScaleU, &wgv_tw::uMax, 0.03});
-    addScale(QString("P [N%1m]").arg(equals), {0, &wgv_tw::scaleP, &wgv_tw::setScaleP, &wgv_tw::pMax});
-    addScale(QString("q [N/m%1m]").arg(equals), {0, &wgv_tw::scaleLineLoad, &wgv_tw::setScaleLineLoad, &wgv_tw::lineLoadMax});
-    addScale(QString("M [Nm%1m]").arg(equals), {0, &wgv_tw::scaleM, &wgv_tw::setScaleM, &wgv_tw::mMax});
-    addScale(tr("results at the mouse"), {0, &wgv_tw::scaleResults, &wgv_tw::setScaleResults, 0});
+    addScale(QString("u [m%1m]").arg(equals), {0, &Structure::scaleU, &Structure::setScaleU, &Structure::uMax, 0.03});
+    addScale(QString("P [N%1m]").arg(equals), {0, &Structure::scaleP, &Structure::setScaleP, &Structure::pMax});
+    addScale(QString("q [N/m%1m]").arg(equals), {0, &Structure::scaleLineLoad, &Structure::setScaleLineLoad, &Structure::lineLoadMax});
+    addScale(QString("M [Nm%1m]").arg(equals), {0, &Structure::scaleM, &Structure::setScaleM, &Structure::mMax});
+    addScale(tr("results at the mouse"), {0, &Structure::scaleResults, &Structure::setScaleResults, 0});
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
-                                          this, SLOT(setTw(wgv_tw*)));
+    connect(&filelist::instance(), SIGNAL(currentChanged(Structure*)),
+                                          this, SLOT(setTw(Structure*)));
 
     connect(this, SIGNAL(aboutToShow()),
                          this, SLOT(setRanges()));
@@ -89,7 +89,7 @@ void scalePanel::dumpTw(QObject *o)
         tw = 0;
 }
 
-void scalePanel::setTw(wgv_tw *t)
+void scalePanel::setTw(Structure *t)
 {
     if(tw)
         tw->disconnect(this);

@@ -34,7 +34,7 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
     setFixedSize(100, 120);
     setAttribute(Qt::WA_TranslucentBackground, true);
     form = 1;
-    formBut = new QPushButton(colinIcons::instance().icon(wgv_load::tempChange), "", this);
+    formBut = new QPushButton(colinIcons::instance().icon(Load::tempChange), "", this);
     formBut->setIconSize(QSize(32, 32));
     formBut->setFixedSize(QSize(50, 50));
     formBut->move(100 - 50, 120 - 50);
@@ -72,12 +72,12 @@ void termoValueWidget::typChanged()
     if(form == 1)
     {
         form = 2;
-        formBut->setIcon(colinIcons::instance().icon(wgv_load::tempDiffrence));
+        formBut->setIcon(colinIcons::instance().icon(Load::tempDiffrence));
     }
     else
     {
         form = 1;
-        formBut->setIcon(colinIcons::instance().icon(wgv_load::tempChange));
+        formBut->setIcon(colinIcons::instance().icon(Load::tempChange));
     }
 }
 

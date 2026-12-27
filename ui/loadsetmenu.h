@@ -26,7 +26,7 @@
 #define LOADSETMENU_H
 
 #include <QMenu>
-#include "wgv_tw.h"
+#include "structure.h"
 
 /* submenu of the load menus: chooses the basic load set of a load
  * (of all selected loads if the load is one of them) */

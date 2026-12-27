@@ -22,20 +22,20 @@
  *
  ***********************************************************/
 
-#ifndef WGV_BEAM_H
-#define WGV_BEAM_H
+#ifndef BEAM_H
+#define BEAM_H
 
 #include <cmath>
 #include <QRectF>
-#include "wgv_node.h"
-#include "wgv_lib.h"
+#include "node.h"
+#include "library.h"
 #include "polynom.h"
 
-class wgv_tw;
+class Structure;
 
-class wgv_beam final : public wgv_element
+class Beam final : public Element
 {
-    friend class wgv;
+    friend class Solver;
 
 public:
     enum position
@@ -48,35 +48,35 @@ public:
         Mr = 5
     };
 
-    wgv_beam() { dirty = true; }
-    wgv_beam(wgv_tw *parent);
-    wgv_beam(wgv_tw *parent, int leftN, int rightN, int Mat, int qS);
-    wgv_beam(const wgv_beam &other);
-    wgv_beam &operator=(const wgv_beam &other);
-    wgv_beam(wgv_beam &&other) = default;
-    wgv_beam &operator=(wgv_beam &&other) = default;
+    Beam() { dirty = true; }
+    Beam(Structure *parent);
+    Beam(Structure *parent, int leftN, int rightN, int material, int qS);
+    Beam(const Beam &other);
+    Beam &operator=(const Beam &other);
+    Beam(Beam &&other) = default;
+    Beam &operator=(Beam &&other) = default;
 
     QTransform transform() const;
     inline QPointF middleP() const { return leftNode().toQPointF() / 2 + rightNode().toQPointF() / 2; }
     const inline int &leftNodeI() const { return node_l; }
     const inline int &rightNodeI() const { return node_r; }
-    const wgv_node &leftNode() const;
-    const wgv_node &rightNode() const;
+    const Node &leftNode() const;
+    const Node &rightNode() const;
 
     const inline QRectF boundingRect() const { return QRectF(leftNode().toQPointF(),
                                                              rightNode().toQPointF()); }
     const inline QLineF toQLineF() const { return QLineF(leftNode().toQPointF(),
                                                          rightNode().toQPointF()); }
 
-    const inline wgv_mat &Mat() const { return LIB.mat(mt); }
-    const inline wgv_profile &Profile() const { return LIB.Profile(qs); }
-    const inline int &MatI() const { return mt; }
-    const inline int &ProfileI() const { return qs; }
+    const inline Material &material() const { return LIB.material(mt); }
+    const inline CrossSection &crossSection() const { return LIB.crossSection(qs); }
+    const inline int &materialI() const { return mt; }
+    const inline int &crossSectionI() const { return qs; }
 
-    const inline double &E() const { return LIB.mat(mt).E(); }
-    const inline double &aT() const { return LIB.mat(mt).alphaT(); }
-    const inline double &I() const { return LIB.Profile(qs).I(); }
-    const inline double &A() const { return LIB.Profile(qs).A(); }
+    const inline double &E() const { return LIB.material(mt).E(); }
+    const inline double &aT() const { return LIB.material(mt).alphaT(); }
+    const inline double &I() const { return LIB.crossSection(qs).I(); }
+    const inline double &A() const { return LIB.crossSection(qs).A(); }
 
     const double &angle() const;
     const double &l() const;
@@ -95,8 +95,8 @@ public:
         node_r = rn;
         setDirty();
     }
-    void setQs(const int &nr) { qs = nr; }
-    void setMat(const int &nr) { mt = nr; }
+    void setCrossSection(const int &nr) { qs = nr; }
+    void setMaterial(const int &nr) { mt = nr; }
 
     void setJoint(const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &pos, const double &c_f);
@@ -131,7 +131,7 @@ public:
     double k36() const { return (2 * E() * I() / l()); }
 
     void inline setDirty() const { dirty = true; }
-    void inline setParent(wgv_tw *tw) { par = tw; }
+    void inline setParent(Structure *tw) { par = tw; }
 
 private:
     void calcLen() const;
@@ -156,7 +156,7 @@ private:
     polynom<4> _p;
     polynom<5> _w;
 
-    wgv_tw *par;
+    Structure *par;
 };
 
-#endif // WGV_BEAM_H
+#endif // BEAM_H

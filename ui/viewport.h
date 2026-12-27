@@ -38,7 +38,7 @@
 #include "catcher.h"
 #include "colinicons.h"
 #include "termovaluewidget.h"
-#include "clsselector.h"
+#include "combinationselector.h"
 #include "drawselectionwidget.h"
 #include "selectorbutton.h"
 #include "viewporttooltip.h"
@@ -47,7 +47,7 @@ class viewport : public QWidget
 {
     Q_OBJECT
 public:
-    viewport(wgv_tw *tw, int id, QWidget *parent = 0);
+    viewport(Structure *tw, int id, QWidget *parent = 0);
     void paintEvent(QPaintEvent *);
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
@@ -70,7 +70,7 @@ public:
         marks = m;
         update();
     }
-    static void setToPaste(wgv_tw *tw) { toPaste_ = tw; }
+    static void setToPaste(Structure *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
         delete toPaste_;
@@ -101,7 +101,7 @@ private slots:
 private:
     const int &id() const { return id_; }
 
-    wgv_tw *tw;
+    Structure *tw;
     int id_;
     QTransform view_;
     QTransform viewToPixels() const;
@@ -111,14 +111,14 @@ private:
     int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
     void addNode(QPointF p);
     void addBeam(QPointF p);
-    void addBearing(QPointF p);
+    void addSupport(QPointF p);
     void addNLoad(QPointF p);
     void addSLoad(QPointF p);
     void addTemp(QPointF p);
     void addJoint(QPointF p);
     void addDoubleLoad(QPointF p);
 
-    wgv_load drawnLoad(const QPointF &pos) const;
+    Load drawnLoad(const QPointF &pos) const;
     catcher::CatchCases drawnLoadSnap() const;
     void addDrawnLoad(QPointF p);
 
@@ -147,7 +147,7 @@ private:
         *allshower;
 
     drawSelectionWidget *selec;
-    clsSelector *combinations;
+    combinationSelector *combinations;
     bool isTopLeft() const;
 
     viewPortToolTip *tooltip;
@@ -155,7 +155,7 @@ private:
     bool mouseIsOverChild;
 
     static catcher::CatchCases movingObject;
-    static wgv_tw *toPaste_;
+    static Structure *toPaste_;
 
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();

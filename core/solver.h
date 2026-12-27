@@ -22,28 +22,28 @@
  *
  ***********************************************************/
 
-#ifndef WGV_H
-#define WGV_H
+#ifndef SOLVER_H
+#define SOLVER_H
 
 #include <QThread>
 #include <vector>
-#include "wgv_tw.h"
+#include "structure.h"
 #include "matrix.h"
 
 // a distributed load in the beam's coordinate system
-QPointF loadAlongBeam(const wgv_beam &b, const wgv_load &ld);
+QPointF loadAlongBeam(const Beam &b, const Load &ld);
 // adds the forces at both ends of the clamped beam: N, Q and M
-void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6]);
+void addClampedForces(const Beam &b, const Load &ld, double s[6]);
 
-class wgv : public QThread
+class Solver : public QThread
 {
     Q_OBJECT
 public:
-    explicit wgv(wgv_tw *parent);
-    ~wgv();
+    explicit Solver(Structure *parent);
+    ~Solver();
     void run();
 
-    wgv_tw *file() const { return tw; }
+    Structure *file() const { return tw; }
 
 signals:
     void calcFinished();
@@ -51,15 +51,15 @@ public slots:
     void writeBack();
 
 private:
-    const inline wgv_node &node(const int &i) const { return nodes[i]; }
-    const inline wgv_beam &beam(const int &i) const { return beams[i]; }
-    const inline wgv_load &load(const int &i) const { return loads[i]; }
-    const inline wgv_node &leftN(const wgv_beam &b) const { return nodes[b.leftNodeI()]; }
-    const inline wgv_node &rightN(const wgv_beam &b) const { return nodes[b.rightNodeI()]; }
+    const inline Node &node(const int &i) const { return nodes[i]; }
+    const inline Beam &beam(const int &i) const { return beams[i]; }
+    const inline Load &load(const int &i) const { return loads[i]; }
+    const inline Node &leftN(const Beam &b) const { return nodes[b.leftNodeI()]; }
+    const inline Node &rightN(const Beam &b) const { return nodes[b.rightNodeI()]; }
 
     double d_alpha_l(const int &n) const
     {
-        if(node(beam(n).leftNodeI()).hasbearing())
+        if(node(beam(n).leftNodeI()).hasSupport())
             return beam(n).angle() - node(beam(n).leftNodeI()).angle();
         else
             return beam(n).angle();
@@ -67,7 +67,7 @@ private:
 
     double d_alpha_r(const int &n) const
     {
-        if(node(beam(n).rightNodeI()).hasbearing())
+        if(node(beam(n).rightNodeI()).hasSupport())
             return beam(n).angle() - node(beam(n).rightNodeI()).angle();
         else
             return beam(n).angle();
@@ -88,10 +88,10 @@ private:
     void make_s0();
 
     void writeResultsNodes();
-    void writeResultsBeams(wgv_result *r);
+    void writeResultsBeams(Result *r);
 
     void setCombination(const int &c);
-    void storeResults(wgv_result *r);
+    void storeResults(Result *r);
 
     int f_n;
     int a_n;
@@ -109,14 +109,14 @@ private:
     quadmatrix<double> K;
     double roundingError; // of the elements of K
 
-    wgv_tw *tw;
-    std::vector<wgv_node> nodes;
-    std::vector<wgv_beam> beams;
-    std::vector<wgv_load> loads;    // the loads of the current combination
-    std::vector<wgv_load> givenLoads; // the loads as given by the user
+    Structure *tw;
+    std::vector<Node> nodes;
+    std::vector<Beam> beams;
+    std::vector<Load> loads;        // the loads of the current combination
+    std::vector<Load> givenLoads;   // the loads as given by the user
     QList<QVector<double>> factors; // load factors of every combination
-    QList<wgv_result> results;      // results of every combination
-    wgv_steps steps;
+    QList<Result> results;          // results of every combination
+    Steps steps;
     std::vector<polynom<1>> px;
     std::vector<polynom<1>> pz;
     std::vector<double> dT;
@@ -133,4 +133,4 @@ private:
     bool success;
 };
 
-#endif // WGV_H
+#endif // SOLVER_H

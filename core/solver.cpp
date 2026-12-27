@@ -22,9 +22,9 @@
  *
  ***********************************************************/
 
-#include "wgv.h"
+#include "solver.h"
 
-wgv::wgv(wgv_tw *parent) :
+Solver::Solver(Structure *parent) :
     QThread(parent)
 {
     // the thread works on its own copy of the structure
@@ -43,28 +43,28 @@ wgv::wgv(wgv_tw *parent) :
         // the copy already knows its length and angle, so it needs no parent
         beams[i].setParent(0);
     }
-    for(const wgv_load &l : tw->loadsAndWeight())
+    for(const Load &l : tw->loadsAndWeight())
         givenLoads.push_back(l);
     load_n = givenLoads.size();
 
     // load factors of every combination, see setCombination()
-    if(tw->cls_n() == 0)
+    if(tw->combination_n() == 0)
     {
         // no combinations given: one with all loads
         factors.append(QVector<double>(load_n, 1));
     }
-    for(int c = 0; c < tw->cls_n(); c++)
+    for(int c = 0; c < tw->combination_n(); c++)
     {
         QVector<double> f(load_n, 0);
         for(int i = 0; i < load_n; i++)
             if(givenLoads[i].set() != -1)
-                f[i] = tw->cls(c).facOfBLS(givenLoads[i].set());
+                f[i] = tw->combination(c).facOfLoadSet(givenLoads[i].set());
         factors.append(f);
     }
 
     steps.dofs = tw->dofs(&steps.free_n);
 
-    for(wgv *older : tw->findChildren<wgv *>())
+    for(Solver *older : tw->findChildren<Solver *>())
         older->requestInterruption();
     tw->calculationThread = this;
 
@@ -77,13 +77,13 @@ wgv::wgv(wgv_tw *parent) :
     success = true;
 }
 
-wgv::~wgv()
+Solver::~Solver()
 {
     requestInterruption(); // the file can be closed while it is calculated
     wait();
 }
 
-void wgv::run()
+void Solver::run()
 {
     u_formal(); // number the degrees of freedom
     make_k();   // the stiffness matrix is the same for all combinations
@@ -121,7 +121,7 @@ void wgv::run()
         make_p(c);
         u = U[c];
 
-        wgv_result r;
+        Result r;
         r.u = u;
         r.u.insert(r.u.end(), ua.begin(), ua.end());
         // the locked rows of K are not touched by solve()
@@ -141,7 +141,7 @@ void wgv::run()
     }
 }
 
-void wgv::setCombination(const int &c)
+void Solver::setCombination(const int &c)
 {
     // the loads of combination c: every load times its factor
     loads = givenLoads;
@@ -154,22 +154,22 @@ void wgv::setCombination(const int &c)
     }
 }
 
-void wgv::storeResults(wgv_result *r)
+void Solver::storeResults(Result *r)
 {
     r->nodes.resize(node_n);
     for(int i = 0; i < node_n; i++)
     {
-        wgv_node_result &nr = r->nodes[i];
+        NodeResult &nr = r->nodes[i];
         nr.u = nodes[i].u();
         nr.w = nodes[i].w();
         nr.phi = nodes[i].phi();
-        nr.ax = nodes[i].hasbearing() ? nodes[i].Ax() : 0;
-        nr.az = nodes[i].hasbearing() ? nodes[i].Az() : 0;
-        nr.am = nodes[i].hasbearing() ? nodes[i].Am() : 0;
+        nr.ax = nodes[i].hasSupport() ? nodes[i].Ax() : 0;
+        nr.az = nodes[i].hasSupport() ? nodes[i].Az() : 0;
+        nr.am = nodes[i].hasSupport() ? nodes[i].Am() : 0;
     }
     for(int i = 0; i < beam_n; i++)
     {
-        wgv_beam_result &br = r->beams[i];
+        BeamResult &br = r->beams[i];
         br.N = beams[i].N();
         br.Q = beams[i].Q();
         br.M = beams[i].M();
@@ -180,7 +180,7 @@ void wgv::storeResults(wgv_result *r)
     results.append(*r);
 }
 
-void wgv::writeBack()
+void Solver::writeBack()
 {
     if(tw->calculationThread != this) // the structure was changed or there is a newer one
     {
@@ -207,13 +207,13 @@ void wgv::writeBack()
     deleteLater();
 }
 
-void wgv::writeResultsNodes()
+void Solver::writeResultsNodes()
 {
     int free = 0, locked = 0;
     for(int i = 0; i < node_n; i++)
     {
-        wgv_node &n = nodes[i];
-        const wgv_bearing b = n.hasbearing() ? n.bearing() : wgv_bearing();
+        Node &n = nodes[i];
+        const Support b = n.hasSupport() ? n.support() : Support();
         const double c = cos(b.angle()), s = sin(b.angle());
         double v[3], r[3]; // in the coordinate system of the support
         for(int d = 0; d < 3; d++)
@@ -231,17 +231,17 @@ void wgv::writeResultsNodes()
             }
         }
         n.setU(v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]);
-        if(n.hasbearing())
+        if(n.hasSupport())
         {
-            n.bearing_editable().setR(r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]);
-            globalPMax = qMax(globalPMax, qMax(fabs(n.bearing().a_x()), fabs(n.bearing().a_z())));
-            globalMMax = qMax(globalMMax, fabs(n.bearing().a_m()));
+            n.support_editable().setR(r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]);
+            globalPMax = qMax(globalPMax, qMax(fabs(n.support().a_x()), fabs(n.support().a_z())));
+            globalMMax = qMax(globalMMax, fabs(n.support().a_m()));
         }
         globalUMax = qMax(globalUMax, qMax(fabs(n.u()), fabs(n.w())));
     }
 }
 
-void wgv::writeResultsBeams(wgv_result *r)
+void Solver::writeResultsBeams(Result *r)
 {
     /**************
      *   beams    *
@@ -249,7 +249,7 @@ void wgv::writeResultsBeams(wgv_result *r)
 
     for(int n = 0; n < beam_n; n++)
     {
-        const wgv_beam_steps &e = steps.beams[n];
+        const BeamSteps &e = steps.beams[n];
         double *v = r->beams[n].v;
         double *s = r->beams[n].s;
 
@@ -307,7 +307,7 @@ void wgv::writeResultsBeams(wgv_result *r)
     }
 }
 
-void wgv::u_formal()
+void Solver::u_formal()
 {
     f_n = steps.dofs.size();  // size of the K-matrix
     a_n = f_n - steps.free_n; // number of locked DOFs, they are at the end
@@ -316,7 +316,7 @@ void wgv::u_formal()
     joint_index.assign(6 * beam_n, -1);
     for(int i = 0; i < f_n; i++)
     {
-        const wgv_dof &d = steps.dofs[i];
+        const Dof &d = steps.dofs[i];
         if(d.beam < 0)
             k_index[3 * d.node + d.direction] = i;
         else
@@ -337,7 +337,7 @@ void wgv::u_formal()
  *
  * The element has 12 DOFs d: the 3 DOFs of the left node, the 3 DOFs of the
  * right node (both in the node's coordinate system, which is rotated by the
- * angle of its bearing) and one extra DOF for each joint (index 6+j for the
+ * angle of its support) and one extra DOF for each joint (index 6+j for the
  * joint at end displacement j). They are connected by  v = A * d,  where row
  * j of A is
  *
@@ -354,7 +354,7 @@ void wgv::u_formal()
  * DOFs the beam does not have).
  */
 
-void wgv::localStiffness(const int &n, double k[6][6]) const
+void Solver::localStiffness(const int &n, double k[6][6]) const
 {
     const double k11 = beam(n).k11();
     const double k22 = beam(n).k22();
@@ -375,7 +375,7 @@ void wgv::localStiffness(const int &n, double k[6][6]) const
             k[i][j] = kl[i][j];
 }
 
-void wgv::nodeToBeam(const int &n, const int &j, double row[12]) const
+void Solver::nodeToBeam(const int &n, const int &j, double row[12]) const
 {
     // end displacement j of beam n from the DOFs of the node at that end
     // (left node: element DOFs 0..2, right node: 3..5)
@@ -403,7 +403,7 @@ void wgv::nodeToBeam(const int &n, const int &j, double row[12]) const
     }
 }
 
-void wgv::elementTransform(const int &n, double A[6][12]) const
+void Solver::elementTransform(const int &n, double A[6][12]) const
 {
     for(int j = 0; j < 6; j++)
     {
@@ -420,7 +420,7 @@ void wgv::elementTransform(const int &n, double A[6][12]) const
     }
 }
 
-void wgv::elementDofs(const int &n, int dof[12]) const
+void Solver::elementDofs(const int &n, int dof[12]) const
 {
     for(int i = 0; i < 3; i++)
     {
@@ -431,7 +431,7 @@ void wgv::elementDofs(const int &n, int dof[12]) const
         dof[6 + j] = joint_index[6 * n + j];
 }
 
-void wgv::make_k()
+void Solver::make_k()
 {
     K.setSize(f_n); // init matrix. size calculated in u_formal()
                     // call only after u_formal()!
@@ -498,22 +498,22 @@ void wgv::make_k()
     // that of a single element is 1e-16, they add up in large structures
     roundingError = 1e-13 * stiffest;
 
-    // springs in the bearings
+    // springs in the supports
     for(int n = 0; n < node_n; n++)
     {
-        if(node(n).hasbearing())
+        if(node(n).hasSupport())
         {
-            if(node(n).bearing().c_x() != 0)
-                K[k_index[3 * n]][k_index[3 * n]] += node(n).bearing().c_x();
-            if(node(n).bearing().c_z() != 0)
-                K[k_index[3 * n + 1]][k_index[3 * n + 1]] += node(n).bearing().c_z();
-            if(node(n).bearing().c_phi() != 0)
-                K[k_index[3 * n + 2]][k_index[3 * n + 2]] += node(n).bearing().c_phi();
+            if(node(n).support().c_x() != 0)
+                K[k_index[3 * n]][k_index[3 * n]] += node(n).support().c_x();
+            if(node(n).support().c_z() != 0)
+                K[k_index[3 * n + 1]][k_index[3 * n + 1]] += node(n).support().c_z();
+            if(node(n).support().c_phi() != 0)
+                K[k_index[3 * n + 2]][k_index[3 * n + 2]] += node(n).support().c_phi();
         }
     }
 }
 
-void wgv::keepK()
+void Solver::keepK()
 {
     // solve() overwrites K
     steps.K.resize(f_n);
@@ -528,13 +528,13 @@ void wgv::keepK()
     }
 }
 
-QPointF loadAlongBeam(const wgv_beam &b, const wgv_load &ld)
+QPointF loadAlongBeam(const Beam &b, const Load &ld)
 {
     const std::array<double, 3> q = ld.turned(b.angle());
     return QPointF(q[0], q[1]);
 }
 
-void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6])
+void addClampedForces(const Beam &b, const Load &ld, double s[6])
 {
     if(ld.isDistributed())
     {
@@ -543,9 +543,9 @@ void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6])
         {
             double Nl, Ql, Ml, Nr, Qr, Mr;
         } f;
-        if(ld.typ() == wgv_load::uniformlyDistibutedLoad)
+        if(ld.typ() == Load::uniformlyDistibutedLoad)
             f = {1. / 2, 1. / 2, 1. / 12, 1. / 2, 1. / 2, 1. / 12};
-        else if(ld.typ() == wgv_load::increasingLinearLoad)
+        else if(ld.typ() == Load::increasingLinearLoad)
             f = {1. / 6, 3. / 20, 1. / 30, 1. / 3, 7. / 20, 1. / 20};
         else
             f = {1. / 3, 7. / 20, 1. / 20, 1. / 6, 3. / 20, 1. / 30};
@@ -559,13 +559,13 @@ void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6])
         s[4] += -q.y() * l * f.Qr;
         s[5] += -q.y() * l * l * f.Mr;
     }
-    else if(ld.typ() == wgv_load::tempChange)
+    else if(ld.typ() == Load::tempChange)
     {
         const double N = b.E() * b.A() * b.aT() * ld.Px();
         s[0] += N;
         s[3] += -N;
     }
-    else if(ld.typ() == wgv_load::tempDiffrence)
+    else if(ld.typ() == Load::tempDiffrence)
     {
         const double M = b.E() * b.I() * b.aT() * ld.Pz();
         s[2] += M;
@@ -573,7 +573,7 @@ void addClampedForces(const wgv_beam &b, const wgv_load &ld, double s[6])
     }
 }
 
-void wgv::make_s0()
+void Solver::make_s0()
 {
     // fixed-end forces s0 of every beam in its own coordinate system
     // mapping to the global system in make_p()
@@ -587,7 +587,7 @@ void wgv::make_s0()
 
     for(int n = 0; n < load_n; n++)
     {
-        const wgv_load &ld = load(n);
+        const Load &ld = load(n);
         if(!ld.isOnBeam())
             continue;
 
@@ -596,44 +596,44 @@ void wgv::make_s0()
         const QPointF q = loadAlongBeam(beam(b), ld);
         addClampedForces(beam(b), ld, &s0[6 * b]);
 
-        if(ld.typ() == wgv_load::uniformlyDistibutedLoad)
+        if(ld.typ() == Load::uniformlyDistibutedLoad)
         {
             px[b] += polynom<1>(0, q.x());
             pz[b] += polynom<1>(0, q.y());
         }
-        else if(ld.typ() == wgv_load::increasingLinearLoad)
+        else if(ld.typ() == Load::increasingLinearLoad)
         {
             px[b] += polynom<1>(q.x() / l, 0);
             pz[b] += polynom<1>(q.y() / l, 0);
         }
-        else if(ld.typ() == wgv_load::decreasingLinearLoad)
+        else if(ld.typ() == Load::decreasingLinearLoad)
         {
             px[b] += polynom<1>(-q.x() / l, q.x());
             pz[b] += polynom<1>(-q.y() / l, q.y());
         }
-        else if(ld.typ() == wgv_load::tempChange)
+        else if(ld.typ() == Load::tempChange)
             dT[b] += ld.Px();
-        else if(ld.typ() == wgv_load::tempDiffrence)
+        else if(ld.typ() == Load::tempDiffrence)
             dTz[b] += ld.Pz();
         // double loads act on the joints, see make_loads()
     }
 }
 
 // the load vector of every load, without the factors of the combinations
-void wgv::make_loads()
+void Solver::make_loads()
 {
     steps.loads.resize(load_n);
     steps.displacements.resize(load_n);
     for(int n = 0; n < load_n; n++)
     {
-        const wgv_load &ld = givenLoads[n];
+        const Load &ld = givenLoads[n];
         QMap<int, double> &rows = steps.loads[n];
         const int at = ld.at();
 
         if(!ld.isOnBeam())
         {
             // into the node's coordinate system
-            const std::array<double, 3> v = ld.turned(node(at).hasbearing() ? node(at).angle() : 0);
+            const std::array<double, 3> v = ld.turned(node(at).hasSupport() ? node(at).angle() : 0);
             for(int i = 0; i < 3; i++)
             {
                 const int row = k_index[3 * at + i];
@@ -642,11 +642,11 @@ void wgv::make_loads()
                     rows[row] = v[i];
                     continue;
                 }
-                if(v[i] == 0 || !node(at).hasbearing() || !node(at).bearing().holds(i))
+                if(v[i] == 0 || !node(at).hasSupport() || !node(at).support().holds(i))
                     continue;
                 steps.displacements[n][row] = v[i];
-                if(!node(at).bearing().fixed(i)) // the other end of the spring moves
-                    rows[row] = node(at).bearing().c(i) * v[i];
+                if(!node(at).support().fixed(i)) // the other end of the spring moves
+                    rows[row] = node(at).support().c(i) * v[i];
             }
             continue;
         }
@@ -692,7 +692,7 @@ void wgv::make_loads()
     }
 }
 
-void wgv::make_p(const int &c)
+void Solver::make_p(const int &c)
 {
     p.assign(f_n, 0);
     forcedU.assign(f_n, 0);

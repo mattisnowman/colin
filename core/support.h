@@ -22,16 +22,16 @@
  *
  ***********************************************************/
 
-#ifndef WGV_BEARING_H
-#define WGV_BEARING_H
+#ifndef SUPPORT_H
+#define SUPPORT_H
 
 #include "colin_namespace.h"
-#include "wgv_element.h"
+#include "element.h"
 
-class wgv_bearing final : public wgv_element
+class Support final : public Element
 {
 public:
-    enum bearing
+    enum support
     {
         NoBear = 0x0,
         X = 0x1,
@@ -47,26 +47,26 @@ public:
         fz = 0x10,
         fphi = 0x20
     };
-    Q_DECLARE_FLAGS(bearings, bearing);
+    Q_DECLARE_FLAGS(supports, support);
 
-    wgv_bearing();
-    wgv_bearing(Colin::Action a);
+    Support();
+    Support(Colin::Action a);
 
     // the directions are 0 for x, 1 for z and 2 for phi
-    bool fixed(const int &direction) const { return b.testFlag(bearing(X << direction)); }
+    bool fixed(const int &direction) const { return b.testFlag(support(X << direction)); }
     const double &c(const int &direction) const { return f[direction]; }
     bool holds(const int &direction) const { return fixed(direction) || c(direction) != 0; }
     void setFixed(const int &direction, const bool &on)
     {
-        b.setFlag(bearing(X << direction), on);
+        b.setFlag(support(X << direction), on);
         setC(direction, 0);
     }
     void setC(const int &direction, const double &c) // 0 for no spring
     {
         f[direction] = c;
-        b.setFlag(bearing(fx << direction), c != 0);
+        b.setFlag(support(fx << direction), c != 0);
         if(c != 0)
-            b.setFlag(bearing(X << direction), false);
+            b.setFlag(support(X << direction), false);
     }
 
     inline bool x() const { return fixed(0); }
@@ -75,8 +75,8 @@ public:
     inline bool xf() const { return (b & fx) == fx; }
     inline bool zf() const { return (b & fz) == fz; }
     inline bool phif() const { return (b & fphi) == fphi; }
-    inline const wgv_bearing::bearings &form() const { return b; }
-    inline wgv_bearing::bearings simpleform() const { return b & XZPhi; }
+    inline const Support::supports &form() const { return b; }
+    inline Support::supports simpleform() const { return b & XZPhi; }
 
     const inline double &c_x() const { return f[0]; }
     const inline double &c_z() const { return f[1]; }
@@ -88,7 +88,7 @@ public:
 
     const inline double &angle() const { return alp; }
 
-    inline void setForm(const wgv_bearing::bearings b_) { b = b_; }
+    inline void setForm(const Support::supports b_) { b = b_; }
     inline void setX(const bool &on) { setFixed(0, on); }
     inline void setZ(const bool &on) { setFixed(1, on); }
     inline void setPhi(const bool &on) { setFixed(2, on); }
@@ -105,7 +105,7 @@ public:
         am = Aphi;
     }
 
-    friend bool operator!=(wgv_bearing const &one, wgv_bearing const &sec)
+    friend bool operator!=(Support const &one, Support const &sec)
     {
         return one.form() != sec.form() ||
                one.c_x() != sec.c_x() ||
@@ -115,7 +115,7 @@ public:
     }
 
 private:
-    bearings b;
+    supports b;
     double f[3] = {0, 0, 0};
     double alp = 0;
 
@@ -124,6 +124,6 @@ private:
     double am;
 };
 
-Q_DECLARE_OPERATORS_FOR_FLAGS(wgv_bearing::bearings);
+Q_DECLARE_OPERATORS_FOR_FLAGS(Support::supports);
 
-#endif // WGV_BEARING_H
+#endif // SUPPORT_H

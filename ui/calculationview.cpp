@@ -27,7 +27,7 @@
 #include "page.h"
 #include "unitsettings.h"
 #include "viewportsettings.h"
-#include "wgv.h"
+#include "solver.h"
 
 #include <algorithm>
 #include <QAbstractItemView>
@@ -206,7 +206,7 @@ private:
     static const int arrow = 20;
 };
 
-calculationView::calculationView(wgv_tw *tw, QWidget *parent) :
+calculationView::calculationView(Structure *tw, QWidget *parent) :
     QWidget(parent),
     tw(tw),
     beam(0),
@@ -233,9 +233,9 @@ calculationView::calculationView(wgv_tw *tw, QWidget *parent) :
     layout->addWidget(steps);
     build();
 
-    connect(tw, &wgv_tw::selectionChanged, this, &calculationView::refresh); // also after a calculation
-    connect(tw, &wgv_tw::outdated, this, &calculationView::refreshLater);
-    connect(tw, &wgv_tw::changedCLS, this, &calculationView::refresh); // its name
+    connect(tw, &Structure::selectionChanged, this, &calculationView::refresh); // also after a calculation
+    connect(tw, &Structure::outdated, this, &calculationView::refreshLater);
+    connect(tw, &Structure::changedCombination, this, &calculationView::refresh); // its name
     connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &calculationView::refresh);
     connect(&viewPortSettings::instance(), &viewPortSettings::notebookChanged, this, [this]()
             {
@@ -535,7 +535,7 @@ void calculationView::refresh()
     if(!isVisible())
         return;
     dofs = tw->dofs(&free_n);
-    combination = qBound(0, combination, qMax(0, tw->cls_n() - 1));
+    combination = qBound(0, combination, qMax(0, tw->combination_n() - 1));
     chooseMarked();
     showDofs();
     showStability();
@@ -550,10 +550,10 @@ void calculationView::refresh()
             numbers << QString("#%1").arg(i);
         for(int i = 0; i < tw->load_n(); i++)
             names << tr("load #%1").arg(i);
-        for(int i = 0; i < tw->cls_n(); i++)
+        for(int i = 0; i < tw->combination_n(); i++)
         {
-            combinations << tw->cls(i).name();
-            hasWeight |= tw->cls(i).facOfBLS(wgv_bls::gravity) != 0;
+            combinations << tw->combination(i).name();
+            hasWeight |= tw->combination(i).facOfLoadSet(LoadSet::gravity) != 0;
         }
         if(hasWeight)
             for(const QString &beam : numbers)
@@ -565,7 +565,7 @@ void calculationView::refresh()
         for(QComboBox *box : combinationBoxes)
             showChoice(box, combinationNames, combinations, combination);
         for(QWidget *w : QList<QWidget *>(combinationBoxes.begin(), combinationBoxes.end()) + QList<QWidget *>(dashes.begin(), dashes.end()))
-            w->setVisible(tw->cls_n() > 0);
+            w->setVisible(tw->combination_n() > 0);
 
         showStiffness();
         showGlobal();
@@ -603,7 +603,7 @@ void calculationView::chooseMarked()
                 marked.append(i);
     if(!marked.isEmpty() || tw->beam_n() == 0)
         return;
-    const wgv_beam &b = tw->beam(beam);
+    const Beam &b = tw->beam(beam);
     for(int i = 0; i < int(dofs.size()); i++)
         if(dofs[i].beam == beam || (dofs[i].beam < 0 && (dofs[i].node == b.leftNodeI() || dofs[i].node == b.rightNodeI())))
             marked.append(i);
@@ -638,7 +638,7 @@ void calculationView::select(const calculationMarks &marks)
             tw->selectBeam(b, true);
         if(marks.beams.isEmpty())
         {
-            for(const wgv_dof &d : marks.dofs)
+            for(const Dof &d : marks.dofs)
             {
                 if(d.beam < 0)
                     tw->selectNode(d.node, true);
@@ -655,12 +655,12 @@ void calculationView::select(const calculationMarks &marks)
  **************/
 
 // one consistent system, so the numbers can be multiplied with each other: N or kN, m and rad
-static QString unit(const wgv_dof &d, const bool &force)
+static QString unit(const Dof &d, const bool &force)
 {
     const bool turns = d.direction % 3 == 2;
     if(!force)
         return turns ? "rad" : "m";
-    return unitSettings::instance().Peh() + (turns ? "m" : "");
+    return unitSettings::instance().unitP() + (turns ? "m" : "");
 }
 
 static QString equation(const QString &name, const double &value, const QString &unit)
@@ -688,7 +688,7 @@ QList<matrix::line> calculationView::beamLines(const bool &force, const int &bea
     QList<matrix::line> lines;
     for(int i = 0; i < 6; i++)
     {
-        const wgv_dof d = {-1, beam, i};
+        const Dof d = {-1, beam, i};
         lines.append({notebook::symbol(d.symbol(force), d.index(force)), {d}, false, false, force});
     }
     return lines;
@@ -696,7 +696,7 @@ QList<matrix::line> calculationView::beamLines(const bool &force, const int &bea
 
 matrix::line calculationView::globalLine(const int &i, const bool &force) const
 {
-    const wgv_dof &d = dofs[i];
+    const Dof &d = dofs[i];
     const QString index = d.index(force) + (d.beam < 0 ? QString() : QString(",%1").arg(d.beam));
     return {notebook::symbol(d.symbol(force), index), {d}, false, i >= free_n, force};
 }
@@ -728,7 +728,7 @@ static QString symbols(QString s)
     return s;
 }
 
-// as in wgv::localStiffness()
+// as in Solver::localStiffness()
 static QString stiffnessSymbol(const int &row, const int &column)
 {
     static const char *const rows[6][6] = {
@@ -788,7 +788,7 @@ void calculationView::showDofs()
     std::vector<int> ofNodes(3 * tw->node_n()), ofHinges(6 * tw->beam_n(), -1);
     for(int i = 0; i < int(dofs.size()); i++)
     {
-        const wgv_dof &d = dofs[i];
+        const Dof &d = dofs[i];
         if(d.beam < 0)
             ofNodes[3 * d.node + d.direction] = i;
         else
@@ -817,7 +817,7 @@ void calculationView::showDofs()
     matrix m = dofTable(elements);
     m.rows = rows;
     for(int d = 0; d < 3; d++)
-        m.columns.append({notebook::symbol(wgv_dof{-1, -1, d}.symbol()), {{-1, -1, d}}, true}); // for the color
+        m.columns.append({notebook::symbol(Dof{-1, -1, d}.symbol()), {{-1, -1, d}}, true}); // for the color
     dofNumbers->setMatrix(m);
 
     // the ends of all beams
@@ -825,7 +825,7 @@ void calculationView::showDofs()
     elements.clear();
     for(int i = 0; i < tw->beam_n(); i++)
     {
-        const wgv_beam &b = tw->beam(i);
+        const Beam &b = tw->beam(i);
         std::vector<int> row;
         for(int j = 0; j < 6; j++)
         {
@@ -853,7 +853,7 @@ void calculationView::showDofs()
 
 void calculationView::showStability()
 {
-    const int n = tw->bestimmt();
+    const int n = tw->indeterminacy();
     balance->setText(tr("<i>n</i> = %1 reactions + 3 · %2 beams − 3 · %3 nodes − %4 hinges = %5")
                          .arg(tw->reaction_n()).arg(tw->beam_n()).arg(tw->node_n()).arg(tw->hinge_n())
                          .arg(QString::number(n).replace("-", "−")));
@@ -885,8 +885,8 @@ void calculationView::showStability()
 
 void calculationView::showStiffness()
 {
-    const wgv_beam_steps e = tw->steps().beams[beam];
-    const wgv_beam &b = tw->beam(beam);
+    const BeamSteps e = tw->steps().beams[beam];
+    const Beam &b = tw->beam(beam);
 
     matrix m;
     m.beams = [beam = beam](int, int)
@@ -905,7 +905,7 @@ void calculationView::showStiffness()
     m.text = {};
     showWithFactor(k, kFactor, m, qMax(b.k11(), qMax(b.k22(), b.k33())));
 
-    const QString F = unitSettings::instance().Peh();
+    const QString F = unitSettings::instance().unitP();
     given->setText(QStringList({equation("<i>l</i>", b.l(), "m"),
                                 "<i>α</i> = " + notebook::number(b.angle() * ANGLEPREFIX) + "°",
                                 equation("<i>EA</i>", b.E() * b.A() * PPREFIX, F),
@@ -980,15 +980,15 @@ void calculationView::showStiffness()
 // both sides of every spring: the node and the end of the beam
 void calculationView::showSprings(const QList<int> &springsAt)
 {
-    const wgv_beam_steps &e = tw->steps().beams[beam];
-    const wgv_beam &b = tw->beam(beam);
+    const BeamSteps &e = tw->steps().beams[beam];
+    const Beam &b = tw->beam(beam);
     matrix m;
     m.beams = [beam = beam](int, int)
     { return QList<int>({beam}); };
     QStringList values, names;
     for(const int &j : springsAt)
     {
-        const wgv_dof d = {-1, beam, j};
+        const Dof d = {-1, beam, j};
         names << notebook::symbol("c", d.symbol(true) + d.index());
         values << equation(names.last(), b.spring(j) * PPREFIX, unit(d, true) + "/" + unit(d, false));
         for(const QString &side : {tr("node"), tr("end")})
@@ -1046,15 +1046,15 @@ void calculationView::showSprings(const QList<int> &springsAt)
 // a displacement of the beam end from the ones of the node
 QString calculationView::ofNode(const int &direction, const bool &withAngle) const
 {
-    const wgv_beam &b = tw->beam(beam);
+    const Beam &b = tw->beam(beam);
     const int node = direction < 3 ? b.leftNodeI() : b.rightNodeI();
-    const wgv_node &n = tw->node(node);
+    const Node &n = tw->node(node);
     const auto name = [&](int d)
-    { return notebook::symbol(wgv_dof{node, -1, d}.symbol(), QString::number(node)); };
+    { return notebook::symbol(Dof{node, -1, d}.symbol(), QString::number(node)); };
     if(direction % 3 == 2)
         return name(2);
 
-    const double ofBeam = b.angle(), ofNode = n.hasbearing() ? n.angle() : 0;
+    const double ofBeam = b.angle(), ofNode = n.hasSupport() ? n.angle() : 0;
     const bool along = direction % 3 == 0;
     if(withAngle)
     {
@@ -1082,7 +1082,7 @@ QList<int> calculationView::beamsAt(const int &row, const int &column) const
 
 void calculationView::showGlobal()
 {
-    const wgv_steps &s = tw->steps();
+    const Steps &s = tw->steps();
     matrix m;
     m.rows = globalLines(true);
     m.columns = globalLines(false);
@@ -1095,8 +1095,8 @@ void calculationView::showGlobal()
         QStringList parts;
         for(const int &b : beamsAt(i, j))
             parts << tr("beam #%1").arg(b);
-        const wgv_dof &d = tw->steps().dofs[i];
-        if(i == j && d.node >= 0 && tw->node(d.node).hasbearing() && tw->node(d.node).bearing().c(d.direction) != 0)
+        const Dof &d = tw->steps().dofs[i];
+        if(i == j && d.node >= 0 && tw->node(d.node).hasSupport() && tw->node(d.node).support().c(d.direction) != 0)
             parts << tr("the spring of support #%1").arg(d.node);
         return stiffnessText(m, i, j) + "<br>" +
                (parts.isEmpty() ? tr("No beam connects them.") : tr("From %1.").arg(parts.join(", ")));
@@ -1110,7 +1110,7 @@ void calculationView::showGlobal()
             hasSprings |= tw->beam(i).joint(j) && tw->beam(i).spring(j) != 0;
     for(int i = 0; i < tw->node_n(); i++)
         for(int j = 0; j < 3; j++)
-            hasSupportSprings |= tw->node(i).hasbearing() && tw->node(i).bearing().c(j) != 0;
+            hasSupportSprings |= tw->node(i).hasSupport() && tw->node(i).support().c(j) != 0;
     KText->setText((hasSprings ? tr("The global stiffness matrix is the sum of the matrices of all beams and of the springs in their hinges.") :
                                  tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
                    (hasSupportSprings ? " " + tr("Springs of supports are added on the diagonal.") : QString()));
@@ -1146,7 +1146,7 @@ static matrix vectors(const QList<vectorColumn> &columns, const QList<matrix::li
     { return values.at(j)[i]; };
     m.explanation = [m, columns](int i, int j)
     {
-        const wgv_dof &d = m.rows.at(i).dofs.first();
+        const Dof &d = m.rows.at(i).dofs.first();
         return equation(columns.at(j).name + "[" + m.rows.at(i).name + "]", m.value(i, j), unit(d, columns.at(j).force));
     };
     return m;
@@ -1165,17 +1165,17 @@ static QString loadSymbol(const int &row, const int &column)
     return symbols(rows[row][column]);
 }
 
-// as in wgv::wgv()
+// as in Solver::Solver()
 double calculationView::factorOf(const int &set) const
 {
-    if(tw->cls_n() == 0)
+    if(tw->combination_n() == 0)
         return 1;
-    return set == -1 ? 0 : tw->cls(combination).facOfBLS(set);
+    return set == -1 ? 0 : tw->combination(combination).facOfLoadSet(set);
 }
 
 QList<int> calculationView::actingLoads() const
 {
-    const QList<wgv_load> loads = tw->loadsAndWeight();
+    const QList<Load> loads = tw->loadsAndWeight();
     QList<int> acting;
     for(int i = 0; i < loads.size(); i++)
         if(factorOf(loads.at(i).set()) != 0)
@@ -1192,7 +1192,7 @@ QString calculationView::loadVectorName(const int &i, const QString &vector) con
 void calculationView::showLoad()
 {
     const bool exists = loadNames->rowCount() > 0;
-    const wgv_load l = exists ? tw->loadsAndWeight().at(load) : wgv_load(wgv_load::nodeLoad, 0, 0, 0, 0);
+    const Load l = exists ? tw->loadsAndWeight().at(load) : Load(Load::nodeLoad, 0, 0, 0, 0);
     const bool betweenNodes = l.isOnBeam() && !l.isDouble();
     const bool isLoad = exists && !tw->steps().loads[load].isEmpty();
     for(QWidget *w : QList<QWidget *>{loadBox, otherRows})
@@ -1205,7 +1205,7 @@ void calculationView::showLoad()
     if(!exists)
         return givenLoad->setText(tr("There are no loads."));
 
-    const wgv_dof x = {l.at(), -1, 0}, phi = {l.at(), -1, 2}; // for the units
+    const Dof x = {l.at(), -1, 0}, phi = {l.at(), -1, 2}; // for the units
     const auto pair = [&](const QString &name, const QPointF &v, const QString &perLength)
     {
         const QPointF shown = v * PPREFIX;
@@ -1214,59 +1214,59 @@ void calculationView::showLoad()
     };
     const QString M = equation("<i>M</i>", l.M() * PPREFIX, unit(phi, true));
     const QPointF P(l.Px(), l.Pz());
-    const double angle = !l.isOnBeam() && tw->node(l.at()).hasbearing() ? tw->node(l.at()).angle() : 0; // of the support
+    const double angle = !l.isOnBeam() && tw->node(l.at()).hasSupport() ? tw->node(l.at()).angle() : 0; // of the support
 
     QString text;
     switch(l.typ())
     {
-    case wgv_load::nodeLoad:
+    case Load::nodeLoad:
         text = tr("A force on node %1: %2.").arg(l.at()).arg(pair("F", P, "")) + " " +
                (angle != 0 ?
                     tr("The support is rotated by %1°, so the force is first turned into its coordinate system:").arg(notebook::number(angle * ANGLEPREFIX)) :
                     tr("It acts directly on the degrees of freedom %1 and %2, so it goes into the load vector unchanged:")
                         .arg(notebook::symbol("u", QString::number(l.at())), notebook::symbol("w", QString::number(l.at()))));
         break;
-    case wgv_load::moment:
+    case Load::moment:
         text = tr("A moment on node %1: %2. It acts directly on the degree of freedom %3, so it goes into the load vector unchanged:")
                    .arg(l.at()).arg(M, notebook::symbol(phi.symbol(), phi.index()));
         break;
-    case wgv_load::doubleLoadLeft:
-    case wgv_load::doubleLoadRight:
-    case wgv_load::doubleMomentLeft:
-    case wgv_load::doubleMomentRight:
-        text = (l.has(wgv_load::Phi) ? tr("A pair of opposite moments in the hinge at the %1 end of beam %2: %3. "
-                                          "One acts on the node, the other one on the degree of freedom of the beam end:") :
-                                       tr("A pair of opposite forces in the hinge at the %1 end of beam %2, in the coordinate system of the beam: %3. "
-                                          "One acts on the node and is transformed into global coordinates, the other one acts on the degree of freedom of the beam end:"))
-                   .arg(l.isLeft() ? tr("left") : tr("right")).arg(l.at()).arg(l.has(wgv_load::Phi) ? M : pair("F", P, ""));
-        break;
-    case wgv_load::forcedDisplacement:
-    case wgv_load::forcedRotation:
-        text = (l.has(wgv_load::Phi) ? tr("The support of node %1 is rotated: %2.") : tr("The support of node %1 is displaced: %2."))
+    case Load::doubleLoadLeft:
+    case Load::doubleLoadRight:
+    case Load::doubleMomentLeft:
+    case Load::doubleMomentRight:
+        text = (l.has(Load::Phi) ? tr("A pair of opposite moments in the hinge at the %1 end of beam %2: %3. "
+                                      "One acts on the node, the other one on the degree of freedom of the beam end:")
+                                 : tr("A pair of opposite forces in the hinge at the %1 end of beam %2, in the coordinate system of the beam: %3. "
+                                      "One acts on the node and is transformed into global coordinates, the other one acts on the degree of freedom of the beam end:"))
+                   .arg(l.isLeft() ? tr("left") : tr("right"))
                    .arg(l.at())
-                   .arg(l.has(wgv_load::Phi) ? equation(notebook::symbol(phi.symbol()), l.M(), unit(phi, false)) :
-                                               equation(notebook::symbol("u", "x"), l.Px(), unit(x, false)) + ", &nbsp; " + equation(notebook::symbol("u", "z"), l.Pz(), unit(x, false)));
-        if(l.typ() == wgv_load::forcedDisplacement && angle != 0)
+                   .arg(l.has(Load::Phi) ? M : pair("F", P, ""));
+        break;
+    case Load::forcedDisplacement:
+    case Load::forcedRotation:
+        text = (l.has(Load::Phi) ? tr("The support of node %1 is rotated: %2.") : tr("The support of node %1 is displaced: %2."))
+                   .arg(l.at())
+                   .arg(l.has(Load::Phi) ? equation(notebook::symbol(phi.symbol()), l.M(), unit(phi, false)) : equation(notebook::symbol("u", "x"), l.Px(), unit(x, false)) + ", &nbsp; " + equation(notebook::symbol("u", "z"), l.Pz(), unit(x, false)));
+        if(l.typ() == Load::forcedDisplacement && angle != 0)
             text += " " + tr("The support is rotated by %1°, so the displacement is first turned into its coordinate system.").arg(notebook::number(angle * ANGLEPREFIX));
         if(movesSupport(load))
-            text += " " + (l.has(wgv_load::Phi) ? tr("This is not a moment, but a known rotation of the node. It is used in section 10 to solve the equations:") :
-                                                  tr("This is not a force, but a known displacement of the node. It is used in section 10 to solve the equations:"));
+            text += " " + (l.has(Load::Phi) ? tr("This is not a moment, but a known rotation of the node. It is used in section 10 to solve the equations:") : tr("This is not a force, but a known displacement of the node. It is used in section 10 to solve the equations:"));
         break;
-    case wgv_load::tempChange:
-    case wgv_load::tempDiffrence:
-        text = (l.typ() == wgv_load::tempChange ? tr("The temperature of beam %1 changes: %2") : tr("The temperature of beam %1 changes across its height: %2"))
-                   .arg(l.at()).arg(l.typ() == wgv_load::tempChange ? equation("Δ" + notebook::symbol("T"), l.Px(), "K") :
-                                                                      equation("d" + notebook::symbol("T") + "/d" + notebook::symbol("z"), l.Pz(), "K/m"));
+    case Load::tempChange:
+    case Load::tempDiffrence:
+        text = (l.typ() == Load::tempChange ? tr("The temperature of beam %1 changes: %2") : tr("The temperature of beam %1 changes across its height: %2"))
+                   .arg(l.at())
+                   .arg(l.typ() == Load::tempChange ? equation("Δ" + notebook::symbol("T"), l.Px(), "K") : equation("d" + notebook::symbol("T") + "/d" + notebook::symbol("z"), l.Pz(), "K/m"));
         break;
     default:
-        text = (l.typ() == wgv_load::uniformlyDistibutedLoad   ? tr("A uniform load on beam %1, in the coordinate system of the beam: %2") :
-                l.typ() == wgv_load::increasingLinearLoad ? tr("A load on beam %1 that increases from 0 to <i>q</i>, in the coordinate system of the beam: %2") :
-                                                            tr("A load on beam %1 that decreases from <i>q</i> to 0, in the coordinate system of the beam: %2"))
-                   .arg(l.at()).arg(pair("q", loadAlongBeam(tw->beam(l.at()), l), "/m"));
+        text = (l.typ() == Load::uniformlyDistibutedLoad ? tr("A uniform load on beam %1, in the coordinate system of the beam: %2") : l.typ() == Load::increasingLinearLoad ? tr("A load on beam %1 that increases from 0 to <i>q</i>, in the coordinate system of the beam: %2")
+                                                                                                                                                                             : tr("A load on beam %1 that decreases from <i>q</i> to 0, in the coordinate system of the beam: %2"))
+                   .arg(l.at())
+                   .arg(pair("q", loadAlongBeam(tw->beam(l.at()), l), "/m"));
     }
     givenLoad->setText(text);
 
-    const wgv_steps &steps = tw->steps();
+    const Steps &steps = tw->steps();
     const auto showRows = [&](matrixView *view, const QString &symbol, const bool &force, const QMap<int, double> &values, const int &firstRow)
     {
         double size = 0;
@@ -1291,19 +1291,16 @@ void calculationView::showLoad()
 
     if(l.isDistributed())
         transfer->setText(tr("The load acts between the nodes, but the equations only have forces at the degrees of freedom. So it is replaced by forces <i>f</i> at the ends of the beam.") + " " +
-                          (l.typ() == wgv_load::uniformlyDistibutedLoad ?
-                               tr("Half of the load goes to each end.") :
-                               tr("Along the beam, 1/3 of the load goes to the end where it is 0 and 2/3 to the other one. "
-                                  "Across the beam it is 3/10 and 7/10, because the ends can not rotate freely.")) +
+                          (l.typ() == Load::uniformlyDistibutedLoad ? tr("Half of the load goes to each end.") : tr("Along the beam, 1/3 of the load goes to the end where it is 0 and 2/3 to the other one. "
+                                                                                                                    "Across the beam it is 3/10 and 7/10, because the ends can not rotate freely.")) +
                           " " + tr("The part across the beam also gives a moment at both ends:"));
     else
-        transfer->setText(l.typ() == wgv_load::tempChange ?
-                              tr("A warmer beam expands and a colder one contracts, with the strain <i>ε</i> = <i>α</i><sub>T</sub> · Δ<i>T</i> "
-                                 "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
-                                 "With fixed ends the strain is restrained, which results in the axial forces <i>f</i> on the nodes:") :
-                              tr("The warmer side expands more than the colder one, which gives the beam the curvature <i>κ</i> = <i>α</i><sub>T</sub> · d<i>T</i>/d<i>z</i> "
-                                 "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
-                                 "With fixed ends the curvature is restrained, which results in the moments <i>f</i> on the nodes:"));
+        transfer->setText(l.typ() == Load::tempChange ? tr("A warmer beam expands and a colder one contracts, with the strain <i>ε</i> = <i>α</i><sub>T</sub> · Δ<i>T</i> "
+                                                           "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
+                                                           "With fixed ends the strain is restrained, which results in the axial forces <i>f</i> on the nodes:")
+                                                      : tr("The warmer side expands more than the colder one, which gives the beam the curvature <i>κ</i> = <i>α</i><sub>T</sub> · d<i>T</i>/d<i>z</i> "
+                                                           "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
+                                                           "With fixed ends the curvature is restrained, which results in the moments <i>f</i> on the nodes:"));
 
     double f[6] = {};
     addClampedForces(tw->beam(l.at()), l, f);
@@ -1314,7 +1311,7 @@ void calculationView::showLoad()
     matrix m = vectors({{notebook::symbol("f"), true, values}, {loadVectorName(load, "f"), true, values}}, ends);
     m.equation = true;
     m.textLines = 2;
-    m.text = [value = m.value, kind = int(l.typ()) - int(wgv_load::uniformlyDistibutedLoad)](int i, int j)
+    m.text = [value = m.value, kind = int(l.typ()) - int(Load::uniformlyDistibutedLoad)](int i, int j)
     { return j == 0 ? loadSymbol(i, kind) : notebook::number(value(i, j)); };
     endLoads->setMatrix(m);
 }
@@ -1334,21 +1331,20 @@ bool calculationView::supportsMove() const
 
 void calculationView::showLoadVector()
 {
-    sumText->setText(tw->cls_n() == 0 ? tr("The load vector of the structure is the sum of the vectors of all loads:") :
-                                        tr("The load vector of the structure is the sum of the vectors of all loads, multiplied by their factors in the combination:"));
-    sums->setText(showSum(loadVector, "p", tw->steps().loads, 0, &wgv_result::p));
+    sumText->setText(tw->combination_n() == 0 ? tr("The load vector of the structure is the sum of the vectors of all loads:") : tr("The load vector of the structure is the sum of the vectors of all loads, multiplied by their factors in the combination:"));
+    sums->setText(showSum(loadVector, "p", tw->steps().loads, 0, &Result::p));
 
     const bool move = supportsMove();
     for(QWidget *w : QList<QWidget *>{knownText, knownSums, known})
         w->setVisible(move);
     if(move)
-        knownSums->setText(showSum(known, "u", tw->steps().displacements, free_n, &wgv_result::u));
+        knownSums->setText(showSum(known, "u", tw->steps().displacements, free_n, &Result::u));
 }
 
 QString calculationView::showSum(matrixView *view, const QString &symbol, const std::vector<QMap<int, double>> &ofLoads,
-                                 const int &firstRow, std::vector<double> wgv_result::*sum) const
+                                 const int &firstRow, std::vector<double> Result::*sum) const
 {
-    const QList<wgv_load> loads = tw->loadsAndWeight();
+    const QList<Load> loads = tw->loadsAndWeight();
     const bool force = symbol == "p";
 
     QList<vectorColumn> columns;
@@ -1371,7 +1367,7 @@ QString calculationView::showSum(matrixView *view, const QString &symbol, const 
     QStringList parts;
     for(const auto &[set, vectors] : ofSet.asKeyValueRange())
     {
-        if(tw->cls_n() == 0) // no factors
+        if(tw->combination_n() == 0) // no factors
             parts << vectors;
         else
             parts << notebook::number(factorOf(set)) + " · " + (vectors.size() > 1 ? "(" + vectors.join(" + ") + ")" : vectors.first());
@@ -1385,7 +1381,7 @@ QString calculationView::showSum(matrixView *view, const QString &symbol, const 
 
 void calculationView::showVectors()
 {
-    const wgv_result &r = *tw->result(combination);
+    const Result &r = *tw->result(combination);
     const bool move = supportsMove();
     splitText->setText(tr("The loads <i>p</i> are known. At the supports the reactions <i>r</i> are unknown, but the displacements <i>u<sub>s</sub></i> are known") +
                        (move ? QString() : tr(": they are 0")) + ". " +
@@ -1418,7 +1414,7 @@ void calculationView::showVectors()
     supportRows->setMatrix(vectors(locked, globalLines(false).mid(free_n)));
     supportRows->setVisible(free_n < int(dofs.size())); // there can be only springs
 
-    const wgv_beam_result &b = r.beams.at(beam);
+    const BeamResult &b = r.beams.at(beam);
     const bool isLoaded = std::any_of(b.s0, b.s0 + 6, [](double force)
                                       { return force != 0; });
     endText->setText(tr("The stiffness matrix <i>k</i> from section 3 gives the forces at the ends") +
@@ -1460,15 +1456,15 @@ static QString polynomText(const polynom<T> &f, const double &l, const double &p
     return s.isEmpty() ? "0" : s;
 }
 
-// as in wgv::writeResultsBeams()
+// as in Solver::writeResultsBeams()
 QString calculationView::integralFormulas() const
 {
     bool warmer = false, bent = false;
-    const QList<wgv_load> loads = tw->loadsAndWeight();
+    const QList<Load> loads = tw->loadsAndWeight();
     for(const int &i : actingLoads())
     {
-        warmer |= loads.at(i).typ() == wgv_load::tempChange && loads.at(i).at() == beam;
-        bent |= loads.at(i).typ() == wgv_load::tempDiffrence && loads.at(i).at() == beam;
+        warmer |= loads.at(i).typ() == Load::tempChange && loads.at(i).at() == beam;
+        bent |= loads.at(i).typ() == Load::tempDiffrence && loads.at(i).at() == beam;
     }
     const QString alpha = " + <i>α</i><sub>T</sub> · ";
     // the function, what is added to its value at the left end, and this value
@@ -1490,9 +1486,9 @@ QString calculationView::integralFormulas() const
 
 QString calculationView::functions() const
 {
-    const wgv_beam_result &b = tw->result(combination)->beams.at(beam);
+    const BeamResult &b = tw->result(combination)->beams.at(beam);
     const double l = tw->beam(beam).l();
-    const QString F = unitSettings::instance().Peh();
+    const QString F = unitSettings::instance().unitP();
     return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N, l, PPREFIX) + " " + F,
                         "<i>u</i>(<i>x</i>) = " + polynomText(b.u, l, 1) + " m",
                         "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q, l, PPREFIX) + " " + F,

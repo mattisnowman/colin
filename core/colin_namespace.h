@@ -40,7 +40,7 @@ namespace Colin
 
         node = 0x10,
         beam = 0x20,
-        bearing = 0x40,
+        support = 0x40,
         joint = 0x80,
         nload = 0x100,
         temp = 0x400,
@@ -54,7 +54,7 @@ namespace Colin
     {
         C_Node = 0,
         C_Beam = 1,
-        C_Bearing = 2,
+        C_Support = 2,
         C_Load1 = 3,
         C_Load2 = 4,
         C_Reaction = 5,
@@ -62,7 +62,7 @@ namespace Colin
         C_Selection = 7,
         C_NodeRef = 8,
         C_BeamRef = 9,
-        C_BearingRef = 10,
+        C_SupportRef = 10,
         C_Grid = 11,
         C_Np = 12,
         C_Qp = 13,
@@ -81,7 +81,7 @@ namespace Colin
             return QObject::tr("nodes");
         case Colin::C_Beam:
             return QObject::tr("beams");
-        case Colin::C_Bearing:
+        case Colin::C_Support:
             return QObject::tr("supports");
         case Colin::C_Load1:
             return QObject::tr("loads");
@@ -97,7 +97,7 @@ namespace Colin
             return QObject::tr("nodes (reference configuration)");
         case Colin::C_BeamRef:
             return QObject::tr("beams (reference configuration)");
-        case Colin::C_BearingRef:
+        case Colin::C_SupportRef:
             return QObject::tr("supports (reference configuration)");
         case Colin::C_Grid:
             return QObject::tr("grid");
@@ -149,17 +149,17 @@ namespace Colin
         drawDisplacement = 0xC,
         drawRotation = 0xD,
 
-        drawBearing = 0x20,
+        drawSupport = 0x20,
 
-        drawBearingH = 0x20 + 0x40,
-        drawBearingV = 0x20 + 0x80,
-        drawBearingM = 0x20 + 0x100,
+        drawSupportH = 0x20 + 0x40,
+        drawSupportV = 0x20 + 0x80,
+        drawSupportM = 0x20 + 0x100,
 
-        drawBearingHV = 0x20 + 0x40 + 0x80,
-        drawBearingHM = 0x20 + 0x40 + 0x100,
-        drawBearingVM = 0x20 + 0x80 + 0x100,
+        drawSupportHV = 0x20 + 0x40 + 0x80,
+        drawSupportHM = 0x20 + 0x40 + 0x100,
+        drawSupportVM = 0x20 + 0x80 + 0x100,
 
-        drawBearingHVM = 0x20 + 0x40 + 0x80 + 0x100,
+        drawSupportHVM = 0x20 + 0x40 + 0x80 + 0x100,
 
         drawJoint = 0x200,
         drawJointN = 0x200 + 0x400,
@@ -197,7 +197,7 @@ namespace Colin
         Spring = 0x40020,
         RightJoint = 0x40021,
         Material = 0x40022,
-        Profile = 0x40023,
+        CrossSection = 0x40023,
         Delete = 0x40024,
         Ok = 0x40025,
         ScaleForces = 0x40026,

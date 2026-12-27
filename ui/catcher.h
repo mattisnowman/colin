@@ -28,7 +28,7 @@
 #include <QSettings>
 #include <cmath>
 
-#include "wgv_tw.h"
+#include "structure.h"
 #include "grid.h"
 #include "colin_namespace.h"
 #include "filelist.h"
@@ -71,7 +71,7 @@ public:
                        CatchedMiddle +
                        CatchedBeam,
 
-        CatchStdBearing = CatchedNode,
+        CatchStdSupport = CatchedNode,
 
         CatchStdBeam = CatchedNode +
                        CatchedGrid +

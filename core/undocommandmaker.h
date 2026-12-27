@@ -28,20 +28,20 @@
 #include <QObject>
 #include <QUndoStack>
 
-#include "wgv_tw.h"
+#include "structure.h"
 
 /* Puts an undo command on the stack for every change of the structure */
 class UndoCommander : public QObject
 {
     Q_OBJECT
 public:
-    UndoCommander(wgv_tw *tw, QUndoStack *us, QObject *parent = 0);
+    UndoCommander(Structure *tw, QUndoStack *us, QObject *parent = 0);
 
 private:
     template <typename T>
-    void listen(QList<T> wgv_tw::*objects);
+    void listen(QList<T> Structure::*objects);
 
-    wgv_tw *t;
+    Structure *t;
     QUndoStack *stack;
 };
 

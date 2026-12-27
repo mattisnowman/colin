@@ -70,7 +70,7 @@ static void drawFraction(QPainter *p, const QRect &rect, QString s)
 // N, Q and M as in the diagrams, all others as in the coordinate system
 static QColor lineColor(const matrix::line &line)
 {
-    const wgv_dof &d = line.dofs.first();
+    const Dof &d = line.dofs.first();
     const int direction = d.direction % 3;
     if(line.force && (d.beam >= 0 || direction == 2))
         return viewPortSettings::instance().color(QList<Colin::Color>{Colin::C_Np, Colin::C_Qp, Colin::C_Mp}.at(direction));
@@ -286,13 +286,13 @@ calculationMarks matrixView::marksOf(const QModelIndex &index) const
     calculationMarks marks;
     if(m.dof)
     {
-        if(const wgv_dof *d = m.dof(index.row(), index.column()))
+        if(const Dof *d = m.dof(index.row(), index.column()))
             marks.dofs.append(*d);
     }
     else
     {
         marks.dofs = m.rows.at(index.row()).dofs;
-        for(const wgv_dof &d : m.columns.at(index.column()).dofs)
+        for(const Dof &d : m.columns.at(index.column()).dofs)
             if(!marks.dofs.contains(d))
                 marks.dofs.append(d);
     }

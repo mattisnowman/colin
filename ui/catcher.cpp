@@ -47,8 +47,8 @@ const int &catcher::catchRange() const
 
 catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
 {
-    if((a & Colin::drawBearing) == Colin::drawBearing)
-        return catcher::CatchStdBearing;
+    if((a & Colin::drawSupport) == Colin::drawSupport)
+        return catcher::CatchStdSupport;
 
     if((a & Colin::drawJoint) == Colin::drawJoint)
         return catcher::CatchStdJoint;
@@ -80,7 +80,7 @@ catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
 int catcher::doYourWork(QPointF *mouse, CatchCases *c,
                         const QTransform &t, int *adi, bool ignoreOff)
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Structure &tw = *filelist::instance().currentFile();
     if(!ignoreOff)
     {
         if(allOff)
@@ -286,14 +286,14 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
 // the load that is drawn or moved at the moment
 bool catcher::isLineLoad() const
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Structure &tw = *filelist::instance().currentFile();
     const Colin::Action a = viewPortSettings::instance().toDraw();
     return a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
 }
 
 double catcher::loadScale() const
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Structure &tw = *filelist::instance().currentFile();
     const Colin::Action a = viewPortSettings::instance().toDraw();
     if(a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDisplacement() : a == Colin::drawDisplacement)
         return -tw.scaleU();
@@ -306,7 +306,7 @@ int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *new
         return -1;
 
     bool testForGrid(c->testFlag(CatchedGrid));
-    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Structure &tw = *filelist::instance().currentFile();
     double scale = t.m11();
     if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
         scale *= loadScale();

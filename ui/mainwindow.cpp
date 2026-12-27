@@ -82,8 +82,8 @@ void MainWindow::init()
     connect(calcPause, SIGNAL(timeout()),
                               this, SLOT(calculateQuietly()));
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(wgv_tw*)),
-                                          this, SLOT(setTw(wgv_tw*)));
+    connect(&filelist::instance(), SIGNAL(currentChanged(Structure*)),
+                                          this, SLOT(setTw(Structure*)));
 
     connect(&filelist::instance(), SIGNAL(currentChanged(int)),
                                           this, SLOT(setCWidget(int)));
@@ -135,7 +135,7 @@ void MainWindow::initActions()
               &filelist::instance(), SLOT(previousTab()));
     newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false,
               &filelist::instance(), SLOT(showSettings()));
-    newAction("library", tr("library"), icons.icon(Colin::Profile), QKeySequence(), false,
+    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false,
               &filelist::instance(), SLOT(showLibrary()));
     newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, SLOT(close()));
 
@@ -187,7 +187,7 @@ void MainWindow::initActions()
                "or to unite two crossing beams."));
     newTool("beams", tr("beams"), Colin::drawBeam, QKeySequence(tr("Ctrl+F", "Action | drawBeam")),
             tr("Connect nodes with beams or simply create new beams."));
-    newTool("supports", tr("supports"), Colin::drawBearingHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
+    newTool("supports", tr("supports"), Colin::drawSupportHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
             tr("Add supports to existing nodes. "
                "Click on the arrow for more options."));
     newTool("hinges", tr("hinges"), Colin::drawJointM, QKeySequence(tr("Ctrl+J", "Action | drawHinge")),
@@ -438,10 +438,10 @@ void MainWindow::initToolBar()
     toolbars.last()->insertWidget(scS.action("calculate"), dummy);
 
     newToolPanel("supports", toolPanel::Switches,
-                 {{Colin::drawBearingH, tr("horizontal")},
-                  {Colin::drawBearingV, tr("vertical")},
-                  {Colin::drawBearingM, tr("rotation")}},
-                 int(Colin::drawBearing));
+                 {{Colin::drawSupportH, tr("horizontal")},
+                  {Colin::drawSupportV, tr("vertical")},
+                  {Colin::drawSupportM, tr("rotation")}},
+                 int(Colin::drawSupport));
     newToolPanel("hinges", toolPanel::PickOne,
                  {{Colin::drawJointN, tr("normal force")},
                   {Colin::drawJointQ, tr("shear force")},
@@ -486,7 +486,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
         return;
     }
 
-    wgv_tw *tw = filelist::instance().currentFile();
+    Structure *tw = filelist::instance().currentFile();
     if(viewPortSettings::instance().toClip() != Colin::noRequest)
         viewport::removeToPaste();
     else if(viewPortSettings::instance().toDraw() == Colin::drawMove)
@@ -501,7 +501,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
         stdA->trigger();
 }
 
-void MainWindow::setTw(wgv_tw *tw)
+void MainWindow::setTw(Structure *tw)
 {
     shortcutSettings::instance().hasFile(tw == 0 ? false : true);
     currentTw = tw;
@@ -518,7 +518,7 @@ void MainWindow::setTw(wgv_tw *tw)
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
 }
 
-void MainWindow::showFile(wgv_tw *tw)
+void MainWindow::showFile(Structure *tw)
 {
     page = pages.value(tw);
     if(!page)
@@ -682,14 +682,14 @@ void MainWindow::launchToolTip()
     }
     else if(a == calcA && filelist::instance().currentFile() != 0)
     {
-        const int statBestimmt = filelist::instance().currentFile()->bestimmt();
-        if(statBestimmt == 0)
+        const int indeterminacy = filelist::instance().currentFile()->indeterminacy();
+        if(indeterminacy == 0)
             description.append("\n\n" + tr("system is statically determinate."));
-        else if(statBestimmt > 0)
+        else if(indeterminacy > 0)
             description.append("\n\n" + tr("structure is statically indeterminate."));
         else
             description.append("\n\n" + tr("structure is unstable, it can move."));
-        description.append(" (n = " + QString::number(statBestimmt) + ")");
+        description.append(" (n = " + QString::number(indeterminacy) + ")");
     }
 
     if(description.isEmpty()) // separators
@@ -787,7 +787,7 @@ void MainWindow::fullScreen(const bool &on)
 }
 
 // the results are written back when the thread is finished
-static void startThread(wgv *w)
+static void startThread(Solver *w)
 {
 #if QT_CONFIG(thread)
     w->start();
@@ -799,10 +799,10 @@ static void startThread(wgv *w)
 
 void MainWindow::calculate()
 {
-    if(filelist::instance().currentFile()->bestimmt() < 0)
+    if(filelist::instance().currentFile()->indeterminacy() < 0)
         return;
 
-    wgv *cW = new wgv(filelist::instance().currentFile());
+    Solver *cW = new Solver(filelist::instance().currentFile());
 
     connect(cW, SIGNAL(calcFinished()),
                        this, SLOT(calcFinished()));
@@ -814,8 +814,8 @@ static const int maxNodes = 150; // more would block the window, they need a thr
 void MainWindow::autoCalculate()
 {
     calcPause->stop();
-    wgv_tw *tw = filelist::instance().currentFile();
-    if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->bestimmt() < 0)
+    Structure *tw = filelist::instance().currentFile();
+    if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->indeterminacy() < 0)
         return;
     if(tw->node_n() > maxNodes)
         calcPause->start(); // wait for a pause
@@ -826,10 +826,10 @@ void MainWindow::autoCalculate()
 // without a message, and the scales only change if there were no results to see before
 void MainWindow::calculateQuietly()
 {
-    wgv_tw *tw = filelist::instance().currentFile();
+    Structure *tw = filelist::instance().currentFile();
     const bool nothingShown = !tw->hasDeformation(); // e.g. without loads
-    wgv *w = new wgv(tw);
-    connect(w, &wgv::calcFinished, this, [=, this]
+    Solver *w = new Solver(tw);
+    connect(w, &Solver::calcFinished, this, [=, this]
             {
                 if(nothingShown && tw == currentTw && tw->hasDeformation())
                     scales->autoScale(); });
@@ -844,7 +844,7 @@ void MainWindow::calculateQuietly()
 
 void MainWindow::calcFinished()
 {
-    wgv *cW = dynamic_cast<wgv *>(sender());
+    Solver *cW = dynamic_cast<Solver *>(sender());
     if(!cW)
         return;
     int calculatedTw = -1;
@@ -874,7 +874,7 @@ void MainWindow::calcFinished()
 
 static void copySelection(const QPointF &base)
 {
-    const wgv_tw &tw = *filelist::instance().currentFile();
+    const Structure &tw = *filelist::instance().currentFile();
     if(!tw.isSelectionEmpty())
         XmlWriter::toClipboard([&](XmlWriter &w)
                                { w.writeSelection(tw, base); });
@@ -893,7 +893,7 @@ void MainWindow::cut()
 
 void MainWindow::paste()
 {
-    wgv_tw *tw = new wgv_tw();
+    Structure *tw = new Structure();
     XmlReader reader(tw);
     const bool ok = reader.read(QApplication::clipboard()->text().toUtf8());
 

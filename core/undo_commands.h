@@ -27,15 +27,15 @@
 
 #include <QUndoCommand>
 
-#include "wgv_tw.h"
+#include "structure.h"
 
-/* The undo commands of the structure, T is wgv_node, wgv_beam, wgv_load, wgv_bls or wgv_cls */
+/* The undo commands of the structure, T is Node, Beam, Load, LoadSet or Combination */
 
 template <typename T>
 class editCommand : public QUndoCommand
 {
 public:
-    editCommand(wgv_tw *tw, const int &index, const T &before, const T &after, const QString &text) :
+    editCommand(Structure *tw, const int &index, const T &before, const T &after, const QString &text) :
         QUndoCommand(text), tw(tw), index(index), move(tw->currentMove()), before(before), after(after)
     {
     }
@@ -53,7 +53,7 @@ public:
     }
 
 private:
-    wgv_tw *tw;
+    Structure *tw;
     int index;
     int move;
     T before, after;
@@ -64,7 +64,7 @@ template <typename T>
 class insertCommand : public QUndoCommand
 {
 public:
-    insertCommand(wgv_tw *tw, const int &index, const T &object, const bool &add, const QString &text) :
+    insertCommand(Structure *tw, const int &index, const T &object, const bool &add, const QString &text) :
         QUndoCommand(text), tw(tw), index(index), object(object), add(add)
     {
     }
@@ -80,7 +80,7 @@ private:
             tw->commandRemove(index, object);
     }
 
-    wgv_tw *tw;
+    Structure *tw;
     int index;
     T object;
     bool add;

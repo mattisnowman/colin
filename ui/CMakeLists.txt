@@ -7,8 +7,8 @@ qt_add_executable(Colin
     catcher.h
     closedialog.cpp
     closedialog.h
-    clsselector.cpp
-    clsselector.h
+    combinationselector.cpp
+    combinationselector.h
     colin.cpp
     colinicons.cpp
     colinicons.h

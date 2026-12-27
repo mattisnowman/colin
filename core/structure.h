@@ -22,20 +22,20 @@
  *
  ***********************************************************/
 
-#ifndef WGV_TW_H
-#define WGV_TW_H
+#ifndef STRUCTURE_H
+#define STRUCTURE_H
 #include "math.h"
 #include <QTransform>
 #include <QList>
 #include <QObject>
 
-#include "wgv_beam.h"
-#include "wgv_load.h"
-#include "wgv_bls.h"
-#include "wgv_cls.h"
-#include "wgv_results.h"
+#include "beam.h"
+#include "load.h"
+#include "loadset.h"
+#include "combination.h"
+#include "results.h"
 
-class wgv_tw : public QObject
+class Structure : public QObject
 {
     template <typename T>
     friend class editCommand;
@@ -43,13 +43,13 @@ class wgv_tw : public QObject
     friend class insertCommand;
     friend class UndoCommander;
 
-    friend class wgv;
+    friend class Solver;
 
     friend class XmlReader;
 
     Q_OBJECT
 public:
-    wgv_tw();
+    Structure();
 
     enum VarName
     {
@@ -57,36 +57,36 @@ public:
         ID_node,
         ID_beam,
         ID_load,      // and load(i).typ()
-        Bearing_h,    // node(i).bearing().x()
-        Bearing_v,    // node(i).bearing().z()
-        Bearing_m,    // node(i).bearing().phi()
+        Support_h,    // node(i).support().x()
+        Support_v,    // node(i).support().z()
+        Support_m,    // node(i).support().phi()
         x,            // node(i).x()
         z,            // node(i).z()
         alpha_k,      // node(i).angle()
         Spring,       // beam(i).spring(j)
-        Px,           // load(i).Px(), these three are in the order of wgv_load::component
+        Px,           // load(i).Px(), these three are in the order of Load::component
         Pz,           // load(i).Pz()
         M,            // load(i).M()
         theLoadsBeam, // load(i).at()
         leftNode,     // beam(i).leftNodeI()
         rightNode,    // beam(i).rightNodeI()
-        Mat,          // beam(i).Mat()
-        Profile,      // beam(i).Profile()
-        LoadSet,      // load(i).set()
-        ID_bls,
-        BLSname, // bls(i).name()
-        ID_cls,
-        CLSname,   // cls(i).name()
-        CLSBLS,    // cls(i).bls(j)
-        CLSBLSfac, // cls(i).fac(j)
-        CLSactive, // isActiveCLS(i)
-        newNode,   // the last rows of the tree: their values create a new one
+        material,     // beam(i).material()
+        crossSection, // beam(i).crossSection()
+        theLoadsSet,  // load(i).set()
+        ID_loadSet,
+        loadSetName, // loadSet(i).name()
+        ID_combination,
+        combinationName,   // combination(i).name()
+        combinedSet,       // combination(i).loadSet(j)
+        combinedSetFactor, // combination(i).fac(j)
+        combinationActive, // isActiveCombination(i)
+        newNode,           // the last rows of the tree: their values create a new one
         newBeam,
         newLoad,
         newLoadTyp,
-        newBLS,
-        newCLS,
-        newCLSBLS
+        newLoadSet,
+        newCombination,
+        newCombinedSet
     };
 
     bool isCalculated() const;
@@ -94,11 +94,11 @@ public:
 
     // nodes
 
-    const wgv_node &node(const int &i) const { return nodes.at(i); }
+    const Node &node(const int &i) const { return nodes.at(i); }
 
-    int addNode(const wgv_node &n);
-    void editNode(const int &k, const wgv_node &n);
-    void setBearing(const int &k, const wgv_bearing &b); // also removes the forced displacements it does not hold
+    int addNode(const Node &n);
+    void editNode(const int &k, const Node &n);
+    void setSupport(const int &k, const Support &b); // also removes the forced displacements it does not hold
     void removeNode(const int &o);
     void setX(const int &o, const double &xn);
     void setZ(const int &o, const double &zn);
@@ -108,91 +108,91 @@ public:
 
     // beams
 
-    const wgv_beam &beam(const int &i) const { return beams.at(i); }
+    const Beam &beam(const int &i) const { return beams.at(i); }
 
-    int addBeam(const wgv_beam &n);
-    void editBeam(const int &o, const wgv_beam &n);
+    int addBeam(const Beam &n);
+    void editBeam(const int &o, const Beam &n);
     void removeBeam(const int &o);
     void setLeft(const int &o, const int &Ln);
     void setRight(const int &o, const int &Rn);
     void setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &beamnr, const int &pos, const double &c_f);
-    void setMat(const int &o, const int &matIndex);
-    void setProfile(const int &o, const int &QsIndex);
-    void setMat(const int &o, const QString &matName);
-    void setProfile(const int &o, const QString &QsName);
+    void setMaterial(const int &o, const int &index);
+    void setCrossSection(const int &o, const int &index);
+    void setMaterial(const int &o, const QString &name);
+    void setCrossSection(const int &o, const QString &name);
     int splitBeams(const QList<int> &which, const QPointF &p);
 
     // loads
 
-    const wgv_load &load(const int &i) const { return loads.at(i); }
+    const Load &load(const int &i) const { return loads.at(i); }
 
-    int addLoad(const wgv_load &n);
-    void editLoad(const int &o, const wgv_load &n);
+    int addLoad(const Load &n);
+    void editLoad(const int &o, const Load &n);
     void removeLoad(const int &i);
     // adds what is missing for the load to have an effect: a double load needs hinges,
     // a forced displacement a support
-    void prepareFor(const wgv_load &l);
-    void setLoadValue(const int &o, const wgv_load::component &c, const double &v);
+    void prepareFor(const Load &l);
+    void setLoadValue(const int &o, const Load::component &c, const double &v);
     // the number of nodes or beams, whatever this load is on
-    int placeCount(const wgv_load &l) const { return l.isOnBeam() ? beam_n() : node_n(); }
+    int placeCount(const Load &l) const { return l.isOnBeam() ? beam_n() : node_n(); }
     // keeps the old type if there is no node or beam with the number of the load
-    void setLoadTyp(const int &o, const wgv_load::form &Typn);
+    void setLoadTyp(const int &o, const Load::form &Typn);
     void setPos(const int &o, const int &Pos);
-    void setLoadSet(const int &o, const int &bls);
+    void setLoadSet(const int &o, const int &loadSet);
 
-    // Lastfaelle (basic load sets)
+    // load sets
 
-    const wgv_bls &bls(const int &i) const { return i == wgv_bls::gravity ? wgv_bls::gravitySet() : basicloadsets.at(i); }
-    inline int bls_n() const { return basicloadsets.size(); }
+    const LoadSet &loadSet(const int &i) const { return i == LoadSet::gravity ? LoadSet::gravitySet() : loadSets.at(i); }
+    inline int loadSet_n() const { return loadSets.size(); }
 
-    int addBLS(const wgv_bls &n);
-    void removeBLS(const int &i);
-    void setBLSName(const int &i, const QString &name);
-    void setBLSColor(const int &i, const QColor &color);
-    int getBLSIDbyName(const QString &name) const;
-    int getCLSBLSbyName(const QString &name) const; // also finds gravity
+    int addLoadSet(const LoadSet &n);
+    void removeLoadSet(const int &i);
+    void setLoadSetName(const int &i, const QString &name);
+    void setLoadSetColor(const int &i, const QColor &color);
+    int getLoadSetIDbyName(const QString &name) const;
+    int getCombinedSetByName(const QString &name) const; // also finds gravity
 
     // the set new loads are put into, -1 if there are no sets
-    int currentBLS() const { return currentBls; }
-    void setCurrentBLS(const int &i);
+    int currentLoadSet() const { return currentSet; }
+    void setCurrentLoadSet(const int &i);
 
-    // Lastfallkombinationen (combined load sets)
+    // combinations of load sets
 
-    const wgv_cls &cls(const int &i) const { return combinedloadsets.at(i); }
-    inline int cls_n() const { return combinedloadsets.size(); }
+    const Combination &combination(const int &i) const { return combinations.at(i); }
+    inline int combination_n() const { return combinations.size(); }
 
-    int addCLS(const wgv_cls &n);
-    void removeCLS(const int &i);
-    void setCLSName(const int &i, const QString &name);
-    void addBLStoCLS(const int &clsi, const int &blsi, const double &fac);
-    void removeBLSfromCLS(const int &clsi, const int &j);
-    void setCLSFactor(const int &clsi, const int &j, const double &fac);
-    void setCLSBLS(const int &clsi, const int &j, const int &blsi);
-    int getCLSIDbyName(const QString &name) const;
+    int addCombination(const Combination &n);
+    void removeCombination(const int &i);
+    void setCombinationName(const int &i, const QString &name);
+    void addLoadSetToCombination(const int &combinationI, const int &loadSetI, const double &fac);
+    void removeLoadSetFromCombination(const int &combinationI, const int &j);
+    void setCombinationFactor(const int &combinationI, const int &j, const double &fac);
+    void setCombinedSet(const int &combinationI, const int &j, const int &loadSetI);
+    int getCombinationIDbyName(const QString &name) const;
 
     // results: one set per combined load set (one if there are none).
     // Any number of combinations can be active, that means drawn. The results of
     // the first active one are stored in the nodes and beams
-    int activeCLS() const { return qMax(0, int(activeCls.indexOf(true))); }
-    bool isActiveCLS(const int &i) const { return activeCls.at(i); }
-    int activeCLS_n() const { return activeCls.count(true); }
-    QStringList activeCLSNames() const;
-    void setActiveCLS(const int &i); // only this one
-    void setActiveCLS(const int &i, const bool &active);
+    int activeCombination() const { return qMax(0, int(activeCombinations.indexOf(true))); }
+    bool isActiveCombination(const int &i) const { return activeCombinations.at(i); }
+    int activeCombination_n() const { return activeCombinations.count(true); }
+    QStringList activeCombinationNames() const;
+    void setActiveCombination(const int &i); // only this one
+    void setActiveCombination(const int &i, const bool &active);
     int result_n() const { return results.size(); }
-    const wgv_result *result(const int &i) const; // of combination i, 0 if it is not calculated
-    QList<const wgv_result *> activeResults() const;
-    const wgv_steps &steps() const { return steps_; } // only valid with results
-    bool actsInActiveCLS(const wgv_load &l) const;
-    QList<wgv_load> loadsAndWeight() const; // the weight of the beams is behind the loads
+    const Result *result(const int &i) const; // of combination i, 0 if it is not calculated
+    QList<const Result *> activeResults() const;
+    const Steps &steps() const { return steps_; } // only valid with results
+    bool actsInActiveCombination(const Load &l) const;
+    QList<Load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
     // all degrees of freedom in the order of K: free ones of the nodes, hinges, then the ones locked by supports
-    std::vector<wgv_dof> dofs(int *free_n) const;
+    std::vector<Dof> dofs(int *free_n) const;
 
     int reaction_n() const; // of the supports, also with springs
     int hinge_n() const;    // without springs
-    int bestimmt() const { return reaction_n() + 3 * beam_n() - 3 * node_n() - hinge_n(); }
+    int indeterminacy() const { return reaction_n() + 3 * beam_n() - 3 * node_n() - hinge_n(); }
 
     inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }
@@ -229,7 +229,7 @@ public:
         loads[i].select(sel);
         emit selectionChanged();
     }
-    void selectBearing(const int &i, const bool &sel) { nodes[i].bearing_editable().select(sel); }
+    void selectSupport(const int &i, const bool &sel) { nodes[i].support_editable().select(sel); }
     void emitSelectionChanged() { emit selectionChanged(); }
 
     // scales of the drawing
@@ -278,7 +278,7 @@ public:
     void beginScript(const QString &s) { emit beginS(s); }
     void endScript() { emit endS(); }
 
-    void mergeWith(wgv_tw *tw, QPointF dp = QPointF());
+    void mergeWith(Structure *tw, QPointF dp = QPointF());
 
 public slots:
     void resetCals()
@@ -290,45 +290,45 @@ public slots:
     }
 
 private:
-    template<typename F>
+    template <typename F>
     void selectEach(const F &isToSelect);
-    bool isIn(const QRectF &r, const wgv_node &n) const;
-    bool isIn(const QRectF &r, const wgv_beam &b) const;
-    bool isIn(const QRectF &r, const wgv_load &l) const;
+    bool isIn(const QRectF &r, const Node &n) const;
+    bool isIn(const QRectF &r, const Beam &b) const;
+    bool isIn(const QRectF &r, const Load &l) const;
 
     // for the undo commands only. The object to remove just selects the function
-    void commandEdit(const int &o, const wgv_node &n);
-    void commandRemove(const int &o, const wgv_node &);
-    void commandInsert(const int &o, const wgv_node &n);
-    void commandEdit(const int &o, const wgv_beam &n);
-    void commandRemove(const int &o, const wgv_beam &);
-    void commandInsert(const int &o, const wgv_beam &n);
-    void commandEdit(const int &o, const wgv_load &n);
-    void commandRemove(const int &o, const wgv_load &);
-    void commandInsert(const int &o, const wgv_load &n);
-    void commandEdit(const int &o, const wgv_bls &n);
-    void commandRemove(const int &o, const wgv_bls &);
-    void commandInsert(const int &o, const wgv_bls &n);
-    void commandEdit(const int &o, const wgv_cls &n);
-    void commandRemove(const int &o, const wgv_cls &);
-    void commandInsert(const int &o, const wgv_cls &n);
+    void commandEdit(const int &o, const Node &n);
+    void commandRemove(const int &o, const Node &);
+    void commandInsert(const int &o, const Node &n);
+    void commandEdit(const int &o, const Beam &n);
+    void commandRemove(const int &o, const Beam &);
+    void commandInsert(const int &o, const Beam &n);
+    void commandEdit(const int &o, const Load &n);
+    void commandRemove(const int &o, const Load &);
+    void commandInsert(const int &o, const Load &n);
+    void commandEdit(const int &o, const LoadSet &n);
+    void commandRemove(const int &o, const LoadSet &);
+    void commandInsert(const int &o, const LoadSet &n);
+    void commandEdit(const int &o, const Combination &n);
+    void commandRemove(const int &o, const Combination &);
+    void commandInsert(const int &o, const Combination &n);
 
     void splitLoads(const int &left, const int &right, const double &at);
-    QString uniqueName(const QString &name, bool cls) const;
-    void changeActiveCLS(const QList<bool> &active);
+    QString uniqueName(const QString &name, bool combination) const;
+    void changeActiveCombination(const QList<bool> &active);
     void applyResults();
     void setScale(double *scale, const double &max, const double &s);
 
-    QList<wgv_node> nodes;
-    QList<wgv_beam> beams;
-    QList<wgv_load> loads;
-    QList<wgv_bls> basicloadsets;
-    QList<wgv_cls> combinedloadsets;
+    QList<Node> nodes;
+    QList<Beam> beams;
+    QList<Load> loads;
+    QList<LoadSet> loadSets;
+    QList<Combination> combinations;
 
-    QList<wgv_result> results;
-    wgv_steps steps_;
-    QList<bool> activeCls; // one for every combined load set
-    int currentBls;
+    QList<Result> results;
+    Steps steps_;
+    QList<bool> activeCombinations; // one for every combined load set
+    int currentSet;
 
     double scale_p;
     double scale_lineLoad;
@@ -355,25 +355,25 @@ signals:
     void outdated(); // the results, the structure is just being changed
 
     // signals for the undo commands
-    void edited(const int &, const wgv_beam &);
-    void appended(const wgv_beam &);
-    void removed(const int &, const wgv_beam &);
+    void edited(const int &, const Beam &);
+    void appended(const Beam &);
+    void removed(const int &, const Beam &);
 
-    void edited(const int &, const wgv_node &);
-    void appended(const wgv_node &);
-    void removed(const int &, const wgv_node &);
+    void edited(const int &, const Node &);
+    void appended(const Node &);
+    void removed(const int &, const Node &);
 
-    void edited(const int &, const wgv_load &);
-    void appended(const wgv_load &);
-    void removed(const int &, const wgv_load &);
+    void edited(const int &, const Load &);
+    void appended(const Load &);
+    void removed(const int &, const Load &);
 
-    void edited(const int &, const wgv_bls &);
-    void appended(const wgv_bls &);
-    void removed(const int &, const wgv_bls &);
+    void edited(const int &, const LoadSet &);
+    void appended(const LoadSet &);
+    void removed(const int &, const LoadSet &);
 
-    void edited(const int &, const wgv_cls &);
-    void appended(const wgv_cls &);
-    void removed(const int &, const wgv_cls &);
+    void edited(const int &, const Combination &);
+    void appended(const Combination &);
+    void removed(const int &, const Combination &);
 
     void beginS(const QString &s);
     void endS();
@@ -383,26 +383,26 @@ signals:
     void changedNode(const int &i);
     void changedBeam(const int &i);
     void changedLoad(const int &i);
-    void changedBLS(const int &i);
-    void changedCLS(const int &i);
+    void changedLoadSet(const int &i);
+    void changedCombination(const int &i);
 
     void erasedNode(const int &i);
     void erasedBeam(const int &i);
     void erasedLoad(const int &i);
-    void erasedBLS(const int &i);
-    void erasedCLS(const int &i);
+    void erasedLoadSet(const int &i);
+    void erasedCombination(const int &i);
 
     void addedNode(const int &i);
     void addedBeam(const int &i);
     void addedLoad(const int &i);
-    void addedBLS(const int &i);
-    void addedCLS(const int &i);
+    void addedLoadSet(const int &i);
+    void addedCombination(const int &i);
 
-    void changedActiveCLS();
-    void changedCurrentBLS();
+    void changedActiveCombination();
+    void changedCurrentLoadSet();
 
     // signals for viewport and scalePanel
     void changedScale();
 };
 
-#endif // WGV_TW_H
+#endif // STRUCTURE_H

@@ -27,7 +27,7 @@
 
 #include <QWidget>
 
-/* what clsSelector and drawSelectionWidget have in common: a box that shows
+/* what combinationSelector and drawSelectionWidget have in common: a box that shows
  * more under the mouse and that can be clicked */
 class selector : public QWidget
 {

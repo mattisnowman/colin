@@ -22,24 +22,4 @@
  *
  ***********************************************************/
 
-#ifndef WGV_ELEMENT_H
-#define WGV_ELEMENT_H
-
-class wgv_element
-{
-public:
-    wgv_element() = default;
-    // copies are not selected and assigning a value keeps the selection, but elements
-    // that move up in a list take it with them
-    wgv_element(const wgv_element &) {}
-    wgv_element(wgv_element &&) = default;
-    wgv_element &operator=(const wgv_element &) { return *this; }
-    wgv_element &operator=(wgv_element &&) = default;
-    inline const bool &isSelected() const { return selec; }
-    virtual void select(bool s = true) { selec = s; }
-
-protected:
-    bool selec = false;
-};
-
-#endif // WGV_ELEMENT_H
+#include "load.h"

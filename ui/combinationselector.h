@@ -22,20 +22,20 @@
  *
  ***********************************************************/
 
-#ifndef CLSSELECTOR_H
-#define CLSSELECTOR_H
+#ifndef COMBINATIONSELECTOR_H
+#define COMBINATIONSELECTOR_H
 
 #include "selector.h"
-#include "wgv_tw.h"
+#include "structure.h"
 
 /* the box with the active combinations in the top left corner of the viewport,
  * all of them are listed under the mouse: a click shows or hides the results.
  * hidden as long as the file has no combinations */
-class clsSelector : public selector
+class combinationSelector : public selector
 {
     Q_OBJECT
 public:
-    explicit clsSelector(wgv_tw *tw, QWidget *parent = 0);
+    explicit combinationSelector(Structure *tw, QWidget *parent = 0);
 
     void allowToShow(bool allow); // only one viewport has this box
     QSize sizeHint() const;
@@ -55,15 +55,15 @@ private:
     {
     public:
         row(const QString &t, const int &c) :
-            text(t), cls(c) {}
+            text(t), combination(c) {}
         QString text;
-        int cls; // -1: just a text
+        int combination; // -1: just a text
     };
     QList<row> rows() const;
     QRect rowRect(const int &i) const;
 
-    wgv_tw *tw;
+    Structure *tw;
     bool allowed;
 };
 
-#endif // CLSSELECTOR_H
+#endif // COMBINATIONSELECTOR_H

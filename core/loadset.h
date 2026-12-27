@@ -22,20 +22,20 @@
  *
  ***********************************************************/
 
-#ifndef WGV_BLS_H
-#define WGV_BLS_H
+#ifndef LOADSET_H
+#define LOADSET_H
 
 #include <QString>
 #include <QColor>
 
-#include "wgv_element.h"
+#include "element.h"
 
 /* basic load set: a named group of loads, every load belongs to at most one */
-class wgv_bls final : public wgv_element
+class LoadSet final : public Element
 {
 public:
-    wgv_bls() {}
-    explicit wgv_bls(const QString &name, const QColor &color = QColor()) :
+    LoadSet() {}
+    explicit LoadSet(const QString &name, const QColor &color = QColor()) :
         _name(name), _color(color) {}
 
     const QString &name() const { return _name; }
@@ -44,11 +44,11 @@ public:
     void setColor(const QColor &color) { _color = color; }
 
     // The index of the weight of the beams in a load combination. This set is in
-    // no list and has no loads, see wgv::wgv().
+    // no list and has no loads, see Solver::Solver().
     static constexpr int gravity = -2;
-    static const wgv_bls &gravitySet()
+    static const LoadSet &gravitySet()
     {
-        static const wgv_bls set("gravity", Qt::gray); // not translated, the name is in the files
+        static const LoadSet set("gravity", Qt::gray); // not translated, the name is in the files
         return set;
     }
 
@@ -65,4 +65,4 @@ private:
     QColor _color;
 };
 
-#endif // WGV_BLS_H
+#endif // LOADSET_H

@@ -22,8 +22,8 @@
  *
  ***********************************************************/
 
-#ifndef WGV_RESULTS_H
-#define WGV_RESULTS_H
+#ifndef RESULTS_H
+#define RESULTS_H
 
 #include <cmath>
 #include <vector>
@@ -33,16 +33,16 @@
 #include <QVector>
 #include "polynom.h"
 
-/* results of one load combination, see wgv_tw::setActiveCLS() */
+/* results of one load combination, see Structure::setActiveCombination() */
 
-class wgv_node_result
+class NodeResult
 {
 public:
     double u, w, phi;  // displacements
-    double ax, az, am; // bearing reactions
+    double ax, az, am; // support reactions
 };
 
-class wgv_beam_result
+class BeamResult
 {
 public:
     polynom<2> N;
@@ -58,13 +58,13 @@ public:
     double s[6];
 };
 
-class wgv_result
+class Result
 {
 public:
-    QVector<wgv_node_result> nodes;
-    QVector<wgv_beam_result> beams;
+    QVector<NodeResult> nodes;
+    QVector<BeamResult> beams;
 
-    // in the order of wgv_steps::dofs: K * u = p + r
+    // in the order of Steps::dofs: K * u = p + r
     std::vector<double> u;
     std::vector<double> p;
     std::vector<double> r; // reactions, 0 for the free DOFs
@@ -73,14 +73,14 @@ public:
 /* what the solver calculates on the way, the same for all combinations */
 
 // a degree of freedom of a node, or of the end of a beam in the beam's coordinate system
-class wgv_dof
+class Dof
 {
 public:
     int node;      // -1 for the end of a beam
     int beam;      // -1 for a node
-    int direction; // u, w, phi. For a beam it is a wgv_beam::position
+    int direction; // u, w, phi. For a beam it is a Beam::position
 
-    bool operator==(const wgv_dof &) const = default;
+    bool operator==(const Dof &) const = default;
 
     // of its displacement, or of the force in this direction
     QString symbol(const bool &force = false) const
@@ -98,7 +98,7 @@ public:
     }
 };
 
-class wgv_beam_steps
+class BeamSteps
 {
 public:
     double k[6][6];    // stiffness in the beam's coordinate system
@@ -108,15 +108,15 @@ public:
     int dof[12];       // position in K: left node, right node, joints. -1 if there is no joint
 };
 
-class wgv_steps
+class Steps
 {
 public:
-    std::vector<wgv_dof> dofs; // in the order of K, first the free ones
+    std::vector<Dof> dofs; // in the order of K, first the free ones
     int free_n = 0;
-    int movable = -1;          // the first one without any resistance, there are no results then
-    std::vector<wgv_beam_steps> beams;
-    std::vector<QHash<int, double>> K; // the rows without their zeros
-    std::vector<QMap<int, double>> loads; // the rows of p of every load, in the order of wgv_tw::loadsAndWeight()
+    int movable = -1; // the first one without any resistance, there are no results then
+    std::vector<BeamSteps> beams;
+    std::vector<QHash<int, double>> K;            // the rows without their zeros
+    std::vector<QMap<int, double>> loads;         // the rows of p of every load, in the order of Structure::loadsAndWeight()
     std::vector<QMap<int, double>> displacements; // the same for the forced ones of the supports, also behind their springs
 };
 
@@ -126,4 +126,4 @@ inline double withoutNoise(const double &value, const double &size)
     return fabs(value) <= 1e-12 * size ? 0 : value;
 }
 
-#endif // WGV_RESULTS_H
+#endif // RESULTS_H

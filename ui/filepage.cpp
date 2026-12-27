@@ -28,7 +28,7 @@
 
 #include <QSettings>
 
-filePage::filePage(wgv_tw *tw, QWidget *parent) :
+filePage::filePage(Structure *tw, QWidget *parent) :
     QSplitter(parent)
 {
     sideBar_ = new QTabWidget(this);

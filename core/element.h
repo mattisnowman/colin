@@ -22,18 +22,24 @@
  *
  ***********************************************************/
 
-#include "wgv_bearing.h"
+#ifndef ELEMENT_H
+#define ELEMENT_H
 
-wgv_bearing::wgv_bearing()
+class Element
 {
-}
+public:
+    Element() = default;
+    // copies are not selected and assigning a value keeps the selection, but elements
+    // that move up in a list take it with them
+    Element(const Element &) {}
+    Element(Element &&) = default;
+    Element &operator=(const Element &) { return *this; }
+    Element &operator=(Element &&) = default;
+    inline const bool &isSelected() const { return selec; }
+    virtual void select(bool s = true) { selec = s; }
 
-wgv_bearing::wgv_bearing(Colin::Action a)
-{
-    if((a & Colin::drawBearingH) == Colin::drawBearingH)
-        b |= wgv_bearing::X;
-    if((a & Colin::drawBearingV) == Colin::drawBearingV)
-        b |= wgv_bearing::Z;
-    if((a & Colin::drawBearingM) == Colin::drawBearingM)
-        b |= wgv_bearing::Phi;
-}
+protected:
+    bool selec = false;
+};
+
+#endif // ELEMENT_H

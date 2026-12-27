@@ -55,7 +55,7 @@ static const struct
 // of the four viewports
 static const Colin::Elements theories = Colin::thI | Colin::thIQ | Colin::thII;
 static const Colin::Elements defaultElements[] = {
-    Colin::u | Colin::nload | Colin::node | Colin::beam | Colin::bearing | Colin::joint | theories,
+    Colin::u | Colin::nload | Colin::node | Colin::beam | Colin::support | Colin::joint | theories,
     Colin::N | Colin::beam | theories,
     Colin::Q | Colin::beam | theories,
     Colin::M | Colin::beam | theories,

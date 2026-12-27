@@ -26,11 +26,11 @@
 #define RESULTPIXMAP_H
 
 #include <QPixmap>
-#include "wgv_tw.h"
+#include "structure.h"
 
 // The results as a drawing with a table, in the font and the colors of w.
 // The structure has to be calculated.
-QPixmap nodeResults(const QWidget *w, const wgv_tw *tw, const int &node);
-QPixmap beamResults(const QWidget *w, const wgv_tw *tw, const int &beam, const double &x);
+QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node);
+QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, const double &x);
 
 #endif // RESULTPIXMAP_H

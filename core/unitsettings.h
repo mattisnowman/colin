@@ -37,7 +37,7 @@ class unitSettings : public QObject
 {
     Q_OBJECT
 public:
-    enum EEH
+    enum EUnits
     {
         N_m2 = 1,
         kN_m2,
@@ -45,14 +45,14 @@ public:
         N_cm2
     };
 
-    enum ProfEH
+    enum crossSectionUnits
     {
         m = 1,
         cm,
         mm
     };
 
-    enum PMEH
+    enum PMUnits
     {
         Nm = 1,
         Ncm,
@@ -66,26 +66,26 @@ public:
             instance_ = new unitSettings();
         return *instance_;
     }
-    inline const EEH &EU() { return EUnit; }
-    inline const ProfEH &IU() { return ProfUnit; }
-    inline const PMEH &PU() { return PMUnit; }
+    inline const EUnits &EU() { return EUnit; }
+    inline const crossSectionUnits &IU() { return crossSectionUnit; }
+    inline const PMUnits &PU() { return PMUnit; }
 
-    QString Eeh() const;
-    QString Feh() const;
-    QString FMeh() const;
-    QString Peh() const;
-    QString Meh() const;
-    inline QString Aeh() const { return Profeh() + QChar(0x00B2); }
-    inline QString Ieh() const { return Profeh() + QChar(0x2074); }
-    inline QString heh() const { return Profeh(); }
-    QString Profeh() const;
+    QString unitE() const;
+    QString unitF() const;
+    QString unitFM() const;
+    QString unitP() const;
+    QString unitM() const;
+    inline QString unitA() const { return unitLength() + QChar(0x00B2); }
+    inline QString unitI() const { return unitLength() + QChar(0x2074); }
+    inline QString unitH() const { return unitLength(); }
+    QString unitLength() const;
 
     double Eprefix() const;
     double Fprefix() const;
     double FMprefix() const;
     // springs in the directions x, z, phi or N, Q, M
     double springFactor(const int &direction) const { return direction % 3 == 2 ? FMprefix() : Fprefix(); }
-    QString springUnit(const int &direction) const { return direction % 3 == 2 ? FMeh() : Feh(); }
+    QString springUnit(const int &direction) const { return direction % 3 == 2 ? unitFM() : unitF(); }
     double Pprefix() const;
     double Mprefix() const;
     inline double Aprefix() const { return pow(Profprefix(), 2); }
@@ -100,9 +100,9 @@ public:
     void saveSettings();
     void loadSettings();
 public slots:
-    void setPEh(unitSettings::PMEH eh);
-    void setEEh(unitSettings::EEH eh);
-    void setIEh(unitSettings::ProfEH eh);
+    void setPMUnit(unitSettings::PMUnits unit);
+    void setEUnit(unitSettings::EUnits unit);
+    void setCrossSectionUnit(unitSettings::crossSectionUnits unit);
 
 signals:
     void settingschanged();
@@ -114,9 +114,9 @@ private:
     ~unitSettings() { saveSettings(); }
     static unitSettings *instance_;
     int prec;
-    EEH EUnit;
-    ProfEH ProfUnit;
-    PMEH PMUnit;
+    EUnits EUnit;
+    crossSectionUnits crossSectionUnit;
+    PMUnits PMUnit;
 };
 
 #endif // UNITSETTINGS_H

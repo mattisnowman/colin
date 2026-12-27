@@ -64,7 +64,7 @@ QIcon loadSetMenu::setsIcon(bool combination, bool add)
 
 void loadSetMenu::set(const int &load)
 {
-    const wgv_tw *tw = filelist::instance().currentFile();
+    const Structure *tw = filelist::instance().currentFile();
     cLoad = load;
     clear();
 
@@ -72,9 +72,9 @@ void loadSetMenu::set(const int &load)
     a->setData(noSet);
     a->setCheckable(true);
     a->setChecked(tw->load(load).set() == -1);
-    for(int i = 0; i < tw->bls_n(); i++)
+    for(int i = 0; i < tw->loadSet_n(); i++)
     {
-        a = addAction(icon(tw->bls(i).color()), tw->bls(i).name());
+        a = addAction(icon(tw->loadSet(i).color()), tw->loadSet(i).name());
         a->setData(i);
         a->setCheckable(true);
         a->setChecked(tw->load(load).set() == i);
@@ -86,7 +86,7 @@ void loadSetMenu::set(const int &load)
 
 void loadSetMenu::setChosen(QAction *a)
 {
-    wgv_tw *tw = filelist::instance().currentFile();
+    Structure *tw = filelist::instance().currentFile();
     if(!tw || cLoad < 0 || cLoad >= tw->load_n())
         return;
 
@@ -103,7 +103,7 @@ void loadSetMenu::setChosen(QAction *a)
     tw->beginScript(tr("change load set"));
     int set = a->data().toInt();
     if(set == newSet)
-        set = tw->addBLS(wgv_bls(tr("load set %1").arg(tw->bls_n() + 1)));
+        set = tw->addLoadSet(LoadSet(tr("load set %1").arg(tw->loadSet_n() + 1)));
     foreach(int i, loads)
         if(tw->load(i).set() != set)
             tw->setLoadSet(i, set);

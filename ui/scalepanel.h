@@ -27,7 +27,7 @@
 
 #include "dropdown.h"
 #include "scalewidget.h"
-#include "wgv_tw.h"
+#include "structure.h"
 
 /* The scales of the deformations, forces, line loads and moments and of the results
  * window, for the current file */
@@ -42,7 +42,7 @@ public slots:
     void fitAll();
 
 private slots:
-    void setTw(wgv_tw *t);
+    void setTw(Structure *t);
     void dumpTw(QObject *o);
     void showValues();
     void setRanges();
@@ -51,9 +51,9 @@ private:
     struct scale
     {
         scaleWidget *widget;
-        const double &(wgv_tw::*value)() const;
-        void (wgv_tw::*setValue)(const double &);
-        double (wgv_tw::*max)() const; // the biggest value that is drawn, 0 if the scale is relative to it
+        const double &(Structure::*value)() const;
+        void (Structure::*setValue)(const double &);
+        double (Structure::*max)() const; // the biggest value that is drawn, 0 if the scale is relative to it
         double part = 0.15; // of the structure, its size after autoScale()
     };
 
@@ -64,7 +64,7 @@ private:
     void autoScale(const scale &s);
 
     QList<scale> scales;
-    wgv_tw *tw;
+    Structure *tw;
 };
 
 #endif // SCALEPANEL_H

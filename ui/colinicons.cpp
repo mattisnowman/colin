@@ -32,14 +32,14 @@ QIcon colinIcons::icon(const Colin::Action &a) const
     static const QMap<Colin::Action, QString> names = {
         {drawNode, "node"},
         {drawBeam, "beam"},
-        {drawBearing, "bearingV"},
-        {drawBearingH, "bearingH"},
-        {drawBearingV, "bearingV"},
-        {drawBearingM, "bearingM"},
-        {drawBearingHV, "bearingHV"},
-        {drawBearingHM, "bearingHM"},
-        {drawBearingVM, "bearingVM"},
-        {drawBearingHVM, "bearingHVM"},
+        {drawSupport, "bearingV"},
+        {drawSupportH, "bearingH"},
+        {drawSupportV, "bearingV"},
+        {drawSupportM, "bearingM"},
+        {drawSupportHV, "bearingHV"},
+        {drawSupportHM, "bearingHM"},
+        {drawSupportVM, "bearingVM"},
+        {drawSupportHVM, "bearingHVM"},
         {drawJoint, "joint"},
         {drawJointN, "jointN"},
         {drawJointQ, "jointQ"},
@@ -88,8 +88,8 @@ QIcon colinIcons::icon(const Colin::otherAction &a) const
         {SideBar, "sidebar"},
         {Spring, "spring"},
         {RightJoint, "joint_r"},
-        {Material, "mat"},
-        {Profile, "prof"},
+        {Colin::Material, "mat"},
+        {Colin::CrossSection, "prof"},
         {Ok, "ok"},
         {ScaleForces, "load_scale"}};
     return svgIcon(names.value(a, "placeholder"));
@@ -109,34 +109,34 @@ QIcon colinIcons::icon(const catcher::CatchCases &c) const
     return svgIcon(names.value(c.toInt(), "placeholder"));
 }
 
-QIcon colinIcons::icon(const wgv_load::form &f) const
+QIcon colinIcons::icon(const Load::form &f) const
 {
-    static const QMap<wgv_load::form, QString> names = {
-        {wgv_load::decreasingLinearLoad, "dstload"},
-        {wgv_load::increasingLinearLoad, "istload"},
-        {wgv_load::tempChange, "tempChange"},
-        {wgv_load::tempDiffrence, "tempDiff"},
-        {wgv_load::uniformlyDistibutedLoad, "ustload"},
-        {wgv_load::nodeLoad, "load"},
-        {wgv_load::moment, "moment"},
-        {wgv_load::doubleLoadLeft, "doubleF"},
-        {wgv_load::doubleLoadRight, "doubleF"},
-        {wgv_load::doubleMomentLeft, "doubleL"},
-        {wgv_load::doubleMomentRight, "doubleL"},
-        {wgv_load::forcedDisplacement, "displacement"},
-        {wgv_load::forcedRotation, "rotation"}};
+    static const QMap<Load::form, QString> names = {
+        {Load::decreasingLinearLoad, "dstload"},
+        {Load::increasingLinearLoad, "istload"},
+        {Load::tempChange, "tempChange"},
+        {Load::tempDiffrence, "tempDiff"},
+        {Load::uniformlyDistibutedLoad, "ustload"},
+        {Load::nodeLoad, "load"},
+        {Load::moment, "moment"},
+        {Load::doubleLoadLeft, "doubleF"},
+        {Load::doubleLoadRight, "doubleF"},
+        {Load::doubleMomentLeft, "doubleL"},
+        {Load::doubleMomentRight, "doubleL"},
+        {Load::forcedDisplacement, "displacement"},
+        {Load::forcedRotation, "rotation"}};
     return svgIcon(names.value(f, "placeholder"));
 }
 
-QIcon colinIcons::icon(const wgv_bearing::bearings &b) const
+QIcon colinIcons::icon(const Support::supports &b) const
 {
-    Colin::Actions a = Colin::drawBearing;
-    if((b & wgv_bearing::X) == wgv_bearing::X)
-        a |= Colin::drawBearingH;
-    if((b & wgv_bearing::Z) == wgv_bearing::Z)
-        a |= Colin::drawBearingV;
-    if((b & wgv_bearing::Phi) == wgv_bearing::Phi)
-        a |= Colin::drawBearingM;
+    Colin::Actions a = Colin::drawSupport;
+    if((b & Support::X) == Support::X)
+        a |= Colin::drawSupportH;
+    if((b & Support::Z) == Support::Z)
+        a |= Colin::drawSupportV;
+    if((b & Support::Phi) == Support::Phi)
+        a |= Colin::drawSupportM;
     return icon(Colin::Action(a.toInt()));
 }
 

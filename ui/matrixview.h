@@ -37,7 +37,7 @@ struct matrix
     struct line // a row or a column
     {
         QString name;
-        QList<wgv_dof> dofs; // where it is in the structure
+        QList<Dof> dofs; // where it is in the structure
         bool marked = false;
         bool locked = false;
         bool force = false; // and not a displacement
@@ -47,7 +47,7 @@ struct matrix
     std::function<double(int, int)> value;
     std::function<QString(int, int)> explanation = {};
     std::function<QList<int>(int, int)> beams = {}; // that the element comes from
-    std::function<const wgv_dof *(int, int)> dof = {}; // of the element, instead of the ones of its row and column
+    std::function<const Dof *(int, int)> dof = {};  // of the element, instead of the ones of its row and column
     std::function<QString(int, int)> text = {};     // instead of the value, a|b is a fraction
     double factor = 1;                              // behind the matrix
     std::function<bool(int, int)> lockedElement = {}; // if it is not the whole row or column

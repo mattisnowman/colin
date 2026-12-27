@@ -35,7 +35,7 @@ class treeView : public QTreeWidget
 {
     Q_OBJECT
 public:
-    explicit treeView(wgv_tw *tw, QWidget *parent = 0);
+    explicit treeView(Structure *tw, QWidget *parent = 0);
 
     void insertRow(QTreeWidgetItem *parent, const int &i, QTreeWidgetItem *row);
     void deleteRow(QTreeWidgetItem *row);
@@ -51,7 +51,7 @@ signals:
 public slots:
 
     void actualSelection();
-    void actualEH();
+    void actualizeUnits();
     void selectedStructChanged();
 
     void popupEditor(const QModelIndex &index);
@@ -67,24 +67,24 @@ public slots:
     void removeBeam(const int &i);
     void removeLoad(const int &i);
 
-    void setNode(const int &i, const wgv_node &n);
-    void setBeam(const int &i, const wgv_beam &b);
-    void setLoad(const int &i, const wgv_load &l);
+    void setNode(const int &i, const Node &n);
+    void setBeam(const int &i, const Beam &b);
+    void setLoad(const int &i, const Load &l);
 
     void setNode(const int &i) { setNode(i, tw->node(i)); }
     void setBeam(const int &i) { setBeam(i, tw->beam(i)); }
     void setLoad(const int &i) { setLoad(i, tw->load(i)); }
 
     // load sets and load combinations
-    void addBLS(const int &i);
-    void addCLS(const int &i);
-    void removeBLS(const int &i);
-    void removeCLS(const int &i);
-    void setBLS(const int &i);
-    void setCLS(const int &i);
+    void addLoadSet(const int &i);
+    void addCombination(const int &i);
+    void removeLoadSet(const int &i);
+    void removeCombination(const int &i);
+    void setLoadSet(const int &i);
+    void setCombination(const int &i);
     void actualizeBeams();
-    void actualizeBLS();
-    void actualizeCLS();
+    void actualizeLoadSet();
+    void actualizeCombination();
 
     void writeData(QTreeWidgetItem *item, int column);
 
@@ -105,8 +105,8 @@ private:
     QTreeWidgetItem *nodeParent;
     QTreeWidgetItem *beamParent;
     QTreeWidgetItem *loadParent;
-    QTreeWidgetItem *blsParent;
-    QTreeWidgetItem *clsParent;
+    QTreeWidgetItem *loadSetParent;
+    QTreeWidgetItem *combinationParent;
 
     // the last row of every list and of every combination adds a new one
     QTreeWidgetItem *newRow(const int &kind, const QStringList &hints, const QIcon &icon);
@@ -121,22 +121,22 @@ private:
     void closeOpenEditor();
     void showHint(QTreeWidgetItem *item, const int &column);
     static QString springText(const bool &locked, const double &c);
-    static void showEnds(QTreeWidgetItem *item, const wgv_beam &b);
+    static void showEnds(QTreeWidgetItem *item, const Beam &b);
     void actualizePositions();
-    static QString loadTitle(const int &i, const wgv_load &l);
-    void showPlace(QTreeWidgetItem *item, const wgv_load &l);
-    void showSet(QTreeWidgetItem *item, const wgv_load &l);
-    void chooseColor(const int &bls);
-    void popupBLSMenu(const QPoint &p, const int &bls);
-    void addLoadSetMenu(QMenu *menu, const int &cls);
-    void popupCLSMenu(const QPoint &p, const int &cls);
-    void popupCLSBLSMenu(const QPoint &p, const int &cls, const int &part);
+    static QString loadTitle(const int &i, const Load &l);
+    void showPlace(QTreeWidgetItem *item, const Load &l);
+    void showSet(QTreeWidgetItem *item, const Load &l);
+    void chooseColor(const int &loadSet);
+    void popupLoadSetMenu(const QPoint &p, const int &loadSet);
+    void addLoadSetMenu(QMenu *menu, const int &combination);
+    void popupCombinationMenu(const QPoint &p, const int &combination);
+    void popupCombinedSetMenu(const QPoint &p, const int &combination, const int &part);
 
     int opencolumn;
     QTreeWidgetItem *openitem;
 
     bool selectionisUpToDate;
-    wgv_tw *tw;
+    Structure *tw;
     treeDelegate *delegate;
 };
 

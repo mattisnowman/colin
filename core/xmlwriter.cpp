@@ -53,7 +53,7 @@ void XmlWriter::writeNumber(const QString &name, const double &value)
     writeAttribute(name, QString::number(value, 'g', QLocale::FloatingPointShortest));
 }
 
-void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
+void XmlWriter::writeLoad(const Structure &tw, const int &nr)
 {
     setAutoFormatting(true);
     writeStartDocument();
@@ -64,7 +64,7 @@ void XmlWriter::writeLoad(const wgv_tw &tw, const int &nr)
     writeEndDocument();
 }
 
-void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
+void XmlWriter::writeSelection(const Structure &tw, QPointF translation)
 {
     setAutoFormatting(true);
     writeStartDocument();
@@ -92,7 +92,7 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
     {
         if(!beams.contains(i))
         {
-            wgv_beam b = tw.beam(i);
+            Beam b = tw.beam(i);
             b.setLeftNode(nodeNr(b.leftNodeI()));
             b.setRightNode(nodeNr(b.rightNodeI()));
             writeBeam(b);
@@ -103,7 +103,7 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
 
     for(int i = 0; i < tw.node_n(); i++)
     {
-        if(tw.node(i).isSelected() || (tw.node(i).hasbearing() && tw.node(i).bearing().isSelected()))
+        if(tw.node(i).isSelected() || (tw.node(i).hasSupport() && tw.node(i).support().isSelected()))
             nodeNr(i);
     }
     for(int i = 0; i < tw.beam_n(); i++)
@@ -115,10 +115,10 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
     {
         if(!tw.load(i).isSelected())
             continue;
-        wgv_load l = tw.load(i);
+        Load l = tw.load(i);
         if(l.set() >= 0 && !sets.contains(l.set()))
         {
-            writeBLS(tw.bls(l.set()));
+            writeLoadSet(tw.loadSet(l.set()));
             sets.append(l.set());
         }
         l.setBeam(l.isOnBeam() ? beamNr(l.at()) : nodeNr(l.at()));
@@ -129,7 +129,7 @@ void XmlWriter::writeSelection(const wgv_tw &tw, QPointF translation)
     writeEndDocument();
 }
 
-void XmlWriter::writeTw(const wgv_tw &tw)
+void XmlWriter::writeTw(const Structure &tw)
 {
     setAutoFormatting(true);
     writeStartDocument();
@@ -144,11 +144,11 @@ void XmlWriter::writeTw(const wgv_tw &tw)
     for(int i = 0; i < tw.beam_n(); i++)
         writeBeam(tw.beam(i));
 
-    for(int i = 0; i < tw.bls_n(); i++)
-        writeBLS(tw.bls(i));
+    for(int i = 0; i < tw.loadSet_n(); i++)
+        writeLoadSet(tw.loadSet(i));
 
-    for(int i = 0; i < tw.cls_n(); i++)
-        writeCLS(tw.cls(i), tw);
+    for(int i = 0; i < tw.combination_n(); i++)
+        writeCombination(tw.combination(i), tw);
 
     for(int i = 0; i < tw.load_n(); i++)
         writeLoad(tw.load(i), tw);
@@ -157,36 +157,36 @@ void XmlWriter::writeTw(const wgv_tw &tw)
     writeEndDocument();
 }
 
-void XmlWriter::writeRequredLibEntries(const wgv_tw &tw)
+void XmlWriter::writeRequredLibEntries(const Structure &tw)
 {
-    QList<int> mats, profiles; // written already
+    QList<int> materials, crossSections; // written already
     for(int i = 0; i < tw.beam_n(); i++)
     {
-        const wgv_beam &b = tw.beam(i);
-        if(!mats.contains(b.MatI()))
+        const Beam &b = tw.beam(i);
+        if(!materials.contains(b.materialI()))
         {
-            writeMat(b.Mat());
-            mats.append(b.MatI());
+            writeMaterial(b.material());
+            materials.append(b.materialI());
         }
-        if(!profiles.contains(b.ProfileI()))
+        if(!crossSections.contains(b.crossSectionI()))
         {
-            writeProfile(b.Profile());
-            profiles.append(b.ProfileI());
+            writeCrossSection(b.crossSection());
+            crossSections.append(b.crossSectionI());
         }
     }
 }
 
-void XmlWriter::writeNode(const wgv_node &n)
+void XmlWriter::writeNode(const Node &n)
 {
     writeStartElement("node");
     writeNumber("X", n.x());
     writeNumber("Z", n.z());
-    if(n.hasbearing())
-        writeBearing(n.bearing());
+    if(n.hasSupport())
+        writeSupport(n.support());
     writeEndElement(); // node
 }
 
-void XmlWriter::writeBeam(const wgv_beam &s)
+void XmlWriter::writeBeam(const Beam &s)
 {
     writeStartElement("beam");
 
@@ -194,8 +194,8 @@ void XmlWriter::writeBeam(const wgv_beam &s)
 
     writeNumber("to", s.rightNodeI());
 
-    writeAttribute("material", s.Mat().name());
-    writeAttribute("profile", s.Profile().name());
+    writeAttribute("material", s.material().name());
+    writeAttribute("profile", s.crossSection().name());
 
     writeStartElement("joints");
     for(int i = 0; i < 6; i++)
@@ -210,14 +210,14 @@ void XmlWriter::writeBeam(const wgv_beam &s)
     writeEndElement(); // beam
 }
 
-void XmlWriter::writeLoad(const wgv_load &l, const wgv_tw &tw)
+void XmlWriter::writeLoad(const Load &l, const Structure &tw)
 {
     writeStartElement("load");
     writeLoadAttributes(l, tw);
     writeEndElement(); // load
 }
 
-void XmlWriter::writeLoadAttributes(const wgv_load &l, const wgv_tw &tw)
+void XmlWriter::writeLoadAttributes(const Load &l, const Structure &tw)
 {
     writeNumber("type", int(l.typ()));
     writeNumber("position", l.at());
@@ -225,32 +225,32 @@ void XmlWriter::writeLoadAttributes(const wgv_load &l, const wgv_tw &tw)
     writeNumber("Pz", l.Pz());
     writeNumber("M", l.M());
     if(l.set() >= 0)
-        writeAttribute("set", tw.bls(l.set()).name());
+        writeAttribute("set", tw.loadSet(l.set()).name());
 }
 
-void XmlWriter::writeBLS(const wgv_bls &b)
+void XmlWriter::writeLoadSet(const LoadSet &b)
 {
     writeStartElement("bls");
     writeAttribute("name", b.name());
     writeAttribute("color", b.color().name());
-    writeEndElement(); // bls
+    writeEndElement(); // loadSet
 }
 
-void XmlWriter::writeCLS(const wgv_cls &c, const wgv_tw &tw)
+void XmlWriter::writeCombination(const Combination &c, const Structure &tw)
 {
     writeStartElement("cls");
     writeAttribute("name", c.name());
     for(int i = 0; i < c.count(); i++)
     {
         writeStartElement("lschild");
-        writeAttribute("blsName", tw.bls(c.bls(i)).name());
+        writeAttribute("blsName", tw.loadSet(c.loadSet(i)).name());
         writeNumber("factor", c.fac(i));
         writeEndElement(); // lschild
     }
-    writeEndElement(); // cls
+    writeEndElement(); // combination
 }
 
-void XmlWriter::writeBearing(const wgv_bearing &b)
+void XmlWriter::writeSupport(const Support &b)
 {
     writeStartElement("bearing");
     writeNumber("form", static_cast<int>(b.form()));
@@ -262,10 +262,10 @@ void XmlWriter::writeBearing(const wgv_bearing &b)
     writeNumber("cZ", b.c_z());
     writeNumber("cPhi", b.c_phi());
     writeEndElement(); // springs
-    writeEndElement(); // bearing
+    writeEndElement(); // support
 }
 
-void XmlWriter::writeMat(const wgv_mat &m)
+void XmlWriter::writeMaterial(const Material &m)
 {
     writeStartElement("material");
     writeAttribute("name", m.name());
@@ -275,12 +275,12 @@ void XmlWriter::writeMat(const wgv_mat &m)
     writeEndElement(); // material
 }
 
-void XmlWriter::writeProfile(const wgv_profile &p)
+void XmlWriter::writeCrossSection(const CrossSection &p)
 {
     writeStartElement("profile");
     writeAttribute("name", p.name());
     writeNumber("A", p.A());
     writeNumber("I", p.I());
     writeNumber("h", p.h());
-    writeEndElement(); // profile
+    writeEndElement(); // crossSection
 }

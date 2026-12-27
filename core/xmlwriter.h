@@ -27,30 +27,30 @@
 
 #include <QXmlStreamWriter>
 #include <functional>
-#include "wgv_tw.h"
+#include "structure.h"
 
 class XmlWriter : public QXmlStreamWriter
 {
 public:
     XmlWriter(QIODevice *device);
     XmlWriter(QByteArray *array);
-    void writeTw(const wgv_tw &tw);
-    void writeSelection(const wgv_tw &tw, QPointF translation = QPointF());
-    void writeLoad(const wgv_tw &tw, const int &nr);
+    void writeTw(const Structure &tw);
+    void writeSelection(const Structure &tw, QPointF translation = QPointF());
+    void writeLoad(const Structure &tw, const int &nr);
     static void toClipboard(const std::function<void(XmlWriter &)> &write);
 
 private:
     void writeNumber(const QString &name, const double &value);
-    void writeRequredLibEntries(const wgv_tw &tw);
-    void writeNode(const wgv_node &n);
-    void writeBeam(const wgv_beam &s);
-    void writeLoad(const wgv_load &l, const wgv_tw &tw);
-    void writeLoadAttributes(const wgv_load &l, const wgv_tw &tw);
-    void writeBLS(const wgv_bls &b);
-    void writeCLS(const wgv_cls &c, const wgv_tw &tw);
-    void writeBearing(const wgv_bearing &b);
-    void writeMat(const wgv_mat &m);
-    void writeProfile(const wgv_profile &p);
+    void writeRequredLibEntries(const Structure &tw);
+    void writeNode(const Node &n);
+    void writeBeam(const Beam &s);
+    void writeLoad(const Load &l, const Structure &tw);
+    void writeLoadAttributes(const Load &l, const Structure &tw);
+    void writeLoadSet(const LoadSet &b);
+    void writeCombination(const Combination &c, const Structure &tw);
+    void writeSupport(const Support &b);
+    void writeMaterial(const Material &m);
+    void writeCrossSection(const CrossSection &p);
 };
 
 #endif // XMLWRITER_H

@@ -27,30 +27,31 @@
 
 #include <QCoreApplication>
 
-loadValue::loadValue(const wgv_load &l, const wgv_load::component &c)
+loadValue::loadValue(const Load &l, const Load::component &c)
 {
     if(l.isTemperature())
     {
-        name = c == wgv_load::X ? "T" : "dT/dz";
-        unit = c == wgv_load::X ? "K" : "K/m";
+        name = c == Load::X ? "T" : "dT/dz";
+        unit = c == Load::X ? "K" : "K/m";
         factor = 1;
     }
     else if(l.isDisplacement())
     {
-        name = c == wgv_load::X ? "ux" : c == wgv_load::Z ? "uz" : QString(QChar(0x03C6));
-        unit = c == wgv_load::Phi ? QString(QChar(0x00B0)) : "mm";
-        factor = c == wgv_load::Phi ? ANGLEPREFIX : 1000;
+        name = c == Load::X ? "ux" : c == Load::Z ? "uz"
+                                                  : QString(QChar(0x03C6));
+        unit = c == Load::Phi ? QString(QChar(0x00B0)) : "mm";
+        factor = c == Load::Phi ? ANGLEPREFIX : 1000;
     }
-    else if(c == wgv_load::Phi)
+    else if(c == Load::Phi)
     {
         name = "M";
-        unit = unitSettings::instance().Meh();
+        unit = unitSettings::instance().unitM();
         factor = MPREFIX;
     }
     else
     {
-        name = c == wgv_load::X ? "Px" : "Pz";
-        unit = unitSettings::instance().Peh() + (l.isDistributed() ? "/m" : "");
+        name = c == Load::X ? "Px" : "Pz";
+        unit = unitSettings::instance().unitP() + (l.isDistributed() ? "/m" : "");
         factor = PPREFIX;
     }
 }
@@ -77,10 +78,10 @@ QStringList loadNames()
             tr("forced rotation")};
 }
 
-QString loadText(const wgv_load &l)
+QString loadText(const Load &l)
 {
     QStringList values;
-    for(const wgv_load::component c : {wgv_load::X, wgv_load::Z, wgv_load::Phi})
+    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
     {
         const loadValue v(l, c);
         if(l.has(c))

@@ -22,7 +22,7 @@
  *
  ***********************************************************/
 
-#include "clsselector.h"
+#include "combinationselector.h"
 
 #include <QPainter>
 
@@ -32,21 +32,21 @@
 using selectorBox::offset;
 static const int maxCases = 3; // without the mouse
 
-clsSelector::clsSelector(wgv_tw *tw, QWidget *parent) :
+combinationSelector::combinationSelector(Structure *tw, QWidget *parent) :
     selector(parent),
     tw(tw)
 {
     allowed = true;
 
-    connect(tw, SIGNAL(addedCLS(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(changedCLS(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(erasedCLS(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(changedActiveCLS()), this, SLOT(actualize()));
+    connect(tw, SIGNAL(addedCombination(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(changedCombination(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(erasedCombination(int)), this, SLOT(actualize()));
+    connect(tw, SIGNAL(changedActiveCombination()), this, SLOT(actualize()));
 
     actualize();
 }
 
-void clsSelector::allowToShow(bool allow)
+void combinationSelector::allowToShow(bool allow)
 {
     if(allow == allowed)
         return;
@@ -54,19 +54,19 @@ void clsSelector::allowToShow(bool allow)
     actualize();
 }
 
-void clsSelector::actualize()
+void combinationSelector::actualize()
 {
     selector::actualize();
-    setVisible(allowed && tw->cls_n() > 0);
+    setVisible(allowed && tw->combination_n() > 0);
     emit resized();
 }
 
-QList<clsSelector::row> clsSelector::rows() const
+QList<combinationSelector::row> combinationSelector::rows() const
 {
     QList<row> r;
-    for(int i = 0; i < tw->cls_n(); i++)
-        if(mouseOver || tw->isActiveCLS(i))
-            r.append(row(tw->cls(i).name(), i));
+    for(int i = 0; i < tw->combination_n(); i++)
+        if(mouseOver || tw->isActiveCombination(i))
+            r.append(row(tw->combination(i).name(), i));
     if(r.isEmpty())
         r.append(row(tr("no combination"), -1));
     if(!mouseOver && r.size() > maxCases)
@@ -79,13 +79,13 @@ QList<clsSelector::row> clsSelector::rows() const
     return r;
 }
 
-QRect clsSelector::rowRect(const int &i) const
+QRect combinationSelector::rowRect(const int &i) const
 {
     const int h = selectorBox::height(fontMetrics());
     return QRect(offset, offset + i * (h + offset), width() - 2 * offset, h);
 }
 
-QSize clsSelector::sizeHint() const
+QSize combinationSelector::sizeHint() const
 {
     const QList<row> r = rows();
     int w = 0;
@@ -95,7 +95,7 @@ QSize clsSelector::sizeHint() const
     return QSize(w + h + 5 * offset, r.size() * (h + offset) + offset);
 }
 
-void clsSelector::paintEvent(QPaintEvent *)
+void combinationSelector::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     const QPoint mouse = mapFromGlobal(QCursor::pos());
@@ -107,8 +107,8 @@ void clsSelector::paintEvent(QPaintEvent *)
     for(int i = 0; i < r.size(); i++)
     {
         const QRect rect = rowRect(i);
-        const bool active = r.at(i).cls < 0 || tw->isActiveCLS(r.at(i).cls);
-        const bool hover = mouseOver && r.at(i).cls >= 0 && rect.contains(mouse);
+        const bool active = r.at(i).combination < 0 || tw->isActiveCombination(r.at(i).combination);
+        const bool hover = mouseOver && r.at(i).combination >= 0 && rect.contains(mouse);
 
         selectorBox::drawBox(&p, rect, palette(), active, hover, mousePressed);
 
@@ -119,14 +119,14 @@ void clsSelector::paintEvent(QPaintEvent *)
     }
 }
 
-void clsSelector::clicked(const QPoint &pos)
+void combinationSelector::clicked(const QPoint &pos)
 {
     const QList<row> r = rows();
     for(int i = 0; i < r.size(); i++)
     {
-        if(r.at(i).cls >= 0 && rowRect(i).contains(pos))
+        if(r.at(i).combination >= 0 && rowRect(i).contains(pos))
         {
-            tw->setActiveCLS(r.at(i).cls, !tw->isActiveCLS(r.at(i).cls));
+            tw->setActiveCombination(r.at(i).combination, !tw->isActiveCombination(r.at(i).combination));
             return;
         }
     }

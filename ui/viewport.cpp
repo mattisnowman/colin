@@ -35,7 +35,7 @@
 
 catcher::CatchCases viewport::movingObject = catcher::CatchedNothing;
 
-wgv_tw *viewport::toPaste_ = 0;
+Structure *viewport::toPaste_ = 0;
 
 const double zoomfactor = 1.2;
 const double maxZoomfactor = 100000.0;
@@ -45,7 +45,7 @@ const QTransform startView(0.08, 0, 0, 0.08, -0.3, -0.3); // the origin is in th
 
 const int edge = 10; // the space around the controls, as for the scale of the grid
 
-viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
+viewport::viewport(Structure *tw, int id, QWidget *parent) :
     QWidget(parent),
     tw(tw),
     id_(id),
@@ -74,7 +74,7 @@ viewport::viewport(wgv_tw *tw, int id, QWidget *parent) :
     lastMousePosition = QPoint(-100, 100);
 
     selec = new drawSelectionWidget(id, this);
-    combinations = new clsSelector(tw, this);
+    combinations = new combinationSelector(tw, this);
     connect(combinations, SIGNAL(resized()),
                                  this, SLOT(placeSelectors()));
     placeSelectors();
@@ -277,7 +277,7 @@ void viewport::drawCursorAxes(QPainter *p)
     }
     else if(toDraw == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && cC != catcher::CatchedOrthoLokal)
     {
-        wgv_load l = tw->load(tw->lastObjectLoad());
+        Load l = tw->load(tw->lastObjectLoad());
         l.setP((tw->lastObjectClick() - globalpos) / catcher::instance().loadScale());
         icon = icons.icon(l.typ());
         text = loadText(l);
@@ -317,7 +317,7 @@ void viewport::drawCursorAxes(QPainter *p)
                 text += unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalpos).length()) + " m";
             else
             {
-                const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(globalpos), wgv_load::X);
+                const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(globalpos), Load::X);
                 text += unitSettings::instance().text(QLineF(tw->lastObjectClick(), globalpos).length() * v.factor / fabs(catcher::instance().loadScale())) + " " + v.unit;
             }
             break;
@@ -391,7 +391,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
                             Colin::beam |
                                 Colin::node |
                                 Colin::nload |
-                                Colin::bearing |
+                                Colin::support |
                                 Colin::joint);
         return;
     }
@@ -439,7 +439,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawULoad:
         if(tw->lastObjectBeam() > -1)
         {
-            wgv_load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
+            Load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
             l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleLineLoad()));
             sPainter.drawStLoad(l);
         }
@@ -450,65 +450,65 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 }
 
 // The load that is drawn with the mouse, from the last click to pos
-wgv_load viewport::drawnLoad(const QPointF &pos) const
+Load viewport::drawnLoad(const QPointF &pos) const
 {
     QPointF d = tw->lastObjectClick() - pos;
     fuzzyNull(&d);
     const double M = (d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() / tw->scaleM();
 
-    wgv_load l;
-    l.setSet(tw->currentBLS());
+    Load l;
+    l.setSet(tw->currentLoadSet());
     l.setBeam(tw->lastObjectBeam());
     l.setP(d / catcher::instance().loadScale());
     switch(vS->toDraw())
     {
     case Colin::drawNLoad:
-        l.setTyp(wgv_load::nodeLoad);
+        l.setTyp(Load::nodeLoad);
         l.setBeam(tw->lastObjectNode());
         break;
     case Colin::drawMoment:
-        l.setTyp(wgv_load::moment);
+        l.setTyp(Load::moment);
         l.setBeam(tw->lastObjectNode());
         l.setP(QPointF());
         l.setM(M);
         break;
     case Colin::drawDisplacement:
-        l.setTyp(wgv_load::forcedDisplacement);
+        l.setTyp(Load::forcedDisplacement);
         l.setBeam(tw->lastObjectNode());
         break;
     case Colin::drawRotation:
-        l.setTyp(wgv_load::forcedRotation);
+        l.setTyp(Load::forcedRotation);
         l.setBeam(tw->lastObjectNode());
         l.setP(QPointF());
         // the arc is as long as the way of the mouse
         l.setM((d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() * globalMatrix().m11() / structPainter::momentRad / tw->scaleU());
         break;
     case Colin::drawILoad:
-        l.setTyp(wgv_load::increasingLinearLoad);
+        l.setTyp(Load::increasingLinearLoad);
         break;
     case Colin::drawDLoad:
-        l.setTyp(wgv_load::decreasingLinearLoad);
+        l.setTyp(Load::decreasingLinearLoad);
         break;
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:
     {
-        const wgv_beam &b = tw->beam(tw->lastObjectBeam());
+        const Beam &b = tw->beam(tw->lastObjectBeam());
         const bool left = b.leftNodeI() == tw->lastObjectNode();
         if(vS->toDraw() == Colin::drawDoubleMoment)
         {
-            l.setTyp(left ? wgv_load::doubleMomentLeft : wgv_load::doubleMomentRight);
+            l.setTyp(left ? Load::doubleMomentLeft : Load::doubleMomentRight);
             l.setP(QPointF());
             l.setM(M);
             break;
         }
-        l.setTyp(left ? wgv_load::doubleLoadLeft : wgv_load::doubleLoadRight);
+        l.setTyp(left ? Load::doubleLoadLeft : Load::doubleLoadRight);
         QPointF p = b.transform().inverted().map(pos) - QPointF(left ? 0 : b.l(), 0); // along and across the beam
         fuzzyNull(&p);
         l.setP(p / tw->scaleP());
         break;
     }
     default:
-        l.setTyp(wgv_load::uniformlyDistibutedLoad);
+        l.setTyp(Load::uniformlyDistibutedLoad);
     }
     return l;
 }
@@ -524,7 +524,7 @@ void viewport::addDrawnLoad(QPointF p)
 {
     catcher::CatchCases cC = drawnLoadSnap();
     catcher::instance().doYourWork(&p, &cC, globalMatrix());
-    const wgv_load l = drawnLoad(globalMatrix().inverted().map(p));
+    const Load l = drawnLoad(globalMatrix().inverted().map(p));
     tw->beginScript(tr("add load"));
     tw->addLoad(l);
     tw->prepareFor(l);
@@ -670,15 +670,15 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
         if(cC != catcher::CatchedNothing)
         {
-            wgv_load l = toPaste_->load(0);
+            Load l = toPaste_->load(0);
             l.setBeam(catched);
             if(l.set() >= 0)
             {
                 // the load set with the same name, a new one if there is none
-                const wgv_bls &b = toPaste_->bls(l.set());
-                int set = tw->getBLSIDbyName(b.name());
+                const LoadSet &b = toPaste_->loadSet(l.set());
+                int set = tw->getLoadSetIDbyName(b.name());
                 if(set == -1)
-                    set = tw->addBLS(b);
+                    set = tw->addLoadSet(b);
                 l.setSet(set);
             }
             tw->beginScript(tr("paste"));
@@ -720,9 +720,9 @@ void viewport::mousePressEvent(QMouseEvent *e)
 
     // left click: draw and move objects
 
-    if((vS->toDraw() & Colin::drawBearing) == Colin::drawBearing)
+    if((vS->toDraw() & Colin::drawSupport) == Colin::drawSupport)
     {
-        addBearing(p);
+        addSupport(p);
         return;
     }
     switch(vS->toDraw())
@@ -890,7 +890,7 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
                 break;
             case catcher::CatchedLoadHotSpot:
             {
-                wgv_load l = tw->load(tw->lastObjectLoad());
+                Load l = tw->load(tw->lastObjectLoad());
                 l.setP((tw->lastObjectClick() - p) / catcher::instance().loadScale());
                 tw->editLoad(tw->lastObjectLoad(), l);
                 break;
@@ -927,7 +927,7 @@ void viewport::setDrawCursor(Colin::Action a)
         p.fill(QColor(0, 0, 0, 0));
         setCursor(QCursor(p));
     }
-    else if((a & Colin::drawBearing) == Colin::drawBearing ||
+    else if((a & Colin::drawSupport) == Colin::drawSupport ||
             (a & Colin::drawJoint) == Colin::drawJoint ||
             Colin::testForLoad(a) ||
             a == Colin::drawTemp)
@@ -1079,7 +1079,7 @@ int viewport::nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int 
     default:
         break;
     }
-    return tw->addNode(wgv_node(pos.x(), pos.y()));
+    return tw->addNode(Node(pos.x(), pos.y()));
 }
 
 void viewport::addNode(QPointF p)
@@ -1106,19 +1106,19 @@ void viewport::addBeam(QPointF p)
 
     tw->beginScript(tr("add beam"));
     const int second = nodeAt(p, cC, catched, aditional);
-    tw->addBeam(wgv_beam(tw, first, second, LIB.currentMaterial(), LIB.currentProfile()));
+    tw->addBeam(Beam(tw, first, second, LIB.currentMaterial(), LIB.currentCrossSection()));
     tw->endScript();
     tw->setlastObjectNode(second);
 }
 
-void viewport::addBearing(QPointF p)
+void viewport::addSupport(QPointF p)
 {
-    catcher::CatchCases cC = catcher::CatchStdBearing;
+    catcher::CatchCases cC = catcher::CatchStdSupport;
     const int i = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
 
     if(i != -1)
     {
-        tw->setBearing(i, wgv_bearing(vS->toDraw()));
+        tw->setSupport(i, Support(vS->toDraw()));
     }
 }
 
@@ -1172,11 +1172,11 @@ void viewport::addTemp(QPointF p)
 
 void viewport::addJoint(QPointF p)
 {
-    int joint = wgv_beam::Nl;
+    int joint = Beam::Nl;
     if(vS->toDraw() == Colin::drawJointQ)
-        joint = wgv_beam::Ql;
+        joint = Beam::Ql;
     if(vS->toDraw() == Colin::drawJointM)
-        joint = wgv_beam::Ml;
+        joint = Beam::Ml;
 
     catcher::CatchCases cC = catcher::CatchStdJoint;
     int right = 0; // end of the beam
@@ -1232,8 +1232,8 @@ void viewport::selectNearest(QPointF p)
     {
     case catcher::CatchedNode:
         tw->selectNode(toSelect, true);
-        if(tw->node(toSelect).hasbearing())
-            tw->selectBearing(toSelect, true);
+        if(tw->node(toSelect).hasSupport())
+            tw->selectSupport(toSelect, true);
         break;
     case catcher::CatchedBeam:
         tw->selectBeam(toSelect, true);
@@ -1271,19 +1271,19 @@ void viewport::newTemp(double val, int type)
     if(tw->lastObjectBeam() < 0) // undo has removed the beam
         return;
 
-    wgv_load temp;
+    Load temp;
     if(type == 1)
     {
         temp.setPx(val);
-        temp.setTyp(wgv_load::tempChange);
+        temp.setTyp(Load::tempChange);
     }
     else
     {
         temp.setPz(val);
-        temp.setTyp(wgv_load::tempDiffrence);
+        temp.setTyp(Load::tempDiffrence);
     }
     temp.setBeam(tw->lastObjectBeam());
-    temp.setSet(tw->currentBLS());
+    temp.setSet(tw->currentLoadSet());
     tw->addLoad(temp);
     tw->setlastObjectBeam(-1);
 }

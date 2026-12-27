@@ -24,7 +24,7 @@
 
 #include "xmlreader.h"
 
-XmlReader::XmlReader(wgv_tw *t)
+XmlReader::XmlReader(Structure *t)
 {
     tw = t;
 }
@@ -89,7 +89,7 @@ bool XmlReader::read(const QByteArray &array)
         else if(name() == u"ColinClipboardLoad" && attributes().value("version") == u"0.01")
         {
             if(attributes().hasAttribute("set"))
-                tw->commandInsert(0, wgv_bls(attributes().value("set").toString()));
+                tw->commandInsert(0, LoadSet(attributes().value("set").toString()));
             tw->commandInsert(0, load());
         }
         else
@@ -109,13 +109,13 @@ void XmlReader::readTw()
         else if(name() == u"load")
             readLoad();
         else if(name() == u"material")
-            readMat();
+            readMaterial();
         else if(name() == u"profile")
-            readProfile();
+            readCrossSection();
         else if(name() == u"bls")
-            readBLS();
+            readLoadSet();
         else if(name() == u"cls")
-            readCLS();
+            readCombination();
         else
             skipCurrentElement();
     }
@@ -123,11 +123,11 @@ void XmlReader::readTw()
 
 void XmlReader::readNode()
 {
-    wgv_node n(number("X"), number("Z"));
+    Node n(number("X"), number("Z"));
     while(readNextStartElement())
     {
         if(name() == u"bearing")
-            n.setBearing(readBearing());
+            n.setSupport(readSupport());
         else
             skipCurrentElement();
     }
@@ -136,11 +136,11 @@ void XmlReader::readNode()
 
 void XmlReader::readBeam()
 {
-    wgv_beam s(tw);
+    Beam s(tw);
     s.setLeftNode(index("from", tw->node_n()));
     s.setRightNode(index("to", tw->node_n()));
-    s.setMat(libraryIndex(materialMap, "material"));
-    s.setQs(libraryIndex(profileMap, "profile"));
+    s.setMaterial(libraryIndex(materialMap, "material"));
+    s.setCrossSection(libraryIndex(crossSectionMap, "profile"));
 
     while(readNextStartElement())
     {
@@ -164,61 +164,61 @@ void XmlReader::readBeam()
     tw->commandInsert(tw->beam_n(), s);
 }
 
-wgv_load XmlReader::load()
+Load XmlReader::load()
 {
-    return wgv_load(static_cast<wgv_load::form>(index("type", int(wgv_load::forcedRotation) + 1)), 0,
-                    number("Px"), number("Pz"), number("M"),
-                    tw->getBLSIDbyName(attributes().value("set").toString()));
+    return Load(static_cast<Load::form>(index("type", int(Load::forcedRotation) + 1)), 0,
+                number("Px"), number("Pz"), number("M"),
+                tw->getLoadSetIDbyName(attributes().value("set").toString()));
 }
 
 void XmlReader::readLoad()
 {
-    wgv_load l = load();
+    Load l = load();
     l.setBeam(index("position", l.isOnBeam() ? tw->beam_n() : tw->node_n()));
-    if(l.isDouble() && !l.has(wgv_load::Phi) && l.M() != 0)
+    if(l.isDouble() && !l.has(Load::Phi) && l.M() != 0)
     {
         // in older files a double load has forces and a moment
         if(l.Px() != 0 || l.Pz() != 0)
-            tw->commandInsert(tw->load_n(), wgv_load(l.typ(), l.at(), l.Px(), l.Pz(), 0, l.set()));
-        l.setTyp(l.isLeft() ? wgv_load::doubleMomentLeft : wgv_load::doubleMomentRight);
+            tw->commandInsert(tw->load_n(), Load(l.typ(), l.at(), l.Px(), l.Pz(), 0, l.set()));
+        l.setTyp(l.isLeft() ? Load::doubleMomentLeft : Load::doubleMomentRight);
         l.setP(QPointF());
     }
     tw->commandInsert(tw->load_n(), l);
     skipCurrentElement();
 }
 
-void XmlReader::readBLS()
+void XmlReader::readLoadSet()
 {
-    wgv_bls b(attributes().value("name").toString(),
+    LoadSet b(attributes().value("name").toString(),
               QColor(attributes().value("color").toString()));
     if(!b.color().isValid()) // files of colin2 have no colors
-        b.setColor(wgv_bls::standardColor(tw->bls_n()));
-    tw->commandInsert(tw->bls_n(), b);
+        b.setColor(LoadSet::standardColor(tw->loadSet_n()));
+    tw->commandInsert(tw->loadSet_n(), b);
     skipCurrentElement();
 }
 
-void XmlReader::readCLS()
+void XmlReader::readCombination()
 {
-    wgv_cls c(attributes().value("name").toString());
+    Combination c(attributes().value("name").toString());
     while(readNextStartElement())
     {
         if(name() == u"lschild")
         {
-            const int b = tw->getCLSBLSbyName(attributes().value("blsName").toString());
+            const int b = tw->getCombinedSetByName(attributes().value("blsName").toString());
             if(b != -1)
-                c.addBLS(b, number("factor"));
+                c.addLoadSet(b, number("factor"));
         }
         skipCurrentElement();
     }
-    tw->commandInsert(tw->cls_n(), c);
-    tw->setActiveCLS(tw->cls_n() - 1, true);
+    tw->commandInsert(tw->combination_n(), c);
+    tw->setActiveCombination(tw->combination_n() - 1, true);
 }
 
-wgv_bearing XmlReader::readBearing()
+Support XmlReader::readSupport()
 {
-    wgv_bearing b;
+    Support b;
 
-    b.setForm(static_cast<wgv_bearing::bearings>(index("form", 2 * wgv_bearing::fphi)));
+    b.setForm(static_cast<Support::supports>(index("form", 2 * Support::fphi)));
     b.setAngle(number("angle"));
     while(readNextStartElement())
     {
@@ -233,20 +233,20 @@ wgv_bearing XmlReader::readBearing()
     return b;
 }
 
-void XmlReader::readMat()
+void XmlReader::readMaterial()
 {
     const QString name = attributes().value("name").toString();
-    const int known = LIB.IndexFromMatByName(name);
+    const int known = LIB.IndexFromMaterialByName(name);
     // older files have no density, they get the one of the library
-    const double rho = known >= 0 && !attributes().hasAttribute("rho") ? LIB.mat(known).rho() : number("rho");
-    const wgv_mat m(number("E"), number("alphaT"), rho, name);
+    const double rho = known >= 0 && !attributes().hasAttribute("rho") ? LIB.material(known).rho() : number("rho");
+    const Material m(number("E"), number("alphaT"), rho, name);
     materialMap.insert(m.name(), LIB.addMissing(m));
     skipCurrentElement();
 }
 
-void XmlReader::readProfile()
+void XmlReader::readCrossSection()
 {
-    const wgv_profile p(number("A"), number("I"), number("h"), attributes().value("name").toString());
-    profileMap.insert(p.name(), LIB.addMissing(p));
+    const CrossSection p(number("A"), number("I"), number("h"), attributes().value("name").toString());
+    crossSectionMap.insert(p.name(), LIB.addMissing(p));
     skipCurrentElement();
 }

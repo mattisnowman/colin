@@ -142,15 +142,15 @@ void libTable::removeSelected()
         remove(i);
 }
 
-class profileTable : public libTable
+class crossSectionTable : public libTable
 {
 public:
-    explicit profileTable(QWidget *parent) :
-        libTable(Colin::Profile, parent)
+    explicit crossSectionTable(QWidget *parent) :
+        libTable(Colin::CrossSection, parent)
     {
-        connect(&LIB, &wgv_lib::profileAdded, this, &libTable::refresh);
-        connect(&LIB, &wgv_lib::profileEdited, this, &libTable::refresh);
-        connect(&LIB, &wgv_lib::profileRemoved, this, &libTable::refresh);
+        connect(&LIB, &Library::crossSectionAdded, this, &libTable::refresh);
+        connect(&LIB, &Library::crossSectionEdited, this, &libTable::refresh);
+        connect(&LIB, &Library::crossSectionRemoved, this, &libTable::refresh);
         refresh();
     }
 
@@ -158,38 +158,38 @@ protected:
     QList<number> kinds() const override
     {
         const unitSettings &units = unitSettings::instance();
-        return {{"A", units.Aeh(), units.Aprefix()},
-                {"I", units.Ieh(), units.Iprefix()},
-                {"h", units.heh(), units.hprefix()}};
+        return {{"A", units.unitA(), units.Aprefix()},
+                {"I", units.unitI(), units.Iprefix()},
+                {"h", units.unitH(), units.hprefix()}};
     }
-    QStringList names() const override { return LIB.profileNames(); }
+    QStringList names() const override { return LIB.crossSectionNames(); }
     QList<double> numbers(const int &i) const override
     {
-        const wgv_profile &p = LIB.Profile(i);
+        const CrossSection &p = LIB.crossSection(i);
         return {p.A(), p.I(), p.h()};
     }
     void write(const int &i, const QString &name, const QList<double> &n) override
     {
-        const wgv_profile p(n.at(0), n.at(1), n.at(2), name);
-        if(i < LIB.profiles_n())
-            LIB.editProfile(i, p);
+        const CrossSection p(n.at(0), n.at(1), n.at(2), name);
+        if(i < LIB.crossSection_n())
+            LIB.editCrossSection(i, p);
         else
-            LIB.addProfile(p);
+            LIB.addCrossSection(p);
     }
-    void remove(const int &i) override { LIB.removeProfile(i); }
-    int current() const override { return LIB.currentProfile(); }
-    void setCurrent(const int &i) override { LIB.setCurrentProfile(i); }
+    void remove(const int &i) override { LIB.removeCrossSection(i); }
+    int current() const override { return LIB.currentCrossSection(); }
+    void setCurrent(const int &i) override { LIB.setCurrentCrossSection(i); }
 };
 
-class matTable : public libTable
+class materialTable : public libTable
 {
 public:
-    explicit matTable(QWidget *parent) :
+    explicit materialTable(QWidget *parent) :
         libTable(Colin::Material, parent)
     {
-        connect(&LIB, &wgv_lib::matAdded, this, &libTable::refresh);
-        connect(&LIB, &wgv_lib::matEdited, this, &libTable::refresh);
-        connect(&LIB, &wgv_lib::matRemoved, this, &libTable::refresh);
+        connect(&LIB, &Library::materialAdded, this, &libTable::refresh);
+        connect(&LIB, &Library::materialEdited, this, &libTable::refresh);
+        connect(&LIB, &Library::materialRemoved, this, &libTable::refresh);
         refresh();
     }
 
@@ -197,25 +197,25 @@ protected:
     QList<number> kinds() const override
     {
         const unitSettings &units = unitSettings::instance();
-        return {{"E", units.Eeh(), units.Eprefix()},
+        return {{"E", units.unitE(), units.Eprefix()},
                 {QChar(0x03B1), "1/K", 1},
                 {QChar(0x03C1), "kg/m\u00b3", 1}};
     }
-    QStringList names() const override { return LIB.matNames(); }
+    QStringList names() const override { return LIB.materialNames(); }
     QList<double> numbers(const int &i) const override
     {
-        const wgv_mat &m = LIB.mat(i);
+        const Material &m = LIB.material(i);
         return {m.E(), m.alphaT(), m.rho()};
     }
     void write(const int &i, const QString &name, const QList<double> &n) override
     {
-        const wgv_mat m(n.at(0), n.at(1), n.at(2), name);
-        if(i < LIB.mats_n())
-            LIB.editMat(i, m);
+        const Material m(n.at(0), n.at(1), n.at(2), name);
+        if(i < LIB.material_n())
+            LIB.editMaterial(i, m);
         else
-            LIB.addMat(m);
+            LIB.addMaterial(m);
     }
-    void remove(const int &i) override { LIB.removeMat(i); }
+    void remove(const int &i) override { LIB.removeMaterial(i); }
     int current() const override { return LIB.currentMaterial(); }
     void setCurrent(const int &i) override { LIB.setCurrentMaterial(i); }
 };
@@ -232,8 +232,8 @@ libWidget::libWidget(QWidget *parent) :
         layout->addWidget(table, 1, column);
         layout->setColumnStretch(column, table->columnCount());
     };
-    addList(0, tr("Cross sections"), new profileTable(this));
-    addList(1, tr("Materials"), new matTable(this));
+    addList(0, tr("Cross sections"), new crossSectionTable(this));
+    addList(1, tr("Materials"), new materialTable(this));
 
     QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);

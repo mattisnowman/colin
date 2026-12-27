@@ -22,4 +22,18 @@
  *
  ***********************************************************/
 
-#include "wgv_load.h"
+#include "support.h"
+
+Support::Support()
+{
+}
+
+Support::Support(Colin::Action a)
+{
+    if((a & Colin::drawSupportH) == Colin::drawSupportH)
+        b |= Support::X;
+    if((a & Colin::drawSupportV) == Colin::drawSupportV)
+        b |= Support::Z;
+    if((a & Colin::drawSupportM) == Colin::drawSupportM)
+        b |= Support::Phi;
+}

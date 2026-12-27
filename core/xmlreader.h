@@ -26,36 +26,36 @@
 #define XMLREADER_H
 
 #include <QXmlStreamReader>
-#include "wgv_tw.h"
+#include "structure.h"
 
 class XmlReader : public QXmlStreamReader
 {
-    friend class wgv_tw;
+    friend class Structure;
 
 public:
-    XmlReader(wgv_tw *t);
+    XmlReader(Structure *t);
     bool read(QIODevice *device);
     bool read(const QByteArray &array);
     void readTw();
     void readNode();
     void readBeam();
     void readLoad();
-    void readMat();
-    void readProfile();
-    void readBLS();
-    void readCLS();
-    wgv_bearing readBearing();
+    void readMaterial();
+    void readCrossSection();
+    void readLoadSet();
+    void readCombination();
+    Support readSupport();
 
 private:
     double number(const QString &name);
     int index(const QString &name, const int &count); // a number from 0 to count - 1
     int libraryIndex(const QMap<QString, int> &map, const QString &name);
-    wgv_load load(); // on the first beam or node
+    Load load(); // on the first beam or node
 
-    wgv_tw *tw;
+    Structure *tw;
 
     QMap<QString, int> materialMap;
-    QMap<QString, int> profileMap;
+    QMap<QString, int> crossSectionMap;
 };
 
 #endif // XMLREADER_H

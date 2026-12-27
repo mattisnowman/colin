@@ -29,7 +29,7 @@
 #include "colin_namespace.h"
 
 /* the box with the visible results (u, N, Q, M) in the top left corner of the
- * viewport, looks like clsSelector. under the mouse it lists all of them and
+ * viewport, looks like combinationSelector. under the mouse it lists all of them and
  * the visible parts of the structure: a click shows or hides them */
 class drawSelectionWidget : public selector
 {

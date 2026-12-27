@@ -26,7 +26,7 @@
 
 #include <algorithm>
 
-cWidget::cWidget(wgv_tw *tw, QWidget *parent) :
+cWidget::cWidget(Structure *tw, QWidget *parent) :
     QWidget(parent)
 {
     for(int i = 0; i < 4; i++)
