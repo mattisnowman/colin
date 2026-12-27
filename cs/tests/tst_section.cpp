@@ -293,6 +293,7 @@ void tst_section::holes()
     QVERIFY(same(v, {24, {3, 4}, (6 * 512 - 4 * 216) / 12., (8 * 216 - 6 * 64) / 12., 0}));
     QVERIFY(isPossible(v));
     QVERIFY(values({rect(0, 0, 1, 1), rect(0, 0, 2, 2, true)}).A < 0);
+    QVERIFY(values({rect(0.2, 0, 0.1, 0.1), rect(0, 0, 0.1, 0.1, true)}).A == 0); // no rounding error
     QVERIFY(!isPossible(values({rect(0, 0, 2, 2), rect(9, 0, 1, 1, true)})));
 }
 

@@ -389,7 +389,7 @@ static QString nothingToCalculate(const section &s)
     if(s.parts.isEmpty())
         return "Draw a rectangle, circle, sector or polygon to start.";
     if(!(s.values().A > 0))
-        return "The holes are larger than the area, there is nothing to calculate.";
+        return "The holes are at least as large as the area, there is nothing to calculate.";
     return QString();
 }
 

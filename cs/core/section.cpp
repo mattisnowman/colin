@@ -45,12 +45,16 @@ areaValues section::values() const
     const QList<part> all = whole().parts;
     areaValues sum;
     QPointF S;
+    double areas = 0; // without the holes
     for(const part &p : all)
         for(const piece &q : p.pieces())
         {
+            areas += p.isHole() ? 0 : q.values.A;
             sum.A += p.sign() * q.values.A;
             S += p.sign() * q.values.A * q.values.c;
         }
+    if(std::abs(sum.A) < 1e-12 * areas) // a rounding error, the centre would be anywhere
+        sum.A = 0;
     if(!(sum.A > 0))
         return sum;
     sum.c = S / sum.A;
