@@ -56,7 +56,8 @@ add_subdirectory(cs)
 if(EMSCRIPTEN)
     foreach(program Colin Colin-cs)
         # the browser can't wait inside of exec() of a dialog or menu without it
-        target_link_options(${program} PRIVATE -sASYNCIFY -Os)
+        # EXIT_RUNTIME: the page is told when the program ends
+        target_link_options(${program} PRIVATE -sASYNCIFY -sEXIT_RUNTIME=1 -Os)
         # instead of the page with the logo of Qt
         string(MAKE_C_IDENTIFIER ${program}_entry entry)
         configure_file(common_ui/page.html ${program}.html @ONLY)
