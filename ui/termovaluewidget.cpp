@@ -29,8 +29,6 @@ termoValueWidget *termoValueWidget::instance_ = NULL;
 termoValueWidget::termoValueWidget(QWidget *parent) :
     QWidget(parent)
 {
-    if(instance_ != NULL)
-        delete instance_;
     instance_ = this;
     setMouseTracking(true);
     setFixedSize(100, 120);
@@ -55,7 +53,18 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
 }
 termoValueWidget::~termoValueWidget()
 {
+    if(instance_ == this)
+        instance_ = NULL;
+}
+
+void termoValueWidget::finish()
+{
+    if(!instance_)
+        return;
+    termoValueWidget *termo = instance_;
     instance_ = NULL;
+    emit termo->chosen(termo->value, termo->form);
+    termo->deleteLater();
 }
 
 void termoValueWidget::typChanged()
@@ -132,12 +141,6 @@ void termoValueWidget::adjustLimites()
     min = qMin(value > 0 ? -value / 2 : value * 2, -10.);
 }
 
-void termoValueWidget::hideEvent(QHideEvent *)
-{
-    emit chosen(value, form);
-    deleteLater();
-}
-
 void termoValueWidget::keyPressEvent(QKeyEvent *e)
 {
     switch(e->key())
@@ -155,8 +158,7 @@ void termoValueWidget::keyPressEvent(QKeyEvent *e)
     case Qt::Key_Enter:
     case Qt::Key_Backspace:
     case Qt::Key_Return:
-        emit chosen(value, form);
-        deleteLater();
+        finish();
         break;
     case Qt::Key_Escape:
         deleteLater();

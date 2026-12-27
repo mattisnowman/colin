@@ -960,7 +960,7 @@ void viewport::setDrawCursor(Colin::Action a)
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoom).pixmap(QSize(32, 32)), 22, 10));
     }
 
-    termoValueWidget::deleteInstance(); // also if the temperature is chosen again
+    termoValueWidget::finish(); // also if the temperature is chosen again
 
     update();
 }
@@ -1152,6 +1152,7 @@ void viewport::addSLoad(QPointF p)
 
 void viewport::addTemp(QPointF p)
 {
+    termoValueWidget::finish(); // the one of the beam before
     catcher::CatchCases cC = catcher::CatchStdSLoad;
     int nextObject = catcher::instance().doYourWork(&p, &cC, globalMatrix(), 0, true);
     if(cC == catcher::CatchedBeam)

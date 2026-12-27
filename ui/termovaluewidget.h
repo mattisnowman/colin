@@ -37,11 +37,7 @@ public:
     explicit termoValueWidget(QWidget *parent = 0);
     ~termoValueWidget();
 
-    static void deleteInstance()
-    {
-        if(instance_)
-            delete instance_;
-    }
+    static void finish(); // its value is chosen
     static bool hasInstance() { return (instance_ ? true : false); }
 
     void paintEvent(QPaintEvent *);
@@ -49,7 +45,6 @@ public:
     void mouseMoveEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
     void wheelEvent(QWheelEvent *e);
-    void hideEvent(QHideEvent *);
     void keyPressEvent(QKeyEvent *e);
 
 signals:
