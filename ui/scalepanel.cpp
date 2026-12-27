@@ -29,7 +29,6 @@ scalePanel::scalePanel(QWidget *parent) :
 void scalePanel::addScale(const QString &name, scale s)
 {
     s.widget = new scaleWidget(this);
-    s.widget->setFixedHeight(selectorBox::height(fontMetrics()));
     s.widget->slider->setRange(0, steps);
     s.widget->slider->setTracking(false);
     s.widget->slider->setPageStep(steps / 10);

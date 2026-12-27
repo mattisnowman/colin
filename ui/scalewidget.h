@@ -3,30 +3,25 @@
 #ifndef SCALEWIDGET_H
 #define SCALEWIDGET_H
 
-#include <QWidget>
 #include <QSlider>
-#include <QPainter>
-#include <QResizeEvent>
-#include <QApplication>
+#include <QToolButton>
 
-#include "colinpushbuttonpart.h"
 #include "colinicons.h"
 
+/* A slider between two buttons, and one more button for the automatic scale */
 class scaleWidget : public QWidget
 {
 public:
     explicit scaleWidget(QWidget *parent = 0);
 
-    void paintEvent(QPaintEvent *);
-    void resizeEvent(QResizeEvent *event);
-    void adjustButtons();
-    void adjustButtons(const QSize &size);
-
+    QToolButton *down;
     QSlider *slider;
+    QToolButton *up;
+    QToolButton *restore;
     double end; // the scale at the end of the slider
-    ColinPushButtonPart *down,
-        *up;
-    QPushButton *restore;
+
+private:
+    QToolButton *newButton(const Colin::Action &icon);
 };
 
 #endif // SCALEWIDGET_H

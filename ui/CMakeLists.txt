@@ -12,8 +12,6 @@ qt_add_executable(Colin
     colin.cpp
     colinicons.cpp
     colinicons.h
-    colinpushbuttonpart.cpp
-    colinpushbuttonpart.h
     colorsettingswidget.cpp
     colorsettingswidget.h
     cwidget.cpp

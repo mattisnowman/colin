@@ -2,59 +2,26 @@
 
 #include "scalewidget.h"
 
+#include <QHBoxLayout>
+
 scaleWidget::scaleWidget(QWidget *parent) :
     QWidget(parent)
 {
+    setLayout(new QHBoxLayout());
+    layout()->setContentsMargins(0, 0, 0, 0);
+    down = newButton(Colin::drawZoomOut);
     slider = new QSlider(Qt::Horizontal, this);
+    layout()->addWidget(slider);
+    up = newButton(Colin::drawZoomIn);
+    restore = newButton(Colin::drawZoomAll);
     end = 1;
-
-    down = new ColinPushButtonPart("", this);
-    down->setIcon(colinIcons::instance().icon(Colin::drawZoomOut));
-    down->setCutted(ColinPushButtonPart::Right, true);
-
-    up = new ColinPushButtonPart("", this);
-    up->setIcon(colinIcons::instance().icon(Colin::drawZoomIn));
-    up->setCutted(ColinPushButtonPart::Left, true);
-
-    restore = new QPushButton(colinIcons::instance().icon(Colin::drawZoomAll), "", this);
-
     setFixedWidth(260);
 }
 
-void scaleWidget::paintEvent(QPaintEvent *)
+QToolButton *scaleWidget::newButton(const Colin::Action &icon)
 {
-    QPainter painter(this);
-    QStyleOptionButton option;
-    option.initFrom(this);
-    option.state = option.state & ~(QStyle::State_MouseOver);
-    option.rect = QRect(0, 0, width() - height() - 4, height());
-    style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
-    adjustButtons();
-}
-
-void scaleWidget::resizeEvent(QResizeEvent *event)
-{
-    adjustButtons(event->size());
-}
-
-void scaleWidget::adjustButtons()
-{
-    adjustButtons(size());
-}
-
-void scaleWidget::adjustButtons(const QSize &size)
-{
-    const int x = 20;
-
-    down->setGeometry(QRect(0, 0,
-                            x, size.height()));
-
-    slider->setGeometry(QRect(x, 0,
-                              size.width() - 2 * x - 4 - size.height(), size.height()));
-
-    up->setGeometry(QRect(size.width() - x - 4 - size.height(), 0,
-                          x, size.height()));
-
-    restore->setGeometry(QRect(size.width() - size.height(), 0,
-                               size.height(), size.height()));
+    QToolButton *b = new QToolButton(this);
+    b->setIcon(colinIcons::instance().icon(icon));
+    layout()->addWidget(b);
+    return b;
 }
