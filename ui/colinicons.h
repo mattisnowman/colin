@@ -19,9 +19,8 @@ class colinIcons : public svgIcons
 public:
     static colinIcons &instance()
     {
-        if(!instance_)
-            instance_ = new colinIcons();
-        return *instance_;
+        static colinIcons *const instance = new colinIcons();
+        return *instance;
     }
 
     QIcon icon(const Colin::Action &a) const;
@@ -35,8 +34,6 @@ public:
 
 private:
     colinIcons() {}
-
-    static colinIcons *instance_;
 };
 
 #endif // COLINICONS_H

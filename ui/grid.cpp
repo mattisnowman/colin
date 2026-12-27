@@ -4,8 +4,6 @@
 
 #include "gridlines.h"
 
-grid *grid::instance_ = 0;
-
 void grid::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);

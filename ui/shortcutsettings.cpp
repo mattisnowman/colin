@@ -2,8 +2,6 @@
 
 #include "shortcutsettings.h"
 
-shortcutSettings *shortcutSettings::instance_ = NULL;
-
 void shortcutSettings::addAction(QAction *a, const QString &id, const bool &needsFile,
                                  const QString &name)
 {

@@ -40,9 +40,8 @@ public:
 
     static unitSettings &instance()
     {
-        if(!instance_)
-            instance_ = new unitSettings();
-        return *instance_;
+        static unitSettings *const instance = new unitSettings();
+        return *instance;
     }
     inline const EUnits &EU() { return EUnit; }
     inline const crossSectionUnits &IU() { return crossSectionUnit; }
@@ -90,7 +89,6 @@ private:
     unitSettings() :
         QObject() { loadSettings(); }
     ~unitSettings() { saveSettings(); }
-    static unitSettings *instance_;
     int prec;
     EUnits EUnit;
     crossSectionUnits crossSectionUnit;

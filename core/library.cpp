@@ -2,8 +2,6 @@
 
 #include "library.h"
 
-Library *Library::instance_ = NULL;
-
 Library::Library()
 {
     QSettings settings("clazzes.org", "Colin");

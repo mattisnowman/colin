@@ -4,8 +4,6 @@
 
 #include <QSettings>
 
-unitSettings *unitSettings::instance_ = 0;
-
 struct unit
 {
     const char *name;

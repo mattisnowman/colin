@@ -2,8 +2,6 @@
 
 #include "viewportsettings.h"
 
-viewPortSettings *viewPortSettings::instance_ = NULL;
-
 // in the order of Colin::Color
 static const struct
 {

@@ -23,9 +23,8 @@ class shortcutSettings
 public:
     static shortcutSettings &instance()
     {
-        if(!instance_)
-            instance_ = new shortcutSettings();
-        return *instance_;
+        static shortcutSettings *const instance = new shortcutSettings();
+        return *instance;
     }
 
     void addAction(QAction *a, const QString &id, const bool &needsFile = false,
@@ -44,7 +43,6 @@ private:
     shortcutSettings() {}
 
     QList<act> actions_;
-    static shortcutSettings *instance_;
 };
 
 #endif // SHORTCUTSETTINGS_H

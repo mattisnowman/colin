@@ -15,9 +15,8 @@ class grid : public QObject
 public:
     static grid &instance()
     {
-        if(!instance_)
-            instance_ = new grid();
-        return *instance_;
+        static grid *const instance = new grid();
+        return *instance;
     }
     void drawGrid(QPainter *p, const QTransform &t, const QRect &rect);
     void drawCordsys(QPainter *p);
@@ -37,7 +36,6 @@ private:
         QObject() { loadSettings(); }
     ~grid() { saveSettings(); }
     double cellSize(double zoom, int *exponent = 0) const;
-    static grid *instance_;
     int maxabs;
     int minabs;
 };

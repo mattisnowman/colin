@@ -39,7 +39,6 @@ private:
     appearance();
     void apply();
 
-    static appearance *instance_;
     static std::atomic<bool> dark;
     Scheme scheme_;
 };

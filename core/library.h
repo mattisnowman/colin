@@ -18,9 +18,8 @@ class Library : public QObject
 public:
     static Library &instance()
     {
-        if(!instance_)
-            instance_ = new Library();
-        return *instance_;
+        static Library *const instance = new Library();
+        return *instance;
     }
 
     // index of the one with this name or -1
@@ -90,7 +89,6 @@ private:
     int currentM = 0;
     int currentP = 0;
 
-    static Library *instance_;
     QList<Material> materials;
     QList<CrossSection> crossSections;
 };

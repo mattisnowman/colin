@@ -92,9 +92,8 @@ public:
 
     static catcher &instance()
     {
-        if(!instance_)
-            instance_ = new catcher();
-        return *instance_;
+        static catcher *const instance = new catcher();
+        return *instance;
     }
 
     void setCatchOn(const catcher::CatchCases &c) { isOn = c; }
@@ -122,7 +121,6 @@ private:
     int catchRange_;
     CatchCases isOn;
     bool allOff;
-    static catcher *instance_;
 };
 Q_DECLARE_OPERATORS_FOR_FLAGS(catcher::CatchCases);
 

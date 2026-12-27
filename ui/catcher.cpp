@@ -4,8 +4,6 @@
 
 #include "viewportsettings.h"
 
-catcher *catcher::instance_ = NULL;
-
 catcher::catcher()
 {
     readSettings();

@@ -16,9 +16,8 @@ class viewPortSettings : public QObject
 public:
     static viewPortSettings &instance()
     {
-        if(!instance_)
-            instance_ = new viewPortSettings();
-        return *instance_;
+        static viewPortSettings *const instance = new viewPortSettings();
+        return *instance;
     }
 
     inline const Colin::Action &toDraw() const { return toDraw_; }
@@ -94,7 +93,6 @@ private:
         loadSettings();
     }
 
-    static viewPortSettings *instance_;
     QList<Colin::Elements> drawList;
     QList<bool> links; // the viewports with the same view
     QList<QColor> colors[2]; // light, dark

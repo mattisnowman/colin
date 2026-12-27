@@ -2,8 +2,6 @@
 
 #include "colinicons.h"
 
-colinIcons *colinIcons::instance_ = NULL;
-
 QIcon colinIcons::icon(const Colin::Action &a) const
 {
     using namespace Colin;

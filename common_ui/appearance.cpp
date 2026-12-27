@@ -7,16 +7,14 @@
 #include <QSettings>
 #include <QStyleHints>
 
-appearance *appearance::instance_ = 0;
 std::atomic<bool> appearance::dark(false);
 
 static const char *const names[] = {"system", "light", "dark"}; // in the settings
 
 appearance &appearance::instance()
 {
-    if(!instance_)
-        instance_ = new appearance();
-    return *instance_;
+    static appearance *const instance = new appearance();
+    return *instance;
 }
 
 appearance::appearance() :
