@@ -1,0 +1,461 @@
+// Copyright (C) 2026 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
+
+/*
+ * Uses the window of Colin-cs like a user: with clicks and keys, and looks at
+ * the cross section afterwards.
+ */
+
+#include <QClipboard>
+#include <QMessageBox>
+#include <QPrinter>
+
+#include "mainwindow.h"
+#include "newslabel.h"
+#include "uitest.h"
+
+class tst_cs_ui : public QObject
+{
+    Q_OBJECT
+
+public:
+    static void initMain() { uiTest::initMain(); }
+
+private:
+    MainWindow *window;
+
+    QStackedWidget *pages() const { return static_cast<QStackedWidget *>(window->centralWidget()); }
+    filePage *page() const { return static_cast<filePage *>(pages()->currentWidget()); }
+    const QList<part> &parts() const { return page()->doc()->current().parts; }
+    canvas *view() const { return page()->view(); }
+    double area() const { return page()->doc()->current().values().A; }
+
+    QAction *action(const QString &name) const
+    {
+        const auto actions = window->findChildren<QAction *>();
+        return *std::find_if(actions.begin(), actions.end(), [&](QAction *a)
+                             { return a->text() == name; });
+    }
+    void trigger(const QString &name) const { action(name)->trigger(); }
+    void press(const QKeySequence &shortcut) const
+    {
+        uiTest::activate(window);
+        QTest::keySequence(window, shortcut);
+    }
+
+    QPoint pixels(const QPointF &meters) const { return view()->toPixels().map(meters).toPoint(); }
+    void click(const QPointF &meters, Qt::KeyboardModifiers keys = {}) const { QTest::mouseClick(view(), Qt::LeftButton, keys, pixels(meters)); }
+    void drag(const QPointF &from, const QPointF &to) const { uiTest::drag(view(), pixels(from), pixels(to)); }
+
+    void draw(const QString &tool, const QList<QPointF> &clicks) const
+    {
+        trigger(tool);
+        for(const QPointF &p : clicks)
+            click(p);
+        trigger("move");
+    }
+
+    void add(const part &p) const { page()->doc()->add({p}, "add"); }
+    void addRectangle(double x, double y, double b, double h) const { add(part(part::Rectangle, false, {{x, y}, {x + b, y + h}})); }
+
+    // part i is in list i of the tree
+    void addAllTypes() const
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        add(part(part::Circle, false, {{0.4, 0}, {0.5, 0}}));
+        add(part::sector(false, {0.6, 0}, 0.1, 0, 90));
+        add(part(part::Polygon, false, {{0, 0.3}, {0.2, 0.3}, {0, 0.5}}));
+    }
+
+    // {list, row, column}, or {list, row, point, column} for a polygon
+    QModelIndex cell(const QList<int> &path) const
+    {
+        const QAbstractItemModel *model = page()->tree()->model();
+        QModelIndex row;
+        for(int i = 0; i < path.size() - 1; i++)
+            row = model->index(path.at(i), 0, row);
+        return row.siblingAtColumn(path.last());
+    }
+
+    void enter(const QModelIndex &cell, const QString &text) const
+    {
+        uiTest::activate(window);
+        partTree *tree = page()->tree();
+        tree->scrollTo(cell); // also opens its part
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
+        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
+        QWidget *editor = tree->indexWidget(cell);
+        QVERIFY(editor);
+        uiTest::enter(editor, text);
+    }
+
+    // in the dialog that is opened next
+    static void enterNumber(const QString &number)
+    {
+        QTimer::singleShot(0, [number]
+                           {
+                               QLineEdit *line = QApplication::activeModalWidget()->findChild<QLineEdit *>();
+                               uiTest::type(line, number);
+                               QTest::keyClick(line, Qt::Key_Return); });
+    }
+    static void answer(QMessageBox::StandardButton button)
+    {
+        QTimer::singleShot(0, [button]
+                           { qobject_cast<QMessageBox *>(QApplication::activeModalWidget())->button(button)->click(); });
+    }
+
+private slots:
+    void initTestCase()
+    {
+        window = new MainWindow;
+        window->resize(1280, 800);
+        window->show();
+    }
+
+    void cleanupTestCase() { delete window; }
+
+    void init()
+    {
+        uiTest::activate(window);
+        trigger("new");
+    }
+
+    void drawPart_data()
+    {
+        QTest::addColumn<QList<QPointF>>("clicks");
+        QTest::addColumn<part::Type>("type");
+        QTest::addColumn<double>("expected"); // the area
+        QTest::newRow("rectangle") << QList<QPointF>{{0, 0}, {0.2, 0.3}} << part::Rectangle << 0.06;
+        QTest::newRow("circle") << QList<QPointF>{{0.1, 0.1}, {0.2, 0.1}} << part::Circle << M_PI * 0.01;
+        QTest::newRow("sector") << QList<QPointF>{{0, 0}, {0.2, 0}, {0, 0.2}} << part::Sector << M_PI * 0.01;
+        QTest::newRow("polygon") << QList<QPointF>{{0, 0}, {0.3, 0}, {0, 0.3}, {0, 0}} << part::Polygon << 0.045;
+    }
+
+    void drawPart()
+    {
+        QFETCH(QList<QPointF>, clicks);
+        QFETCH(part::Type, type);
+        QFETCH(double, expected);
+        draw(QTest::currentDataTag(), clicks);
+        QCOMPARE(parts().size(), 1);
+        QCOMPARE(parts()[0].type(), type);
+        QCOMPARE(area(), expected);
+        press(QKeySequence::Undo);
+        QCOMPARE(parts().size(), 0);
+        press(QKeySequence::Redo);
+        QCOMPARE(area(), expected);
+
+        press(tr("Ctrl+D")); // holes
+        draw(QTest::currentDataTag(), clicks);
+        press(tr("Ctrl+D"));
+        QVERIFY(parts()[1].isHole());
+        QCOMPARE(area(), 0.);
+    }
+
+    void shiftDrawsHoles()
+    {
+        trigger("rectangle");
+        QTest::keyPress(window, Qt::Key_Shift);
+        click({0, 0});
+        click({0.1, 0.1});
+        QTest::keyRelease(window, Qt::Key_Shift);
+        click({0.2, 0});
+        click({0.3, 0.1});
+        QVERIFY(parts()[0].isHole());
+        QVERIFY(!parts()[1].isHole());
+        trigger("move");
+    }
+
+    void escape()
+    {
+        trigger("polygon");
+        click({0, 0});
+        click({0.1, 0});
+        press(Qt::Key_Escape); // only this one
+        QVERIFY(action("polygon")->isChecked());
+        click({0, 0});
+        press(Qt::Key_Escape);
+        press(Qt::Key_Escape);
+        QVERIFY(action("move")->isChecked());
+        QCOMPARE(parts().size(), 0);
+    }
+
+    void snapToPoint()
+    {
+        addRectangle(0, 0, 0.17, 0.08);
+        const QPointF corner(0.17, 0.08), near(0.173, 0.083);
+        draw("circle", {near, {0.3, 0.2}});
+        QCOMPARE(parts()[1].points()[0], corner);
+        trigger("snap");
+        draw("circle", {near, {0.3, 0.2}});
+        trigger("snap");
+        QVERIFY(parts()[2].points()[0] != corner);
+    }
+
+    void movePart()
+    {
+        addRectangle(0, 0, 0.1, 0.1);
+        drag({0.05, 0.05}, {0.15, 0.15});
+        QCOMPARE(parts()[0].bounds(), QRectF(0.1, 0.1, 0.1, 0.1));
+        press(QKeySequence::Undo);
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.1, 0.1));
+        drag({0.1, 0.1}, {0.3, 0.2}); // a corner
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.3, 0.2));
+    }
+
+    void selectWithFrame()
+    {
+        addRectangle(0, 0, 0.1, 0.1);
+        addRectangle(0.2, 0, 0.1, 0.1);
+        trigger("select");
+        drag({-0.03, -0.03}, {0.25, 0.15}); // what is inside
+        QCOMPARE(page()->doc()->selection(), QList<int>{0});
+        drag({0.25, 0.15}, {-0.03, -0.03}); // also what it touches
+        QCOMPARE(page()->doc()->selection(), QList<int>({0, 1}));
+        click({0.05, 0.05}, Qt::ControlModifier);
+        QCOMPARE(page()->doc()->selection(), QList<int>{1});
+        QTest::keyClick(view(), Qt::Key_Delete);
+        QCOMPARE(parts().size(), 1);
+        trigger("move");
+    }
+
+    void roundCorners()
+    {
+        const double cut = 1 - M_PI / 4; // of a square
+        addRectangle(0, 0, 0.2, 0.2);
+        draw("round corners", {{0.2, 0.2}, {0.1, 0.2}});
+        QCOMPARE(area(), 0.04 - 0.01 * cut);
+        press(QKeySequence::Undo);
+
+        trigger("round corners");
+        click({0.2, 0.2}, Qt::ControlModifier);
+        click({0, 0}, Qt::ControlModifier);
+        enterNumber("5"); // cm
+        QTest::keyClick(view(), Qt::Key_Return);
+        QCOMPARE(area(), 0.04 - 2 * 0.0025 * cut);
+        trigger("move");
+    }
+
+    void symmetric()
+    {
+        trigger("symmetric about the y axis");
+        draw("rectangle", {{-0.1, 0}, {0.1, 0.1}}); // nothing can be drawn on the left side
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.1, 0.1));
+        QCOMPARE(area(), 0.02);
+        trigger("symmetric about the x axis");
+        QCOMPARE(area(), 0.04);
+        press(QKeySequence::Undo);
+        QCOMPARE(area(), 0.02);
+        QVERIFY(!action("symmetric about the x axis")->isChecked());
+    }
+
+    void editInTree_data()
+    {
+        QTest::addColumn<int>("i");
+        for(const part::Type type : {part::Rectangle, part::Circle, part::Sector, part::Polygon})
+            QTest::newRow(qPrintable(part::name(type))) << int(type);
+    }
+
+    void editInTree()
+    {
+        QFETCH(int, i);
+        addAllTypes();
+        const QUndoStack *undo = page()->doc()->undoStack();
+        const int steps = undo->index();
+        const QList<dimension> before = parts()[i].dimensions();
+        for(int k = 0; k < before.size(); k++)
+        {
+            const QModelIndex number = cell(i == part::Polygon ? QList<int>{i, 0, k / 2, 1 + k % 2} : QList<int>{i, 0, 1 + k});
+            enter(number, "7"); // cm or degrees
+            for(const QString &wrong : {"a", before[k].kind == dimension::Size ? "-1" : ""})
+                enter(number, wrong);
+            QCOMPARE(number.data().toString(), "7");
+            QCOMPARE(undo->index(), steps + 1);
+            const QList<dimension> after = parts()[i].dimensions();
+            for(int j = 0; j < before.size(); j++) // the others stay
+                QVERIFY(qAbs(after[j].value - (j != k ? before[j].value : before[j].kind == dimension::Angle ? 7
+                                                                                                             : 0.07)) < 1e-9);
+            press(QKeySequence::Undo);
+            QCOMPARE(parts()[i].dimensions()[k].value, before[k].value);
+        }
+        if(i != part::Polygon)
+            return;
+        enter(cell({i, 0, 3, 1}), "-10"); // one more point
+        QCOMPARE(parts()[i].points().size(), 3);
+        enter(cell({i, 0, 3, 2}), "40");
+        QCOMPARE(parts()[i].points().size(), 4);
+        QCOMPARE(parts()[i].area(), 0.03);
+    }
+
+    void switchHoleInTree()
+    {
+        addAllTypes();
+        for(int i = 0; i < parts().size(); i++)
+        {
+            enter(cell({i, 0, 0}), "hole");
+            QVERIFY(parts()[i].isHole());
+        }
+        press(QKeySequence::Undo);
+        QVERIFY(!parts().last().isHole());
+    }
+
+    void addInTree_data()
+    {
+        QTest::addColumn<int>("type");
+        QTest::addColumn<QStringList>("numbers"); // cm and degrees
+        QTest::addColumn<double>("expected");     // the area
+        QTest::newRow("rectangle") << int(part::Rectangle) << QStringList{"1", "2", "30", "20"} << 0.06;
+        QTest::newRow("circle") << int(part::Circle) << QStringList{"1", "2", "10"} << M_PI * 0.01;
+        QTest::newRow("sector") << int(part::Sector) << QStringList{"1", "2", "10", "90", "270"} << M_PI * 0.005;
+    }
+
+    void addInTree()
+    {
+        QFETCH(int, type);
+        QFETCH(QStringList, numbers);
+        QFETCH(double, expected);
+        const QString hint = cell({type, 0, 1}).data().toString();
+        for(int column = 1; column <= numbers.size(); column++)
+        {
+            QCOMPARE(parts().size(), 0); // not before it is complete
+            enter(cell({type, 0, column}), numbers[column - 1]);
+        }
+        QCOMPARE(parts().size(), 1);
+        QCOMPARE(area(), expected);
+        QCOMPARE(cell({type, 0, 1}).data().toString(), "1");
+        QCOMPARE(cell({type, 1, 1}).data().toString(), hint); // the next one is empty
+        press(QKeySequence::Undo);
+        QCOMPARE(parts().size(), 0);
+    }
+
+    void pointMenuInTree_data()
+    {
+        QTest::addColumn<int>("points");
+        QTest::newRow("insert a point behind") << 5;
+        QTest::newRow("delete this point") << 3;
+    }
+
+    void pointMenuInTree()
+    {
+        QFETCH(int, points);
+        add(part(part::Polygon, false, {{0, 0}, {0.2, 0}, {0.2, 0.2}, {0, 0.2}}));
+        QWidget *tree = page()->tree()->viewport();
+        page()->tree()->scrollTo(cell({part::Polygon, 0, 1, 1}));
+        const QPoint point = page()->tree()->visualRect(cell({part::Polygon, 0, 1, 1})).center();
+        uiTest::chooseInMenu(QTest::currentDataTag());
+        QContextMenuEvent e(QContextMenuEvent::Mouse, point, tree->mapToGlobal(point));
+        QApplication::sendEvent(tree, &e);
+        QCOMPARE(parts()[0].points().size(), points);
+        press(QKeySequence::Undo);
+        QCOMPARE(parts()[0].points().size(), 4);
+    }
+
+    void keysInTree()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        press(Qt::Key_F2); // the size
+        QTest::keyClicks(QApplication::focusWidget(), "5");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+        QTest::keyClicks(QApplication::focusWidget(), "7");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QApplication::processEvents();
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.05, 0.07));
+    }
+
+    void clipboard()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        press(QKeySequence::Copy);
+        press(QKeySequence::Paste);
+        QCOMPARE(parts()[1].bounds(), QRectF(0.2, 0, 0.2, 0.1)); // next to it
+        press(QKeySequence::Cut);
+        QCOMPARE(parts().size(), 1);
+        press(QKeySequence::SelectAll);
+        QTest::keyClick(view(), Qt::Key_Delete);
+        QCOMPARE(parts().size(), 0);
+        press(QKeySequence::Paste);
+        QCOMPARE(area(), 0.02);
+        trigger("copy for Colin");
+        QVERIFY(QApplication::clipboard()->text().contains("A=\"0.02"));
+    }
+
+    void changeSelection()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        enterNumber("90");
+        trigger("rotate");
+        QCOMPARE(parts()[0].bounds().width(), 0.1);
+        QCOMPARE(parts()[0].bounds().height(), 0.2);
+        press(tr("Ctrl+H"));
+        QVERIFY(parts()[0].isHole());
+    }
+
+    void saveAndOpen()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("beam.colin-cs");
+        trigger("symmetric about the y axis");
+        addAllTypes();
+        const section saved = page()->doc()->current();
+        uiTest::chooseFile(path);
+        trigger("save as");
+        QVERIFY(page()->doc()->undoStack()->isClean());
+        press(tr("Ctrl+W"));
+        uiTest::chooseFile(path);
+        trigger("open");
+        QCOMPARE(page()->doc()->path(), path);
+        QVERIFY(page()->doc()->current() == saved);
+        QVERIFY(QRectF(view()->rect()).contains(view()->toPixels().mapRect(saved.extent())));
+    }
+
+    void closeChangedFile()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        const int open = pages()->count();
+        answer(QMessageBox::Cancel);
+        trigger("close tab");
+        QCOMPARE(pages()->count(), open);
+        answer(QMessageBox::Discard);
+        trigger("close tab");
+        QCOMPARE(pages()->count(), open - 1);
+    }
+
+    void units()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        QCOMPARE(cell({0, 0, 3}).data().toString(), "20");
+        trigger("lengths in mm");
+        QCOMPARE(cell({0, 0, 3}).data().toString(), "200");
+        enter(cell({0, 0, 3}), "150");
+        trigger("lengths in cm");
+        QCOMPARE(parts()[0].bounds().width(), 0.15);
+    }
+
+    void mistakes()
+    {
+        const newsLabel *news = view()->findChild<newsLabel *>();
+        addRectangle(0, 0, 0.2, 0.1);
+        QVERIFY(!news->isVisible());
+        addRectangle(0.1, 0, 0.2, 0.1); // on the first one
+        QVERIFY(news->isVisible());
+        press(QKeySequence::Undo);
+        QVERIFY(!news->isVisible());
+    }
+
+    void calculation()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        page()->sideBar()->setCurrentIndex(1);
+        const QTextBrowser *text = static_cast<QTextBrowser *>(page()->sideBar()->currentWidget());
+        QVERIFY(text->toPlainText().contains(unit::all()[1].text(page()->doc()->current().values().Ix, 4)));
+
+        const QTemporaryDir dir;
+        QPrinter printer;
+        printer.setOutputFileName(dir.filePath("calculation.pdf"));
+        window->printTo(&printer);
+        QVERIFY(QFile(printer.outputFileName()).size() > 1000);
+    }
+};
+
+QTEST_MAIN(tst_cs_ui)
+
+#include "tst_cs_ui.moc"

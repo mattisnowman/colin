@@ -1,6 +1,7 @@
-# The program: window, drawing and printing.
+# The program: window, drawing and printing. All but main() is a library, the
+# tests use it too.
 
-qt_add_executable(Colin-cs
+add_library(colin_cs_ui STATIC
     calculationpaper.cpp
     calculationpaper.h
     calculationview.cpp
@@ -13,21 +14,18 @@ qt_add_executable(Colin-cs
     filepage.h
     grid.cpp
     grid.h
-    main.cpp
     mainwindow.cpp
     mainwindow.h
     parttree.cpp
     parttree.h
     sectionpainter.cpp
     sectionpainter.h
-    ../icons/cs_icons.qrc
-    ${PROJECT_SOURCE_DIR}/icons/icons.qrc
 )
-target_link_libraries(Colin-cs PRIVATE
-    colin_cs_core
-    colin_common_ui
-    Qt6::PrintSupport
-)
+target_include_directories(colin_cs_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(colin_cs_ui PUBLIC colin_cs_core colin_common_ui Qt6::PrintSupport)
+
+qt_add_executable(Colin-cs main.cpp ../icons/cs_icons.qrc ${PROJECT_SOURCE_DIR}/icons/icons.qrc)
+target_link_libraries(Colin-cs PRIVATE colin_cs_ui)
 set_target_properties(Colin-cs PROPERTIES
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE TRUE

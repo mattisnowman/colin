@@ -2,20 +2,17 @@
 
 /*
  * Uses the window of Colin like a user: with clicks and keys, and looks at the
- * structure afterwards. No screen is needed, and the settings of the user are
- * not touched.
+ * structure afterwards.
  */
 
 #include <QColorDialog>
-#include <QComboBox>
-#include <QLineEdit>
 #include <QScrollBar>
-#include <QtTest>
 
 #include "document.h"
 #include "loadvalue.h"
 #include "mainwindow.h"
 #include "shortcutsettings.h"
+#include "uitest.h"
 
 // reads one value of the structure, for the tables of the tests
 using reader = QVariant (*)(const Structure &);
@@ -26,12 +23,7 @@ class tst_ui : public QObject
     Q_OBJECT
 
 public:
-    static void initMain() // called before the application is created
-    {
-        static const QTemporaryDir settings;
-        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settings.path());
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    }
+    static void initMain() { uiTest::initMain(); }
 
 private:
     enum list // of the tree
@@ -69,11 +61,7 @@ private:
     void drag(const QPointF &from, const QPointF &to) // meters
     {
         const QTransform toPixels = view()->globalMatrix();
-        const QPoint start = toPixels.map(from).toPoint(), end = toPixels.map(to).toPoint();
-        QTest::mousePress(view(), Qt::LeftButton, {}, start);
-        QTest::mouseMove(view(), (start + end) / 2);
-        QTest::mouseMove(view(), end);
-        QTest::mouseRelease(view(), Qt::LeftButton, {}, end);
+        uiTest::drag(view(), toPixels.map(from).toPoint(), toPixels.map(to).toPoint());
     }
 
     void draw(const QString &tool, const QList<QPointF> &clicks)
@@ -138,37 +126,10 @@ private:
         return tree->indexWidget(cell);
     }
 
-    static void type(QWidget *editor, const QString &text)
-    {
-        const QComboBox *choices = qobject_cast<QComboBox *>(editor);
-        QLineEdit *line = choices ? choices->lineEdit() : qobject_cast<QLineEdit *>(editor);
-        QVERIFY(line);
-        line->selectAll();
-        QTest::keyClicks(editor, text);
-    }
-
     // the cell stays open
-    void write(const QModelIndex &cell, const QString &text) { type(openCell(cell), text); }
+    void write(const QModelIndex &cell, const QString &text) { uiTest::type(openCell(cell), text); }
 
-    // writes a text or picks it from the list of the cell
-    void enter(const QModelIndex &cell, const QString &text)
-    {
-        QWidget *editor = openCell(cell);
-        QComboBox *choices = qobject_cast<QComboBox *>(editor);
-        const int i = choices ? choices->findText(text) : -1;
-        if(i >= 0)
-        {
-            choices->showPopup();
-            choices->view()->setCurrentIndex(choices->model()->index(i, 0));
-            QTest::keyClick(choices->view(), Qt::Key_Return);
-        }
-        else
-        {
-            type(editor, text);
-            QTest::keyClick(editor, Qt::Key_Return);
-        }
-        QApplication::processEvents(); // Qt writes the value later
-    }
+    void enter(const QModelIndex &cell, const QString &text) { uiTest::enter(openCell(cell), text); }
 
     // the list with the loads of this type
     static list listOf(const Load &l) { return l.isTemperature() ? temperatures : (l.isDisplacement() ? displacements : loads); }
@@ -192,12 +153,7 @@ private:
     // does the action and answers its file dialog
     void withFile(const QString &action, const QString &path)
     {
-        QTimer::singleShot(0, this, [path]
-                           {
-                               QFileDialog *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-                               QVERIFY(dialog);
-                               dialog->selectFile(path);
-                               static_cast<QDialog *>(dialog)->accept(); });
+        uiTest::chooseFile(path);
         trigger(action);
     }
 
@@ -215,8 +171,7 @@ private slots:
 
     void init()
     {
-        window->activateWindow(); // offscreen it is not after a dialog or a menu
-        QVERIFY(QTest::qWaitForWindowActive(window));
+        uiTest::activate(window);
         trigger("new");
     }
 
@@ -572,14 +527,7 @@ private slots:
         treeView *tree = page()->tree();
         tree->scrollTo(cell(path));
         const int before = count(structure()).toInt();
-        QTimer::singleShot(0, this, []
-                           {
-                               QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-                               QVERIFY(menu);
-                               for(QAction *a : menu->actions())
-                                   if(a->text() == "delete")
-                                       menu->setActiveAction(a);
-                               QTest::keyClick(menu, Qt::Key_Return); });
+        uiTest::chooseInMenu("delete");
         emit tree->customContextMenuRequested(tree->visualRect(cell(path)).center());
         QTRY_COMPARE(count(structure()).toInt(), before - 1);
         trigger("undo");

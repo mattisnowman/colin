@@ -35,6 +35,7 @@ public:
     static QString snapIcon(int to); // its name
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation
+    const QTransform &toPixels() const { return t; }
 
 public slots:
     void zoomAll();
