@@ -1,7 +1,7 @@
 # What Colin and Colin-cs have in common in their windows. The icons are in the
 # programs, see icons.qrc.
 
-add_library(colin_common STATIC
+add_library(colin_common_ui STATIC
     abstractcolintooltip.h
     appearance.cpp
     appearance.h
@@ -24,5 +24,5 @@ add_library(colin_common STATIC
     toolpanel.h
     toolTipEater.h
 )
-target_include_directories(colin_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(colin_common PUBLIC Qt6::Widgets Qt6::Svg)
+target_include_directories(colin_common_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(colin_common_ui PUBLIC Qt6::Widgets Qt6::Svg)

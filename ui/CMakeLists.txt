@@ -84,7 +84,7 @@ qt_add_executable(Colin
 )
 target_link_libraries(Colin PRIVATE
     colin_core
-    colin_common
+    colin_common_ui
 )
 set_target_properties(Colin PROPERTIES
     WIN32_EXECUTABLE TRUE

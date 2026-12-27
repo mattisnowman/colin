@@ -43,7 +43,7 @@ else()
 endif()
 
 add_subdirectory(core)
-add_subdirectory(common)
+add_subdirectory(common_ui)
 add_subdirectory(ui)
 
 if(BUILD_TESTING)
@@ -59,6 +59,6 @@ if(EMSCRIPTEN)
         target_link_options(${program} PRIVATE -sASYNCIFY -Os)
         # instead of the page with the logo of Qt
         string(MAKE_C_IDENTIFIER ${program}_entry entry)
-        configure_file(common/page.html ${program}.html @ONLY)
+        configure_file(common_ui/page.html ${program}.html @ONLY)
     endforeach()
 endif()

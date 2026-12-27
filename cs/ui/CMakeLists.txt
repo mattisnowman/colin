@@ -25,7 +25,7 @@ qt_add_executable(Colin-cs
 )
 target_link_libraries(Colin-cs PRIVATE
     colin_cs_core
-    colin_common
+    colin_common_ui
     Qt6::PrintSupport
 )
 set_target_properties(Colin-cs PROPERTIES
