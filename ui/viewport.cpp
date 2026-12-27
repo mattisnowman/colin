@@ -1200,7 +1200,7 @@ void viewport::selectNearest(QPointF p)
 
 void viewport::selectRect(const QRect &r)
 {
-    tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), keepsSelection());
+    tw->selectRect(globalMatrix().inverted().mapRect(QRectF(r)), keepsSelection(), vS->elements(id()).testFlag(Colin::nload));
 }
 
 void viewport::zoomRect(const QRectF &r, const QSizeF &size, bool keepSpace)

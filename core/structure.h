@@ -137,7 +137,7 @@ public:
     void selectAll();
     void deselectAll();
     void invertSelection();
-    void selectRect(const QRectF &r, bool keepSelec = false);
+    void selectRect(const QRectF &r, bool keepSelect, bool alsoLoads);
 
     QRectF boundingNodeRect() const { return boundingRect(false); }
     QRectF boundingRect(const bool &alsoLoads = true) const;

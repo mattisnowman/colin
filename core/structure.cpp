@@ -967,10 +967,12 @@ void Structure::invertSelection()
                { return !object.isSelected(); });
 }
 
-void Structure::selectRect(const QRectF &r, bool keepSelect)
+void Structure::selectRect(const QRectF &r, bool keepSelect, bool alsoLoads)
 {
     selectEach([&](const auto &object)
-               { return isIn(r, object) || (keepSelect && object.isSelected()); });
+               {
+                   const bool isShown = alsoLoads || !std::is_same_v<decltype(object), const Load &>;
+                   return (isShown && isIn(r, object)) || (keepSelect && object.isSelected()); });
 }
 
 bool Structure::isIn(const QRectF &r, const Node &n) const

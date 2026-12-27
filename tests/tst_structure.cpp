@@ -2259,7 +2259,7 @@ void tst_structure::deleteSelection()
     s.node(0, -1);
     for(int i = 1; i < 5; i++)
         s.beam(0, i);
-    s.tw.selectRect(QRectF(-0.1, 0.4, 0.2, 0.2));
+    s.tw.selectRect(QRectF(-0.1, 0.4, 0.2, 0.2), false, true);
     for(int i = 0; i < 5; i++)
         QVERIFY(!s.tw.node(i).isSelected());
     for(int i = 0; i < 4; i++)
@@ -2277,6 +2277,19 @@ void tst_structure::deleteSelection()
     QCOMPARE(s.tw.load_n(), 3);
     QCOMPARE(s.tw.load(1).Px(), 2.);
     QVERIFY(s.tw.isSelectionEmpty());
+
+    // a load that is not shown is not selected, but stays it
+    const QRectF all(-2, -2, 4, 4);
+    s.tw.selectRect(all, false, false);
+    QVERIFY(s.tw.node(0).isSelected());
+    QVERIFY(!s.tw.load(0).isSelected());
+    s.tw.selectLoad(0, true);
+    s.tw.selectRect(all, true, false);
+    QVERIFY(s.tw.load(0).isSelected());
+    QVERIFY(!s.tw.load(1).isSelected());
+    s.tw.selectRect(all, false, true);
+    QVERIFY(s.tw.load(1).isSelected());
+    s.tw.deselectAll();
 
     // without a selection there is nothing to undo
     const int steps = s.stack.count();
