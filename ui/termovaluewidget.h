@@ -26,7 +26,7 @@ public:
     void keyPressEvent(QKeyEvent *e);
 
 signals:
-    void chosen(const double &temp, const int &val);
+    void chosen(const double &temp, const Load::form &typ);
 
 private slots:
     void typChanged();
@@ -42,7 +42,7 @@ private:
     double maxP;
     bool mousePressed;
     static termoValueWidget *instance_;
-    int form;
+    Load::form typ = Load::tempChange;
 
 protected:
     bool eventFilter(QObject *obj, QEvent *event)

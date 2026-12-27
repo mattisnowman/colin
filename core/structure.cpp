@@ -914,7 +914,7 @@ int Structure::reaction_n() const
     int count = 0;
     for(const Node &n : nodes)
         for(int i = 0; i < 3 && n.hasSupport(); i++)
-            count += n.support().fixed(i) || n.support().c(i) != 0;
+            count += n.support().holds(i);
     return count;
 }
 

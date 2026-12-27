@@ -67,7 +67,7 @@ public slots:
     void setDrawCursor(Colin::Action a);
     void setClipCursor(Colin::clipboardAction a);
     void renewCursor(); // its icon follows the light and dark mode
-    void newTemp(double val, int type);
+    void newTemp(double val, Load::form typ);
 
 private slots:
     void endMoveOfErased();

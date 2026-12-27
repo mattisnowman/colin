@@ -331,7 +331,8 @@ void Solver::nodeToBeam(const int &n, const int &j, double row[12]) const
         row[i] = 0;
 
     const int end = j / 3;
-    const double alpha = (end == 0) ? d_alpha_l(n) : d_alpha_r(n);
+    const Node &at = node(end == 0 ? beam(n).leftNodeI() : beam(n).rightNodeI());
+    const double alpha = beam(n).angle() - (at.hasSupport() ? at.angle() : 0);
     const double c = cos(alpha);
     const double s = sin(alpha);
 
@@ -448,17 +449,8 @@ void Solver::make_k()
 
     // springs in the supports
     for(int n = 0; n < node_n; n++)
-    {
-        if(node(n).hasSupport())
-        {
-            if(node(n).support().c_x() != 0)
-                K[k_index[3 * n]][k_index[3 * n]] += node(n).support().c_x();
-            if(node(n).support().c_z() != 0)
-                K[k_index[3 * n + 1]][k_index[3 * n + 1]] += node(n).support().c_z();
-            if(node(n).support().c_phi() != 0)
-                K[k_index[3 * n + 2]][k_index[3 * n + 2]] += node(n).support().c_phi();
-        }
-    }
+        for(int i = 0; i < 3 && node(n).hasSupport(); i++)
+            K[k_index[3 * n + i]][k_index[3 * n + i]] += node(n).support().c(i);
 }
 
 void Solver::keepK()

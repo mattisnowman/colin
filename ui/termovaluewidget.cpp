@@ -11,8 +11,7 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
     setMouseTracking(true);
     setFixedSize(100, 120);
     setAttribute(Qt::WA_TranslucentBackground, true);
-    form = 1;
-    formBut = new QPushButton(colinIcons::instance().icon(Load::tempChange), "", this);
+    formBut = new QPushButton(colinIcons::instance().icon(typ), "", this);
     formBut->setIconSize(QSize(32, 32));
     formBut->setFixedSize(QSize(50, 50));
     formBut->move(100 - 50, 120 - 50);
@@ -40,22 +39,14 @@ void termoValueWidget::finish()
         return;
     termoValueWidget *termo = instance_;
     instance_ = NULL;
-    emit termo->chosen(termo->value, termo->form);
+    emit termo->chosen(termo->value, termo->typ);
     termo->deleteLater();
 }
 
 void termoValueWidget::typChanged()
 {
-    if(form == 1)
-    {
-        form = 2;
-        formBut->setIcon(colinIcons::instance().icon(Load::tempDiffrence));
-    }
-    else
-    {
-        form = 1;
-        formBut->setIcon(colinIcons::instance().icon(Load::tempChange));
-    }
+    typ = typ == Load::tempChange ? Load::tempDiffrence : Load::tempChange;
+    formBut->setIcon(colinIcons::instance().icon(typ));
 }
 
 void termoValueWidget::paintEvent(QPaintEvent *)

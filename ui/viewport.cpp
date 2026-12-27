@@ -907,10 +907,6 @@ void viewport::setDrawCursor(Colin::Action a)
         colinIcons::instance().icon(a).paint(&p, hotspot, hotspot, 32, 32);
         setCursor(QCursor(cpix, 15, 15));
     }
-    else if(a == Colin::drawSelec)
-    {
-        setCursor(QCursor(Qt::ArrowCursor));
-    }
     else if(a == Colin::drawZoomIn)
     {
         setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoomIn).pixmap(QSize(32, 32)), 22, 10));
@@ -996,6 +992,7 @@ void viewport::findMoveObject(QPointF p)
         colinIcons::instance().icon(Colin::drawNode).paint(&painter, 64, 0, 32, 32);
         break;
     case catcher::CatchedLoad:
+    case catcher::CatchedTemp:
         tw->setlastObjectLoad(catched);
         colinIcons::instance().icon(tw->load(catched).typ()).paint(&painter, 64, 0, 32, 32);
         break;
@@ -1009,12 +1006,7 @@ void viewport::findMoveObject(QPointF p)
         tw->setlastObjectClick(tw->load(catched).hotSpot() + QPointF(tw->load(catched).Px(), tw->load(catched).Pz()) * catcher::instance().loadScale(*tw));
         colinIcons::instance().icon(tw->load(catched).typ()).paint(&painter, 64, 0, 32, 32);
         break;
-    case catcher::CatchedTemp:
-        tw->setlastObjectLoad(catched);
-        colinIcons::instance().icon(tw->load(catched).typ()).paint(&painter, 64, 0, 32, 32);
-        break;
     default:
-        Q_ASSERT(true);
         break;
     }
     if(cC != catcher::CatchedNothing)
@@ -1123,11 +1115,7 @@ void viewport::addTemp(QPointF p)
         tw->setlastObjectBeam(nextObject);
         termoValueWidget *termo = new termoValueWidget(this);
         termo->show();
-        termo->move(globalMatrix().map(
-                                      tw->beam(tw->lastObjectBeam()).leftNode().toQPointF() / 2 +
-                                      tw->beam(tw->lastObjectBeam()).rightNode().toQPointF() / 2)
-                        .toPoint() -
-                    QPoint(25, 120));
+        termo->move(globalMatrix().map(tw->beam(nextObject).middleP()).toPoint() - QPoint(25, 120));
         connect(termo, &termoValueWidget::chosen, this, &viewport::newTemp);
     }
 }
@@ -1201,8 +1189,6 @@ void viewport::selectNearest(QPointF p)
         tw->selectBeam(toSelect, true);
         break;
     case catcher::CatchedLoad:
-        tw->selectLoad(toSelect, true);
-        break;
     case catcher::CatchedTemp:
         tw->selectLoad(toSelect, true);
         break;
@@ -1228,24 +1214,12 @@ void viewport::zoomRect(const QRectF &r, const QSizeF &size, bool keepSpace)
     setGlobalMatrix(QTransform(zoom, 0, 0, zoom, dP.x(), dP.y()));
 }
 
-void viewport::newTemp(double val, int type)
+void viewport::newTemp(double val, Load::form typ)
 {
     if(tw->lastObjectBeam() < 0) // undo has removed the beam
         return;
 
-    Load temp;
-    if(type == 1)
-    {
-        temp.setPx(val);
-        temp.setTyp(Load::tempChange);
-    }
-    else
-    {
-        temp.setPz(val);
-        temp.setTyp(Load::tempDiffrence);
-    }
-    temp.setBeam(tw->lastObjectBeam());
-    temp.setSet(tw->currentLoadSet());
-    tw->addLoad(temp);
+    const bool change = typ == Load::tempChange;
+    tw->addLoad(Load(typ, tw->lastObjectBeam(), change ? val : 0, change ? 0 : val, 0, tw->currentLoadSet()));
     tw->setlastObjectBeam(-1);
 }

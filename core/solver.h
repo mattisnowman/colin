@@ -32,24 +32,6 @@ private:
     const inline Node &node(const int &i) const { return nodes[i]; }
     const inline Beam &beam(const int &i) const { return beams[i]; }
     const inline Load &load(const int &i) const { return loads[i]; }
-    const inline Node &leftN(const Beam &b) const { return nodes[b.leftNodeI()]; }
-    const inline Node &rightN(const Beam &b) const { return nodes[b.rightNodeI()]; }
-
-    double d_alpha_l(const int &n) const
-    {
-        if(node(beam(n).leftNodeI()).hasSupport())
-            return beam(n).angle() - node(beam(n).leftNodeI()).angle();
-        else
-            return beam(n).angle();
-    }
-
-    double d_alpha_r(const int &n) const
-    {
-        if(node(beam(n).rightNodeI()).hasSupport())
-            return beam(n).angle() - node(beam(n).rightNodeI()).angle();
-        else
-            return beam(n).angle();
-    }
 
     /* Element helpers, see make_k() for the meaning of the 12 element DOFs. */
     void localStiffness(const int &n, double k[6][6]) const;

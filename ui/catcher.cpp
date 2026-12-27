@@ -172,7 +172,7 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         {
             if((*c & CatchedMiddle) == CatchedMiddle)
             {
-                QPointF middle = t.map((tw.beam(i).leftNode().toQPointF() + tw.beam(i).rightNode().toQPointF()) / 2);
+                QPointF middle = t.map(tw.beam(i).middleP());
                 if((middle - *mouse).manhattanLength() < catchRange_)
                 {
                     *mouse = middle;
