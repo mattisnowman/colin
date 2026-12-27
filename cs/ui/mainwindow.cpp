@@ -58,14 +58,6 @@ MainWindow::MainWindow()
 
 // ----------------------------------------------------------------- actions
 
-QAction *MainWindow::newAction(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                               const std::function<void()> &run, const QString &description)
-{
-    QAction *a = new QAction(name, this);
-    connect(a, &QAction::triggered, this, run);
-    return setUp(a, icon, shortcut, description);
-}
-
 QAction *MainWindow::setUp(QAction *a, const QString &icon, const QKeySequence &shortcut, const QString &description)
 {
     if(!icon.isEmpty())
@@ -76,30 +68,19 @@ QAction *MainWindow::setUp(QAction *a, const QString &icon, const QKeySequence &
     return a;
 }
 
-QAction *MainWindow::newSwitch(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                               const std::function<void()> &run, const QString &description, bool on)
+QAction *MainWindow::newSwitch(const QString &name, const QString &icon, const QKeySequence &shortcut, const QString &description, bool on)
 {
-    QAction *a = newAction(name, icon, shortcut, [] {}, description);
+    QAction *a = setUp(new QAction(name, this), icon, shortcut, description);
     a->setCheckable(true);
     a->setChecked(on);
-    connect(a, &QAction::toggled, this, run);
-    return a;
-}
-
-QAction *MainWindow::newTool(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                             const std::function<void()> &run, const QString &description)
-{
-    QAction *a = newAction(name, icon, shortcut, run, description);
-    a->setCheckable(true);
-    tools->addAction(a);
+    connect(a, &QAction::toggled, this, &MainWindow::applySwitches);
     return a;
 }
 
 /* The description is in the tooltip of the toolbar */
 void MainWindow::initActions()
 {
-    newA = newAction(tr("new"), "", QKeySequence::New, [this]
-                     { newFile(); });
+    newA = newAction(tr("new"), "", QKeySequence::New, &MainWindow::newFile);
     openA = newAction(tr("open"), "open", QKeySequence::Open, [this]
                       {
                           const QString path = QFileDialog::getOpenFileName(this, tr("open file"), QDir::homePath(), tr("cross sections") + " (*" + suffix + ")");
@@ -109,15 +90,13 @@ void MainWindow::initActions()
                       { save(false); });
     saveAsA = newAction(tr("save as"), "", QKeySequence::SaveAs, [this]
                         { save(true); });
-    printA = newAction(tr("print"), "", QKeySequence::Print, [this]
-                       { print(); });
+    printA = newAction(tr("print"), "", QKeySequence::Print, &MainWindow::print);
 #ifdef Q_OS_WASM
     printA->setVisible(false); // Qt can't print in the browser
 #endif
     closeA = newAction(tr("close tab"), "", QKeySequence(tr("Ctrl+W")), [this]
                        { closeTab(pages.indexOf(page)); });
-    quitA = newAction(tr("quit"), "close", QKeySequence::Quit, [this]
-                      { close(); });
+    quitA = newAction(tr("quit"), "close", QKeySequence::Quit, &MainWindow::close);
 
     undoA = setUp(undo.createUndoAction(this, tr("undo")), "undo", QKeySequence::Undo, tr("take back the last change."));
     redoA = setUp(undo.createRedoAction(this, tr("redo")), "redo", QKeySequence::Redo, tr("do it again."));
@@ -172,16 +151,14 @@ void MainWindow::initActions()
     selectA = newTool(tr("select"), "select", QKeySequence(), [this]
                       { page->view()->setSelecting(); }, tr("Click on a part or drag a frame: to the right it selects what is completely inside, to the left all it touches. Keep Ctrl pressed to add to the selection."));
 
-    const auto apply = [this]
-    { applySwitches(); };
     holeA = newAction("", "", QKeySequence(tr("Ctrl+D")), [this]
                       {
                           drawHoles = !drawHoles;
                           applySwitches(); });
-    snapA = newSwitch(tr("snap"), "magnet", QKeySequence(tr("Ctrl+U")), apply,
+    snapA = newSwitch(tr("snap"), "magnet", QKeySequence(tr("Ctrl+U")),
                       tr("The mouse snaps to the grid, to the points of the parts and to orthogonal directions."), true);
     const QSettings saved;
-    treeA = newSwitch(tr("side bar"), "sidebar", QKeySequence(), apply,
+    treeA = newSwitch(tr("side bar"), "sidebar", QKeySequence(),
                       tr("show or hide the list of all parts and the steps of the calculation."), saved.value("MainWindow/tree", true).toBool());
 
     const auto newSymmetry = [this](const QString &name, const QString &icon, bool section::*axis, const QString &description)
@@ -230,6 +207,19 @@ static void showActions(QWidget *w, const QList<QAction *> &actions)
     }
 }
 
+static void addChoices(QMenu *menu, const QStringList &names, int current, const auto &choose)
+{
+    QActionGroup *group = new QActionGroup(menu);
+    for(int i = 0; i < names.size(); i++)
+    {
+        QAction *a = menu->addAction(names[i], menu, [=]
+                                     { choose(i); });
+        a->setCheckable(true);
+        a->setChecked(i == current);
+        group->addAction(a);
+    }
+}
+
 void MainWindow::initMenu()
 {
     showActions(menuBar()->addMenu(tr("&file")), {newA, openA, nullptr, printA, nullptr, saveA, saveAsA, nullptr, closeA, quitA});
@@ -258,19 +248,6 @@ void MainWindow::initMenu()
     QMenu *aboutm = menuBar()->addMenu(tr("&about"));
     aboutm->addAction("Colin-cs", this, &MainWindow::aboutMe);
     aboutm->addAction("Qt", qApp, &QApplication::aboutQt);
-}
-
-void MainWindow::addChoices(QMenu *menu, const QStringList &names, int current, const std::function<void(int)> &choose)
-{
-    QActionGroup *group = new QActionGroup(menu);
-    for(int i = 0; i < names.size(); i++)
-    {
-        QAction *a = menu->addAction(names[i], this, [=]
-                                     { choose(i); });
-        a->setCheckable(true);
-        a->setChecked(i == current);
-        group->addAction(a);
-    }
 }
 
 void MainWindow::initToolBar()

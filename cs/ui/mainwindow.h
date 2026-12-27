@@ -34,16 +34,27 @@ protected:
     void changeEvent(QEvent *e) override;
 
 private:
-    QAction *newAction(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                       const std::function<void()> &run, const QString &description = QString());
     QAction *setUp(QAction *a, const QString &icon, const QKeySequence &shortcut, const QString &description);
-    QAction *newSwitch(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                       const std::function<void()> &run, const QString &description, bool on);
+    template <typename Slot>
+    QAction *newAction(const QString &name, const QString &icon, const QKeySequence &shortcut,
+                       Slot slot, const QString &description = QString())
+    {
+        QAction *a = setUp(new QAction(name, this), icon, shortcut, description);
+        connect(a, &QAction::triggered, this, slot);
+        return a;
+    }
+    QAction *newSwitch(const QString &name, const QString &icon, const QKeySequence &shortcut, const QString &description, bool on);
+    template <typename Slot>
     QAction *newTool(const QString &name, const QString &icon, const QKeySequence &shortcut,
-                     const std::function<void()> &run, const QString &description);
+                     Slot slot, const QString &description)
+    {
+        QAction *a = newAction(name, icon, shortcut, slot, description);
+        a->setCheckable(true);
+        tools->addAction(a);
+        return a;
+    }
     void initActions();
     void initMenu();
-    void addChoices(QMenu *menu, const QStringList &names, int current, const std::function<void(int)> &choose);
     void initToolBar();
 
     void newFile();
