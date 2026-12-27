@@ -119,7 +119,8 @@ private:
     void addDoubleLoad(QPointF p);
 
     wgv_load drawnLoad(const QPointF &pos) const;
-    void addDrawnLoad(const QPointF &p);
+    catcher::CatchCases drawnLoadSnap() const;
+    void addDrawnLoad(QPointF p);
 
     catcher::CatchCases visibleOnly(const catcher::CatchCases &c) const;
     catcher::CatchCases moveSnap() const;

@@ -639,8 +639,17 @@ wgv_load viewport::drawnLoad(const QPointF &pos) const
     return l;
 }
 
-void viewport::addDrawnLoad(const QPointF &p)
+// The second click of a load only gives its size and direction
+catcher::CatchCases viewport::drawnLoadSnap() const
 {
+    return catcher::instance().CasesForAction(vS->toDraw()) &
+           ~(catcher::CatchedNode | catcher::CatchedBeam | catcher::CatchedMiddle | catcher::CatchedBeamEnd);
+}
+
+void viewport::addDrawnLoad(QPointF p)
+{
+    catcher::CatchCases cC = drawnLoadSnap();
+    catcher::instance().doYourWork(&p, &cC, globalMatrix());
     const wgv_load l = drawnLoad(globalMatrix().inverted().map(p));
     tw->beginScript(tr("add load"));
     tw->addLoad(l);
@@ -1252,11 +1261,7 @@ void viewport::addNLoad(QPointF p)
         }
     }
     else
-    {
-        catcher::CatchCases cC = catcher::CatchedOrthoGlob | catcher::CatchedGrid;
-        catcher::instance().doYourWork(&p, &cC, globalMatrix());
         addDrawnLoad(p);
-    }
 }
 
 void viewport::addSLoad(QPointF p)
@@ -1268,11 +1273,7 @@ void viewport::addSLoad(QPointF p)
         tw->setlastObjectClick(globalMatrix().inverted().map(p));
     }
     else
-    {
-        catcher::CatchCases cC = catcher::CatchCases(catcher::CatchStdSLoad) & ~catcher::CatchedBeam;
-        catcher::instance().doYourWork(&p, &cC, globalMatrix());
         addDrawnLoad(p);
-    }
 }
 
 void viewport::addTemp(QPointF p)
@@ -1333,11 +1334,7 @@ void viewport::addDoubleLoad(QPointF p)
         }
     }
     else
-    {
-        catcher::CatchCases cC = catcher::CatchCases(catcher::CatchStdDLoad) & ~catcher::CatchedBeamEnd;
-        catcher::instance().doYourWork(&p, &cC, globalMatrix());
         addDrawnLoad(p);
-    }
 }
 
 // Ctrl or Shift: objects are added to the selection
