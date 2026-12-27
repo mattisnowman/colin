@@ -81,7 +81,11 @@ void libTable::change(const int &row, const int &column)
         name = text;
     }
     else
-        n[column - firstValue] = unitSettings::toNumber(text, &ok) / kinds().at(column - firstValue).factor;
+    {
+        double &value = n[column - firstValue];
+        value = unitSettings::toNumber(text, &ok) / kinds().at(column - firstValue).factor;
+        ok = ok && value > 0;
+    }
 
     if(ok)
     {
