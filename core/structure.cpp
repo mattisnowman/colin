@@ -366,6 +366,20 @@ void Structure::setAngle(const int &o, const double &alphan)
     setSupport(o, b);
 }
 
+void Structure::beginMove()
+{
+    if(!moving)
+        beginScript(tr("move"));
+    moving = true;
+}
+
+void Structure::endMove()
+{
+    if(moving)
+        endScript();
+    moving = false;
+}
+
 void Structure::moveNode(const int &o, const QPointF &p)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));

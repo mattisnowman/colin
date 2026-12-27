@@ -1709,14 +1709,37 @@ void tst_structure::undoSteps()
     {
         s.tw.beginMove();
         s.tw.moveNode(a, QPointF(1, i));
-        QCOMPARE(s.stack.index(), ++steps);
+        s.tw.beginMove();
         s.tw.moveNode(a, QPointF(2, 3 + i));
-        QCOMPARE(s.stack.index(), steps);
         s.tw.endMove();
+        QCOMPARE(s.stack.index(), ++steps);
     }
+    s.tw.endMove(); // nothing was moved
+    QCOMPARE(s.stack.index(), steps);
     s.stack.undo();
     QCOMPARE(s.tw.node(a).z(), 3.);
     s.stack.redo();
+
+    // also if the node gets a support for its displacement
+    s.load(Load::forcedDisplacement, b, vec(0, 0));
+    ++steps;
+    const int l = s.tw.load_n() - 1;
+    for(const double u : {0.01, 0.02})
+    {
+        Load moved = s.tw.load(l);
+        moved.setPx(u);
+        s.tw.beginMove();
+        s.tw.editLoad(l, moved);
+    }
+    s.tw.prepareFor(s.tw.load(l));
+    s.tw.endMove();
+    QCOMPARE(s.stack.index(), ++steps);
+    QVERIFY(s.tw.node(b).hasSupport());
+    s.stack.undo();
+    QVERIFY(!s.tw.node(b).hasSupport());
+    QCOMPARE(s.tw.load(l).Px(), 0.);
+    s.stack.undo();
+    steps -= 2;
 
     // everything else is a step of its own
     s.tw.setX(b, 4);

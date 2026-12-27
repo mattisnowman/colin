@@ -764,9 +764,9 @@ void viewport::openMenu(const QPoint &at)
 
 void viewport::endMove()
 {
-    tw->endMove();
     if(tw->lastObjectLoad() >= 0)
         tw->prepareFor(tw->load(tw->lastObjectLoad()));
+    tw->endMove();
     tw->setlastObjectBeam(-1);
     tw->setlastObjectNode(-1);
     tw->setlastObjectLoad(-1);
@@ -840,17 +840,22 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
                 break;
             case catcher::CatchedNode:
                 fuzzyNull(&p);
+                tw->beginMove();
                 tw->moveNode(tw->lastObjectNode(), p);
                 break;
             case catcher::CatchedLoad:
             case catcher::CatchedTemp:
                 if(cC != catcher::CatchedNothing && tw->load(tw->lastObjectLoad()).at() != catched)
+                {
+                    tw->beginMove();
                     tw->setPos(tw->lastObjectLoad(), catched);
+                }
                 break;
             case catcher::CatchedLoadHotSpot:
             {
                 Load l = tw->load(tw->lastObjectLoad());
                 l.setP((tw->lastObjectClick() - p) / catcher::instance().loadScale(*tw));
+                tw->beginMove();
                 tw->editLoad(tw->lastObjectLoad(), l);
                 break;
             }
@@ -980,7 +985,6 @@ void viewport::findMoveObject(QPointF p)
     if(cC != catcher::CatchedNothing)
         tw->setlastObjectClick(globalMatrix().inverted().map(p));
     movingObject = cC;
-    tw->beginMove();
     QPixmap movingPix(QSize(3 * 32, 32));
     movingPix.fill(QColor(0, 0, 0, 0));
     QPainter painter(&movingPix);

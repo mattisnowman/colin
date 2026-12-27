@@ -14,7 +14,7 @@ class editCommand : public QUndoCommand
 {
 public:
     editCommand(Structure *tw, const int &index, const T &before, const T &after, const QString &text) :
-        QUndoCommand(text), tw(tw), index(index), move(tw->currentMove()), before(before), after(after)
+        QUndoCommand(text), tw(tw), index(index), before(before), after(after)
     {
     }
     void undo() { tw->commandEdit(index, before); }
@@ -22,9 +22,9 @@ public:
     int id() const { return 1; } // Qt only calls mergeWith() with one
     bool mergeWith(const QUndoCommand *other)
     {
-        // moving an object with the mouse is one undo step
+        // while an object is moved with the mouse only its last position counts
         const editCommand *next = dynamic_cast<const editCommand *>(other);
-        if(!next || next->index != index || next->move != move || move == 0)
+        if(!next || next->index != index || !tw->isMoving())
             return false;
         after = next->after;
         return true;
@@ -33,7 +33,6 @@ public:
 private:
     Structure *tw;
     int index;
-    int move;
     T before, after;
 };
 

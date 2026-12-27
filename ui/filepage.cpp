@@ -19,6 +19,7 @@ filePage::filePage(document *doc, QWidget *parent) :
     viewports_ = new cWidget(tw, this);
     connect(calculation, &calculationView::pointed, viewports_, &cWidget::setMarks);
     connect(doc->undoStack(), &QUndoStack::indexChanged, viewports_, &cWidget::repaintyourChildren);
+    connect(tw, &Structure::outdated, viewports_, &cWidget::repaintyourChildren); // while an object is moved
     addWidget(sideBar_);
     addWidget(viewports_);
     setStretchFactor(1, 1); // the side bar keeps its width

@@ -197,10 +197,11 @@ public:
     const QPointF &lastObjectClick() const { return lOClick; }
     void setlastObjectClick(const QPointF &p) { lOClick = p; }
 
-    // while an object is moved with the mouse, all its edits are one undo step
-    void beginMove() { move = ++moves; }
-    void endMove() { move = 0; }
-    const int &currentMove() const { return move; } // 0 for none
+    // Everything that is changed while an object is moved with the mouse is one undo step.
+    // beginMove() is called before every change, without one there is no step
+    void beginMove();
+    void endMove();
+    bool isMoving() const { return moving; }
 
     void calculateShapes() const;
 
@@ -274,8 +275,7 @@ private:
     int lONode;
     int lOLoad;
     QPointF lOClick;
-    int move = 0;
-    int moves = 0;
+    bool moving = false;
 
     QObject *calculationThread;
 
