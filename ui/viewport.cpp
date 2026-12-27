@@ -602,6 +602,11 @@ QPointF viewport::basePointAt(QPointF p) const
 void viewport::mousePressEvent(QMouseEvent *e)
 {
     QPointF p = e->position();
+    if(vS->toClip() != Colin::noRequest && e->button() != Qt::LeftButton)
+    {
+        removeToPaste(); // like Esc
+        return;
+    }
     if(vS->toClip() == Colin::pasteRequest)
     {
         vS->setClipBoard(Colin::noRequest);
