@@ -225,6 +225,21 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
     // loads
     if((*c & CatchedLoad) == CatchedLoad)
     {
+        for(i = 0; i < tw.load_n(); i++)
+        {
+            const Load &l = tw.load(i);
+            if(l.isTemperature() || !l.shape().isEmpty()) // see nearestLoad()
+                continue;
+            const QPointF node = l.isOnBeam() ? QPointF() : tw.node(l.at()).toQPointF();
+            const QLineF line = l.isOnBeam() ? tw.beam(l.at()).toQLineF() : QLineF(node, node);
+            const double scale = l.has(Load::Phi) ? arcScale(tw, l.isDisplacement(), t.m11()) : tw.scaleP() * t.m11();
+            for(const QPolygonF &arrow : structPainter::blockArrows(l, t.map(line), scale))
+                if(arrow.containsPoint(*mouse, Qt::OddEvenFill))
+                {
+                    *c = CatchedLoad;
+                    return i;
+                }
+        }
         i = tw.nearestLoad(t.inverted().map(*mouse), catchRange_ / t.m11());
         if(i > -1)
         {

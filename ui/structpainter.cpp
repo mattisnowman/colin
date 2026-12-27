@@ -130,6 +130,33 @@ static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const d
     return bent;
 }
 
+// degrees of the arc of a moment, which is as long as the arrow of a force would be
+static double arcAngle(const double &length)
+{
+    return qBound(-300., length / structPainter::momentRad * 180 / M_PI, 300.);
+}
+
+QList<QPolygonF> structPainter::blockArrows(const Load &l, const QLineF &line, const double &scale)
+{
+    const double angle = arcAngle(l.M() * scale);
+    if(!l.isOnBeam())
+        return {blockArcArrow(line.p1(), momentRad, 90 - angle / 2, angle)};
+
+    const QPointF end = l.isLeft() ? line.p1() : line.p2();
+    QTransform t = QTransform().translate(end.x(), end.y()).rotate(-line.angle()).translate(l.isLeft() ? 5 : -5, 0);
+    if(l.has(Load::Phi))
+    {
+        const double gap = 12;
+        return {t.map(blockArcArrow(QPointF(-momentRad - gap, 0), momentRad, -angle / 2, angle)),
+                t.map(blockArcArrow(QPointF(momentRad + gap, 0), momentRad, 180 + angle / 2, -angle))};
+    }
+    // the second one is the first one turned around
+    const QLineF P(QPointF(), QPointF(l.Px(), l.Pz()) * scale);
+    t.rotate(-P.angle());
+    const QPolygonF arrow = blockArrow(P.length()).translated(-P.length() / 2, 13);
+    return {t.map(arrow), t.rotate(180).map(arrow)};
+}
+
 structPainter::structPainter()
 {
     v = &viewPortSettings::instance();
@@ -156,12 +183,6 @@ bool structPainter::setHalo(const bool &selected, const double &width)
     p->setPen(QPen(faded(color(Colin::C_Selection), 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin)); // round ends of long lines are slow
     p->setBrush(Qt::NoBrush);
     return selected;
-}
-
-// degrees, the arc is as long as the arrow of a force would be
-double structPainter::momentAngle(const double &M) const
-{
-    return qBound(-300., M * scaleM * trm.m11() / momentRad * 180 / M_PI, 300.);
 }
 
 // with space for the symbols and labels around it
@@ -385,7 +406,7 @@ void structPainter::drawReactions(const NodeResult &r, const QPointF &po)
     const QString text = notebook::text(r.am * MPREFIX);
     if(text != "0")
     {
-        const double angle = momentAngle(r.am);
+        const double angle = arcAngle(r.am * scaleM * trm.m11());
         drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
                   notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.unitM());
@@ -783,7 +804,7 @@ void structPainter::drawNodeLoad(const Load &l, const QPointF &po)
     if(l.typ() == Load::nodeLoad)
         drawLoad(l, po);
     else if(l.typ() == Load::moment)
-        drawMoment(l, po);
+        drawBlocks(l, blockArrows(l, QLineF(po, po), scaleM * trm.m11()));
     else
         drawDisplacement(l, po);
 }
@@ -819,12 +840,6 @@ void structPainter::drawLoad(const Load &l, const QPointF &po)
     drawHotSpot(P.p1());
 }
 
-void structPainter::drawMoment(const Load &l, const QPointF &po)
-{
-    const double angle = momentAngle(l.M());
-    drawBlocks(l, {blockArcArrow(po, momentRad, 90 - angle / 2, angle)});
-}
-
 void structPainter::drawTemp(const Load &l, const QLineF &line)
 {
     if(!isVisible(QRectF(line.p1(), line.p2())))
@@ -857,21 +872,7 @@ void structPainter::drawTemp(const Load &l, const QLineF &line)
 void structPainter::drawDoubleLoad(const Load &l, const QLineF &line)
 {
     Q_ASSERT(l.isDouble());
-    const QPointF end = l.isLeft() ? line.p1() : line.p2();
-    QTransform t = QTransform().translate(end.x(), end.y()).rotate(-line.angle()).translate(l.isLeft() ? 5 : -5, 0);
-
-    if(l.has(Load::Phi))
-    {
-        const double angle = momentAngle(l.M()), gap = 12;
-        drawBlocks(l, {t.map(blockArcArrow(QPointF(-momentRad - gap, 0), momentRad, -angle / 2, angle)),
-                       t.map(blockArcArrow(QPointF(momentRad + gap, 0), momentRad, 180 + angle / 2, -angle))});
-        return;
-    }
-    // the second one is the first one turned around
-    const QLineF P(0, 0, l.Px() * scaleP * trm.m11(), l.Pz() * scaleP * trm.m11());
-    t.rotate(-P.angle());
-    const QPolygonF arrow = blockArrow(P.length()).translated(-P.length() / 2, 13);
-    drawBlocks(l, {t.map(arrow), t.rotate(180).map(arrow)});
+    drawBlocks(l, blockArrows(l, line, (l.has(Load::Phi) ? scaleM : scaleP) * trm.m11()));
 }
 
 void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, const double &value, const QColor &ink, const bool &hasFocus, double *max, double *min)

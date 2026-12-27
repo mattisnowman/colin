@@ -868,7 +868,7 @@ int Structure::nearestLoad(const QPointF &p, const double &maxabs) const
     for(int i = 0; i < load_n(); i++)
     {
         const Load &l = load(i);
-        if(!l.isOnBeam() && isNear(p, QLineF(l.shape().value(0), l.shape().value(1)), &distance))
+        if(l.shape().size() == 2 && isNear(p, QLineF(l.shape()[0], l.shape()[1]), &distance)) // not a moment
             return i;
         if(l.isDistributed() && l.shape().containsPoint(p, Qt::OddEvenFill))
             return i;

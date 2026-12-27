@@ -2030,6 +2030,13 @@ void tst_structure::nearestLoad()
         QCOMPARE(find(-1.5, 0), -1);
         QCOMPARE(find(0.5, 0), -1);
     }
+
+    // a moment has no shape, it must not be found at the origin
+    structure s;
+    s.node(5, 5);
+    s.load(Load::moment, 0, vec(0, 0, 1e4));
+    s.tw.calculateShapes();
+    QCOMPARE(s.tw.nearestLoad(QPointF(0, 0), 0.1), -1);
 }
 
 void tst_structure::removeWhileDrawing()

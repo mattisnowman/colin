@@ -34,6 +34,8 @@ public:
     void drawTemp(const Load &l, const QLineF &line);
     void drawDoubleLoad(const Load &l, const QLineF &line);
 
+    // The arrows of a moment, rotation or double load, on the screen like the line. scale: pixels for 1 N, 1 Nm or 1 rad
+    static QList<QPolygonF> blockArrows(const Load &l, const QLineF &line, const double &scale);
     static QPen roundPen(const QColor &color, const double &width);
     static void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head);
     static void drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head);
@@ -110,10 +112,8 @@ private:
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
     void drawHotSpot(const QPointF &po);
     void drawLoad(const Load &l, const QPointF &po);
-    void drawMoment(const Load &l, const QPointF &po);
     void drawDisplacement(const Load &l, const QPointF &po);
     void drawBlocks(const Load &l, const QList<QPolygonF> &arrows);
-    double momentAngle(const double &M) const;
 
     const Structure *struct_;
     QColor loadColor(const Load &l) const;
