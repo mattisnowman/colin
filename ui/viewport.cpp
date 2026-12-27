@@ -218,251 +218,125 @@ void viewport::drawCursorAxes(QPainter *p)
     if(childAt(cursorpos.toPoint())) // mouse is over a button or the selection widget
         return;
 
+    const Colin::Action toDraw = vS->toDraw();
+    const Colin::clipboardAction toClip = vS->toClip();
+    const bool hasFirst = tw->lastObjectNode() > -1 || tw->lastObjectBeam() > -1; // of two clicks
+    const bool drawsLoad = hasFirst && Colin::testForLoad(toDraw);
+
     // snap the cursor
-
-    int aditional = -1;
-    bool unignoreableSnap = false;
-
-    catcher::CatchCases cC;
-
-    if((vS->toClip() == Colin::copybasePointRequest) ||
-       (vS->toClip() == Colin::cutbasePointRequest) ||
-       (vS->toClip() == Colin::pasteRequest))
+    catcher::CatchCases cC = catcher::instance().CasesForAction(toDraw);
+    bool always = toDraw != Colin::drawNode && toDraw != Colin::drawBeam && !hasFirst; // the others need an object
+    if(toClip == Colin::pasteLoadRequestBeam || toClip == Colin::pasteLoadRequestNode)
     {
-        // snap for copy & paste
+        cC = toClip == Colin::pasteLoadRequestBeam ? catcher::CatchedBeam : catcher::CatchedNode;
+        always = true;
+    }
+    else if(toClip != Colin::noRequest)
+    {
         cC = catcher::CatchedNode | catcher::CatchedGrid;
+        always = false;
     }
-    else if(vS->toClip() == Colin::pasteLoadRequestBeam)
-    {
-        cC = catcher::CatchedBeam;
-        unignoreableSnap = true;
-    }
-    else if(vS->toClip() == Colin::pasteLoadRequestNode)
-    {
-        cC = catcher::CatchedNode;
-        unignoreableSnap = true;
-    }
-    else if(vS->toDraw() == Colin::drawMove)
+    else if(toDraw == Colin::drawMove && moveSnap() != catcher::CatchedNothing)
     {
         cC = moveSnap();
-        if(cC == catcher::CatchedNothing)
-        {
-            cC = catcher::CatchStdMove;
-            unignoreableSnap = true;
-        }
+        always = false;
     }
-    else if((vS->toDraw() & Colin::drawBearing) == Colin::drawBearing)
-    {
-        unignoreableSnap = true;
-        cC = catcher::CatchedNode;
-    }
-    else if((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint)
-    {
-        unignoreableSnap = true;
-        cC = catcher::instance().CasesForAction(Colin::drawJoint);
-    }
-    else if(vS->toDraw() == Colin::drawSelec)
-    {
-        unignoreableSnap = true;
-        cC = catcher::instance().CasesForAction(vS->toDraw());
-    }
-    else if((vS->toDraw() == Colin::drawULoad ||
-             vS->toDraw() == Colin::drawILoad ||
-             vS->toDraw() == Colin::drawDLoad ||
-             vS->toDraw() == Colin::drawTemp) &&
-            tw->lastObjectBeam() == -1)
-    {
-        unignoreableSnap = true;
-        cC = catcher::instance().CasesForAction(vS->toDraw());
-    }
-    else if(Colin::testForNLoad(vS->toDraw()) &&
-            tw->lastObjectNode() == -1)
-    {
-        unignoreableSnap = true;
-        cC = catcher::instance().CasesForAction(vS->toDraw());
-    }
-    else if(Colin::testForDoubleLoad(vS->toDraw()) &&
-            tw->lastObjectBeam() == -1)
-    {
-        unignoreableSnap = true;
-        cC = catcher::CatchedBeamEnd;
-    }
-    else
-    {
-        // snap for normal actions
-        cC = catcher::instance().CasesForAction(vS->toDraw());
-    }
-
+    else if(drawsLoad)
+        cC = drawnLoadSnap();
     cC = visibleOnly(cC);
-
-    // the second click of a load only gives its size and direction
-    if(Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1)
-        cC = cC & ~(catcher::CatchedNode | catcher::CatchedBeam | catcher::CatchedMiddle);
-    if(vS->toDraw() != Colin::drawMove && tw->lastObjectBeam() > -1)
-        cC = cC & ~(catcher::CatchedBeam | catcher::CatchedBeamEnd);
-    int first = catcher::instance().doYourWork(&cursorpos, &cC, globalMatrix(), &aditional, unignoreableSnap);
+    int aditional = -1;
+    const int first = catcher::instance().doYourWork(&cursorpos, &cC, globalMatrix(), &aditional, always);
+    QPointF globalpos = globalMatrix().inverted().map(cursorpos);
 
     // set the tooltip
-
-    // tooltips for copy & paste
-
-    if(vS->toClip() == Colin::copybasePointRequest)
+    const colinIcons &icons = colinIcons::instance();
+    QIcon icon = cC == catcher::CatchedNothing ? QIcon() : icons.icon(cC);
+    QString text = coordinates(globalpos), hint;
+    QPixmap results;
+    const bool canDrag = toDraw == Colin::drawMove && movingObject == catcher::CatchedNothing;
+    const bool hasResults = canDrag && !tw->activeResults().isEmpty();
+    if(toClip == Colin::copybasePointRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Copy),
-                     coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("click on the base point to copy the selection"));
+        icon = icons.icon(Colin::Copy);
+        hint = tr("click on the base point to copy the selection");
     }
-    else if(vS->toClip() == Colin::cutbasePointRequest)
+    else if(toClip == Colin::cutbasePointRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Cut),
-                     coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("click on the base point to cut the selection"));
+        icon = icons.icon(Colin::Cut);
+        hint = tr("click on the base point to cut the selection");
     }
-    else if(vS->toClip() == Colin::pasteRequest)
+    else if(toClip != Colin::noRequest)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Paste),
-                     coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("click where the base point should be"));
+        icon = icons.icon(Colin::Paste);
+        hint = toClip == Colin::pasteRequest ? tr("click where the base point should be") : tr("click on the node or beam that gets the load");
     }
-    else if(vS->toClip() == Colin::pasteLoadRequestBeam ||
-            vS->toClip() == Colin::pasteLoadRequestNode)
+    else if(drawsLoad && cC == catcher::CatchedNothing)
     {
-        tooltip->set(colinIcons::instance().icon(Colin::Paste),
-                     coordinates(globalMatrix().inverted().map(cursorpos)),
-                     tr("click on the node or beam that gets the load"));
+        icon = icons.icon(toDraw);
+        text = loadText(drawnLoad(globalpos));
     }
-    else if(vS->toDraw() == Colin::drawTemp && termoValueWidget::hasInstance())
-    {
-        tooltip->hide();
-    }
-    else if(vS->toDraw() == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && cC != catcher::CatchedOrthoLokal) // show local coordinates in the tooltip
+    else if(toDraw == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && cC != catcher::CatchedOrthoLokal)
     {
         wgv_load l = tw->load(tw->lastObjectLoad());
-        l.setP((tw->lastObjectClick() - globalMatrix().inverted().map(cursorpos)) / catcher::instance().loadScale());
-        tooltip->set(colinIcons::instance().icon(l.typ()), loadText(l), "");
-    }
-    else if(cC == catcher::CatchedNothing &&
-            ((Colin::testForNLoad(vS->toDraw()) && tw->lastObjectNode() > -1) ||
-             ((Colin::testForBLoad(vS->toDraw()) || Colin::testForDoubleLoad(vS->toDraw())) && tw->lastObjectBeam() > -1)))
-    {
-        tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                     loadText(drawnLoad(globalMatrix().inverted().map(cursorpos))),
-                     "");
+        l.setP((tw->lastObjectClick() - globalpos) / catcher::instance().loadScale());
+        icon = icons.icon(l.typ());
+        text = loadText(l);
     }
     else
-    {
-        QString extend;
-        QPixmap results;
-
-        // tooltips for moving, with a text that explains how to move objects
-        if(vS->toDraw() == Colin::drawMove)
-        {
-            if(movingObject == catcher::CatchedNothing)
-            {
-                switch(cC)
-                {
-                case catcher::CatchedNode:
-                    extend = tr("drag to move the node");
-                    if(!tw->activeResults().isEmpty())
-                        results = nodeResults(this, tw, first);
-                    break;
-                case catcher::CatchedBeam:
-                    if(!tw->activeResults().isEmpty())
-                        results = beamResults(this, tw, first,
-                                              tw->beam(first).transform().inverted().map(globalMatrix().inverted().map(cursorpos)).x());
-                    break;
-                case catcher::CatchedLoadHotSpot:
-                    extend = tr("drag to change the load");
-                    break;
-                case catcher::CatchedLoad:
-                    extend = tr("drag to move the load");
-                    break;
-                case catcher::CatchedTemp:
-                    extend = tr("drag to move the temperature");
-                    break;
-                default:
-                    break;
-                }
-            }
-        }
-
-        // tooltips for normal actions
         switch(cC)
         {
-        case catcher::CatchedNothing:
-            tooltip->set(QIcon(),
-                         coordinates(globalMatrix().inverted().map(cursorpos)),
-                         extend);
-            break;
-        case catcher::CatchedGrid:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         coordinates(globalMatrix().inverted().map(cursorpos)),
-                         extend);
-            break;
         case catcher::CatchedNode:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         tr("node #") + QString::number(first),
-                         extend, results);
+            text = tr("node #") + QString::number(first);
+            hint = tr("drag to move the node");
+            if(hasResults)
+                results = nodeResults(this, tw, first);
             break;
         case catcher::CatchedBeam:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam #") + QString::number(first),
-                         extend, results);
-            break;
-        case catcher::CatchedLoadHotSpot:
-            tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
-                         tr("load #") + QString::number(first),
-                         extend);
-            break;
-        case catcher::CatchedLoad:
-            tooltip->set(colinIcons::instance().icon(tw->load(first).typ()),
-                         tr("load #") + QString::number(first),
-                         extend);
+        case catcher::CatchedMiddle:
+            text = tr("beam #") + QString::number(first);
+            if(hasResults)
+                results = beamResults(this, tw, first, tw->beam(first).transform().inverted().map(globalpos).x());
             break;
         case catcher::CatchedCrossing:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam #") + QString::number(first) +
-                             "\n" + tr("beam #") + QString::number(aditional),
-                         extend);
+            text = tr("beam #") + QString::number(first) + "\n" + tr("beam #") + QString::number(aditional);
             break;
-        case catcher::CatchedMiddle:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         tr("beam #") + QString::number(first),
-                         "");
+        case catcher::CatchedLoadHotSpot:
+        case catcher::CatchedLoad:
+            icon = icons.icon(tw->load(first).typ());
+            text = tr("load #") + QString::number(first);
+            hint = cC == catcher::CatchedLoad ? tr("drag to move the load") : tr("drag to change the load");
             break;
         case catcher::CatchedTemp:
-            tooltip->set(colinIcons::instance().icon(cC),
-                         tr("temperature #") + QString::number(first),
-                         extend);
+            text = tr("temperature #") + QString::number(first);
+            hint = tr("drag to move the temperature");
             break;
         case catcher::CatchedOrthoGlob:
         case catcher::CatchedOrthoLokal:
-        {
-            const QPointF pos = globalMatrix().inverted().map(cursorpos);
-            QString size;
-            if(vS->toDraw() == Colin::drawBeam)
-                size = unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), pos).length()) + " m";
+            text = tr("orthogonal: ");
+            if(toDraw == Colin::drawBeam)
+                text += unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalpos).length()) + " m";
             else
             {
-                const wgv_load l = vS->toDraw() == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(pos);
-                const loadValue v(l, wgv_load::X);
-                size = unitSettings::instance().text(QLineF(tw->lastObjectClick(), pos).length() * v.factor / fabs(catcher::instance().loadScale())) + " " + v.unit;
+                const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(globalpos), wgv_load::X);
+                text += unitSettings::instance().text(QLineF(tw->lastObjectClick(), globalpos).length() * v.factor / fabs(catcher::instance().loadScale())) + " " + v.unit;
             }
-            tooltip->set(colinIcons::instance().icon(cC), tr("orthogonal: ") + size, "");
             break;
-        }
         case catcher::CatchedBeamEnd:
-            tooltip->set(colinIcons::instance().icon(vS->toDraw()),
-                         tr("%1 at the %2 end of beam #%3")
-                             .arg((vS->toDraw() & Colin::drawJoint) == Colin::drawJoint ? tr("add hinge") : tr("add double force or moment"),
-                                  aditional == 0 ? tr("left") : tr("right"),
-                                  QString::number(first)),
-                         "");
+            icon = icons.icon(toDraw);
+            text = tr("%1 at the %2 end of beam #%3")
+                       .arg((toDraw & Colin::drawJoint) == Colin::drawJoint ? tr("add hinge") : tr("add double force or moment"),
+                            aditional == 0 ? tr("left") : tr("right"),
+                            QString::number(first));
+            break;
+        default: // nothing or the grid
             break;
         }
-    }
-
-    QPointF globalpos = globalMatrix().inverted().map(cursorpos);
+    if(toClip == Colin::noRequest && !canDrag)
+        hint.clear();
+    if(toClip == Colin::noRequest && toDraw == Colin::drawTemp && termoValueWidget::hasInstance())
+        tooltip->hide();
+    else
+        tooltip->set(icon, text, hint, results);
 
     // show 0.00 instead of x.xxe-10
     if(cC == catcher::CatchedGrid)
