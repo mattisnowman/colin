@@ -174,6 +174,8 @@ void treeView::deleteRow(QTreeWidgetItem *row)
     do
         next = parent->child(++i);
     while(next && next->isHidden());
+    if(QWidget *editor = indexWidget(currentIndex())) // its value could get into another object
+        closeEditor(editor, QAbstractItemDelegate::NoHint);
     if(currentItem() == row || (currentItem() && currentItem()->parent() == row)) // Qt would also select the next one
         setCurrentItem(next ? next : parent, currentColumn(), QItemSelectionModel::NoUpdate);
     delete row;

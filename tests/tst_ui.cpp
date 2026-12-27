@@ -30,7 +30,11 @@ private:
     {
         nodes,
         beams,
-        loads
+        loads,
+        temperatures,
+        displacements,
+        loadSets,
+        combinations
     };
 
     MainWindow *window;
@@ -60,11 +64,16 @@ private:
         QCOMPARE(structure().load_n(), 2);
     }
 
+    QModelIndex cell(const list &l, const int &row, const int &column) const
+    {
+        const QAbstractItemModel *model = page()->tree()->model();
+        return model->index(row, column, model->index(l, 0));
+    }
+
     // clicks on a cell of the tree and writes into it, it stays open
-    void write(const list &l, const int &row, const int &column, const QString &text)
+    void write(const QModelIndex &cell, const QString &text)
     {
         treeView *tree = page()->tree();
-        const QModelIndex cell = tree->model()->index(row, column, tree->model()->index(l, 0));
         tree->scrollTo(cell);
         QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
         QLineEdit *editor = qobject_cast<QLineEdit *>(QApplication::focusWidget());
@@ -73,9 +82,9 @@ private:
         QTest::keyClicks(editor, text);
     }
 
-    void enter(const list &l, const int &row, const int &column, const QString &text)
+    void enter(const QModelIndex &cell, const QString &text)
     {
-        write(l, row, column, text);
+        write(cell, text);
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
         QApplication::processEvents(); // Qt writes the value later
     }
@@ -141,12 +150,51 @@ private slots:
     void editInTree()
     {
         drawBeamWithLoads();
-        enter(loads, 1, 3, "5000");
+        enter(cell(loads, 1, 3), "5000");
         QCOMPARE(structure().load(1).Pz(), 5000.);
-        enter(loads, 1, 3, "wrong");
+        enter(cell(loads, 1, 3), "wrong");
         QCOMPARE(structure().load(1).Pz(), 5000.);
-        enter(nodes, 1, 1, "5");
+        enter(cell(nodes, 1, 1), "5");
         QCOMPARE(structure().node(1).toQPointF(), QPointF(5, 2));
+    }
+
+    // the value must not get into another load
+    void deleteWithOpenCell()
+    {
+        drawBeamWithLoads();
+        const double before = structure().load(1).Pz();
+        write(cell(loads, 0, 3), "777");
+        trigger("delete");
+        QCOMPARE(structure().load_n(), 1);
+        QCOMPARE(structure().load(0).Pz(), before);
+    }
+
+    void deleteLoadSetWithOpenFactor()
+    {
+        Structure *tw = page()->doc()->structure();
+        tw->addLoadSet(LoadSet("dead"));
+        tw->addLoadSet(LoadSet("live"));
+        Combination both("both");
+        both.addLoadSet(0, 1);
+        both.addLoadSet(1, 1.5);
+        tw->addCombination(both);
+        write(cell(combinations, 0, 0).model()->index(0, 2, cell(combinations, 0, 0)), "777");
+        trigger("delete");
+        page()->tree()->viewport()->setFocus(); // an open cell would write its value
+        QCOMPARE(tw->combination(0).count(), 1);
+        QCOMPARE(tw->combination(0).fac(0), 1.5);
+    }
+
+    void undoWithOpenCell()
+    {
+        drawBeamWithLoads();
+        write(cell(loads, 1, 3), "777");
+        trigger("undo");
+        trigger("undo");
+        QCOMPARE(structure().load_n(), 0);
+        trigger("redo");
+        trigger("redo");
+        QCOMPARE(structure().load_n(), 2);
     }
 
     void undoEverything()
@@ -208,7 +256,7 @@ private slots:
         drawBeamWithLoads();
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());
-        enter(nodes, 1, 1, "5"); // the results are gone
+        enter(cell(nodes, 1, 1), "5"); // the results are gone
         QVERIFY(!structure().isCalculated());
     }
 };
