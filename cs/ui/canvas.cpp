@@ -131,11 +131,16 @@ QPointF canvas::snapped(const QPointF &p, const QList<part> &others) const
 {
     if(!snap)
         return p;
-    const QPointF result = nearestCorner(others, p, catchRange / t.m11());
-    if(result != p)
-        return result;
-    const double step = grid::step(t.m11());
-    return QPointF(std::round(p.x() / step) * step, std::round(p.y() / step) * step);
+    const double range = catchRange / t.m11(), cell = grid::cell(t.m11());
+    const QPointF corner = nearestCorner(others, p, range);
+    if(corner != p)
+        return corner;
+    const auto toLine = [&](double x)
+    {
+        const double line = std::round(x / cell) * cell;
+        return std::abs(line - x) < range ? line : x;
+    };
+    return QPointF(toLine(p.x()), toLine(p.y()));
 }
 
 // the smallest one, a large part would hide what is inside of it

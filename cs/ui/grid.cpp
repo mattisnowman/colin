@@ -34,21 +34,15 @@ static int exponent(double zoom)
     return int(std::ceil(std::log10(smallest / zoom)));
 }
 
-static double cell(double zoom)
+double grid::cell(double zoom)
 {
     return std::pow(10., exponent(zoom));
 }
 
-double grid::step(double zoom)
-{
-    const double pixels = cell(zoom) * zoom;
-    return cell(zoom) / (pixels < 50 ? 2 : (pixels < 100 ? 5 : 10));
-}
-
 void grid::draw(QPainter *p, const QTransform &t, const QRect &rect, const colors &c)
 {
-    const double zoom = t.m11();
-    gridLines::draw(p, QPointF(t.dx(), t.dy()), rect, cell(zoom) * zoom, step(zoom) * zoom, c.background, c.grid);
+    p->fillRect(rect, c.background);
+    gridLines::draw(p, QPointF(t.dx(), t.dy()), rect, cell(t.m11()) * t.m11(), c.grid);
 }
 
 void grid::drawOrigin(QPainter *p, const QTransform &t)

@@ -32,23 +32,13 @@ QColor gridLines::axisColor(int direction)
     return colors[direction];
 }
 
-static void drawLines(QPainter *p, const QPointF &origin, const QRectF &rect, double distance)
+void gridLines::draw(QPainter *p, const QPointF &origin, const QRect &rect, double distance, const QColor &color)
 {
+    p->setPen(color);
     for(double x = std::fmod(origin.x(), distance); x < rect.right(); x += distance)
         p->drawLine(QLineF(x, rect.top(), x, rect.bottom()));
     for(double y = std::fmod(origin.y(), distance); y < rect.bottom(); y += distance)
         p->drawLine(QLineF(rect.left(), y, rect.right(), y));
-}
-
-void gridLines::draw(QPainter *p, const QPointF &origin, const QRect &rect, double cell, double fine, const QColor &background, const QColor &color)
-{
-    const auto mixed = [](int line, int behind)
-    { return line / 3 + behind * 2 / 3; };
-    p->fillRect(rect, background);
-    p->setPen(QPen(QColor(mixed(color.red(), background.red()), mixed(color.green(), background.green()), mixed(color.blue(), background.blue())), 0.1));
-    drawLines(p, origin, rect, fine);
-    p->setPen(QPen(color, 1));
-    drawLines(p, origin, rect, cell);
 }
 
 // 10^exponent meters
@@ -80,8 +70,7 @@ void gridLines::drawScale(QPainter *p, double cell, int exponent, const QColor &
 void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, QColor color)
 {
     color.setAlpha(30);
-    p->setPen(color);
-    drawLines(p, origin, rect, 20);
+    draw(p, origin, rect, 20, color);
 }
 
 void gridLines::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)

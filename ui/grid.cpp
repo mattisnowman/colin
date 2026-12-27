@@ -56,8 +56,8 @@ double grid::cellSize(double zoom, int *exponent) const
 
 void grid::drawGrid(QPainter *p, const QTransform &t, const QRect &rect)
 {
-    const double z = cellSize(t.m11());
-    gridLines::draw(p, QPointF(t.dx(), t.dy()), rect, z, z < (maxabs + minabs) / 2 ? z / 2 : z / 4, backgroundColor(), gridColor());
+    p->fillRect(rect, backgroundColor());
+    gridLines::draw(p, QPointF(t.dx(), t.dy()), rect, cellSize(t.m11()), gridColor());
 }
 
 void grid::drawCordsys(QPainter *p)

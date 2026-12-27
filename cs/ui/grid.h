@@ -34,7 +34,7 @@
  * the zoom is in pixels per meter */
 namespace grid
 {
-    double step(double zoom); // between the thin lines, the drawing snaps to them
+    double cell(double zoom); // the drawing snaps to its lines
     void draw(QPainter *p, const QTransform &t, const QRect &rect, const colors &c);
     void drawOrigin(QPainter *p, const QTransform &t);
     void drawScale(QPainter *p, double zoom, const colors &c); // a bracket as long as one cell
