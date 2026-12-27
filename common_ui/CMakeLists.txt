@@ -13,6 +13,7 @@ add_library(colin_common_ui STATIC
     dropdown.h
     gridlines.cpp
     gridlines.h
+    newslabel.h
     savedialog.cpp
     savedialog.h
     selectorbox.h

@@ -193,6 +193,7 @@ public:
     int reaction_n() const; // of the supports, also with springs
     int hinge_n() const;    // without springs
     int indeterminacy() const { return reaction_n() + 3 * beam_n() - 3 * node_n() - hinge_n(); }
+    QStringList warnings() const; // why it can't be calculated
 
     inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }

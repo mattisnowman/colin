@@ -2535,6 +2535,7 @@ void tst_structure::examples()
     QVERIFY(open(&s.tw, file.readAll()));
     QCOMPARE(s.solve(), stable);
     QCOMPARE(s.tw.steps().movable >= 0, !stable);
+    QCOMPARE(s.tw.warnings().isEmpty(), stable);
     if(stable)
         checkResults(s.tw);
 }

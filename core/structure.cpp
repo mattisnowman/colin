@@ -1014,6 +1014,19 @@ int Structure::hinge_n() const
     return count;
 }
 
+QStringList Structure::warnings() const
+{
+    if(indeterminacy() < 0)
+        return {tr("The structure is unstable: there are not enough supports or beams, or too many hinges.")};
+    if(steps_.movable < 0)
+        return {};
+    const Dof &d = steps_.dofs[steps_.movable];
+    const QString what = d.beam < 0      ? tr("node #%1").arg(d.node) :
+                         d.direction < 3 ? tr("the left end of beam #%1").arg(d.beam) :
+                                           tr("the right end of beam #%1").arg(d.beam);
+    return {tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("turn") : tr("move"))};
+}
+
 template <typename F>
 void Structure::selectEach(const F &isToSelect)
 {

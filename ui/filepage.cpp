@@ -25,6 +25,7 @@
 #include "filepage.h"
 
 #include "calculationview.h"
+#include "newslabel.h"
 
 #include <QSettings>
 
@@ -43,6 +44,13 @@ filePage::filePage(Structure *tw, QWidget *parent) :
     addWidget(viewports_);
     setStretchFactor(1, 1); // the side bar keeps its width
     setChildrenCollapsible(false);
+
+    newsLabel *news = new newsLabel(viewports_);
+    const auto showWarnings = [=]
+    { news->setNews(tw->warnings()); };
+    connect(tw, &Structure::selectionChanged, news, showWarnings); // also after a calculation
+    connect(tw, &Structure::outdated, news, showWarnings, Qt::QueuedConnection); // the structure is just being changed
+    showWarnings();
 }
 
 void filePage::loadLayout()
