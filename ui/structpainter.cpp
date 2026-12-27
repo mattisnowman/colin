@@ -285,7 +285,7 @@ void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QStr
     if(!withText)
         return;
     p->save();
-    QRectF box = frameRad > 0 ? p->boundingRect(QRectF(), Qt::AlignCenter, text) : QRectF(QPointF(), notebook::size(text, p->font()));
+    QRectF box(QPointF(), notebook::size(text, p->font()));
     box.adjust(-3, 0, 3, 0);
     if(box.width() < box.height())
         box.setWidth(box.height());
@@ -303,19 +303,18 @@ void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QStr
     p->setBrush(faded(color(Colin::C_Background), 210));
     p->drawRoundedRect(box, frameRad, frameRad);
     p->setPen(pen);
-    if(frameRad > 0)
-        p->drawText(box, Qt::AlignCenter, text);
-    else
-        notebook::draw(p, box, text);
+    notebook::draw(p, box, text);
     p->restore();
 }
 
 // a disc with a gap around it
 void structPainter::drawDot(const QPointF &po, const double &rad, const QColor &c)
 {
-    p->setPen(QPen(color(Colin::C_Background), lineWidth));
+    p->setPen(Qt::NoPen);
+    p->setBrush(color(Colin::C_Background));
+    p->drawEllipse(po, rad + lineWidth, rad + lineWidth);
     p->setBrush(c);
-    p->drawEllipse(po, rad + lineWidth / 2, rad + lineWidth / 2);
+    p->drawEllipse(po, rad, rad);
 }
 
 // the handle of a load in the color of the pen
@@ -573,7 +572,7 @@ void structPainter::drawDeformed(const Beam &s, const int &i)
         QPolygonF line;
         for(int j = 0; j <= roundness; j++)
             line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
-        p->setPen(QPen(c, beamWidth, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
+        p->setPen(QPen(c, beamWidth, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin));
         if(isVisible(line.boundingRect()))
             p->drawPolyline(line);
     }
@@ -770,7 +769,7 @@ void structPainter::drawBlocks(const Load &l, const QList<QPolygonF> &arrows)
         for(const QPolygonF &arrow : arrows)
             p->drawPolygon(arrow);
     const QColor c = loadColor(l);
-    p->setPen(roundPen(c, lineWidth));
+    p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin)); // its corners are already round
     p->setBrush(faded(c, 45));
     for(const QPolygonF &arrow : arrows)
         p->drawPolygon(arrow);
@@ -889,10 +888,12 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
     // a tube with a bulb at its end
     const auto thermo = [](const double &rad, const double &w, const double &h)
     {
-        QPainterPath bulb, tube;
-        bulb.addEllipse(QPointF(0, 0), rad, rad);
-        tube.addRoundedRect(QRectF(-w / 2, -h, w, h), w / 2, w / 2);
-        return bulb.united(tube);
+        const double neck = asin(w / 2 / rad) * 180 / M_PI;
+        QPainterPath path(QPointF(w / 2, -sqrt(rad * rad - w * w / 4)));
+        path.arcTo(QRectF(-rad, -rad, 2 * rad, 2 * rad), 90 - neck, 2 * neck - 360);
+        path.arcTo(QRectF(-w / 2, -h, w, w), 180, -180);
+        path.closeSubpath();
+        return path;
     };
 
     p->save();

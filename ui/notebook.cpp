@@ -61,8 +61,8 @@ QString notebook::symbol(const QString &name, const QString &index)
 // the layout of HTML is slow, and the same names are needed again and again
 static const QStaticText &staticText(const QString &html, const QFont &font)
 {
-    static QCache<QString, QStaticText> cache(5000);
-    const QString key = font.key() + html;
+    static QCache<std::pair<QFont, QString>, QStaticText> cache(5000);
+    const std::pair key(font, html);
     QStaticText *t = cache.object(key);
     if(!t)
     {
