@@ -64,12 +64,15 @@ bool XmlReader::read(const QByteArray &array)
     {
         if(isRoot("ColinClipboard"))
         {
-            const QPointF translation(number("translationX"), number("translationZ"));
+            const bool hasBase = attributes().hasAttribute("translationX");
+            QPointF base(number("translationX"), number("translationZ"));
             readTw();
+            if(!hasBase && tw->node_n() > 0)
+                base = tw->node(0).toQPointF();
             for(int i = 0; i < tw->node_n(); i++)
             {
-                tw->nodes[i].setX(tw->node(i).x() - translation.x());
-                tw->nodes[i].setZ(tw->node(i).z() - translation.y());
+                tw->nodes[i].setX(tw->node(i).x() - base.x());
+                tw->nodes[i].setZ(tw->node(i).z() - base.y());
             }
         }
         else if(isRoot("ColinClipboardLoad"))

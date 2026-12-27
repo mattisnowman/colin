@@ -4,6 +4,7 @@
 #define XMLWRITER_H
 
 #include <QXmlStreamWriter>
+#include <optional>
 #include "structure.h"
 
 class XmlWriter : public QXmlStreamWriter
@@ -12,7 +13,8 @@ public:
     XmlWriter(QIODevice *device);
     XmlWriter(QByteArray *array);
     void writeTw(const Structure &tw);
-    void writeSelection(const Structure &tw, QPointF translation = QPointF());
+    // it is pasted with its first node at the mouse if there is no base point
+    void writeSelection(const Structure &tw, const std::optional<QPointF> &base = {});
     void writeLoad(const Structure &tw, const int &nr);
     static void toClipboard(const QByteArray &xml);
 

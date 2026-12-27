@@ -884,7 +884,7 @@ void MainWindow::calculateQuietly()
     }
 }
 
-static void copySelection(const Structure &tw, const QPointF &base)
+static void copySelection(const Structure &tw, const std::optional<QPointF> &base = {})
 {
     if(tw.isSelectionEmpty())
         return;
@@ -895,7 +895,7 @@ static void copySelection(const Structure &tw, const QPointF &base)
 
 void MainWindow::copy()
 {
-    copySelection(*currentFile(), QPointF());
+    copySelection(*currentFile());
 }
 
 void MainWindow::cut()

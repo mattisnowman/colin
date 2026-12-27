@@ -39,7 +39,7 @@ void XmlWriter::writeLoad(const Structure &tw, const int &nr)
     writeEndDocument();
 }
 
-void XmlWriter::writeSelection(const Structure &tw, QPointF translation)
+void XmlWriter::writeSelection(const Structure &tw, const std::optional<QPointF> &base)
 {
     setAutoFormatting(true);
     writeStartDocument();
@@ -47,8 +47,11 @@ void XmlWriter::writeSelection(const Structure &tw, QPointF translation)
     writeStartElement("ColinClipboard");
     writeAttribute("version", "0.02");
 
-    writeNumber("translationX", translation.x());
-    writeNumber("translationZ", translation.y());
+    if(base)
+    {
+        writeNumber("translationX", base->x());
+        writeNumber("translationZ", base->y());
+    }
     writeRequredLibEntries(tw);
 
     // What is written already: the place in the list is the number in the clipboard.

@@ -243,8 +243,10 @@ private slots:
         trigger("copy");
         trigger("new");
         trigger("paste");
-        click({1, 1});
+        click({1, 1}); // gets the first node
         QCOMPARE(structure().node_n(), 2);
+        QCOMPARE(structure().node(0).toQPointF(), QPointF(1, 1));
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(5, 1));
         QCOMPARE(structure().beam_n(), 1);
         QCOMPARE(structure().load_n(), 2);
     }

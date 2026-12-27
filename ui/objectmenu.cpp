@@ -114,7 +114,7 @@ void objectMenu::openNode(Structure *tw, const int &node, const QPoint &pos, QWi
         tw->deselectAll();
         tw->selectNode(i, true);
         QByteArray xml;
-        XmlWriter(&xml).writeSelection(*tw, tw->node(i).toQPointF());
+        XmlWriter(&xml).writeSelection(*tw);
         XmlWriter::toClipboard(xml);
     };
     const auto cut = [=]()
@@ -189,7 +189,7 @@ void objectMenu::openBeam(Structure *tw, const int &beam, const QPoint &pos, QWi
         tw->deselectAll();
         tw->selectBeam(i, true);
         QByteArray xml;
-        XmlWriter(&xml).writeSelection(*tw, tw->beam(i).leftNode().toQPointF());
+        XmlWriter(&xml).writeSelection(*tw);
         XmlWriter::toClipboard(xml);
     };
     const auto cut = [=]()
