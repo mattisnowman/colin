@@ -6,7 +6,6 @@
 #include <QPixmap>
 
 #include "colinicons.h"
-#include "filelist.h"
 
 enum
 {
@@ -14,11 +13,26 @@ enum
     noSet = -1
 }; // data of the actions, the index for all others
 
-loadSetMenu::loadSetMenu(QWidget *parent) :
-    QMenu(tr("load set"), parent)
+loadSetMenu::loadSetMenu(Structure *tw, int load, QWidget *parent) :
+    QMenu(tr("load set"), parent), tw(tw), load(load)
 {
-    cLoad = -1;
+    setIcon(setsIcon(false));
     connect(this, &loadSetMenu::triggered, this, &loadSetMenu::setChosen);
+
+    QAction *a = addAction(tr("none"));
+    a->setData(noSet);
+    a->setCheckable(true);
+    a->setChecked(tw->load(load).set() == -1);
+    for(int i = 0; i < tw->loadSet_n(); i++)
+    {
+        a = addAction(icon(tw->loadSet(i).color()), tw->loadSet(i).name());
+        a->setData(i);
+        a->setCheckable(true);
+        a->setChecked(tw->load(load).set() == i);
+    }
+    addSeparator();
+    a = addAction(tr("new load set"));
+    a->setData(newSet);
 }
 
 QIcon loadSetMenu::icon(const QColor &color)
@@ -39,43 +53,17 @@ QIcon loadSetMenu::setsIcon(bool combination, bool add)
     return colinIcons::svgIcon(add ? "bls_plus" : "bls");
 }
 
-void loadSetMenu::set(const int &load)
-{
-    const Structure *tw = filelist::instance().currentFile();
-    cLoad = load;
-    clear();
-
-    QAction *a = addAction(tr("none"));
-    a->setData(noSet);
-    a->setCheckable(true);
-    a->setChecked(tw->load(load).set() == -1);
-    for(int i = 0; i < tw->loadSet_n(); i++)
-    {
-        a = addAction(icon(tw->loadSet(i).color()), tw->loadSet(i).name());
-        a->setData(i);
-        a->setCheckable(true);
-        a->setChecked(tw->load(load).set() == i);
-    }
-    addSeparator();
-    a = addAction(tr("new load set"));
-    a->setData(newSet);
-}
-
 void loadSetMenu::setChosen(QAction *a)
 {
-    Structure *tw = filelist::instance().currentFile();
-    if(!tw || cLoad < 0 || cLoad >= tw->load_n())
-        return;
-
     QList<int> loads;
-    if(tw->load(cLoad).isSelected())
+    if(tw->load(load).isSelected())
     {
         for(int i = 0; i < tw->load_n(); i++)
             if(tw->load(i).isSelected())
                 loads.append(i);
     }
     else
-        loads.append(cLoad);
+        loads.append(load);
 
     tw->beginScript(tr("change load set"));
     int set = a->data().toInt();

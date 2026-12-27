@@ -55,10 +55,9 @@ catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
     return catcher::CatchedNothing;
 }
 
-int catcher::doYourWork(QPointF *mouse, CatchCases *c,
+int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
                         const QTransform &t, int *adi, bool ignoreOff)
 {
-    const Structure &tw = *filelist::instance().currentFile();
     if(!ignoreOff)
     {
         if(allOff)
@@ -246,7 +245,7 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
         QPointF newpos = *mouse;
         int catchedB = -1;
         if(fromNode || fromClick)
-            catchedB = orthoCatch(t, t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()), &newpos, c);
+            catchedB = orthoCatch(tw, t, t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()), &newpos, c);
         if(catchedB > -1)
         {
             *mouse = newpos;
@@ -261,33 +260,26 @@ int catcher::doYourWork(QPointF *mouse, CatchCases *c,
     return -1;
 }
 
-// the load that is drawn or moved at the moment
-bool catcher::isLineLoad() const
+double catcher::loadScale(const Structure &tw) const
 {
-    const Structure &tw = *filelist::instance().currentFile();
     const Colin::Action a = viewPortSettings::instance().toDraw();
-    return a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a);
-}
-
-double catcher::loadScale() const
-{
-    const Structure &tw = *filelist::instance().currentFile();
-    const Colin::Action a = viewPortSettings::instance().toDraw();
-    if(a == Colin::drawMove ? tw.load(tw.lastObjectLoad()).isDisplacement() : a == Colin::drawDisplacement)
+    const bool moved = a == Colin::drawMove;
+    if(moved ? tw.load(tw.lastObjectLoad()).isDisplacement() : a == Colin::drawDisplacement)
         return -tw.scaleU();
-    return isLineLoad() ? tw.scaleLineLoad() : tw.scaleP();
+    if(moved ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a))
+        return tw.scaleLineLoad();
+    return tw.scaleP();
 }
 
-int catcher::orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
+int catcher::orthoCatch(const Structure &tw, const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
 {
     if(allOff)
         return -1;
 
     bool testForGrid(c->testFlag(CatchedGrid));
-    const Structure &tw = *filelist::instance().currentFile();
     double scale = t.m11();
     if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
-        scale *= loadScale();
+        scale *= loadScale(tw);
 
     if(c->testFlag(catcher::CatchedOrthoGlob))
     {

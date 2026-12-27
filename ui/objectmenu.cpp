@@ -254,10 +254,7 @@ void objectMenu::openLoad(Structure *tw, const int &load, const QPoint &pos, QWi
                           {int(Load::tempDiffrence), icons.icon(Load::tempDiffrence)}},
                          typ, setTyp);
 
-    loadSetMenu *sets = new loadSetMenu(menu);
-    sets->set(i);
-    sets->setIcon(loadSetMenu::setsIcon(false));
-    menu->addMenu(sets);
+    menu->addMenu(new loadSetMenu(tw, i, menu));
 
     const auto copy = [=]()
     {

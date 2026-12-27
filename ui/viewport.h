@@ -11,7 +11,6 @@
 #include <QApplication>
 
 #include "grid.h"
-#include "filelist.h"
 #include "structpainter.h"
 #include "catcher.h"
 #include "colinicons.h"

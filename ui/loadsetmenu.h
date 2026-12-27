@@ -12,9 +12,7 @@ class loadSetMenu : public QMenu
 {
     Q_OBJECT
 public:
-    explicit loadSetMenu(QWidget *parent = 0);
-
-    void set(const int &load);
+    loadSetMenu(Structure *tw, int load, QWidget *parent);
 
     static QIcon icon(const QColor &color);
     static QIcon setsIcon(bool combination, bool add = false);
@@ -23,7 +21,8 @@ private slots:
     void setChosen(QAction *a);
 
 private:
-    int cLoad;
+    Structure *tw;
+    const int load;
 };
 
 #endif // LOADSETMENU_H

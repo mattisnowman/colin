@@ -9,7 +9,6 @@
 #include "structure.h"
 #include "grid.h"
 #include "colin_namespace.h"
-#include "filelist.h"
 
 class catcher
 {
@@ -108,12 +107,11 @@ public:
 
     catcher::CatchCases CasesForAction(const Colin::Action &a) const;
 
-    int doYourWork(QPointF *mouse, CatchCases *c,
+    int doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
 
-    bool isLineLoad() const;
-    double loadScale() const; // negative for displacements, their arrows start at the node
-    int orthoCatch(const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
+    double loadScale(const Structure &tw) const; // of the drawn or moved load. Negative for displacements, their arrows start at the node
+    int orthoCatch(const Structure &tw, const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();
     void saveSettings();
