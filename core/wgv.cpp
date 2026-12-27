@@ -209,90 +209,35 @@ void wgv::writeBack()
 
 void wgv::writeResultsNodes()
 {
-    /***************
-     *    nodes    *
-     ***************/
-
-    double u_, w, phi;
-    int i, j, m;
-
-    for(i = 0, j = 0, m = 0; i < node_n; i++)
+    int free = 0, locked = 0;
+    for(int i = 0; i < node_n; i++)
     {
-        if(nodes[i].hasbearing())
+        wgv_node &n = nodes[i];
+        const wgv_bearing b = n.hasbearing() ? n.bearing() : wgv_bearing();
+        const double c = cos(b.angle()), s = sin(b.angle());
+        double v[3], r[3]; // in the coordinate system of the support
+        for(int d = 0; d < 3; d++)
         {
-            phi = ((nodes[i].bearing().x()) ? ua[m++] : u[j++]);
-            w = ((nodes[i].bearing().z()) ? ua[m++] : u[j++]);
-
-            u_ = phi * cos(nodes[i].angle()) - w * sin(nodes[i].angle());
-            w = phi * sin(nodes[i].angle()) + w * cos(nodes[i].angle());
-
-            phi = (nodes[i].bearing().phi() ? ua[m++] : u[j++]);
-        }
-        else
-        {
-            u_ = u[j++];
-            w = u[j++];
-            phi = u[j++];
-        }
-
-        nodes[i].setU(u_, w, phi);
-    }
-    for(i = 0, m = 0; i < node_n; i++)
-    {
-        if(nodes[i].hasbearing())
-        {
-            if(nodes[i].bearing().x())
+            if(b.fixed(d))
             {
-                phi = pa[m] - p[f_n - a_n + m];
-                m++;
-            }
-            else if(nodes[i].bearing().xf())
-            {
-                phi = -(nodes[i].u() * cos(nodes[i].angle()) + nodes[i].w() * sin(nodes[i].angle()) - forcedU[k_index[3 * i]]) * nodes[i].bearing().c_x();
-            }
-            else
-                phi = 0;
-
-            if(nodes[i].bearing().z())
-            {
-                w = pa[m] - p[f_n - a_n + m];
-                m++;
-            }
-            else if(nodes[i].bearing().zf())
-            {
-                w = -(nodes[i].w() * cos(nodes[i].angle()) - nodes[i].u() * sin(nodes[i].angle()) - forcedU[k_index[3 * i + 1]]) * nodes[i].bearing().c_z();
+                v[d] = ua[locked];
+                r[d] = pa[locked] - p[f_n - a_n + locked];
+                locked++;
             }
             else
             {
-                w = 0;
+                v[d] = u[free++];
+                r[d] = (forcedU[k_index[3 * i + d]] - v[d]) * b.c(d); // of a spring
             }
-
-            u_ = phi * cos(nodes[i].angle()) - w * sin(nodes[i].angle());
-            w = phi * sin(nodes[i].angle()) + w * cos(nodes[i].angle());
-
-            if(nodes[i].bearing().phi())
-            {
-                phi = pa[m] - p[f_n - a_n + m];
-                m++;
-            }
-            else if(nodes[i].bearing().phif())
-            {
-                phi = -(nodes[i].phi() - forcedU[k_index[3 * i + 2]]) * nodes[i].bearing().c_phi();
-            }
-            else
-            {
-                phi = 0;
-            }
-
-            nodes[i].bearing_editable().setR(u_, w, phi);
-
-            globalPMax = qMax(globalPMax, fabs(nodes[i].bearing().a_x()));
-            globalPMax = qMax(globalPMax, fabs(nodes[i].bearing().a_z()));
-            globalMMax = qMax(globalMMax, fabs(nodes[i].bearing().a_m()));
         }
-
-        globalUMax = qMax(globalUMax, fabs(nodes[i].u()));
-        globalUMax = qMax(globalUMax, fabs(nodes[i].w()));
+        n.setU(v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]);
+        if(n.hasbearing())
+        {
+            n.bearing_editable().setR(r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]);
+            globalPMax = qMax(globalPMax, qMax(fabs(n.bearing().a_x()), fabs(n.bearing().a_z())));
+            globalMMax = qMax(globalMMax, fabs(n.bearing().a_m()));
+        }
+        globalUMax = qMax(globalUMax, qMax(fabs(n.u()), fabs(n.w())));
     }
 }
 
