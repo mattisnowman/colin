@@ -16,6 +16,8 @@ static QString withSuffix(const QString &name, const QString &suffix)
 // A web page can't write to the disk. It saves to files of its own, which are
 // gone when the page is closed, and the browser downloads a copy.
 
+const bool alwaysAsks = true; // every download gets a name
+
 static QString askPath(QWidget *parent, const QString &name, const QString &, const QString &suffix)
 {
     const QString chosen = QInputDialog::getText(
@@ -34,6 +36,8 @@ static bool download(const QString &path)
     return true;
 }
 #else
+const bool alwaysAsks = false;
+
 static QString askPath(QWidget *parent, const QString &name, const QString &kind, const QString &suffix)
 {
     const QString path = QFileDialog::getSaveFileName(
@@ -42,23 +46,23 @@ static QString askPath(QWidget *parent, const QString &name, const QString &kind
         return path;
     return path + suffix;
 }
+
+// the file is on the disk already
+static bool download(const QString &)
+{
+    return true;
+}
 #endif
 
-bool saveWithDialog(QWidget *parent, QString path, const QString &name, const QString &kind, const QString &suffix,
-                    const std::function<bool(const QString &)> &write)
+QString pathToSave(QWidget *parent, const QString &path, const QString &name, const QString &kind, const QString &suffix)
 {
-#ifdef Q_OS_WASM
-    path.clear(); // every download gets a name
-#endif
-    if(path.isEmpty())
-        path = askPath(parent, name, kind, suffix);
-    if(path.isEmpty())
-        return false;
-    bool ok = write(path);
-#ifdef Q_OS_WASM
-    ok = ok && download(path);
-#endif
-    if(!ok)
-        QMessageBox::warning(parent, QObject::tr("save file"), QObject::tr("The file can't be written."));
-    return ok;
+    return path.isEmpty() || alwaysAsks ? askPath(parent, name, kind, suffix) : path;
+}
+
+bool finishSaving(QWidget *parent, const QString &path, bool written)
+{
+    if(written && download(path))
+        return true;
+    QMessageBox::warning(parent, QObject::tr("save file"), QObject::tr("The file can't be written."));
+    return false;
 }

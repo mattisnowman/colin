@@ -605,8 +605,8 @@ void MainWindow::open(const QString &path)
 
 bool MainWindow::save(document *doc, const QString &path)
 {
-    const bool ok = saveWithDialog(this, path, doc->name(), tr("structures"), ".xcs", [doc](const QString &p)
-                                   { return doc->save(p); });
+    const QString to = pathToSave(this, path, doc->name(), tr("structures"), ".xcs");
+    const bool ok = !to.isEmpty() && finishSaving(this, to, doc->save(to));
     if(ok)
         addRecentFile(doc->path());
     actualizeTabs();

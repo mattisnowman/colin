@@ -459,9 +459,8 @@ void MainWindow::open(const QString &path)
 bool MainWindow::save(bool newName)
 {
     document *doc = page->doc();
-    const bool ok = saveWithDialog(this, newName ? QString() : doc->path(), doc->name(), tr("cross sections"), suffix,
-                                   [doc](const QString &path)
-                                   { return doc->save(path); });
+    const QString to = pathToSave(this, newName ? QString() : doc->path(), doc->name(), tr("cross sections"), suffix);
+    const bool ok = !to.isEmpty() && finishSaving(this, to, doc->save(to));
     actualize();
     return ok;
 }
