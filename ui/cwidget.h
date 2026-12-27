@@ -27,7 +27,6 @@ public slots:
     void maximizeView();
     void hideView();
     void showAll();
-    void emitBasePoint(QPointF p) { emit basePoint(p); }
 
     inline int viewCount() const { return views.size(); }
     inline int rowmax() const { return rowmax_; }

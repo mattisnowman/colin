@@ -50,9 +50,6 @@ public:
     inline bool x() const { return fixed(0); }
     inline bool z() const { return fixed(1); }
     inline bool phi() const { return fixed(2); }
-    inline bool xf() const { return (b & fx) == fx; }
-    inline bool zf() const { return (b & fz) == fz; }
-    inline bool phif() const { return (b & fphi) == fphi; }
     inline const Support::supports &form() const { return b; }
     inline Support::supports simpleform() const { return b & XZPhi; }
 

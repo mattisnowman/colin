@@ -19,7 +19,7 @@ cWidget::cWidget(Structure *tw, QWidget *parent) :
         connect(v, &viewport::viewMoved, this, [=, this]()
                 { follow(v); });
 
-        connect(v, &viewport::basePoint, this, &cWidget::emitBasePoint);
+        connect(v, &viewport::basePoint, this, &cWidget::basePoint);
     }
     connect(&viewPortSettings::instance(), &viewPortSettings::linkedChanged, this, &cWidget::link);
 

@@ -64,9 +64,6 @@ signals:
 public slots:
     void setFullyArea(bool doI);
     void placeSelectors();
-    void emit_maximizeMe() { emit maximizeMe(); }
-    void emit_hideMe() { emit hideMe(); }
-    void emit_showAll() { emit showAll(); }
     void setDrawCursor(Colin::Action a);
     void setClipCursor(Colin::clipboardAction a);
     void renewCursor(); // its icon follows the light and dark mode

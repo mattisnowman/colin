@@ -81,9 +81,9 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     connect(vS, &viewPortSettings::linkedChanged, this, [this]()
             { linker->setChecked(isLinked()); });
 
-    connect(maximizer, &selectorButton::clicked, this, &viewport::emit_maximizeMe);
-    connect(hider, &selectorButton::clicked, this, &viewport::emit_hideMe);
-    connect(allshower, &selectorButton::clicked, this, &viewport::emit_showAll);
+    connect(maximizer, &selectorButton::clicked, this, &viewport::maximizeMe);
+    connect(hider, &selectorButton::clicked, this, &viewport::hideMe);
+    connect(allshower, &selectorButton::clicked, this, &viewport::showAll);
     connect(&viewPortSettings::instance(), &viewPortSettings::currentActionChanged, this, &viewport::setDrawCursor);
     connect(&viewPortSettings::instance(), &viewPortSettings::clipBoardActionChanged, this, &viewport::setClipCursor);
     connect(&appearance::instance(), &appearance::changed, this, &viewport::renewCursor);
