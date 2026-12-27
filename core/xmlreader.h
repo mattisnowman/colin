@@ -47,6 +47,7 @@ public:
     Support readSupport();
 
 private:
+    bool isRoot(const QString &element) const;
     double number(const QString &name);
     int index(const QString &name, const int &count); // a number from 0 to count - 1
     int libraryIndex(const QMap<QString, int> &map, const QString &name);

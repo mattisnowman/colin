@@ -58,7 +58,7 @@ void XmlWriter::writeLoad(const Structure &tw, const int &nr)
     setAutoFormatting(true);
     writeStartDocument();
     writeStartElement("ColinClipboardLoad");
-    writeAttribute("version", "0.01");
+    writeAttribute("version", "0.02");
     writeLoadAttributes(tw.load(nr), tw);
     writeEndElement();
     writeEndDocument();
@@ -70,7 +70,7 @@ void XmlWriter::writeSelection(const Structure &tw, QPointF translation)
     writeStartDocument();
 
     writeStartElement("ColinClipboard");
-    writeAttribute("version", "0.01");
+    writeAttribute("version", "0.02");
 
     writeNumber("translationX", translation.x());
     writeNumber("translationZ", translation.y());
@@ -135,7 +135,7 @@ void XmlWriter::writeTw(const Structure &tw)
     writeStartDocument();
 
     writeStartElement("ColinStruct");
-    writeAttribute("version", "0.01");
+    writeAttribute("version", "0.02");
     writeRequredLibEntries(tw);
 
     for(int i = 0; i < tw.node_n(); i++)
@@ -195,7 +195,7 @@ void XmlWriter::writeBeam(const Beam &s)
     writeNumber("to", s.rightNodeI());
 
     writeAttribute("material", s.material().name());
-    writeAttribute("profile", s.crossSection().name());
+    writeAttribute("crossSection", s.crossSection().name());
 
     writeStartElement("joints");
     for(int i = 0; i < 6; i++)
@@ -230,7 +230,7 @@ void XmlWriter::writeLoadAttributes(const Load &l, const Structure &tw)
 
 void XmlWriter::writeLoadSet(const LoadSet &b)
 {
-    writeStartElement("bls");
+    writeStartElement("loadSet");
     writeAttribute("name", b.name());
     writeAttribute("color", b.color().name());
     writeEndElement(); // loadSet
@@ -238,21 +238,21 @@ void XmlWriter::writeLoadSet(const LoadSet &b)
 
 void XmlWriter::writeCombination(const Combination &c, const Structure &tw)
 {
-    writeStartElement("cls");
+    writeStartElement("combination");
     writeAttribute("name", c.name());
     for(int i = 0; i < c.count(); i++)
     {
-        writeStartElement("lschild");
-        writeAttribute("blsName", tw.loadSet(c.loadSet(i)).name());
+        writeStartElement("loadSet");
+        writeAttribute("name", tw.loadSet(c.loadSet(i)).name());
         writeNumber("factor", c.fac(i));
-        writeEndElement(); // lschild
+        writeEndElement(); // loadSet
     }
     writeEndElement(); // combination
 }
 
 void XmlWriter::writeSupport(const Support &b)
 {
-    writeStartElement("bearing");
+    writeStartElement("support");
     writeNumber("form", static_cast<int>(b.form()));
 
     writeNumber("angle", b.angle());
@@ -277,7 +277,7 @@ void XmlWriter::writeMaterial(const Material &m)
 
 void XmlWriter::writeCrossSection(const CrossSection &p)
 {
-    writeStartElement("profile");
+    writeStartElement("crossSection");
     writeAttribute("name", p.name());
     writeNumber("A", p.A());
     writeNumber("I", p.I());

@@ -230,8 +230,8 @@ QString document::forColin() const
     QXmlStreamWriter xml(&text);
     xml.writeStartDocument();
     xml.writeStartElement("ColinClipboard");
-    xml.writeAttribute("version", "0.01");
-    xml.writeEmptyElement("profile");
+    xml.writeAttribute("version", "0.02");
+    xml.writeEmptyElement("crossSection");
     xml.writeAttribute("name", path_.isEmpty() ? "Colin-cs" : name());
     xml.writeAttribute("A", number(v.A));
     xml.writeAttribute("I", number(v.Ix));

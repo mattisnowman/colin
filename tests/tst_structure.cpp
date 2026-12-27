@@ -320,6 +320,7 @@ private slots:
     void damagedFiles_data();
     void damagedFiles();
     void unknownMaterial();
+    void oldNames();
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
@@ -2571,11 +2572,41 @@ void tst_structure::unknownMaterial()
     const QByteArray data = save(s.tw);
     structure copy;
     QVERIFY(open(&copy.tw, data));
-    for(const QByteArray name : {"material=\"", "profile=\""})
+    for(const QByteArray name : {"material=\"", "crossSection=\""})
     {
         structure damaged;
         QVERIFY(!open(&damaged.tw, QByteArray(data).replace(name, name + "not ")));
     }
+}
+
+void tst_structure::oldNames()
+{
+    // files before version 0.02
+    structure s;
+    frame(s);
+    addSets(s);
+    s.tw.addCombination(combination("all", 1, 1.5, 0));
+    const QByteArray data = save(s.tw);
+    QString old = data;
+    const QList<std::pair<QString, QString>> names = {
+        {"\"0.02\"", "\"0.01\""},
+        {"<loadSet name=\"", "<lschild blsName=\""},
+        {"<combination", "<cls"},
+        {"</combination", "</cls"},
+        {"<support", "<bearing"},
+        {"</support", "</bearing"},
+        {"<crossSection", "<profile"},
+        {" crossSection=", " profile="}};
+    for(const auto &[now, before] : names)
+    {
+        QVERIFY(old.contains(now));
+        old.replace(now, before);
+    }
+    // a load set outside of a combination has a color
+    old.replace(QRegularExpression("<lschild blsName=(\"[^\"]*\" color)"), "<bls name=\\1");
+    structure copy;
+    QVERIFY(open(&copy.tw, old.toUtf8()));
+    QCOMPARE(save(copy.tw), data);
 }
 
 void tst_structure::beamWithoutLength()

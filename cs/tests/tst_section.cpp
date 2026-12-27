@@ -904,8 +904,8 @@ void tst_section::colin()
     document doc;
     doc.change(section{{rect(0, 0, 0.5, 0.25)}}, "a");
     QXmlStreamReader xml(doc.forColin());
-    QVERIFY(xml.readNextStartElement() && xml.name() == u"ColinClipboard" && xml.attributes().value("version") == u"0.01");
-    QVERIFY(xml.readNextStartElement() && xml.name() == u"profile");
+    QVERIFY(xml.readNextStartElement() && xml.name() == u"ColinClipboard" && xml.attributes().value("version") == u"0.02");
+    QVERIFY(xml.readNextStartElement() && xml.name() == u"crossSection");
     QCOMPARE(xml.attributes().value("A").toDouble(), 0.125);
     QCOMPARE(xml.attributes().value("I").toDouble(), 0.5 * 0.25 * 0.25 * 0.25 / 12);
     QCOMPARE(xml.attributes().value("h").toDouble(), 0.25);

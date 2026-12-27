@@ -29,6 +29,14 @@ XmlReader::XmlReader(Structure *t)
     tw = t;
 }
 
+// The files of version 0.01 have other names for supports (bearing), load sets (bls),
+// combinations (cls) and cross sections (profile)
+bool XmlReader::isRoot(const QString &element) const
+{
+    const auto version = attributes().value("version");
+    return name() == element && (version == u"0.02" || version == u"0.01");
+}
+
 double XmlReader::number(const QString &name)
 {
     if(!attributes().hasAttribute(name))
@@ -63,7 +71,7 @@ bool XmlReader::read(QIODevice *device)
     setDevice(device);
     if(readNextStartElement())
     {
-        if(name() == u"ColinStruct" && attributes().value("version") == u"0.01")
+        if(isRoot("ColinStruct"))
             readTw();
         else
             raiseError(QObject::tr("can't read file!"));
@@ -76,7 +84,7 @@ bool XmlReader::read(const QByteArray &array)
     addData(array);
     if(readNextStartElement())
     {
-        if(name() == u"ColinClipboard" && attributes().value("version") == u"0.01")
+        if(isRoot("ColinClipboard"))
         {
             const QPointF translation(number("translationX"), number("translationZ"));
             readTw();
@@ -86,7 +94,7 @@ bool XmlReader::read(const QByteArray &array)
                 tw->nodes[i].setZ(tw->node(i).z() - translation.y());
             }
         }
-        else if(name() == u"ColinClipboardLoad" && attributes().value("version") == u"0.01")
+        else if(isRoot("ColinClipboardLoad"))
         {
             if(attributes().hasAttribute("set"))
                 tw->commandInsert(0, LoadSet(attributes().value("set").toString()));
@@ -110,11 +118,11 @@ void XmlReader::readTw()
             readLoad();
         else if(name() == u"material")
             readMaterial();
-        else if(name() == u"profile")
+        else if(name() == u"crossSection" || name() == u"profile")
             readCrossSection();
-        else if(name() == u"bls")
+        else if(name() == u"loadSet" || name() == u"bls")
             readLoadSet();
-        else if(name() == u"cls")
+        else if(name() == u"combination" || name() == u"cls")
             readCombination();
         else
             skipCurrentElement();
@@ -126,7 +134,7 @@ void XmlReader::readNode()
     Node n(number("X"), number("Z"));
     while(readNextStartElement())
     {
-        if(name() == u"bearing")
+        if(name() == u"support" || name() == u"bearing")
             n.setSupport(readSupport());
         else
             skipCurrentElement();
@@ -140,7 +148,7 @@ void XmlReader::readBeam()
     s.setLeftNode(index("from", tw->node_n()));
     s.setRightNode(index("to", tw->node_n()));
     s.setMaterial(libraryIndex(materialMap, "material"));
-    s.setCrossSection(libraryIndex(crossSectionMap, "profile"));
+    s.setCrossSection(libraryIndex(crossSectionMap, attributes().hasAttribute("profile") ? "profile" : "crossSection"));
 
     while(readNextStartElement())
     {
@@ -202,9 +210,9 @@ void XmlReader::readCombination()
     Combination c(attributes().value("name").toString());
     while(readNextStartElement())
     {
-        if(name() == u"lschild")
+        if(name() == u"loadSet" || name() == u"lschild")
         {
-            const int b = tw->getCombinedSetByName(attributes().value("blsName").toString());
+            const int b = tw->getCombinedSetByName(attributes().value(name() == u"loadSet" ? "name" : "blsName").toString());
             if(b != -1)
                 c.addLoadSet(b, number("factor"));
         }

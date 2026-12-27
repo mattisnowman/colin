@@ -1,50 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ColinStruct version="0.01">
+<ColinStruct version="0.02">
     <material name="concrete" E="3.1e+10" alphaT="1e-05" rho="2500"/>
-    <profile name="rectangle 40/30" A="0.12" I="9e-04" h="0.3"/>
+    <crossSection name="rectangle 40/30" A="0.12" I="9e-04" h="0.3"/>
     <material name="timber" E="1.1e+10" alphaT="5e-06" rho="500"/>
-    <profile name="rectangle 20/40" A="0.08" I="0.0010667" h="0.4"/>
+    <crossSection name="rectangle 20/40" A="0.08" I="0.0010667" h="0.4"/>
     <material name="steel" E="2.1e+11" alphaT="1.2e-05" rho="7850"/>
-    <profile name="rod 24" A="0.000452" I="1.63e-08" h="0.024"/>
+    <crossSection name="rod 24" A="0.000452" I="1.63e-08" h="0.024"/>
     <node X="0" Z="0">
-        <bearing form="7" angle="0">
+        <support form="7" angle="0">
             <springs cX="0" cZ="0" cPhi="0"/>
-        </bearing>
+        </support>
     </node>
     <node X="5" Z="0">
-        <bearing form="7" angle="0">
+        <support form="7" angle="0">
             <springs cX="0" cZ="0" cPhi="0"/>
-        </bearing>
+        </support>
     </node>
     <node X="10" Z="0">
-        <bearing form="7" angle="0">
+        <support form="7" angle="0">
             <springs cX="0" cZ="0" cPhi="0"/>
-        </bearing>
+        </support>
     </node>
     <node X="0" Z="-3.5"/>
     <node X="5" Z="-3.5"/>
     <node X="10" Z="-3.5"/>
-    <beam from="0" to="3" material="concrete" profile="rectangle 40/30">
+    <beam from="0" to="3" material="concrete" crossSection="rectangle 40/30">
         <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
-    <beam from="1" to="4" material="concrete" profile="rectangle 40/30">
+    <beam from="1" to="4" material="concrete" crossSection="rectangle 40/30">
         <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
-    <beam from="2" to="5" material="concrete" profile="rectangle 40/30">
+    <beam from="2" to="5" material="concrete" crossSection="rectangle 40/30">
         <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
-    <beam from="3" to="4" material="timber" profile="rectangle 20/40">
+    <beam from="3" to="4" material="timber" crossSection="rectangle 20/40">
         <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
-    <beam from="4" to="5" material="timber" profile="rectangle 20/40">
+    <beam from="4" to="5" material="timber" crossSection="rectangle 20/40">
         <joints j0="0" j1="0" j2="0" j3="0" j4="0" j5="0"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
-    <beam from="0" to="4" material="steel" profile="rod 24">
+    <beam from="0" to="4" material="steel" crossSection="rod 24">
         <joints j0="0" j1="0" j2="1" j3="0" j4="0" j5="1"/>
         <springs s0="0" s1="0" s2="0" s3="0" s4="0" s5="0"/>
     </beam>
