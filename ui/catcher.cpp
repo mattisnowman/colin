@@ -232,25 +232,25 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         }
     }
 
-    // ortho
-    if((*c & CatchedOrthoGlob) == CatchedOrthoGlob ||
-       (*c & CatchedOrthoLokal) == CatchedOrthoLokal)
+    // the second point of a beam or load
+    const Colin::Action a = viewPortSettings::instance().toDraw();
+    const bool fromNode = tw.lastObjectNode() > -1 && (a == Colin::drawBeam || a == Colin::drawNLoad || a == Colin::drawDisplacement);
+    const bool fromClick = (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(a) || a == Colin::drawDoubleLoad)) ||
+                           (tw.lastObjectLoad() > -1 && a == Colin::drawMove);
+    if(fromNode || fromClick)
     {
-        const Colin::Action a = viewPortSettings::instance().toDraw();
-        const bool fromNode = tw.lastObjectNode() > -1 && (a == Colin::drawBeam || a == Colin::drawNLoad || a == Colin::drawDisplacement);
-        const bool fromClick = (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(a) || a == Colin::drawDoubleLoad)) ||
-                               (tw.lastObjectLoad() > -1 && a == Colin::drawMove);
-        QPointF newpos = *mouse;
-        int catchedB = -1;
-        if(fromNode || fromClick)
-            catchedB = orthoCatch(tw, t, t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()), &newpos, c);
-        if(catchedB > -1)
+        const QPointF start = t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick());
+        const double scale = a == Colin::drawBeam ? t.m11() : t.m11() * fabs(loadScale(tw));
+        i = orthoCatch(tw, scale, start, mouse, c);
+        if(i > -1)
+            return i;
+
+        // the grid of a load has round values and begins at its start
+        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) &&
+           grid::instance().gridCatch(mouse, QTransform(scale, 0, 0, scale, start.x(), start.y()), catchRange_))
         {
-            *mouse = newpos;
-            if(*c == CatchedOrthoGlob)
-                return 1;
-            else
-                return catchedB;
+            *c = CatchedGrid;
+            return 1;
         }
     }
 
@@ -269,15 +269,12 @@ double catcher::loadScale(const Structure &tw) const
     return tw.scaleP();
 }
 
-int catcher::orthoCatch(const Structure &tw, const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
+int catcher::orthoCatch(const Structure &tw, const double &scale, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
 {
     if(allOff)
         return -1;
 
     bool testForGrid(c->testFlag(CatchedGrid));
-    double scale = t.m11();
-    if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
-        scale *= fabs(loadScale(tw));
 
     if(c->testFlag(catcher::CatchedOrthoGlob))
     {

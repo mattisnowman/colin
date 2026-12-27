@@ -111,7 +111,7 @@ public:
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
 
     double loadScale(const Structure &tw) const; // of the drawn or moved load. Negative for displacements, their arrows start at the node
-    int orthoCatch(const Structure &tw, const QTransform &t, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
+    int orthoCatch(const Structure &tw, const double &scale, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();
     void saveSettings();

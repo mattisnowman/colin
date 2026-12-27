@@ -284,7 +284,11 @@ void viewport::drawCursorAxes(QPainter *p)
                             aditional == 0 ? tr("left") : tr("right"),
                             QString::number(first));
             break;
-        default: // nothing or the grid
+        case catcher::CatchedGrid:
+            if(drawsLoad)
+                text = loadText(drawnLoad(globalpos));
+            break;
+        default:
             break;
         }
     if(toClip == Colin::noRequest && !canDrag)
