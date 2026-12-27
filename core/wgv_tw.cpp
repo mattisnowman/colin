@@ -1213,36 +1213,17 @@ void wgv_tw::mergeWith(wgv_tw *tw, QPointF dp)
 
     for(int i = 0; i < tw->node_n(); i++)
     {
-        tw->nodes[i].setX(tw->node(i).x() + dp.x());
-        tw->nodes[i].setZ(tw->node(i).z() + dp.y());
-    }
-
-    if(node_n() == 0)
-    {
-        for(int i = 0; i < tw->node_n(); i++)
+        wgv_node pasted = tw->node(i);
+        pasted.setX(pasted.x() + dp.x());
+        pasted.setZ(pasted.z() + dp.y());
+        const int there = nearestNode(pasted.toQPointF(), 1e-6); // up to rounding errors
+        if(there == -1)
+            n.insert(i, addNode(pasted));
+        else
         {
-            n.insert(i, addNode(tw->node(i)));
-        }
-    }
-    else
-    {
-        for(int i = 0; i < tw->node_n(); i++)
-        {
-            for(int j = 0; j < node_n(); j++)
-            {
-                if(qFuzzyCompare(tw->node(i).x(), node(j).x()) &&
-                   qFuzzyCompare(tw->node(i).z(), node(j).z()))
-                {
-                    if(tw->node(i).hasbearing())
-                        setBearing(j, tw->node(i).bearing());
-                    n.insert(i, j);
-                    break;
-                }
-                else if(j == node_n() - 1)
-                {
-                    n.insert(i, addNode(tw->node(i)));
-                }
-            }
+            if(pasted.hasbearing())
+                setBearing(there, pasted.bearing());
+            n.insert(i, there);
         }
     }
 

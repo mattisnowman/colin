@@ -284,6 +284,7 @@ private slots:
     void undoOfRemovedNode();
     void undoSteps();
     void pasteSupportOnSupport();
+    void pasteOnNodeAtZero();
     void splitBeams();
     void loadShapes();
     void typeOfLoad();
@@ -1773,6 +1774,17 @@ void tst_wgv::pasteSupportOnSupport()
     const wgv_bearing &b = s.tw.node(0).bearing();
     QVERIFY(b.x() && !b.z() && !b.phi());
     QCOMPARE(b.angle(), 0.5);
+}
+
+void tst_wgv::pasteOnNodeAtZero()
+{
+    structure s, pasted;
+    s.node(0, 0);
+    pasted.beam(pasted.node(-0.3, 0.3), pasted.node(1, 1));
+    const double d = 0.1 + 0.2; // not exactly 0.3
+    s.tw.mergeWith(&pasted.tw, QPointF(d, -d));
+    QCOMPARE(s.tw.node_n(), 2);
+    QCOMPARE(s.tw.beam(0).leftNodeI(), 0);
 }
 
 void tst_wgv::splitBeams()
