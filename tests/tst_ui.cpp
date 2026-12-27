@@ -47,15 +47,14 @@ private:
 
     void click(const QPointF &meters) { QTest::mouseClick(view(), Qt::LeftButton, {}, view()->globalMatrix().map(meters).toPoint()); }
 
-    // a tool in the panel of the loads
-    void pickLoad(const QString &name)
+    QAbstractButton *panelButton(const QString &tool, const QString &name) const { return uiTest::panelButton(window, shortcutSettings::instance().action(tool), name); }
+
+    const QStringList snaps = {"grid", "nodes", "crossings", "middle of beams", "beams", "orthogonal", "orthogonal to beams"};
+    void setSnap(const QString &to, bool on) const
     {
-        const auto buttons = window->findChildren<QToolButton *>();
-        const auto button = std::find_if(buttons.begin(), buttons.end(), [](QToolButton *b)
-                                         { return b->defaultAction() == shortcutSettings::instance().action("loads"); });
-        for(QAbstractButton *b : (*button)->menu()->findChildren<QAbstractButton *>())
-            if(b->text() == name)
-                b->click();
+        QAbstractButton *button = panelButton("snap", to);
+        if(button->isChecked() != on)
+            button->click();
     }
 
     void drag(const QPointF &from, const QPointF &to) // meters
@@ -76,7 +75,7 @@ private:
     {
         draw("beams", {{0, 2}, {4, 2}});
         draw("supports", {{0, 2}, {4, 2}});
-        pickLoad("load on node");
+        panelButton("loads", "load on node")->click();
         draw("loads", {{0, 2}, {0, 1}, {4, 2}, {4, 1}});
         QCOMPARE(structure().beam_n(), 1);
         QCOMPARE(structure().load_n(), 2);
@@ -106,6 +105,16 @@ private:
         }
     }
 
+    // two beams that cross at (12/7, 6/7), and node 4 beside the grid
+    void addCrossingBeams()
+    {
+        Structure *tw = page()->doc()->structure();
+        for(const QPointF &p : {QPointF(0, 0), QPointF(5, 2.5), QPointF(0, 2), QPointF(3, 0), QPointF(4.4, 3.3)})
+            tw->addNode(Node(p.x(), p.y()));
+        tw->addBeam(Beam(tw, 0, 1, 0, 0));
+        tw->addBeam(Beam(tw, 2, 3, 0, 0));
+    }
+
     // {list, row, column}, or {list, row, part, column} for the rows below an object
     QModelIndex cell(const QList<int> &path) const
     {
@@ -119,7 +128,7 @@ private:
     // clicks on a cell of the tree
     QWidget *openCell(const QModelIndex &cell)
     {
-        window->activateWindow(); // offscreen it is not after a dialog or a list
+        uiTest::activate(window);
         treeView *tree = page()->tree();
         tree->scrollTo(cell); // also opens its object
         QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
@@ -169,9 +178,13 @@ private slots:
 
     void cleanupTestCase() { delete window; }
 
+    void cleanup() { window->grab(); } // everything can be painted
+
     void init()
     {
         uiTest::activate(window);
+        for(const QString &to : snaps)
+            setSnap(to, true);
         trigger("new");
     }
 
@@ -218,7 +231,7 @@ private slots:
         QFETCH(Load::component, component);
         draw("beams", {{0, 2}, {4, 2}});
         const int steps = page()->doc()->undoStack()->index();
-        pickLoad(tool);
+        panelButton("loads", tool)->click();
         draw("loads", clicks);
         QCOMPARE(structure().load_n(), 1);
         const Load l = structure().load(0);
@@ -250,7 +263,7 @@ private slots:
     void drawTemperature()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        pickLoad("temperature");
+        panelButton("loads", "temperature")->click();
         click({1, 2});
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Up);
         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
@@ -266,6 +279,132 @@ private slots:
         trigger("move");
     }
 
+    void snapNode_data()
+    {
+        QTest::addColumn<QString>("tool");
+        QTest::addColumn<QList<QPointF>>("clicks"); // the last one is beside the expected point
+        QTest::addColumn<QPointF>("expected");
+        QTest::addColumn<int>("newNodes");
+        QTest::addColumn<int>("newBeams");
+        QTest::newRow("nodes") << "nodes" << QList<QPointF>{{4.46, 3.24}} << QPointF(4.4, 3.3) << 0 << 0;
+        QTest::newRow("crossings") << "nodes" << QList<QPointF>{{1.75, 0.8}} << QPointF(12 / 7., 6 / 7.) << 1 << 2;
+        QTest::newRow("middle of beams") << "nodes" << QList<QPointF>{{2.55, 1.2}} << QPointF(2.5, 1.25) << 1 << 1;
+        QTest::newRow("beams") << "nodes" << QList<QPointF>{{3.47, 1.81}} << QPointF(3.5, 1.75) << 1 << 1;
+        QTest::newRow("grid") << "nodes" << QList<QPointF>{{1.05, 4.06}} << QPointF(1, 4) << 1 << 0;
+        QTest::newRow("orthogonal") << "beams" << QList<QPointF>{{4.4, 3.3}, {4.46, 5.25}} << QPointF(4.4, 5.3) << 1 << 1;
+        // a beam across the first one, 2 m long
+        QTest::newRow("orthogonal to beams") << "beams" << QList<QPointF>{{5, 2.5}, {4.15, 4.33}} << QPointF(5 - 2 / sqrt(5), 2.5 + 4 / sqrt(5)) << 1 << 1;
+    }
+
+    void snapNode()
+    {
+        QFETCH(QString, tool);
+        QFETCH(QList<QPointF>, clicks);
+        QFETCH(QPointF, expected);
+        QFETCH(int, newNodes);
+        QFETCH(int, newBeams);
+        const QString kind = QTest::currentDataTag();
+        addCrossingBeams();
+        const int nodes = structure().node_n(), beams = structure().beam_n();
+        const double tolerance = kind == "beams" ? 0.02 : 1e-9; // along the beam it is where the mouse is
+        const auto snapped = [&]
+        {
+            draw(tool, clicks);
+            const bool ok = structure().node_n() == nodes + newNodes && structure().beam_n() == beams + newBeams &&
+                            structure().nearestNode(expected, tolerance) > -1;
+            while(structure().node_n() > nodes || structure().beam_n() > beams)
+                trigger("undo");
+            return ok;
+        };
+        QVERIFY(snapped());
+        setSnap(kind, false);
+        QVERIFY(!snapped());
+        setSnap(kind, true);
+        trigger("snap"); // nothing at all
+        const bool off = !snapped();
+        trigger("snap");
+        QVERIFY(off);
+    }
+
+    void snapLoad_data()
+    {
+        QTest::addColumn<QString>("tool");
+        QTest::addColumn<QList<QPointF>>("clicks");
+        QTest::addColumn<QPointF>("direction"); // of the force, null for a moment
+        // one step of the grid is 2 m on the screen, 1.7 m for a rotation
+        const auto add = [](const char *name, const QString &tool, const QPointF &first, const QPointF &second, const QPointF &direction = {})
+        { QTest::newRow(name) << tool << QList<QPointF>{first, second} << direction; };
+        add("force, vertical", "load on node", {4.4, 3.3}, {4.45, 1.2}, {0, 1});
+        add("force, horizontal", "load on node", {4.4, 3.3}, {6.33, 3.35}, {1, 0});
+        add("force, at an angle", "load on node", {4.4, 3.3}, {6.45, 1.25}, {-1, 1});
+        add("displacement", "forced displacement", {4.4, 3.3}, {4.45, 5.2}, {0, 1});
+        add("line load, vertical", "uniform load", {3.5, 1.75}, {3.55, -0.15}, {0, 1});
+        add("line load, across", "uniform load", {3.5, 1.75}, {4.38, 0.05}, {-1, 2});
+        // along and across the beam
+        add("double force, vertical", "double force", {4.8, 2.4}, {5.04, 0.6}, {1, 2});
+        add("double force, along", "double force", {4.8, 2.4}, {6.68, 3.4}, {1, 0});
+        add("double force, across", "double force", {4.8, 2.4}, {4.18, 4.2}, {0, 1});
+        add("moment", "moment", {4.4, 3.3}, {5.7, 4.7});
+        add("double moment", "double moment", {4.8, 2.4}, {6.3, 3.7});
+        add("rotation", "forced rotation", {4.4, 3.3}, {5.7, 4.2});
+    }
+
+    void snapLoad()
+    {
+        QFETCH(QString, tool);
+        QFETCH(QList<QPointF>, clicks);
+        QFETCH(QPointF, direction);
+        addCrossingBeams();
+        panelButton("loads", tool)->click();
+        const auto isRound = [](double value)
+        { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); };
+        const auto snapped = [&](const Load &l)
+        {
+            const double off = l.Px() * direction.y() - l.Pz() * direction.x();
+            if(l.has(Load::Phi))
+                return isRound(l.M() * loadValue(l, Load::Phi).factor);
+            return qAbs(off) < 1e-9 * std::hypot(l.Px(), l.Pz()) && (isRound(std::hypot(l.Px(), l.Pz())) || (isRound(l.Px()) && isRound(l.Pz())));
+        };
+        draw("loads", clicks);
+        QCOMPARE(structure().load_n(), 1);
+        QVERIFY(snapped(structure().load(0)));
+        trigger("undo");
+        trigger("snap");
+        draw("loads", clicks);
+        trigger("snap");
+        QVERIFY(!snapped(structure().load(0)));
+    }
+
+    void drawHinge_data()
+    {
+        QTest::addColumn<QPointF>("at");
+        QTest::addColumn<int>("beam");
+        QTest::addColumn<bool>("right"); // end of the beam
+        QTest::newRow("left end") << QPointF(0.2, 0.05) << 0 << false;
+        QTest::newRow("right end") << QPointF(3.8, 0.05) << 0 << true;
+        QTest::newRow("next beam") << QPointF(4.05, 0.2) << 1 << false; // at the same node
+        QTest::newRow("on a beam") << QPointF(1, 0.05) << 2 << false;   // which is split there
+    }
+
+    void drawHinge()
+    {
+        QFETCH(QPointF, at);
+        QFETCH(int, beam);
+        QFETCH(bool, right);
+        draw("beams", {{0, 0}, {4, 0}, {4, 3}});
+        const QStringList names = {"normal force", "shear force", "moment"};
+        for(int i = 0; i < names.size(); i++)
+        {
+            panelButton("hinges", names[i])->click();
+            draw("hinges", {at});
+            for(int j = 0; j < structure().beam_n(); j++)
+                for(int k = 0; k < 6; k++)
+                    QCOMPARE(structure().beam(j).joint(k), j == beam && k == i + 3 * right);
+            trigger("undo");
+            QCOMPARE(structure().beam_n(), 2);
+        }
+    }
+
     void splitBeamWithNode()
     {
         draw("beams", {{0, 2}, {4, 2}});
@@ -277,7 +416,7 @@ private slots:
     void moveNode()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        drag({4, 2}, {4, 3});
+        drag({4, 2}, {4.06, 2.95}); // snaps to the grid
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 3));
         trigger("undo");
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));

@@ -6,6 +6,7 @@
  */
 
 #include <QClipboard>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QPrinter>
 
@@ -54,6 +55,13 @@ private:
         trigger("move");
     }
 
+    void setSnap(const QString &to, bool on) const
+    {
+        QAbstractButton *button = uiTest::panelButton(window, action("snap"), to);
+        if(button->isChecked() != on)
+            button->click();
+    }
+
     void add(const part &p) const { page()->doc()->add({p}, "add"); }
     void addRectangle(double x, double y, double b, double h) const { add(part(part::Rectangle, false, {{x, y}, {x + b, y + h}})); }
 
@@ -93,14 +101,19 @@ private:
     {
         QTimer::singleShot(0, [number]
                            {
-                               QLineEdit *line = QApplication::activeModalWidget()->findChild<QLineEdit *>();
+                               QInputDialog *dialog = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+                               QVERIFY(dialog);
+                               QLineEdit *line = dialog->findChild<QLineEdit *>();
                                uiTest::type(line, number);
                                QTest::keyClick(line, Qt::Key_Return); });
     }
     static void answer(QMessageBox::StandardButton button)
     {
         QTimer::singleShot(0, [button]
-                           { qobject_cast<QMessageBox *>(QApplication::activeModalWidget())->button(button)->click(); });
+                           {
+                               QMessageBox *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                               QVERIFY(question);
+                               question->button(button)->click(); });
     }
 
 private slots:
@@ -113,9 +126,13 @@ private slots:
 
     void cleanupTestCase() { delete window; }
 
+    void cleanup() { window->grab(); } // everything can be painted
+
     void init()
     {
         uiTest::activate(window);
+        for(const char *to : {"grid", "points", "orthogonal"})
+            setSnap(to, true);
         trigger("new");
     }
 
@@ -179,26 +196,45 @@ private slots:
         QCOMPARE(parts().size(), 0);
     }
 
-    void snapToPoint()
+    void snap_data()
     {
-        addRectangle(0, 0, 0.17, 0.08);
-        const QPointF corner(0.17, 0.08), near(0.173, 0.083);
-        draw("circle", {near, {0.3, 0.2}});
-        QCOMPARE(parts()[1].points()[0], corner);
+        QTest::addColumn<QList<QPointF>>("clicks"); // of a circle, the last one is beside the expected point
+        QTest::addColumn<QPointF>("expected");
+        QTest::newRow("grid") << QList<QPointF>{{0.1, 0.2}, {0.305, 0.194}} << QPointF(0.3, 0.2);
+        QTest::newRow("points") << QList<QPointF>{{0.1, 0.2}, {0.203, 0.104}} << QPointF(0.206, 0.108); // the grid is as near
+        QTest::newRow("orthogonal") << QList<QPointF>{{0.206, 0.108}, {0.211, 0.306}} << QPointF(0.206, 0.3);
+    }
+
+    void snap()
+    {
+        QFETCH(QList<QPointF>, clicks);
+        QFETCH(QPointF, expected);
+        addRectangle(0, 0, 0.206, 0.108);
+        const auto snapped = [&]
+        {
+            draw("circle", clicks);
+            const QPointF p = parts().last().points()[1];
+            press(QKeySequence::Undo); // the next one would snap to it
+            return length(p - expected) < 1e-9;
+        };
+        QVERIFY(snapped());
+        setSnap(QTest::currentDataTag(), false);
+        QVERIFY(!snapped());
+        setSnap(QTest::currentDataTag(), true);
+        trigger("snap"); // nothing at all
+        const bool off = !snapped();
         trigger("snap");
-        draw("circle", {near, {0.3, 0.2}});
-        trigger("snap");
-        QVERIFY(parts()[2].points()[0] != corner);
+        QVERIFY(off);
     }
 
     void movePart()
     {
         addRectangle(0, 0, 0.1, 0.1);
-        drag({0.05, 0.05}, {0.15, 0.15});
+        drag({0.05, 0.05}, {0.155, 0.146}); // the corner snaps to the grid
         QCOMPARE(parts()[0].bounds(), QRectF(0.1, 0.1, 0.1, 0.1));
         press(QKeySequence::Undo);
         QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.1, 0.1));
-        drag({0.1, 0.1}, {0.3, 0.2}); // a corner
+        drag({0.1, 0.1}, {0.304, 0.195}); // a corner
         QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.3, 0.2));
     }
 
@@ -222,7 +258,7 @@ private slots:
     {
         const double cut = 1 - M_PI / 4; // of a square
         addRectangle(0, 0, 0.2, 0.2);
-        draw("round corners", {{0.2, 0.2}, {0.1, 0.2}});
+        draw("round corners", {{0.2, 0.2}, {0.105, 0.206}}); // also the radius snaps
         QCOMPARE(area(), 0.04 - 0.01 * cut);
         press(QKeySequence::Undo);
 
@@ -452,7 +488,10 @@ private slots:
         QPrinter printer;
         printer.setOutputFileName(dir.filePath("calculation.pdf"));
         window->printTo(&printer);
-        QVERIFY(QFile(printer.outputFileName()).size() > 1000);
+        QFile pdf(printer.outputFileName());
+        QVERIFY(pdf.open(QIODevice::ReadOnly));
+        const QByteArray printed = pdf.readAll();
+        QVERIFY(printed.contains("/Subtype /Image")); // the drawing
     }
 };
 

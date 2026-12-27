@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QMenu>
+#include <QToolButton>
 #include <QtTest>
 
 /* To use the windows of Colin and Colin-cs like a user */
@@ -62,6 +63,17 @@ namespace uiTest
             QTest::keyClick(editor, Qt::Key_Return);
         }
         QApplication::processEvents(); // Qt writes the value later
+    }
+
+    // in the panel of a tool in the toolbar
+    inline QAbstractButton *panelButton(const QWidget *window, const QAction *tool, const QString &name)
+    {
+        for(const QToolButton *button : window->findChildren<QToolButton *>())
+            if(button->defaultAction() == tool)
+                for(QAbstractButton *b : button->menu()->findChildren<QAbstractButton *>())
+                    if(b->text() == name)
+                        return b;
+        return nullptr;
     }
 
     // in the menu that is opened next
