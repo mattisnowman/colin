@@ -201,9 +201,6 @@ void treeView::addNode(const int &i)
     node->setData(0, 32, wgv_tw::ID_node);
     node->setData(1, 32, wgv_tw::x);
     node->setData(2, 32, wgv_tw::z);
-    node->setData(3, 32, wgv_tw::uneditable);
-    node->setData(4, 32, wgv_tw::uneditable);
-    node->setData(5, 32, wgv_tw::uneditable);
 
     insertRow(nodeParent, i, node);
     setNode(i);
@@ -220,19 +217,13 @@ void treeView::addBeam(const int &i)
     beam->setData(2, 32, wgv_tw::rightNode);
     beam->setData(3, 32, wgv_tw::Mat);
     beam->setData(4, 32, wgv_tw::Profile);
-    beam->setData(5, 32, wgv_tw::uneditable);
 
     QTreeWidgetItem *joints;
 
     for(int j = 0; j < 6; j++)
     {
         joints = new QTreeWidgetItem(beam);
-        joints->setData(0, 32, wgv_tw::uneditable);
         joints->setData(1, 32, wgv_tw::Spring);
-        joints->setData(2, 32, wgv_tw::uneditable);
-        joints->setData(3, 32, wgv_tw::uneditable);
-        joints->setData(4, 32, wgv_tw::uneditable);
-        joints->setData(5, 32, wgv_tw::uneditable);
     }
 
     insertRow(beamParent, i, beam); // with its hinges, changes of a shown row are taken as an input
@@ -316,12 +307,9 @@ void treeView::setNode(const int &i, const wgv_node &n)
         if(node->childCount() == 0)
         {
             bear = new QTreeWidgetItem(node);
-            bear->setData(0, 32, wgv_tw::uneditable);
             bear->setData(1, 32, wgv_tw::Bearing_h);
             bear->setData(2, 32, wgv_tw::Bearing_v);
             bear->setData(3, 32, wgv_tw::Bearing_m);
-            bear->setData(4, 32, wgv_tw::uneditable);
-            bear->setData(5, 32, wgv_tw::uneditable);
         }
         else
             bear = node->child(0);
@@ -456,8 +444,6 @@ void treeView::closeOpenEditor()
 void treeView::addBLS(const int &i)
 {
     QTreeWidgetItem *set = new QTreeWidgetItem();
-    for(int j = 0; j < columnCount(); j++)
-        set->setData(j, 32, wgv_tw::uneditable);
     set->setData(0, 32, wgv_tw::ID_bls);
     set->setData(1, 32, wgv_tw::BLSname);
 
@@ -501,8 +487,6 @@ void treeView::actualizeBLS()
 void treeView::addCLS(const int &i)
 {
     QTreeWidgetItem *set = new QTreeWidgetItem();
-    for(int j = 0; j < columnCount(); j++)
-        set->setData(j, 32, wgv_tw::uneditable);
     set->setData(0, 32, wgv_tw::ID_cls);
     set->setData(1, 32, wgv_tw::CLSname);
     set->setData(2, 32, wgv_tw::CLSactive);
@@ -984,20 +968,17 @@ void treeView::writeData(QTreeWidgetItem *item, int column)
     case wgv_tw::x:
         if(isNumber)
             tw->setX(row, number);
-        else
-            setNode(row);
+        setNode(row); // the old value after a wrong input
         break;
     case wgv_tw::z:
         if(isNumber)
             tw->setZ(row, number);
-        else
-            setNode(row);
+        setNode(row); // the old value after a wrong input
         break;
     case wgv_tw::alpha_k:
         if(isNumber)
             tw->setAngle(row, -number / ANGLEPREFIX);
-        else
-            setNode(row);
+        setNode(row); // the old value after a wrong input
         break;
     case wgv_tw::Bearing_h:
     case wgv_tw::Bearing_v:
