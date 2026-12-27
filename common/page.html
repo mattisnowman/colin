@@ -31,6 +31,9 @@
           document.querySelector("#qt-shadow-container").shadowRoot.querySelector("canvas").dispatchEvent(paste);
         });
 
+      // Qt does not tell if the save dialog of Chrome was canceled, without this one it downloads the file
+      delete window.showOpenFilePicker;
+
       // Qt draws without the graphics card, the full resolution of a phone is too slow
       Object.defineProperty(window, "devicePixelRatio", { value: Math.min(window.devicePixelRatio, 2) });
 
