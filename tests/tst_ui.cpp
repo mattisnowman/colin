@@ -637,6 +637,20 @@ private slots:
         QCOMPARE(structure().node(1).x(), 7.);
     }
 
+    void tabAfterReturn()
+    {
+        addEverything();
+        treeView *tree = page()->tree();
+        enter(cell({loads, 0, 0}), "moment");
+        uiTest::activate(window);
+        QTest::keyClick(tree, Qt::Key_Tab);
+        QVERIFY(tree->indexWidget(cell({loads, 0, 1})));
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QApplication::processEvents();
+        QTest::keyClick(tree, Qt::Key_Backtab, Qt::ShiftModifier);
+        QVERIFY(tree->indexWidget(cell({loads, 0, 0})));
+    }
+
     void activeCombination()
     {
         addEverything();

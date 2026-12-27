@@ -19,6 +19,7 @@ public:
     void editSelection(); // the current number or the first one of the selected part
 
 protected:
+    void keyPressEvent(QKeyEvent *e) override;
     QModelIndex moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers) override; // Tab goes to the next number
     void contextMenuEvent(QContextMenuEvent *e) override;
 

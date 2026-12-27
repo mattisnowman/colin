@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
 #include <QSignalBlocker>
@@ -85,6 +86,7 @@ partTree::partTree(document *doc, QWidget *parent) :
     setUniformRowHeights(true);
     setExpandsOnDoubleClick(false);
     setEditTriggers(DoubleClicked | EditKeyPressed | AnyKeyPressed);
+    setTabKeyNavigation(true);
 
     for(const part::Type type : {part::Rectangle, part::Circle, part::Sector, part::Polygon})
     {
@@ -352,6 +354,13 @@ void partTree::editSelection()
     setFocus();
     setCurrentItem(item, column);
     editItem(item, column);
+}
+
+void partTree::keyPressEvent(QKeyEvent *e)
+{
+    QTreeWidget::keyPressEvent(e);
+    if((e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab) && isNumber(currentIndex()))
+        edit(currentIndex());
 }
 
 QModelIndex partTree::moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers)

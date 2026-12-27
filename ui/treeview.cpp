@@ -91,6 +91,7 @@ treeView::treeView(Structure *tw, QWidget *parent) :
     setSelectionMode(QAbstractItemView::ExtendedSelection);
     setItemDelegate(new cellDelegate(this));
     setEditTriggers(NoEditTriggers); // see popupEditor()
+    setTabKeyNavigation(true);
     setIconSize(QSize(24, 24));
     setAllColumnsShowFocus(true);
     setAlternatingRowColors(true);
@@ -386,6 +387,8 @@ void treeView::keyPressEvent(QKeyEvent *e)
     if(selectedItems().count() == 1)
         setCurrentItem(selectedItems().at(0), currentColumn(), QItemSelectionModel::NoUpdate);
     QTreeWidget::keyPressEvent(e);
+    if(e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab)
+        editCell(currentIndex());
 }
 
 // selected rows have the color of the drawing, but pale: their text and icons stay readable

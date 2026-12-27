@@ -482,6 +482,17 @@ private slots:
         QCOMPARE(width(), 0.5);
     }
 
+    void tabAfterReturn()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        enter(cell({0, 0, 3}), "30");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab); // opens the next cell
+        QTest::keyClicks(QApplication::focusWidget(), "20");
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QApplication::processEvents();
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.3, 0.2));
+    }
+
     void mistakes()
     {
         const newsLabel *news = view()->findChild<newsLabel *>();
