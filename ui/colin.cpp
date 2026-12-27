@@ -8,6 +8,7 @@
 #include "toolTipEater.h"
 
 #include <QApplication>
+#include <QFileInfo>
 
 int main(int argc, char *argv[])
 {
@@ -25,6 +26,11 @@ int main(int argc, char *argv[])
     watchTab(&w);
 #endif
     w.showMaximized();
+    for(const QString &path : a.arguments().mid(1)) // the first one is the program
+    {
+        const QFileInfo file(path);
+        w.open(file.exists() ? file.canonicalFilePath() : path);
+    }
 
     return a.exec();
 }

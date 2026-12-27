@@ -29,11 +29,6 @@ MainWindow::MainWindow(QWidget *parent) :
                          { return !QFileInfo::exists(s); });
 
     newFile();
-    foreach(QString s, qApp->arguments().mid(1)) // the first one is the program
-    {
-        const QFileInfo file(s);
-        open(file.exists() ? file.canonicalFilePath() : s);
-    }
 }
 
 MainWindow::~MainWindow()

@@ -1,0 +1,15 @@
+# Builds Colin and Colin-cs and runs all tests, see tests/CMakeLists.txt
+name: tests
+on: push
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y clang-18 cmake ninja-build qt6-base-dev qt6-svg-dev
+      - run: cmake -S . -B ../build -G Ninja -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Debug # with assertions
+      - run: cmake --build ../build
+      - run: ctest --test-dir ../build --output-on-failure

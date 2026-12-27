@@ -1,6 +1,7 @@
-# The program: windows, menus and drawing.
+# The program: windows, menus and drawing. All but main() is a library, the
+# tests use it too.
 
-qt_add_executable(Colin
+add_library(colin_ui STATIC
     calculationview.cpp
     calculationview.h
     catcher.cpp
@@ -9,7 +10,6 @@ qt_add_executable(Colin
     closedialog.h
     combinationselector.cpp
     combinationselector.h
-    colin.cpp
     colinicons.cpp
     colinicons.h
     colorsettingswidget.cpp
@@ -73,12 +73,12 @@ qt_add_executable(Colin
     viewportsettings.h
     viewporttooltip.cpp
     viewporttooltip.h
-    ${PROJECT_SOURCE_DIR}/icons/icons.qrc
 )
-target_link_libraries(Colin PRIVATE
-    colin_core
-    colin_common_ui
-)
+target_include_directories(colin_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(colin_ui PUBLIC colin_core colin_common_ui)
+
+qt_add_executable(Colin colin.cpp ${PROJECT_SOURCE_DIR}/icons/icons.qrc)
+target_link_libraries(Colin PRIVATE colin_ui)
 set_target_properties(Colin PROPERTIES
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE TRUE

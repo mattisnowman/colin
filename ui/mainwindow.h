@@ -38,6 +38,7 @@ public:
     void closeEvent(QCloseEvent *e);
     void resizeEvent(QResizeEvent *e);
 
+    void open(const QString &path); // with a message if it is not possible
     void saveSettings() const;
     bool hasUnsavedFiles() const;
 
@@ -80,7 +81,6 @@ private:
 
     void addFile(document *doc);
     void setPage(filePage *file);
-    void open(const QString &path); // with a message if it is not possible
     // asks for a name if the path is empty. false: it was canceled or the file can't be written
     bool save(document *doc, const QString &path);
     void addRecentFile(const QString &path);
