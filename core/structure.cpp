@@ -23,11 +23,8 @@ Structure::Structure() :
 
     calculationThread = 0;
 
-    connect(&LIB, SIGNAL(materialEdited(int)),
-                         this, SLOT(resetCals()));
-
-    connect(&LIB, SIGNAL(crossSectionEdited(int)),
-                         this, SLOT(resetCals()));
+    connect(&LIB, &Library::materialEdited, this, &Structure::resetCals);
+    connect(&LIB, &Library::crossSectionEdited, this, &Structure::resetCals);
 }
 
 bool Structure::isCalculated() const

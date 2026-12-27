@@ -26,8 +26,7 @@ termoValueWidget::termoValueWidget(QWidget *parent) :
 
     setCursor(Qt::ArrowCursor);
 
-    connect(formBut, SIGNAL(clicked()),
-                            this, SLOT(typChanged()));
+    connect(formBut, &QPushButton::clicked, this, &termoValueWidget::typChanged);
 }
 termoValueWidget::~termoValueWidget()
 {

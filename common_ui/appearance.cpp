@@ -24,8 +24,7 @@ appearance::appearance() :
 {
     scheme_ = System;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
-            this, &appearance::actualize);
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &appearance::actualize);
 #endif
 }
 

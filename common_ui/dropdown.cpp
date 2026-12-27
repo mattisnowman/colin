@@ -60,8 +60,8 @@ dropDown::dropDown(QWidget *parent) :
     box->setSpacing(offset - 2); // the boxes are 1 px smaller than the buttons
     box->setSizeConstraint(QLayout::SetFixedSize);
 
-    connect(this, SIGNAL(aboutToHide()),
-                         this, SLOT(mark()));
+    connect(this, &dropDown::aboutToHide, this, [this]
+            { mark(); });
 }
 
 void dropDown::addButton(QAction *a)
@@ -71,12 +71,9 @@ void dropDown::addButton(QAction *a)
     b->setCheckable(a->isCheckable());
     b->setChecked(a->isChecked());
     box->addWidget(b);
-    connect(a, SIGNAL(toggled(bool)),
-                      b, SLOT(setChecked(bool)));
-    connect(b, SIGNAL(clicked()),
-                      this, SLOT(hide()));
-    connect(b, SIGNAL(clicked()),
-                      a, SLOT(trigger()));
+    connect(a, &QAction::toggled, b, &panelButton::setChecked);
+    connect(b, &panelButton::clicked, this, &dropDown::hide);
+    connect(b, &panelButton::clicked, a, &QAction::trigger);
 }
 
 void dropDown::paintEvent(QPaintEvent *)

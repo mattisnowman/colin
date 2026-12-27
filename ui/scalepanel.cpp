@@ -24,11 +24,8 @@ scalePanel::scalePanel(QWidget *parent) :
     addScale(QString("M [Nm%1m]").arg(equals), {0, &Structure::scaleM, &Structure::setScaleM, &Structure::mMax});
     addScale(tr("results at the mouse"), {0, &Structure::scaleResults, &Structure::setScaleResults, 0});
 
-    connect(&filelist::instance(), SIGNAL(currentChanged(Structure*)),
-                                          this, SLOT(setTw(Structure*)));
-
-    connect(this, SIGNAL(aboutToShow()),
-                         this, SLOT(setRanges()));
+    connect(&filelist::instance(), qOverload<Structure *>(&filelist::currentChanged), this, &scalePanel::setTw);
+    connect(this, &scalePanel::aboutToShow, this, &scalePanel::setRanges);
 }
 
 void scalePanel::addScale(const QString &name, scale s)
@@ -51,8 +48,7 @@ void scalePanel::addScale(const QString &name, scale s)
     { if(tw) (tw->*s.setValue)(s.widget->slider->sliderPosition() * s.widget->end / steps); };
     connect(s.widget->slider, &QSlider::sliderMoved, this, apply);
     connect(s.widget->slider, &QSlider::actionTriggered, this, apply); // a click next to the handle or the mouse wheel
-    connect(s.widget->slider, SIGNAL(sliderReleased()),
-                                     this, SLOT(setRanges()));
+    connect(s.widget->slider, &QSlider::sliderReleased, this, &scalePanel::setRanges);
     connect(s.widget->down, &QAbstractButton::clicked, this, [=, this]()
             { multiply(s, 1 / 1.2); });
     connect(s.widget->up, &QAbstractButton::clicked, this, [=, this]()
@@ -79,10 +75,8 @@ void scalePanel::setTw(Structure *t)
     if(!tw)
         return;
 
-    connect(tw, SIGNAL(destroyed(QObject*)),
-                       this, SLOT(dumpTw(QObject*)));
-    connect(tw, SIGNAL(changedScale()),
-                       this, SLOT(showValues()));
+    connect(tw, &Structure::destroyed, this, &scalePanel::dumpTw);
+    connect(tw, &Structure::changedScale, this, &scalePanel::showValues);
     setRanges();
 }
 

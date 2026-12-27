@@ -53,8 +53,7 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
 
     selec = new drawSelectionWidget(id, this);
     combinations = new combinationSelector(tw, this);
-    connect(combinations, SIGNAL(resized()),
-                                 this, SLOT(placeSelectors()));
+    connect(combinations, &combinationSelector::resized, this, &viewport::placeSelectors);
     placeSelectors();
 
     setCursor(Qt::OpenHandCursor);
@@ -71,20 +70,11 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     selec->installEventFilter(tooltip);
     combinations->installEventFilter(tooltip);
 
-    connect(tw, SIGNAL(selectionChanged()),
-                       this, SLOT(update()));
-
-    connect(tw, SIGNAL(erasedNode(int)),
-                       this, SLOT(endMoveOfErased()));
-
-    connect(tw, SIGNAL(erasedLoad(int)),
-                       this, SLOT(endMoveOfErased()));
-
-    connect(tw, SIGNAL(changedScale()),
-                       this, SLOT(update()));
-
-    connect(filelist::instance().undoGroup(), SIGNAL(indexChanged(int)),
-                                                     this, SLOT(update()));
+    connect(tw, &Structure::selectionChanged, this, qOverload<>(&viewport::update));
+    connect(tw, &Structure::erasedNode, this, &viewport::endMoveOfErased);
+    connect(tw, &Structure::erasedLoad, this, &viewport::endMoveOfErased);
+    connect(tw, &Structure::changedScale, this, qOverload<>(&viewport::update));
+    connect(filelist::instance().undoGroup(), &QUndoGroup::indexChanged, this, qOverload<>(&viewport::update));
 
     connect(linker, &selectorButton::clicked, this, [this](bool on)
             { vS->setLinked(id_, on); });
@@ -92,23 +82,12 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     connect(vS, &viewPortSettings::linkedChanged, this, [this]()
             { linker->setChecked(isLinked()); });
 
-    connect(maximizer, SIGNAL(clicked()),
-                              this, SLOT(emit_maximizeMe()));
-
-    connect(hider, SIGNAL(clicked()),
-                          this, SLOT(emit_hideMe()));
-
-    connect(allshower, SIGNAL(clicked()),
-                              this, SLOT(emit_showAll()));
-
-    connect(&viewPortSettings::instance(), SIGNAL(currentActionChanged(Colin::Action)),
-                                                  this, SLOT(setDrawCursor(Colin::Action)));
-
-    connect(&viewPortSettings::instance(), SIGNAL(clipBoardActionChanged(Colin::clipboardAction)),
-                                                  this, SLOT(setClipCursor(Colin::clipboardAction)));
-
-    connect(&appearance::instance(), SIGNAL(changed()),
-                                            this, SLOT(renewCursor()));
+    connect(maximizer, &selectorButton::clicked, this, &viewport::emit_maximizeMe);
+    connect(hider, &selectorButton::clicked, this, &viewport::emit_hideMe);
+    connect(allshower, &selectorButton::clicked, this, &viewport::emit_showAll);
+    connect(&viewPortSettings::instance(), &viewPortSettings::currentActionChanged, this, &viewport::setDrawCursor);
+    connect(&viewPortSettings::instance(), &viewPortSettings::clipBoardActionChanged, this, &viewport::setClipCursor);
+    connect(&appearance::instance(), &appearance::changed, this, &viewport::renewCursor);
 
     allshower->hide();
 }
@@ -1143,8 +1122,7 @@ void viewport::addTemp(QPointF p)
                                       tw->beam(tw->lastObjectBeam()).rightNode().toQPointF() / 2)
                         .toPoint() -
                     QPoint(25, 120));
-        connect(termo, SIGNAL(chosen(double,int)),
-                              this, SLOT(newTemp(double,int)));
+        connect(termo, &termoValueWidget::chosen, this, &viewport::newTemp);
     }
 }
 

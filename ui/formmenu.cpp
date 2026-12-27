@@ -204,18 +204,14 @@ void formMenu::init()
     a->setDefaultWidget(form_);
     addAction(a);
 
-    connect(form_, SIGNAL(changed()),
-                          form_, SLOT(refresh()));
-    connect(this, SIGNAL(aboutToShow()),
-                         form_, SLOT(refresh()));
-    connect(this, SIGNAL(aboutToHide()), // a click next to the menu keeps the typed number
-                         form_, SLOT(apply()));
+    connect(form_, &menuForm::changed, form_, &menuForm::refresh);
+    connect(this, &formMenu::aboutToShow, form_, &menuForm::refresh);
+    connect(this, &formMenu::aboutToHide, form_, qOverload<>(&menuForm::apply)); // a click next to the menu keeps the typed number
 }
 
 void formMenu::open(const QPoint &pos)
 {
-    connect(this, SIGNAL(aboutToHide()),
-                         this, SLOT(deleteLater()));
+    connect(this, &formMenu::aboutToHide, this, &formMenu::deleteLater);
     form_->refresh();
     form_->focusFirst();
     setActiveAction(actions().first());

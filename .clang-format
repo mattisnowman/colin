@@ -13,5 +13,3 @@ KeepEmptyLinesAtTheStartOfBlocks: false
 InsertNewlineAtEOF: true
 ReflowComments: false
 SortIncludes: Never
-# their arguments become strings
-WhitespaceSensitiveMacros: [SIGNAL, SLOT]

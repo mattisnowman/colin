@@ -73,102 +73,40 @@ treeView::treeView(Structure *tw, QWidget *parent) :
 
     setContextMenuPolicy(Qt::CustomContextMenu);
 
-    connect(&unitSettings::instance(), SIGNAL(settingschanged()),
-                                              this, SLOT(actualizeUnits()));
+    connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &treeView::actualizeUnits);
 
     // the beams show the names of their material and cross section
-    connect(&LIB, SIGNAL(materialEdited(int)),
-                         this, SLOT(actualizeBeams()));
-
-    connect(&LIB, SIGNAL(crossSectionEdited(int)),
-                         this, SLOT(actualizeBeams()));
-
-    connect(tw, SIGNAL(selectionChanged()),
-                       this, SLOT(actualSelection()));
-
-    connect(tw, SIGNAL(beginS(QString)),
-                       this, SLOT(disableSelection()));
-
-    connect(tw, SIGNAL(endS()),
-                       this, SLOT(enableSelection()));
-
-    connect(tw, SIGNAL(addedBeam(int)),
-                       this, SLOT(addBeam(int)));
-
-    connect(tw, SIGNAL(addedLoad(int)),
-                       this, SLOT(addLoad(int)));
-
-    connect(tw, SIGNAL(addedNode(int)),
-                       this, SLOT(addNode(int)));
-
-    connect(tw, SIGNAL(changedBeam(int)),
-                       this, SLOT(setBeam(int)));
-
-    connect(tw, SIGNAL(changedNode(int)),
-                       this, SLOT(setNode(int)));
-
-    connect(tw, SIGNAL(changedLoad(int)),
-                       this, SLOT(setLoad(int)));
-
-    connect(tw, SIGNAL(erasedBeam(int)),
-                       this, SLOT(removeBeam(int)));
-
-    connect(tw, SIGNAL(erasedNode(int)),
-                       this, SLOT(removeNode(int)));
-
-    connect(tw, SIGNAL(erasedLoad(int)),
-                       this, SLOT(removeLoad(int)));
-
-    connect(tw, SIGNAL(addedLoadSet(int)),
-                       this, SLOT(addLoadSet(int)));
-
-    connect(tw, SIGNAL(addedCombination(int)),
-                       this, SLOT(addCombination(int)));
-
-    connect(tw, SIGNAL(changedLoadSet(int)),
-                       this, SLOT(setLoadSet(int)));
-
-    connect(tw, SIGNAL(changedCombination(int)),
-                       this, SLOT(setCombination(int)));
-
-    connect(tw, SIGNAL(erasedLoadSet(int)),
-                       this, SLOT(removeLoadSet(int)));
-
-    connect(tw, SIGNAL(erasedCombination(int)),
-                       this, SLOT(removeCombination(int)));
-
-    connect(tw, SIGNAL(changedCurrentLoadSet()),
-                       this, SLOT(actualizeLoadSet()));
-
-    connect(tw, SIGNAL(changedActiveCombination()),
-                       this, SLOT(actualizeCombination()));
-
-    connect(this, SIGNAL(itemSelectionChanged()),
-                         this, SLOT(selectedStructChanged()));
-
-    connect(this, SIGNAL(clicked(QModelIndex)),
-                         this, SLOT(popupEditor(QModelIndex)));
-
-    connect(this, SIGNAL(itemChanged(QTreeWidgetItem*,int)),
-                         this, SLOT(writeData(QTreeWidgetItem*,int)));
-
-    connect(delegate, &treeDelegate::closeEditor, // also if only the focus is gone
-            this, &treeView::closeOpenEditor);
-
-    connect(delegate, SIGNAL(openNext()),
-                             this, SLOT(nextColumn()));
-
-    connect(delegate, SIGNAL(openPrevious()),
-                             this, SLOT(previousColumn()));
-
-    connect(delegate, SIGNAL(openNextItem()),
-                             this, SLOT(nextItem()));
-
-    connect(delegate, SIGNAL(openPreviousItem()),
-                             this, SLOT(previousItem()));
-
-    connect(this, SIGNAL(customContextMenuRequested(QPoint)),
-                         this, SLOT(popupMenu(QPoint)));
+    connect(&LIB, &Library::materialEdited, this, &treeView::actualizeBeams);
+    connect(&LIB, &Library::crossSectionEdited, this, &treeView::actualizeBeams);
+    connect(tw, &Structure::selectionChanged, this, &treeView::actualSelection);
+    connect(tw, &Structure::beginS, this, &treeView::disableSelection);
+    connect(tw, &Structure::endS, this, &treeView::enableSelection);
+    connect(tw, &Structure::addedBeam, this, &treeView::addBeam);
+    connect(tw, &Structure::addedLoad, this, &treeView::addLoad);
+    connect(tw, &Structure::addedNode, this, &treeView::addNode);
+    connect(tw, &Structure::changedBeam, this, qOverload<const int &>(&treeView::setBeam));
+    connect(tw, &Structure::changedNode, this, qOverload<const int &>(&treeView::setNode));
+    connect(tw, &Structure::changedLoad, this, qOverload<const int &>(&treeView::setLoad));
+    connect(tw, &Structure::erasedBeam, this, &treeView::removeBeam);
+    connect(tw, &Structure::erasedNode, this, &treeView::removeNode);
+    connect(tw, &Structure::erasedLoad, this, &treeView::removeLoad);
+    connect(tw, &Structure::addedLoadSet, this, &treeView::addLoadSet);
+    connect(tw, &Structure::addedCombination, this, &treeView::addCombination);
+    connect(tw, &Structure::changedLoadSet, this, &treeView::setLoadSet);
+    connect(tw, &Structure::changedCombination, this, &treeView::setCombination);
+    connect(tw, &Structure::erasedLoadSet, this, &treeView::removeLoadSet);
+    connect(tw, &Structure::erasedCombination, this, &treeView::removeCombination);
+    connect(tw, &Structure::changedCurrentLoadSet, this, &treeView::actualizeLoadSet);
+    connect(tw, &Structure::changedActiveCombination, this, &treeView::actualizeCombination);
+    connect(this, &treeView::itemSelectionChanged, this, &treeView::selectedStructChanged);
+    connect(this, &treeView::clicked, this, &treeView::popupEditor);
+    connect(this, &treeView::itemChanged, this, &treeView::writeData);
+    connect(delegate, &treeDelegate::closeEditor, this, &treeView::closeOpenEditor); // also if only the focus is gone
+    connect(delegate, &treeDelegate::openNext, this, &treeView::nextColumn);
+    connect(delegate, &treeDelegate::openPrevious, this, &treeView::previousColumn);
+    connect(delegate, &treeDelegate::openNextItem, this, &treeView::nextItem);
+    connect(delegate, &treeDelegate::openPreviousItem, this, &treeView::previousItem);
+    connect(this, &treeView::customContextMenuRequested, this, &treeView::popupMenu);
 }
 
 void treeView::addNode(const int &i)

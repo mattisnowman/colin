@@ -53,23 +53,15 @@ void MainWindow::init()
     calcPause->setSingleShot(true);
     calcPause->setInterval(300);
 
-    connect(calcPause, SIGNAL(timeout()),
-                              this, SLOT(calculateQuietly()));
-
-    connect(&filelist::instance(), SIGNAL(currentChanged(Structure*)),
-                                          this, SLOT(setTw(Structure*)));
-
-    connect(&filelist::instance(), SIGNAL(currentChanged(int)),
-                                          this, SLOT(setCWidget(int)));
+    connect(calcPause, &QTimer::timeout, this, &MainWindow::calculateQuietly);
+    connect(&filelist::instance(), qOverload<Structure *>(&filelist::currentChanged), this, &MainWindow::setTw);
+    connect(&filelist::instance(), qOverload<int>(&filelist::currentChanged), this, &MainWindow::setCWidget);
 }
 
-QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
-                               bool needsFile, const QObject *receiver, const char *slot)
+QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut, bool needsFile)
 {
     QAction *a = new QAction(icon, name, this);
     a->setShortcut(shortcut);
-    if(receiver)
-        connect(a, SIGNAL(triggered()), receiver, slot);
     shortcutSettings::instance().addAction(a, id, needsFile);
     addAction(a); // the shortcuts also have to work if the menu bar is hidden
     return a;
@@ -96,22 +88,16 @@ void MainWindow::initActions()
     QAction *a;
 
     // files and tabs
-    newAction("new", tr("new"), none, QKeySequence::New, false,
-              &filelist::instance(), SLOT(newFile()));
-    newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, SLOT(openT()));
-    newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, SLOT(saveCurrent()));
-    newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, SLOT(saveAsT()));
-    newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false,
-              this, SLOT(closeTab()));
-    newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false,
-              &filelist::instance(), SLOT(nextTab()));
-    newAction("previoustab", tr("previous tab"), none, QKeySequence::PreviousChild, false,
-              &filelist::instance(), SLOT(previousTab()));
-    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false,
-              &filelist::instance(), SLOT(showSettings()));
-    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false,
-              &filelist::instance(), SLOT(showLibrary()));
-    newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, SLOT(close()));
+    newAction("new", tr("new"), none, QKeySequence::New, false, &filelist::instance(), &filelist::newFile);
+    newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, &MainWindow::openT);
+    newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, &MainWindow::saveCurrent);
+    newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, &MainWindow::saveAsT);
+    newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false, this, &MainWindow::closeTab);
+    newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false, &filelist::instance(), &filelist::nextTab);
+    newAction("previoustab", tr("previous tab"), none, QKeySequence::PreviousChild, false, &filelist::instance(), &filelist::previousTab);
+    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, &filelist::instance(), &filelist::showSettings);
+    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false, &filelist::instance(), &filelist::showLibrary);
+    newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, &MainWindow::close);
 
     // undo and redo, the undo group enables them and changes their text
     undoA = filelist::instance().undoGroup()->createUndoAction(this);
@@ -126,29 +112,23 @@ void MainWindow::initActions()
     addAction(redoA);
 
     // clipboard
-    a = newAction("copy", tr("copy"), icons.icon(Colin::Copy), QKeySequence::Copy, true, this, SLOT(copy()));
+    a = newAction("copy", tr("copy"), icons.icon(Colin::Copy), QKeySequence::Copy, true, this, &MainWindow::copy);
     a->setWhatsThis(tr("copy the selection to the clipboard."));
-    newAction("copybase", tr("copy with basepoint"), icons.icon(Colin::Copy), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true,
-              this, SLOT(copyBase()));
-    a = newAction("cut", tr("cut"), icons.icon(Colin::Cut), QKeySequence::Cut, true, this, SLOT(cut()));
+    newAction("copybase", tr("copy with basepoint"), icons.icon(Colin::Copy), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true, this, qOverload<>(&MainWindow::copyBase));
+    a = newAction("cut", tr("cut"), icons.icon(Colin::Cut), QKeySequence::Cut, true, this, &MainWindow::cut);
     a->setWhatsThis(tr("move the selection to the clipboard."));
-    newAction("cutbase", tr("cut with basepoint"), icons.icon(Colin::Cut), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true,
-              this, SLOT(cutBase()));
-    a = newAction("paste", tr("paste"), icons.icon(Colin::Paste), QKeySequence::Paste, true, this, SLOT(paste()));
+    newAction("cutbase", tr("cut with basepoint"), icons.icon(Colin::Cut), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true, this, &MainWindow::cutBase);
+    a = newAction("paste", tr("paste"), icons.icon(Colin::Paste), QKeySequence::Paste, true, this, &MainWindow::paste);
     a->setWhatsThis(tr("paste from the clipboard."));
 
     // selection
-    newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, SLOT(selectAll()));
-    newAction("invert", tr("invert selection"), none, QKeySequence(tr("Ctrl+I", "action | invert selection")), true,
-              this, SLOT(invertSelection()));
-    newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true,
-              this, SLOT(deselectAll()));
-    a = newAction("delete", tr("delete"), none, QKeySequence::Delete, true);
-    connect(a, &QAction::triggered, this, [this]
-            { page->tree()->deleteSelection(); });
-    a = newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true);
-    connect(a, &QAction::triggered, this, [this]
-            {
+    newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, &MainWindow::selectAll);
+    newAction("invert", tr("invert selection"), none, QKeySequence(tr("Ctrl+I", "action | invert selection")), true, this, &MainWindow::invertSelection);
+    newAction("deselect", tr("deselect all"), none, QKeySequence(tr("Ctrl+Shift+A", "action | deselect")), true, this, &MainWindow::deselectAll);
+    newAction("delete", tr("delete"), none, QKeySequence::Delete, true, this, [this]
+              { page->tree()->deleteSelection(); });
+    newAction("editintree", tr("edit in the tree"), none, QKeySequence(Qt::Key_F2), true, this, [this]
+              {
                 treeA->setChecked(true);
                 page->sideBar()->setCurrentWidget(page->tree());
                 page->tree()->editSelection(); });
@@ -178,19 +158,17 @@ void MainWindow::initActions()
             tr("Zoom in, zoom out, and specify visible area."));
     stdA->setChecked(true);
 
-    connect(tools, SIGNAL(triggered(QAction*)),
-                          this, SLOT(actionSelected(QAction*)));
+    connect(tools, &QActionGroup::triggered, this, &MainWindow::actionSelected);
 
     // view
-    a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true,
-                  this, SLOT(zoomAll()));
+    a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true, this, &MainWindow::zoomAll);
     a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
     a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
     a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
                        "and of the arrows in the results at the mouse."));
     newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
-    newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, SLOT(zoomIn()));
-    newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, SLOT(zoomOut()));
+    newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, &MainWindow::zoomIn);
+    newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, &MainWindow::zoomOut);
     a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
     a->setCheckable(true);
     a->setChecked(true);
@@ -198,17 +176,14 @@ void MainWindow::initActions()
                        "Click on the arrow for more options."));
     a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true);
     a->setWhatsThis(tr("choose the visible viewports."));
-    a = newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
-    connect(a, &QAction::triggered, this, [this]
-            { page->viewports()->showAll(); });
+    newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true, this, [this]
+              { page->viewports()->showAll(); });
     fullScreenA = newAction("fullscreen", tr("full screen"), none, QKeySequence(Qt::Key_F11), false);
     fullScreenA->setCheckable(true);
-    connect(fullScreenA, SIGNAL(toggled(bool)),
-                                this, SLOT(fullScreen(bool)));
+    connect(fullScreenA, &QAction::toggled, this, &MainWindow::fullScreen);
 
     // calculation
-    calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true,
-                      this, SLOT(calculate()));
+    calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
     calcA->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true);
     autoCalcA->setCheckable(true);
@@ -273,8 +248,8 @@ void MainWindow::initMenu()
     menuBar()->addMenu(viewm);
 
     QMenu *aboutm = new QMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), this);
-    aboutm->addAction("Colin", this, SLOT(aboutMe()));
-    aboutm->addAction("Qt", this, SLOT(aboutQt()));
+    aboutm->addAction("Colin", this, &MainWindow::aboutMe);
+    aboutm->addAction("Qt", this, &MainWindow::aboutQt);
     menuBar()->addMenu(aboutm);
 }
 
@@ -301,8 +276,7 @@ void MainWindow::addPanel(const QString &id, dropDown *panel, const QToolButton:
     toolButton(id)->setPopupMode(mode);
     if(mode == QToolButton::InstantPopup) // only for the shortcut, a click on the button opens the panel anyway
         connect(shortcutSettings::instance().action(id), &QAction::triggered, toolButton(id), &QToolButton::showMenu);
-    connect(panel, SIGNAL(aboutToShow()),
-                          toolBarTip, SLOT(hide()));
+    connect(panel, &dropDown::aboutToShow, toolBarTip, &colinToolTip::hide);
 }
 
 // The button of the toolbar shows and starts the last used tool of the panel.
@@ -366,15 +340,11 @@ void MainWindow::newToolBar(const QString &id, const QString &title, const QStri
 
     foreach(QAction *a, bar->actions())
     {
-        connect(a, SIGNAL(hovered()),
-                          this, SLOT(launchToolTip()));
+        connect(a, &QAction::hovered, this, &MainWindow::launchToolTip);
     }
 
-    connect(bar, SIGNAL(actionTriggered(QAction*)),
-                        toolBarTip, SLOT(hide()));
-
-    connect(bar, SIGNAL(mouseLeft()),
-                        toolBarTip, SLOT(hide()));
+    connect(bar, &cToolBar::actionTriggered, toolBarTip, &colinToolTip::hide);
+    connect(bar, &cToolBar::mouseLeft, toolBarTip, &colinToolTip::hide);
 }
 
 // a toolbar that does not fit next to the one before starts a new row
@@ -487,8 +457,7 @@ void MainWindow::setTw(Structure *tw)
     calcPause->stop();
     // queued: after the change, but before it is drawn
     if(tw)
-        connect(tw, SIGNAL(outdated()),
-                           this, SLOT(autoCalculate()), Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+        connect(tw, &Structure::outdated, this, &MainWindow::autoCalculate, Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
 }
 
@@ -500,8 +469,7 @@ void MainWindow::showFile(Structure *tw)
         page = new filePage(tw, this);
         pages.insert(tw, page);
         cStack->addWidget(page);
-        connect(page->viewports(), SIGNAL(basePoint(QPointF)),
-                                   this, SLOT(copyBase(QPointF)));
+        connect(page->viewports(), &cWidget::basePoint, this, qOverload<const QPointF &>(&MainWindow::copyBase));
         connect(tw, &QObject::destroyed, this, [=, this]
                 { pages.take(tw)->deleteLater(); });
     }

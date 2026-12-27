@@ -46,7 +46,7 @@ Solver::Solver(Structure *parent) :
         older->requestInterruption();
     tw->calculationThread = this;
 
-    connect(this, SIGNAL(finished()), this, SLOT(writeBack()));
+    connect(this, &Solver::finished, this, &Solver::writeBack);
 
     globalMMax = 0;
     globalPMax = 0;

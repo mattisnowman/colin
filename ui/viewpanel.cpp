@@ -8,8 +8,7 @@ viewPanel::viewPanel(const QList<QAction *> &actions, QWidget *parent) :
     presenter = new viewPortPresenter(this);
     presenter->setFixedSize(250, 250);
     box->addWidget(presenter, 0, Qt::AlignHCenter);
-    connect(presenter, SIGNAL(picked()),
-                              this, SLOT(hide()));
+    connect(presenter, &viewPortPresenter::picked, this, &viewPanel::hide);
 
     foreach(QAction *a, actions)
         addButton(a);

@@ -12,20 +12,14 @@ cWidget::cWidget(Structure *tw, QWidget *parent) :
         viewport *v = new viewport(tw, i, this);
         views.append(v);
 
-        connect(v, SIGNAL(maximizeMe()),
-                          this, SLOT(maximizeView()));
-
-        connect(v, SIGNAL(hideMe()),
-                          this, SLOT(hideView()));
-
-        connect(v, SIGNAL(showAll()),
-                          this, SLOT(showAll()));
+        connect(v, &viewport::maximizeMe, this, &cWidget::maximizeView);
+        connect(v, &viewport::hideMe, this, &cWidget::hideView);
+        connect(v, &viewport::showAll, this, &cWidget::showAll);
 
         connect(v, &viewport::viewMoved, this, [=, this]()
                 { follow(v); });
 
-        connect(v, SIGNAL(basePoint(QPointF)),
-                          this, SLOT(emitBasePoint(QPointF)));
+        connect(v, &viewport::basePoint, this, &cWidget::emitBasePoint);
     }
     connect(&viewPortSettings::instance(), &viewPortSettings::linkedChanged, this, &cWidget::link);
 

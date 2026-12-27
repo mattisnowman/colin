@@ -1623,7 +1623,7 @@ void tst_structure::severalActiveCombinations()
     }
 
     // the nodes and beams have the results of the first active one
-    QSignalSpy changed(&s.tw, SIGNAL(changedActiveCombination()));
+    QSignalSpy changed(&s.tw, &Structure::changedActiveCombination);
     s.tw.setActiveCombination(1, true);
     QCOMPARE(s.tw.activeCombination(), 1);
     QCOMPARE(s.tw.activeResults().size(), 2);
@@ -2613,7 +2613,7 @@ void tst_structure::runsAsThread()
     frame(t);
     everyLoad(t, -1, -1, -1);
     Solver *w = new Solver(&t.tw);
-    QSignalSpy finished(w, SIGNAL(calcFinished()));
+    QSignalSpy finished(w, &Solver::calcFinished);
     w->start();
     QVERIFY(finished.wait(10000));
     QVERIFY(t.tw.isCalculated());
@@ -2680,7 +2680,7 @@ void tst_structure::newCalculationStopsTheOldOne()
 void tst_structure::needsCalculationAfterAChange()
 {
     structure s;
-    QSignalSpy outdated(&s.tw, SIGNAL(outdated()));
+    QSignalSpy outdated(&s.tw, &Structure::outdated);
     const auto changed = [&]()
     { return s.tw.needsCalculation() && !outdated.isEmpty(); };
     const auto solve = [&]()

@@ -10,8 +10,7 @@ viewPortPresenter::viewPortPresenter(QWidget *parent) :
 
     mouseRect = QRect(-1, -1, 0, 0);
 
-    connect(&viewPortSettings::instance(), SIGNAL(settingschanged()),
-                                                  this, SLOT(repaint()));
+    connect(&viewPortSettings::instance(), &viewPortSettings::settingschanged, this, qOverload<>(&viewPortPresenter::repaint));
 }
 
 void viewPortPresenter::paintEvent(QPaintEvent *)

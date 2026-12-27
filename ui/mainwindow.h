@@ -50,8 +50,15 @@ private:
     void initToolBar();
     void initMenu();
 
-    QAction *newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut,
-                       bool needsFile, const QObject *receiver = 0, const char *slot = 0);
+    QAction *newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut, bool needsFile);
+    template <typename Receiver, typename Slot>
+    QAction *newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut, bool needsFile,
+                       Receiver *receiver, Slot slot)
+    {
+        QAction *a = newAction(id, name, icon, shortcut, needsFile);
+        connect(a, &QAction::triggered, receiver, slot);
+        return a;
+    }
     QAction *newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
                      const QString &description);
 

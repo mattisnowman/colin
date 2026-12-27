@@ -43,7 +43,7 @@ static void addSprings(formMenu *menu, const QStringList &names, const std::func
         { return isLocked(j) ? tr("locked") : tr("free"); };
         springs->form()->addNumber(names[j], unitSettings::instance().springUnit(j), spring, setSpring, noSpring, true);
     }
-    QObject::connect(springs->form(), SIGNAL(changed()), menu->form(), SLOT(refresh()));
+    QObject::connect(springs->form(), &menuForm::changed, menu->form(), &menuForm::refresh);
     menu->addMenu(springs);
 }
 
@@ -279,8 +279,7 @@ void objectMenu::openEmpty(const QPoint &pos, QWidget *parent)
 {
     const shortcutSettings &scS = shortcutSettings::instance();
     QMenu *menu = new QMenu(parent);
-    QObject::connect(menu, SIGNAL(aboutToHide()),
-                                  menu, SLOT(deleteLater()));
+    QObject::connect(menu, &QMenu::aboutToHide, menu, &QMenu::deleteLater);
     menu->addAction(scS.action("paste"));
     menu->addAction(scS.action("selectall"));
     menu->addSeparator();

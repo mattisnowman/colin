@@ -71,8 +71,7 @@ QWidget *treeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
             combo->setItemIcon(i, colinIcons::instance().icon(Load::form(i)));
     combo->setEditable(kind == Structure::Spring || kind == Structure::Support_h ||
                        kind == Structure::Support_v || kind == Structure::Support_m);
-    connect(combo, SIGNAL(activated(int)),
-                          this, SLOT(emitCommitData()));
+    connect(combo, &QComboBox::activated, this, &treeDelegate::emitCommitData);
     combo->setFocus();
     return combo;
 }

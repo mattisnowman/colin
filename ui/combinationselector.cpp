@@ -16,10 +16,10 @@ combinationSelector::combinationSelector(Structure *tw, QWidget *parent) :
 {
     allowed = true;
 
-    connect(tw, SIGNAL(addedCombination(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(changedCombination(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(erasedCombination(int)), this, SLOT(actualize()));
-    connect(tw, SIGNAL(changedActiveCombination()), this, SLOT(actualize()));
+    connect(tw, &Structure::addedCombination, this, &combinationSelector::actualize);
+    connect(tw, &Structure::changedCombination, this, &combinationSelector::actualize);
+    connect(tw, &Structure::erasedCombination, this, &combinationSelector::actualize);
+    connect(tw, &Structure::changedActiveCombination, this, &combinationSelector::actualize);
 
     actualize();
 }

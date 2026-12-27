@@ -45,14 +45,10 @@ closeDialog::closeDialog(QWidget *parent) :
     setWindowIcon(colinIcons::instance().icon(Colin::Save));
     setWindowTitle(tr("save changed files?"));
 
-    connect(ok, SIGNAL(clicked()),
-                       this, SLOT(oke()));
-    connect(sA, SIGNAL(clicked()),
-                       this, SLOT(saveAll()));
-    connect(escape, SIGNAL(clicked()),
-                           this, SLOT(reject()));
-    connect(wS, SIGNAL(clicked()),
-                       this, SLOT(accept()));
+    connect(ok, &QPushButton::clicked, this, &closeDialog::oke);
+    connect(sA, &QPushButton::clicked, this, &closeDialog::saveAll);
+    connect(escape, &QPushButton::clicked, this, &closeDialog::reject);
+    connect(wS, &QPushButton::clicked, this, &closeDialog::accept);
 }
 
 void closeDialog::oke()

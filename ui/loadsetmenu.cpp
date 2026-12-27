@@ -18,8 +18,7 @@ loadSetMenu::loadSetMenu(QWidget *parent) :
     QMenu(tr("load set"), parent)
 {
     cLoad = -1;
-    connect(this, SIGNAL(triggered(QAction*)),
-                         this, SLOT(setChosen(QAction*)));
+    connect(this, &loadSetMenu::triggered, this, &loadSetMenu::setChosen);
 }
 
 QIcon loadSetMenu::icon(const QColor &color)

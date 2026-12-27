@@ -44,11 +44,8 @@ void filelist::append(Structure *f, QString name, QString path)
     stacks.append(us);
     new UndoCommander(f, us, f);
 
-    connect(f, SIGNAL(beginS(QString)),
-                      this, SLOT(beginSkript(QString)));
-
-    connect(f, SIGNAL(endS()),
-                      this, SLOT(endSkript()));
+    connect(f, &Structure::beginS, this, &filelist::beginSkript);
+    connect(f, &Structure::endS, this, &filelist::endSkript);
 
     g->addStack(us);
     changeCurrentTo(files.size() - 1);

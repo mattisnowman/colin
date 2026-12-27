@@ -13,8 +13,7 @@ toolPanel::toolPanel(const Mode &m, QWidget *parent) :
     group = new QButtonGroup(this);
     group->setExclusive(mode == PickOne);
 
-    connect(group, SIGNAL(idClicked(int)),
-                          this, SLOT(click()));
+    connect(group, &QButtonGroup::idClicked, this, &toolPanel::click);
 }
 
 void toolPanel::addTool(const int &id, const QIcon &icon, const QString &name)
@@ -45,8 +44,7 @@ void toolPanel::addSlider(const QString &name, const QString &unit, const int &m
     box->addSpacing(box->spacing());
     box->addLayout(row);
 
-    connect(slider, SIGNAL(valueChanged(int)),
-                           this, SIGNAL(sliderChanged(int)));
+    connect(slider, &QSlider::valueChanged, this, &toolPanel::sliderChanged);
     connect(slider, &QSlider::valueChanged, number, [=](int v)
             { number->setText(QString("%1 %2").arg(v).arg(unit)); });
 }
