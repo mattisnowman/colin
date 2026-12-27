@@ -2316,6 +2316,24 @@ void tst_structure::savedFileIsUnchanged()
     QCOMPARE(opened.structure()->node_n(), 1);
     QVERIFY(!opened.isChanged());
     QVERIFY(!opened.isNew());
+
+    // it contains the materials and cross sections of its beams
+    document withBeam;
+    Structure *tw = withBeam.structure();
+    tw->addNode(Node(0, 0));
+    tw->addNode(Node(1, 0));
+    tw->addBeam(Beam(tw, 0, 1, 0, 0));
+    QVERIFY(withBeam.save(dir.filePath("beam.xcs")));
+    LIB.addMaterial(LIB.material(0));
+    LIB.editMaterial(1, LIB.material(1));
+    QVERIFY(!withBeam.isChanged());
+    LIB.editMaterial(0, LIB.material(0));
+    QVERIFY(withBeam.isChanged());
+    QVERIFY(withBeam.save(dir.filePath("beam.xcs")));
+    LIB.editCrossSection(0, LIB.crossSection(0));
+    QVERIFY(withBeam.isChanged());
+    QVERIFY(!opened.isChanged());
+    LIB.removeMaterial(1);
 }
 
 void tst_structure::units()

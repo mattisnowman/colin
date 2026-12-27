@@ -15,6 +15,12 @@ document::document(const QString &name) :
     new UndoCommander(&structure_, &undo, &structure_);
     QObject::connect(&structure_, &Structure::beginS, &undo, &QUndoStack::beginMacro);
     QObject::connect(&structure_, &Structure::endS, &undo, &QUndoStack::endMacro);
+
+    // the file contains the materials and cross sections of its beams
+    QObject::connect(&LIB, &Library::materialEdited, &undo, [this](int edited)
+                     { changeIfUsed(edited, &Beam::materialI); });
+    QObject::connect(&LIB, &Library::crossSectionEdited, &undo, [this](int edited)
+                     { changeIfUsed(edited, &Beam::crossSectionI); });
 }
 
 bool document::open(const QString &path)
@@ -39,6 +45,13 @@ bool document::save(const QString &path)
     setPath(path);
     undo.setClean();
     return true;
+}
+
+void document::changeIfUsed(int edited, const int &(Beam::*index)() const)
+{
+    for(int i = 0; i < structure_.beam_n(); i++)
+        if((structure_.beam(i).*index)() == edited)
+            undo.resetClean();
 }
 
 void document::setPath(const QString &path)

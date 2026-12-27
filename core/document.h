@@ -25,6 +25,7 @@ public:
 
 private:
     void setPath(const QString &path);
+    void changeIfUsed(int edited, const int &(Beam::*index)() const); // in the library
 
     Structure structure_;
     QUndoStack undo;
