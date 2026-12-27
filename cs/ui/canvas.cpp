@@ -127,28 +127,36 @@ static QPointF nearestCorner(const QList<part> &parts, const QPointF &p, double 
     return nearest;
 }
 
-// q gets the coordinates of target that p is near to
-static void catchLines(QPointF *q, const QPointF &p, const QPointF &target, double range)
+// q gets the coordinates of target that p is near to, false if there are none
+static bool catchLines(QPointF *q, const QPointF &p, const QPointF &target, double range)
 {
-    if(std::abs(target.x() - p.x()) < range)
+    const bool x = std::abs(target.x() - p.x()) < range, y = std::abs(target.y() - p.y()) < range;
+    if(x)
         q->setX(target.x());
-    if(std::abs(target.y() - p.y()) < range)
+    if(y)
         q->setY(target.y());
+    return x || y;
 }
 
-QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start) const
+QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start)
 {
     const double range = catchRange / t.m11(), cell = grid::cell(t.m11());
     QPointF q = p;
     if(snap & Points)
         q = nearestCorner(others, p, range);
-    if(q != p)
+    snappedTo = q != p ? Points : 0;
+    if(snappedTo)
         return q;
-    if(snap & Grid)
-        catchLines(&q, p, QPointF(std::round(p.x() / cell) * cell, std::round(p.y() / cell) * cell), range);
-    if(snap & Orthogonal && start)
-        catchLines(&q, p, *start, range);
+    if(snap & Grid && catchLines(&q, p, QPointF(std::round(p.x() / cell) * cell, std::round(p.y() / cell) * cell), range))
+        snappedTo = Grid;
+    if(snap & Orthogonal && start && catchLines(&q, p, *start, range))
+        snappedTo = Orthogonal;
     return q;
+}
+
+QString canvas::snapIcon(int to)
+{
+    return to == Grid ? "grid" : to == Points ? "node" : "ortho_g";
 }
 
 // the smallest one, a large part would hide what is inside of it
@@ -281,7 +289,7 @@ bool canvas::escape()
     return true;
 }
 
-QPointF canvas::drawingPoint(const QPointF &pixel, const QList<part> &others) const
+QPointF canvas::drawingPoint(const QPointF &pixel, const QList<part> &others)
 {
     std::optional<QPointF> start;
     if(drawn && nextPoint > 0 && tool != part::Rectangle)
@@ -384,10 +392,13 @@ QList<corner> canvas::chosenCorners() const
     return list;
 }
 
-double canvas::mouseRadius() const
+double canvas::mouseRadius()
 {
-    const double r = length(toSection(mouse) - corners[chosen.last()].p);
-    return qMin(snapped(QPointF(r, r), {}).x(), maxRadius(chosenCorners())); // in steps of the grid
+    const double r = length(toSection(mouse) - corners[chosen.last()].p), most = maxRadius(chosenCorners());
+    const double steps = snapped(QPointF(r, r), {}).x(); // of the grid
+    if(steps > most)
+        snappedTo = 0;
+    return qMin(steps, most);
 }
 
 void canvas::askRadius()
@@ -461,6 +472,7 @@ void canvas::mousePressEvent(QMouseEvent *e)
     }
 
     dragged = doc->current();
+    snappedTo = 0;
     const bool add = isAdding(e);
     std::tie(dragPart, dragPoint) = handleAt(pressed);
     if(dragPart >= 0 && !add)
@@ -490,7 +502,10 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
     {
         const section &s = doc->current();
         if(length(mouse - pressed) < QApplication::startDragDistance())
+        {
             dragged = s;
+            snappedTo = 0;
+        }
         else if(drag == Point)
         {
             QList<part> others = s.parts;
@@ -635,7 +650,7 @@ void canvas::drawCorners(QPainter *p, const colors &c)
         drawHandle(p, t.map(corners[i].p), c);
     }
     if(hovered >= 0)
-        drawMouseTip(p, "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), (sizing ? "r = " + lengthUnit.text(r) : "r ≤ " + lengthUnit.text(maxRadius(rounded))) + " " + lengthUnit.name});
+        drawMouseTip(p, sizing && snappedTo ? snapIcon(snappedTo) : "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), (sizing ? "r = " + lengthUnit.text(r) : "r ≤ " + lengthUnit.text(maxRadius(rounded))) + " " + lengthUnit.name});
     else if(underMouse())
         drawMouseTip(p, "round", {tr("click on a corner,"), tr("with Ctrl on several")});
 }
@@ -698,18 +713,25 @@ void canvas::paintEvent(QPaintEvent *)
         drawCorners(&p, c);
     else if(underMouse())
     {
+        const auto icon = [this](const QString &name) { return snappedTo ? snapIcon(snappedTo) : name; };
         const QStringList kind = {hole ? tr("hole") : tr("area")}; // of what is drawn
         if(drawn)
-            drawMouseTip(&p, drawn->name(), kind + dimensionLines(*drawn, nextPoint));
+            drawMouseTip(&p, icon(drawn->name()), kind + dimensionLines(*drawn, nextPoint));
         else if(tool)
         {
             const QPointF q = drawingPoint(mouse, doc->current().parts);
             p.setPen(QPen(hole ? c.ink : c.area(shown.parts.size()), 1.5));
             drawHandle(&p, t.map(q), c);
-            drawMouseTip(&p, part::name(*tool), kind + QStringList{lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
+            drawMouseTip(&p, icon(part::name(*tool)), kind + QStringList{lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
         }
         else if(drag == Point)
-            drawMouseTip(&p, shown.parts[dragPart].name(), dimensionLines(shown.parts[dragPart], dragPoint));
+            drawMouseTip(&p, icon(shown.parts[dragPart].name()), dimensionLines(shown.parts[dragPart], dragPoint));
+        else if(drag == Parts && !doc->selection().isEmpty())
+        {
+            const int i = doc->selection().first();
+            const QPointF d = shown.parts[i].points().first() - doc->current().parts[i].points().first();
+            drawMouseTip(&p, icon("move"), {tr("moved by"), lengthUnit.text(d.x()) + ", " + lengthUnit.text(d.y())});
+        }
         else if(doc->hovered() >= 0)
         {
             const part &q = shown.parts[doc->hovered()];

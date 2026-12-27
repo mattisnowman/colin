@@ -54,6 +54,7 @@ public:
     bool escape();                                // stops the last thing the user started, false if there is none
     void setHole(bool on);
     void setSnap(int to) { snap = to; }
+    static QString snapIcon(int to); // its name
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation
 
@@ -90,9 +91,9 @@ private:
     void zoom(double factor, const QPointF &centre);
     QPointF toSection(const QPointF &pixel) const { return t.inverted().map(pixel); }
     // to the points of the parts in others, orthogonal to start or to the grid
-    QPointF snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start = {}) const;
+    QPointF snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start = {});
     // snapped, and not on the side of the mirror images
-    QPointF drawingPoint(const QPointF &pixel, const QList<part> &others) const;
+    QPointF drawingPoint(const QPointF &pixel, const QList<part> &others);
     int partAt(const QPointF &pixel) const;                   // -1 if there is none
     std::pair<int, int> handleAt(const QPointF &pixel) const; // part and its point, or -1
     void findHovered();
@@ -109,7 +110,7 @@ private:
     void findCorners();
     QList<corner> chosenCorners() const;
     int cornerAt(const QPointF &pixel) const; // -1 if there is none
-    double mouseRadius() const;               // as far as the mouse is away from the last chosen one
+    double mouseRadius();                     // as far as the mouse is away from the last chosen one
     void askRadius();
     void roundCorners(double r); // the chosen ones
     void drawCorners(QPainter *p, const colors &c);
@@ -127,6 +128,7 @@ private:
     std::optional<part::Type> tool;
     bool hole = false;
     int snap = 0;
+    int snappedTo = 0; // one of them, what the last point was snapped to
     std::optional<part> drawn;
     int nextPoint = 0;
 

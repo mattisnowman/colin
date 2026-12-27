@@ -310,9 +310,9 @@ void MainWindow::initToolBar()
     addToolBar(bar);
 
     snapPanel = new toolPanel(toolPanel::Switches, this);
-    snapPanel->addTool(canvas::Grid, svgIcons::svgIcon("grid"), tr("grid"));
-    snapPanel->addTool(canvas::Points, svgIcons::svgIcon("polygon"), tr("points"));
-    snapPanel->addTool(canvas::Orthogonal, svgIcons::svgIcon("ortho_g"), tr("orthogonal"));
+    snapPanel->addTool(canvas::Grid, svgIcons::svgIcon(canvas::snapIcon(canvas::Grid)), tr("grid"));
+    snapPanel->addTool(canvas::Points, svgIcons::svgIcon(canvas::snapIcon(canvas::Points)), tr("points"));
+    snapPanel->addTool(canvas::Orthogonal, svgIcons::svgIcon(canvas::snapIcon(canvas::Orthogonal)), tr("orthogonal"));
     snapPanel->setValue(QSettings().value("snap", canvas::Grid | canvas::Points | canvas::Orthogonal).toInt());
     connect(snapPanel, &toolPanel::valueChanged, this, &MainWindow::applySwitches);
     connect(snapA, &QAction::toggled, snapPanel, &toolPanel::setToolsEnabled);
