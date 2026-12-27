@@ -253,6 +253,17 @@ private slots:
         QCOMPARE(structure().load_n(), 2);
     }
 
+    void openShowsWholeStructure()
+    {
+        withFile("open", EXAMPLES "/stable/materials-and-loads.xcs");
+        const QTransform toPixels = view()->globalMatrix();
+        const QRectF visible = toPixels.mapRect(structure().boundingRect());
+        QVERIFY(QRectF(view()->rect()).contains(visible));
+        QVERIFY(visible.width() > view()->width() / 2);
+        // the loads are not tiny
+        QVERIFY(toPixels.mapRect(structure().load(2).shape().boundingRect()).height() > 20);
+    }
+
     void calculate()
     {
         drawBeamWithLoads();

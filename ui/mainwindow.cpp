@@ -594,6 +594,8 @@ void MainWindow::open(const QString &path)
     addFile(doc);
     if(replace)
         removeTab(first);
+    scales->fitAll();
+    zoomAll();
     addRecentFile(path);
 }
 
