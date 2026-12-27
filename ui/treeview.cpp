@@ -48,6 +48,12 @@ public:
             QItemDelegate::setEditorData(editor, index);
     }
 
+    // Qt only asks the visible columns, the icons are in the first one
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        return QItemDelegate::sizeHint(option, index).expandedTo(QSize(0, tree->iconSize().height()));
+    }
+
 protected:
     bool eventFilter(QObject *editor, QEvent *event) override
     {

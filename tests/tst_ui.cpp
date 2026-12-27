@@ -7,6 +7,7 @@
  */
 
 #include <QLineEdit>
+#include <QScrollBar>
 #include <QtTest>
 
 #include "document.h"
@@ -197,6 +198,16 @@ private slots:
         trigger("redo");
         trigger("redo");
         QCOMPARE(structure().load_n(), 2);
+    }
+
+    void rowsKeepHeight()
+    {
+        const int height = page()->tree()->visualRect(cell(nodes, 0, 0)).height();
+        QScrollBar *bar = page()->tree()->horizontalScrollBar();
+        QVERIFY(bar->maximum() > 0);
+        bar->setValue(bar->maximum()); // the icons are not visible
+        draw("nodes", {{0, 2}});
+        QCOMPARE(page()->tree()->visualRect(cell(nodes, 0, 1)).height(), height);
     }
 
     void undoEverything()
