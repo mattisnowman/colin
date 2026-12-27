@@ -17,7 +17,6 @@ public:
 
 private slots:
     void oke();
-    void saveAll();
 
 private:
     const QList<document *> files;
