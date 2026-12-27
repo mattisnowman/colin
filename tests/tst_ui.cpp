@@ -154,6 +154,8 @@ private slots:
         QCOMPARE(structure().load(1).Pz(), 5000.);
         enter(cell(loads, 1, 3), "wrong");
         QCOMPARE(structure().load(1).Pz(), 5000.);
+        enter(cell(loads, 1, 3), "20,5"); // the comma of the German number pad
+        QCOMPARE(structure().load(1).Pz(), 20.5);
         enter(cell(nodes, 1, 1), "5");
         QCOMPARE(structure().node(1).toQPointF(), QPointF(5, 2));
     }

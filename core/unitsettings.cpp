@@ -87,7 +87,7 @@ QString unitSettings::text(const double &value, const char &format) const
 
 double unitSettings::toNumber(const QString &text, bool *ok)
 {
-    const double number = text.toDouble(ok);
+    const double number = QString(text).replace(',', '.').toDouble(ok);
     *ok = std::isfinite(number) && *ok; // Qt also reads "nan" and "inf"
     return number;
 }
