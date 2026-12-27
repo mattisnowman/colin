@@ -104,8 +104,6 @@ static void addMouseWheel(settingsForm *form)
                   { vS.setCtrlMod(Colin::Elements(e)); });
     form->addList(wheelWith(QObject::tr("Shift", "mouse wheel modifier | Shift"), form), zooms, vS.wheelMod(Qt::ShiftModifier), [&vS](int e)
                   { vS.setShiftMod(Colin::Elements(e)); });
-    form->addList(wheelWith(QObject::tr("Alt", "mouse wheel modifier | Alt"), form), zooms, vS.wheelMod(Qt::AltModifier), [&vS](int e)
-                  { vS.setAltMod(Colin::Elements(e)); });
 }
 
 sWidget::sWidget(QWidget *parent) :

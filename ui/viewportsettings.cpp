@@ -79,7 +79,6 @@ void viewPortSettings::loadSettings()
 
     CtrlMod = static_cast<Colin::Elements>(settings.value("modifier/ctrl", static_cast<int>(Colin::N | Colin::M)).toInt());
     ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/shift", static_cast<int>(Colin::u)).toInt());
-    AltMod = static_cast<Colin::Elements>(settings.value("modifier/zoom_alt", static_cast<int>(Colin::M)).toInt());
 
     AAOn = (settings.value("drawing/antiAliasing", 1).toInt() == 1);
     serif_ = settings.value("notebook/serif", true).toBool();
@@ -111,7 +110,6 @@ void viewPortSettings::saveSettings()
 
     settings.setValue("modifier/ctrl", static_cast<int>(CtrlMod));
     settings.setValue("modifier/shift", static_cast<int>(ShiftMod));
-    settings.setValue("modifier/zoom_alt", static_cast<int>(AltMod));
 
     settings.setValue("drawing/antiAliasing", (AAOn ? 1 : 0));
     settings.setValue("notebook/serif", serif_);
@@ -142,8 +140,6 @@ Colin::Elements viewPortSettings::wheelMod(const Qt::KeyboardModifiers &mod)
         return CtrlMod;
     if(mod.testFlag(Qt::ShiftModifier))
         return ShiftMod;
-    if(mod.testFlag(Qt::AltModifier))
-        return AltMod;
     return Colin::voidView;
 }
 
@@ -155,9 +151,4 @@ void viewPortSettings::setCtrlMod(const Colin::Elements &e)
 void viewPortSettings::setShiftMod(const Colin::Elements &e)
 {
     ShiftMod = e;
-}
-
-void viewPortSettings::setAltMod(const Colin::Elements &e)
-{
-    AltMod = e;
 }

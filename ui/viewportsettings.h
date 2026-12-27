@@ -80,7 +80,6 @@ public slots:
     void setClipBoard(Colin::clipboardAction a);
     void setCtrlMod(const Colin::Elements &e);
     void setShiftMod(const Colin::Elements &e);
-    void setAltMod(const Colin::Elements &e);
 
 private:
     Q_DISABLE_COPY(viewPortSettings)
@@ -100,7 +99,6 @@ private:
     Colin::clipboardAction toClip_;
     Colin::Elements CtrlMod;
     Colin::Elements ShiftMod;
-    Colin::Elements AltMod;
     bool AAOn;
     bool serif_;
     int textSize_;
