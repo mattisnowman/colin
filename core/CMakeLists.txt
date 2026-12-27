@@ -6,8 +6,6 @@
 
 add_library(colin_core STATIC
     colin_namespace.h
-    colinversion.cpp
-    colinversion.h
     document.cpp
     document.h
     loadvalue.cpp

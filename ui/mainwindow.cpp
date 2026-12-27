@@ -4,7 +4,6 @@
 #include "unitsettings.h"
 #include "closedialog.h"
 #include "savedialog.h"
-#include "colinversion.h"
 #include "xmlreader.h"
 #include "xmlwriter.h"
 
@@ -742,34 +741,24 @@ void MainWindow::launchToolTip()
 void MainWindow::aboutMe()
 {
     QMessageBox::about(this, tr("about Colin"),
-                       QString(tr("Colin %1\n"
+                       tr("Colin\n"
 
-                                  "named after Colin from \"mostly harmless\" by Douglas Adams.\n\n"
-                                  "Build on %2.\n\n"
+                          "named after Colin from \"mostly harmless\" by Douglas Adams.\n\n"
 #ifndef QT_NO_DEBUG
-                                  "WARNING: this is the DEBUG build!\n\n"
+                          "WARNING: this is the DEBUG build!\n\n"
 #endif
-                                  "Copyright (C) 2011 Matthias Rauter (matthias@rauter.it)\n\n"
+                          "Copyright (C) 2011-2026 Matthias Rauter (matthias@rauter.it)\n\n"
 
-                                  "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License "
-                                  "as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.\n\n"
+                          "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License "
+                          "as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.\n\n"
 
-                                  "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty "
-                                  "of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\n"
+                          "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty "
+                          "of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\n"
 
-                                  "You should have received a copy of the GNU General Public License along with this program; if not, see http://www.gnu.org/licenses/.\n\n\n"
+                          "You should have received a copy of the GNU General Public License along with this program; if not, see http://www.gnu.org/licenses/.\n\n\n"
 
-                                  "The icons are licensed under a Creative Commons Attribution-Noncommercial-Share Alike 3.0 License.\n\n"
-                                  "See http://creativecommons.org/ for more information."
-#ifdef WINDOWS_IS_BUILD_SYS
-                                  ))
-                           .arg("COLINVERSION")
-                           .arg("BUILDDATE"));
-#else
-                                  ))
-                           .arg(ColinVersion())
-                           .arg(BuildDate()));
-#endif
+                          "The icons are licensed under a Creative Commons Attribution-Noncommercial-Share Alike 3.0 License.\n\n"
+                          "See http://creativecommons.org/ for more information."));
 }
 
 void MainWindow::aboutQt()
