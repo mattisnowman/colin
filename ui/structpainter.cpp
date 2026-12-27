@@ -72,18 +72,29 @@ static QPolygonF zigzag(const QPointF &from, const QPointF &to, const double &wi
 // the corners start and end in the distance size, one that is there twice stays sharp
 static QPolygonF rounded(const QPolygonF &line, const double &size)
 {
+    const double step = size > 3 ? 0.25 : 0.5; // more would not be visible
     QPolygonF points;
     points.append(line.first());
+    // Qt fills shapes with long sloped edges very slowly
+    const auto lineTo = [&](const QPointF &po)
+    {
+        const QLineF edge(points.last(), po);
+        const int parts = qCeil(edge.length() / 50);
+        for(int i = 1; i < parts; i++)
+            points.append(edge.pointAt(double(i) / parts));
+        points.append(po);
+    };
     for(int i = 1; i < line.size() - 1; i++)
     {
         const QPointF corner = line[i];
         const auto towards = [&](const QPointF &po)
         { return corner + (po - corner) * qMin(0.5, size / qMax(0.01, QLineF(corner, po).length())); };
         const QPointF start = towards(line[i - 1]), end = towards(line[i + 1]);
-        for(double t = 0; t <= 1; t += 0.25)
+        lineTo(start);
+        for(double t = step; t <= 1; t += step)
             points.append(start * (1 - t) * (1 - t) + corner * 2 * t * (1 - t) + end * t * t);
     }
-    points.append(line.last());
+    lineTo(line.last());
     return points;
 }
 
@@ -139,7 +150,7 @@ QColor structPainter::loadColor(const Load &l) const
 // The pen for the glow around a selected object, which keeps its own color
 bool structPainter::setHalo(const bool &selected, const double &width)
 {
-    p->setPen(roundPen(faded(color(Colin::C_Selection), 90), width));
+    p->setPen(QPen(faded(color(Colin::C_Selection), 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin)); // round ends of long lines are slow
     p->setBrush(Qt::NoBrush);
     return selected;
 }
@@ -738,6 +749,8 @@ void structPainter::drawStLoad(const Load &l)
 
     if(setHalo(l.isSelected()))
         p->drawPath(area);
+    for(int i = 1; i < count && !inLine; i++) // the edge at the beam has no halo, see also rounded()
+        area.lineTo(shape[3] - base * i / count);
     const QColor c = loadColor(l);
     p->fillPath(area, faded(c, 45));
     p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
