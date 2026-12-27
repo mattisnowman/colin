@@ -261,10 +261,13 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         if(i > -1)
             return i;
 
-        // the grid of a load has round values and begins at its start
-        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) &&
-           grid::instance().gridCatch(mouse, QTransform(scale, 0, 0, scale, start.x(), start.y()), catchRange_))
+        // the grid of a load has round values and begins at its start, the one of a double load is turned like its beam
+        const double angle = a == Colin::drawDoubleLoad ? tw.beam(tw.lastObjectBeam()).angle() : 0;
+        const QTransform axes = QTransform::fromTranslate(start.x(), start.y()).rotateRadians(angle);
+        QPointF p = axes.inverted().map(*mouse);
+        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) && grid::instance().gridCatch(&p, QTransform::fromScale(scale, scale), catchRange_))
         {
+            *mouse = axes.map(p);
             *c = CatchedGrid;
             return 1;
         }
