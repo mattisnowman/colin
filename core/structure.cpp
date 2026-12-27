@@ -659,14 +659,6 @@ void Structure::setLoadSetColor(const int &i, const QColor &color)
     emit edited(i, b);
 }
 
-int Structure::getLoadSetIDbyName(const QString &name) const
-{
-    for(int i = 0; i < loadSet_n(); i++)
-        if(loadSet(i).name() == name)
-            return i;
-    return -1;
-}
-
 int Structure::getCombinedSetByName(const QString &name) const
 {
     const int i = getLoadSetIDbyName(name); // first, older files can have their own "gravity"
@@ -712,14 +704,6 @@ void Structure::removeLoadSetFromCombination(const int &combinationI, const int 
     Combination c(combination(combinationI));
     c.removeLoadSet(j);
     emit edited(combinationI, c);
-}
-
-int Structure::getCombinationIDbyName(const QString &name) const
-{
-    for(int i = 0; i < combination_n(); i++)
-        if(combination(i).name() == name)
-            return i;
-    return -1;
 }
 
 void Structure::setActiveCombination(const int &i)

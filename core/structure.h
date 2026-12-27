@@ -3,7 +3,6 @@
 #ifndef STRUCTURE_H
 #define STRUCTURE_H
 #include "math.h"
-#include <QTransform>
 #include <QList>
 #include <QObject>
 
@@ -89,7 +88,7 @@ public:
     void removeLoadSet(const int &i);
     void setLoadSetName(const int &i, const QString &name);
     void setLoadSetColor(const int &i, const QColor &color);
-    int getLoadSetIDbyName(const QString &name) const;
+    int getLoadSetIDbyName(const QString &name) const { return Library::indexFromName(loadSets, name); }
     int getCombinedSetByName(const QString &name) const; // also finds gravity
 
     // the set new loads are put into, -1 if there are no sets
@@ -106,7 +105,7 @@ public:
     void editCombination(const int &i, const Combination &n);
     void addLoadSetToCombination(const int &combinationI, const int &loadSetI, const double &fac);
     void removeLoadSetFromCombination(const int &combinationI, const int &j);
-    int getCombinationIDbyName(const QString &name) const;
+    int getCombinationIDbyName(const QString &name) const { return Library::indexFromName(combinations, name); }
 
     // results: one set per combined load set (one if there are none).
     // Any number of combinations can be active, that means drawn

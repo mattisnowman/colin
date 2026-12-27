@@ -19,23 +19,11 @@ class polynom
 {
 public:
     polynom() {}
-    explicit polynom(const double &a0)
-    {
-        Q_ASSERT(T == 0);
-        a[0] = a0;
-    }
     polynom(const double &a1, const double &a0)
     {
         Q_ASSERT(T == 1);
         a[0] = a0;
         a[1] = a1;
-    }
-    polynom(const double &a2, const double &a1, const double &a0)
-    {
-        Q_ASSERT(T == 2);
-        a[0] = a0;
-        a[1] = a1;
-        a[2] = a2;
     }
     polynom(const double &a3, const double &a2, const double &a1, const double &a0)
     {
@@ -145,14 +133,6 @@ public:
             if(x > 0 && x < l)
                 m = qMax(m, fabs((*this)(x)));
         return m;
-    }
-
-    friend bool operator==(const polynom &one, const polynom &sec)
-    {
-        for(int i = 0; i < T + 1; i++)
-            if(one.a[i] != sec.a[i])
-                return false;
-        return true;
     }
 
     double a[T + 1];

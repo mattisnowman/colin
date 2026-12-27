@@ -38,17 +38,6 @@ public:
     void setSupport(const Support &bn) { bear = bn; }
     void removeSupport() { bear.reset(); }
 
-    friend bool operator!=(Node const &one, Node const &sec)
-    {
-        if(one.x() != sec.x())
-            return true;
-        if(one.z() != sec.z())
-            return true;
-        if(one.support() != sec.support())
-            return true;
-        return false;
-    }
-
     inline QPointF toQPointF() const { return QPointF(X, Z); }
 
 private:
