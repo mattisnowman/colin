@@ -117,6 +117,7 @@ private:
 
     const Structure *struct_;
     QColor loadColor(const Load &l) const;
+    bool isVisible(const QRectF &r) const;
     bool setHalo(const bool &selected, const double &width = 10);
     Colin::Elements toDraw;
 };

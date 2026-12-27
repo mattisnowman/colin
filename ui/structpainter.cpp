@@ -150,6 +150,12 @@ double structPainter::momentAngle(const double &M) const
     return qBound(-300., M * scaleM * trm.m11() / momentRad * 180 / M_PI, 300.);
 }
 
+// with space for the symbols and labels around it
+bool structPainter::isVisible(const QRectF &r) const
+{
+    return p->transform().mapRect(r.normalized()).adjusted(-120, -120, 120, 120).intersects(p->window());
+}
+
 void structPainter::drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_)
 {
     p = painter;
@@ -312,6 +318,8 @@ void structPainter::drawNode(const Node &n, const int &i)
 {
     const QPointF po = trm.map(n.toQPointF());
     const bool isMoved = drawResults && toDraw.testFlag(Colin::node);
+    if(!isMoved && !n.hasSupport() && !isVisible(QRectF(po, po))) // the reactions can be long
+        return;
     if(n.hasSupport())
         drawSupport(n.support(), po, drawResults && toDraw.testFlag(Colin::u));
 
@@ -456,6 +464,8 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
         line.lineTo(l * trm.m11(), 0);
         area.addPath(line);
     }
+    if(!isVisible(area.boundingRect()))
+        return;
     p->setPen(pen);
     p->setBrush(QBrush(grad));
     p->drawPath(area);
@@ -553,7 +563,8 @@ void structPainter::drawDeformed(const Beam &s, const int &i)
         for(int j = 0; j <= roundness; j++)
             line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
         p->setPen(QPen(c, beamWidth, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
-        p->drawPolyline(line);
+        if(isVisible(line.boundingRect()))
+            p->drawPolyline(line);
     }
     p->restore();
 }
@@ -617,6 +628,8 @@ double structPainter::drawJoints(const Beam &s, const int &first, const QLineF &
 
 void structPainter::drawBeam(const Beam &s, const int &i)
 {
+    if(!isVisible(trm.mapRect(QRectF(s.leftNode().toQPointF(), s.rightNode().toQPointF()))))
+        return;
     const bool isRef = drawResults && toDraw.testFlag(Colin::u); // the deformed beam is the important one
     const QColor c = color(isRef ? Colin::C_BeamRef : Colin::C_Beam);
 
@@ -649,6 +662,8 @@ void structPainter::drawBeam(const Beam &s, const int &i)
 void structPainter::drawStLoad(const Load &l)
 {
     QPolygonF shape = trm.map(l.shape());
+    if(!isVisible(shape.boundingRect()))
+        return;
     const QPointF d(sin(l.angle()), cos(l.angle())), normal(d.y(), -d.x());
     const double along = QPointF::dotProduct(shape[3] - shape[0], d),
                  across = fabs(QPointF::dotProduct(shape[3] - shape[0], normal));
@@ -727,7 +742,8 @@ void structPainter::drawStLoad(const Load &l)
     p->fillPath(area, faded(c, 45));
     p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
     for(const QPolygonF &line : lines)
-        p->drawPolyline(line);
+        if(isVisible(line.boundingRect()))
+            p->drawPolyline(line);
 
     drawHotSpot(trm.map(l.hotSpot()));
 }
@@ -735,6 +751,8 @@ void structPainter::drawStLoad(const Load &l)
 // arrows in the color of the load
 void structPainter::drawBlocks(const Load &l, const QList<QPolygonF> &arrows)
 {
+    if(!isVisible(arrows.first().boundingRect()))
+        return;
     if(setHalo(l.isSelected()))
         for(const QPolygonF &arrow : arrows)
             p->drawPolygon(arrow);
@@ -794,6 +812,8 @@ void structPainter::drawMoment(const Load &l, const QPointF &po)
 
 void structPainter::drawTemp(const Load &l, const QLineF &line)
 {
+    if(!isVisible(QRectF(line.p1(), line.p2())))
+        return;
     const QColor hot(224, 72, 62), cold(59, 130, 246);
     const double w = 16;
 
