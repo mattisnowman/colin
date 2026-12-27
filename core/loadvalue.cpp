@@ -39,21 +39,22 @@ static QString tr(const char *text)
     return QCoreApplication::translate("load", text);
 }
 
-QStringList loadNames()
+const QStringList &loadNames()
 {
-    return {tr("load on node"),
-            tr("moment"),
-            tr("uniform load"),
-            tr("increasing, linear load"),
-            tr("decreasing, linear load"),
-            tr("temperature change"),
-            tr("temperature difference"),
-            tr("double force, left"),
-            tr("double force, right"),
-            tr("double moment, left"),
-            tr("double moment, right"),
-            tr("forced displacement"),
-            tr("forced rotation")};
+    static const QStringList names = {tr("load on node"),
+                                      tr("moment"),
+                                      tr("uniform load"),
+                                      tr("increasing, linear load"),
+                                      tr("decreasing, linear load"),
+                                      tr("temperature change"),
+                                      tr("temperature difference"),
+                                      tr("double force, left"),
+                                      tr("double force, right"),
+                                      tr("double moment, left"),
+                                      tr("double moment, right"),
+                                      tr("forced displacement"),
+                                      tr("forced rotation")};
+    return names;
 }
 
 QString loadText(const Load &l)

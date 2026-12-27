@@ -29,44 +29,6 @@ class Structure : public QObject
 public:
     Structure();
 
-    enum VarName
-    {
-        uneditable,
-        ID_node,
-        ID_beam,
-        ID_load,      // and load(i).typ()
-        Support_h,    // node(i).support().x()
-        Support_v,    // node(i).support().z()
-        Support_m,    // node(i).support().phi()
-        x,            // node(i).x()
-        z,            // node(i).z()
-        alpha_k,      // node(i).angle()
-        Spring,       // beam(i).spring(j)
-        Px,           // load(i).Px(), these three are in the order of Load::component
-        Pz,           // load(i).Pz()
-        M,            // load(i).M()
-        theLoadsBeam, // load(i).at()
-        leftNode,     // beam(i).leftNodeI()
-        rightNode,    // beam(i).rightNodeI()
-        material,     // beam(i).material()
-        crossSection, // beam(i).crossSection()
-        theLoadsSet,  // load(i).set()
-        ID_loadSet,
-        loadSetName, // loadSet(i).name()
-        ID_combination,
-        combinationName,   // combination(i).name()
-        combinedSet,       // combination(i).loadSet(j)
-        combinedSetFactor, // combination(i).fac(j)
-        combinationActive, // isActiveCombination(i)
-        newNode,           // the last rows of the tree: their values create a new one
-        newBeam,
-        newLoad,
-        newLoadTyp,
-        newLoadSet,
-        newCombination,
-        newCombinedSet
-    };
-
     bool isCalculated() const;
     bool needsCalculation() const { return calculationThread == 0; } // it was not tried since the last change
 
@@ -91,8 +53,6 @@ public:
     int addBeam(const Beam &n);
     void editBeam(const int &o, const Beam &n);
     void removeBeam(const int &o);
-    void setLeft(const int &o, const int &Ln);
-    void setRight(const int &o, const int &Rn);
     void setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &beamnr, const int &pos, const double &c_f);
     void setMaterial(const int &o, const int &index);
@@ -111,6 +71,7 @@ public:
     // adds what is missing for the load to have an effect: a double load needs hinges,
     // a forced displacement a support
     void prepareFor(const Load &l);
+    void changeLoad(const int &o, const Load &l); // and adds what is missing
     void setLoadValue(const int &o, const Load::component &c, const double &v);
     // the number of nodes or beams, whatever this load is on
     int placeCount(const Load &l) const { return l.isOnBeam() ? beam_n() : node_n(); }
@@ -142,11 +103,9 @@ public:
 
     int addCombination(const Combination &n);
     void removeCombination(const int &i);
-    void setCombinationName(const int &i, const QString &name);
+    void editCombination(const int &i, const Combination &n);
     void addLoadSetToCombination(const int &combinationI, const int &loadSetI, const double &fac);
     void removeLoadSetFromCombination(const int &combinationI, const int &j);
-    void setCombinationFactor(const int &combinationI, const int &j, const double &fac);
-    void setCombinedSet(const int &combinationI, const int &j, const int &loadSetI);
     int getCombinationIDbyName(const QString &name) const;
 
     // results: one set per combined load set (one if there are none).

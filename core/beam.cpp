@@ -49,9 +49,7 @@ Beam &Beam::operator=(const Beam &other)
     node_r = other.rightNodeI();
     mt = other.mt;
     qs = other.qs;
-    len = other.l();
-    alp = other.angle();
-    dirty = false;
+    dirty = true;
     return *this;
 }
 

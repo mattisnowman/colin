@@ -64,8 +64,7 @@ qt_add_executable(Colin
     swidget.h
     termovaluewidget.cpp
     termovaluewidget.h
-    treedelegate.cpp
-    treedelegate.h
+    treerows.h
     treeview.cpp
     treeview.h
     viewpanel.cpp

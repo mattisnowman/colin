@@ -4,68 +4,41 @@
 #define TREEVIEW_H
 
 #include <QTreeWidget>
-#include <QTreeWidgetItem>
-#include <QKeyEvent>
 
-#include "treedelegate.h"
+#include "structure.h"
 
+class QMenu;
+class treeRow;
+struct treeCell;
+
+/* All objects of the structure in lists. The rows are in treerows.h */
 class treeView : public QTreeWidget
 {
     Q_OBJECT
 public:
     explicit treeView(Structure *tw, QWidget *parent = 0);
 
-    void insertRow(QTreeWidgetItem *parent, const int &i, QTreeWidgetItem *row);
-    void deleteRow(QTreeWidgetItem *row);
-    void removeRow(QTreeWidgetItem *parent, const int &i);
-    void recount(QTreeWidgetItem *parent, const int &i);
-    void fill();
-
-    void keyPressEvent(QKeyEvent *e);
-    void drawRow(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const;
-
-signals:
-
-public slots:
-
-    void actualSelection();
-    void actualizeUnits();
-    void selectedStructChanged();
-
-    void popupEditor(const QModelIndex &index);
     void editSelection();
     void deleteSelection();
-    void popupMenu(const QPoint &p);
 
-    void addNode(const int &i);
-    void addBeam(const int &i);
-    void addLoad(const int &i);
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+    void drawRow(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const override;
+    QModelIndex moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers) override;
 
-    void removeNode(const int &i);
-    void removeBeam(const int &i);
-    void removeLoad(const int &i);
+private:
+    class cellDelegate;
+    typedef void (Structure::*numberSignal)(const int &);
 
-    void setNode(const int &i, const Node &n);
-    void setBeam(const int &i, const Beam &b);
-    void setLoad(const int &i, const Load &l);
+    template <typename Row>
+    QTreeWidgetItem *addList(const QIcon &icon, const int &count, numberSignal added, numberSignal changed, numberSignal erased);
+    void updateRow(treeRow *row);
+    void storeWidth(QTreeWidgetItem *row);
+    void deleteRow(QTreeWidgetItem *row);
+    void setHeader();
 
-    void setNode(const int &i) { setNode(i, tw->node(i)); }
-    void setBeam(const int &i) { setBeam(i, tw->beam(i)); }
-    void setLoad(const int &i) { setLoad(i, tw->load(i)); }
-
-    // load sets and load combinations
-    void addLoadSet(const int &i);
-    void addCombination(const int &i);
-    void removeLoadSet(const int &i);
-    void removeCombination(const int &i);
-    void setLoadSet(const int &i);
-    void setCombination(const int &i);
-    void actualizeBeams();
-    void actualizeLoadSet();
-    void actualizeCombination();
-
-    void writeData(QTreeWidgetItem *item, int column);
-
+    void actualSelection();
+    void selectedStructChanged();
     void disableSelection() { selectionisUpToDate = true; }
     void enableSelection()
     {
@@ -73,49 +46,25 @@ public slots:
         actualSelection();
     }
 
-    void nextColumn() { openNextEditor(1); }
-    void previousColumn() { openNextEditor(-1); }
-    void nextItem();
-    void previousItem();
+    treeCell cell(const QModelIndex &index) const;
+    void popupEditor(const QModelIndex &index);
+    void editCell(const QModelIndex &index);
 
-private:
-    void setHeader();
-    QTreeWidgetItem *nodeParent;
-    QTreeWidgetItem *beamParent;
-    QTreeWidgetItem *loadParent;
-    QTreeWidgetItem *loadSetParent;
-    QTreeWidgetItem *combinationParent;
-
-    // the last row of every list and of every combination adds a new one
-    QTreeWidgetItem *newRow(const int &kind, const QStringList &hints, const QIcon &icon);
-    int rowCount(const QTreeWidgetItem *parent) const
-    {
-        return qMax(parent->childCount() - 1, 0);
-    }
-
-    static bool isEditable(const QTreeWidgetItem *item, const int &column);
-    void openEditor(QTreeWidgetItem *item, const int &column);
-    void openNextEditor(const int &step);
-    void closeOpenEditor();
-    void showHint(QTreeWidgetItem *item, const int &column);
-    static QString springText(const bool &locked, const double &c);
-    static void showEnds(QTreeWidgetItem *item, const Beam &b);
-    void actualizePositions();
-    static QString loadTitle(const int &i, const Load &l);
-    void showPlace(QTreeWidgetItem *item, const Load &l);
-    void showSet(QTreeWidgetItem *item, const Load &l);
+    void popupMenu(const QPoint &p);
     void chooseColor(const int &loadSet);
     void popupLoadSetMenu(const QPoint &p, const int &loadSet);
     void addLoadSetMenu(QMenu *menu, const int &combination);
     void popupCombinationMenu(const QPoint &p, const int &combination);
     void popupCombinedSetMenu(const QPoint &p, const int &combination, const int &part);
 
-    int opencolumn;
-    QTreeWidgetItem *openitem;
+    QTreeWidgetItem *nodeParent;
+    QTreeWidgetItem *beamParent;
+    QTreeWidgetItem *loadParent;
+    QTreeWidgetItem *loadSetParent;
+    QTreeWidgetItem *combinationParent;
 
     bool selectionisUpToDate;
     Structure *tw;
-    treeDelegate *delegate;
 };
 
 #endif // TREEVIEW_H

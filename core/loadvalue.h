@@ -15,7 +15,7 @@ struct loadValue
     double factor; // from the saved number to the unit
 };
 
-QStringList loadNames();         // in the order of Load::form
+const QStringList &loadNames(); // in the order of Load::form
 QString loadText(const Load &l); // all numbers with their units
 
 #endif // LOADVALUE_H

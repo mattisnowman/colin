@@ -18,7 +18,7 @@ Solver::Solver(Structure *parent) :
     for(int i = 0; i < tw->beam_n(); i++)
     {
         beams.push_back(tw->beam(i));
-        // the copy already knows its length and angle, so it needs no parent
+        beams[i].l(); // also the angle, it can't calculate them without a parent
         beams[i].setParent(0);
     }
     for(const Load &l : tw->loadsAndWeight())

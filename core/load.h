@@ -102,6 +102,21 @@ public:
     void setM(const double &Mn) { _M = Mn; }
     void setValue(const component &c, const double &v) { (c == X ? _Px : (c == Z ? _Pz : _M)) = v; }
     void setTyp(const form &typn) { _typ = typn; }
+    void changeTyp(const form &typn) // keeps the values as far as they still have a meaning
+    {
+        const Load old(*this);
+        _typ = typn;
+        if(_typ != old._typ && isTemperature() && old.isTemperature())
+            setP(QPointF(old._Pz, old._Px)); // the change is saved in Px and the difference in Pz
+        else if(isTemperature() != old.isTemperature() || isDisplacement() != old.isDisplacement())
+        {
+            setP(QPointF()); // a force is no temperature and no displacement
+            setM(0);
+        }
+        for(const component c : {X, Z, Phi})
+            if(!has(c))
+                setValue(c, 0); // it would still act on a node
+    }
     void setBeam(const int &atn) { _at = atn; }
     void setShape(const QPolygonF &shapen) { _shape = shapen; }
     void setSet(const int &setn) { _set = setn; }

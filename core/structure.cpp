@@ -397,24 +397,6 @@ void Structure::removeBeam(const int &o)
     emit endS();
 }
 
-void Structure::setLeft(const int &o, const int &Ln)
-{
-    Q_ASSERT(!(o < 0 || o >= beam_n()));
-    Q_ASSERT(!(Ln < 0 || Ln >= node_n()));
-    Beam b(beam(o));
-    b.setLeftNode(Ln);
-    emit edited(o, b);
-}
-
-void Structure::setRight(const int &o, const int &Rn)
-{
-    Q_ASSERT(!(o < 0 || o >= beam_n()));
-    Q_ASSERT(!(Rn < 0 || Rn >= node_n()));
-    Beam b(beam(o));
-    b.setRightNode(Rn);
-    emit edited(o, b);
-}
-
 void Structure::setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint)
 {
     Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
@@ -578,39 +560,27 @@ void Structure::prepareFor(const Load &l)
         editBeam(l.at(), b);
 }
 
-void Structure::setLoadValue(const int &o, const Load::component &c, const double &v)
+void Structure::changeLoad(const int &o, const Load &l)
 {
-    Q_ASSERT(!(o < 0 || o >= load_n()));
-    Load l(load(o));
-    l.setValue(c, v);
     beginScript(tr("edit load %1").arg(o));
     editLoad(o, l);
     prepareFor(l);
     endScript();
 }
 
+void Structure::setLoadValue(const int &o, const Load::component &c, const double &v)
+{
+    Load l(load(o));
+    l.setValue(c, v);
+    changeLoad(o, l);
+}
+
 void Structure::setLoadTyp(const int &o, const Load::form &Typn)
 {
-    Q_ASSERT(!(o < 0 || o >= load_n()));
-    const Load &old = load(o);
-    Load l(old);
-    l.setTyp(Typn);
-    if(l.typ() == old.typ() || l.at() >= placeCount(l))
-        return;
-    if(l.isTemperature() && old.isTemperature())
-        l.setP(QPointF(old.Pz(), old.Px())); // the change is saved in Px and the difference in Pz
-    else if(l.isTemperature() != old.isTemperature() || l.isDisplacement() != old.isDisplacement())
-    {
-        l.setP(QPointF()); // a force is no temperature and no displacement
-        l.setM(0);
-    }
-    for(const Load::component c : {Load::X, Load::Z, Load::Phi})
-        if(!l.has(c))
-            l.setValue(c, 0); // it would still act on a node
-    beginScript(tr("edit load %1").arg(o));
-    editLoad(o, l);
-    prepareFor(l);
-    endScript();
+    Load l(load(o));
+    l.changeTyp(Typn);
+    if(l.typ() != load(o).typ() && l.at() < placeCount(l))
+        changeLoad(o, l);
 }
 
 void Structure::setPos(const int &o, const int &Pos)
@@ -703,13 +673,12 @@ void Structure::removeCombination(const int &i)
     emit removed(i, combination(i));
 }
 
-void Structure::setCombinationName(const int &i, const QString &name)
+void Structure::editCombination(const int &i, const Combination &n)
 {
     Q_ASSERT(!(i < 0 || i >= combination_n()));
-    if(name.isEmpty() || name == combination(i).name())
-        return;
-    Combination c(combination(i));
-    c.setName(uniqueName(name, true));
+    Combination c(n);
+    if(n.name() != combination(i).name())
+        c.setName(uniqueName(n.name(), true));
     emit edited(i, c);
 }
 
@@ -728,25 +697,6 @@ void Structure::removeLoadSetFromCombination(const int &combinationI, const int 
     Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
     Combination c(combination(combinationI));
     c.removeLoadSet(j);
-    emit edited(combinationI, c);
-}
-
-void Structure::setCombinationFactor(const int &combinationI, const int &j, const double &fac)
-{
-    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
-    Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
-    Combination c(combination(combinationI));
-    c.setFac(j, fac);
-    emit edited(combinationI, c);
-}
-
-void Structure::setCombinedSet(const int &combinationI, const int &j, const int &loadSetI)
-{
-    Q_ASSERT(!(combinationI < 0 || combinationI >= combination_n()));
-    Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
-    Q_ASSERT(loadSetI == LoadSet::gravity || (loadSetI >= 0 && loadSetI < loadSet_n()));
-    Combination c(combination(combinationI));
-    c.setLoadSet(j, loadSetI);
     emit edited(combinationI, c);
 }
 
