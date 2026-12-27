@@ -277,7 +277,7 @@ int catcher::orthoCatch(const Structure &tw, const QTransform &t, const QPointF 
     bool testForGrid(c->testFlag(CatchedGrid));
     double scale = t.m11();
     if(viewPortSettings::instance().toDraw() != Colin::drawBeam) // a load
-        scale *= loadScale(tw);
+        scale *= fabs(loadScale(tw));
 
     if(c->testFlag(catcher::CatchedOrthoGlob))
     {
