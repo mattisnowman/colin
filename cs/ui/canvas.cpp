@@ -187,9 +187,9 @@ void canvas::selectAt(const QPointF &pixel, bool add)
 {
     const int i = partAt(pixel);
     QList<int> selection = doc->selection();
-    if(add && i >= 0)
+    if(add)
     {
-        if(!selection.removeOne(i))
+        if(i >= 0 && !selection.removeOne(i))
             selection.append(i);
         doc->select(selection);
     }
