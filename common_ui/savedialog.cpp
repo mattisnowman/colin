@@ -7,6 +7,11 @@
 #include <QInputDialog>
 #include <QMessageBox>
 
+static QString withSuffix(const QString &name, const QString &suffix)
+{
+    return name.endsWith(suffix) ? name : name + suffix;
+}
+
 #ifdef Q_OS_WASM
 // A web page can't write to the disk. It saves to files of its own, which are
 // gone when the page is closed, and the browser downloads a copy.
@@ -17,7 +22,7 @@ static QString askPath(QWidget *parent, const QString &name, const QString &, co
         parent, QObject::tr("save file"), QObject::tr("file name"), QLineEdit::Normal, name);
     if(chosen.isEmpty())
         return QString();
-    return QDir::home().filePath(chosen.endsWith(suffix) ? chosen : chosen + suffix);
+    return QDir::home().filePath(withSuffix(chosen, suffix));
 }
 
 static bool download(const QString &path)
@@ -29,10 +34,10 @@ static bool download(const QString &path)
     return true;
 }
 #else
-static QString askPath(QWidget *parent, const QString &, const QString &kind, const QString &suffix)
+static QString askPath(QWidget *parent, const QString &name, const QString &kind, const QString &suffix)
 {
     const QString path = QFileDialog::getSaveFileName(
-        parent, QObject::tr("save file"), QDir::homePath(), kind + " (*" + suffix + ")");
+        parent, QObject::tr("save file"), QDir::home().filePath(withSuffix(name, suffix)), kind + " (*" + suffix + ")");
     if(path.isEmpty() || path.endsWith(suffix) || QFileInfo::exists(path + suffix))
         return path;
     return path + suffix;
