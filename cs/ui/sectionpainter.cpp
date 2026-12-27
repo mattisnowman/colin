@@ -243,13 +243,12 @@ void drawSection(QPainter *p, const QTransform &t, const section &s, const color
 
 void drawResults(QPainter *p, const QSize &size, const section &s, const unit &u, const colors &c)
 {
-    const QStringList mistakes = describeMistakes(s);
     QFont font = p->font();
     font.setPixelSize(12); // to fit into the width, the browser has a larger font
     QTextDocument text;
     text.setDefaultFont(font);
-    text.setDefaultStyleSheet("body { color: " + c.ink.name() + "; } p { color: " + c.mistake.name() + "; }");
-    text.setHtml("<body>" + mainResults(s, u) + (mistakes.isEmpty() ? "" : "<p>" + mistakes.join("<br>") + "</p>") + "</body>");
+    text.setDefaultStyleSheet("body { color: " + c.ink.name() + "; }");
+    text.setHtml("<body>" + mainResults(s, u) + "</body>");
     text.setTextWidth(resultsWidth);
     p->save();
     p->translate(size.width() - resultsWidth - 5, 5);

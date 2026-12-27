@@ -26,6 +26,9 @@
 
 #include <QSettings>
 
+#include "coverage.h"
+#include "newslabel.h"
+
 filePage::filePage(QWidget *parent) :
     QSplitter(parent)
 {
@@ -37,6 +40,9 @@ filePage::filePage(QWidget *parent) :
     sideBar_->addTab(calculation_, tr("calculation"));
     view_ = new canvas(&doc_, this);
     connect(calculation_, &calculationView::shown, view_, &canvas::showTriangles);
+    newsLabel *news = new newsLabel(view_);
+    connect(&doc_, &document::changed, news, [=, this]
+            { news->setNews(describeMistakes(doc_.current())); });
 
     addWidget(sideBar_);
     addWidget(view_);
