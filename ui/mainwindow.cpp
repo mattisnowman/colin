@@ -3,6 +3,7 @@
 #include "mainwindow.h"
 #include "unitsettings.h"
 #include "closedialog.h"
+#include "filelist.h"
 #include "savefile.h"
 #include "colinversion.h"
 #include "xmlreader.h"
@@ -10,6 +11,7 @@
 
 #include <QTimer>
 #include <QScreen>
+#include <algorithm>
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent)
@@ -23,8 +25,12 @@ MainWindow::MainWindow(QWidget *parent) :
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
     restoreState(settings.value("MainWindow/windowState").toByteArray());
 
-    filelist::instance().newFile();
-    autoOpen();
+    newFile();
+    foreach(QString s, qApp->arguments().mid(1)) // the first one is the program
+    {
+        const QFileInfo file(s);
+        open(file.exists() ? file.canonicalFilePath() : s);
+    }
 }
 
 MainWindow::~MainWindow()
@@ -33,7 +39,6 @@ MainWindow::~MainWindow()
 
 void MainWindow::init()
 {
-    currentTw = NULL;
     page = NULL;
 
     QIcon wIcon;
@@ -54,8 +59,6 @@ void MainWindow::init()
     calcPause->setInterval(300);
 
     connect(calcPause, &QTimer::timeout, this, &MainWindow::calculateQuietly);
-    connect(&filelist::instance(), qOverload<Structure *>(&filelist::currentChanged), this, &MainWindow::setTw);
-    connect(&filelist::instance(), qOverload<int>(&filelist::currentChanged), this, &MainWindow::setCWidget);
 }
 
 QAction *MainWindow::newAction(const QString &id, const QString &name, const QIcon &icon, const QKeySequence &shortcut, bool needsFile)
@@ -88,15 +91,20 @@ void MainWindow::initActions()
     QAction *a;
 
     // files and tabs
-    newAction("new", tr("new"), none, QKeySequence::New, false, &filelist::instance(), &filelist::newFile);
+    newAction("new", tr("new"), none, QKeySequence::New, false, this, &MainWindow::newFile);
     newAction("open", tr("open"), icons.icon(Colin::Open), QKeySequence::Open, false, this, &MainWindow::openT);
     newAction("save", tr("save"), icons.icon(Colin::Save), QKeySequence::Save, true, this, &MainWindow::saveCurrent);
     newAction("saveas", tr("save as"), none, QKeySequence::SaveAs, true, this, &MainWindow::saveAsT);
-    newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false, this, &MainWindow::closeTab);
-    newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false, &filelist::instance(), &filelist::nextTab);
-    newAction("previoustab", tr("previous tab"), none, QKeySequence::PreviousChild, false, &filelist::instance(), &filelist::previousTab);
-    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, &filelist::instance(), &filelist::showSettings);
-    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false, &filelist::instance(), &filelist::showLibrary);
+    newAction("closetab", tr("close tab"), none, QKeySequence(tr("Ctrl+W", "action | close tab")), false, this, [this]
+              { closeTab(cStack->currentWidget()); });
+    newAction("nexttab", tr("next tab"), none, QKeySequence::NextChild, false, this, [this]
+              { changeTab(1); });
+    newAction("previoustab", tr("previous tab"), none, QKeySequence::PreviousChild, false, this, [this]
+              { changeTab(-1); });
+    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, this, [this]
+              { showPage(settingsWidget); });
+    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false, this, [this]
+              { showPage(libraryWidget); });
     newAction("quit", tr("quit"), icons.icon(Colin::Close), QKeySequence::Quit, false, this, &MainWindow::close);
 
     // undo and redo, the undo group enables them and changes their text
@@ -232,8 +240,8 @@ void MainWindow::initMenu()
             {
                 recentm->clear();
                 for(const QString &file : filelist::instance().recentFiles())
-                    recentm->addAction(QString(file).replace("&", "&&"), this,
-                                       [=, this] { openFile(file, this); });
+                    recentm->addAction(QString(file).replace("&", "&&"), this, [=, this]
+                                       { open(file); });
                 recentm->setEnabled(!recentm->isEmpty()); });
     showActions(filem, {"", "save", "saveas", "", "closetab", "quit"});
     menuBar()->addMenu(filem);
@@ -414,17 +422,22 @@ void MainWindow::initToolBar()
     addPanel("view", views, QToolButton::InstantPopup);
 
     // tabs of the open files
-    tab = new cTabBar(this);
+    tab = new tabBar("Colin", colinIcons::svgIcon("node"), this);
     tab->setMovable(false);
     tab->setAllowedAreas(Qt::BottomToolBarArea | Qt::TopToolBarArea);
     addToolBar(Qt::BottomToolBarArea, tab);
 
     tab->setObjectName("tabbar");
+    connect(tab, &tabBar::selected, this, [this](int i)
+            { showTab(tabs().at(i)); });
+    connect(tab, &tabBar::closed, this, [this](int i)
+            { closeTab(tabs().at(i)); });
+    connect(tab, &tabBar::added, this, &MainWindow::newFile);
 }
 
 void MainWindow::keyPressEvent(QKeyEvent *e)
 {
-    if(filelist::instance().currentIndex() < 0 || e->key() != Qt::Key_Escape)
+    if(!filelist::instance().currentFile() || e->key() != Qt::Key_Escape)
     {
         QMainWindow::keyPressEvent(e);
         return;
@@ -445,65 +458,146 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
         stdA->trigger();
 }
 
-void MainWindow::setTw(Structure *tw)
+QList<QWidget *> MainWindow::tabs() const
 {
-    shortcutSettings::instance().hasFile(tw == 0 ? false : true);
-    currentTw = tw;
+    return QList<QWidget *>(files.begin(), files.end()) + pages;
+}
+
+void MainWindow::showTab(QWidget *w)
+{
     if(page && page->isVisible()) // the last file, its page has no valid layout before it is shown
         page->saveLayout();
-    if(tw)
-        showFile(tw);
+    filePage *file = qobject_cast<filePage *>(w);
+    if(file)
+        setPage(file);
+    cStack->setCurrentWidget(w);
+
+    filelist::instance().setCurrent(file ? file->doc() : nullptr);
+    shortcutSettings::instance().hasFile(file);
+    scales->setTw(filelist::instance().currentFile());
+    libraryWidget->setRemovable(std::all_of(files.begin(), files.end(), [](filePage *p)
+                                            { return p->doc()->isNew(); }));
+    actualizeTabs();
 
     calcPause->stop();
-    // queued: after the change, but before it is drawn
-    if(tw)
-        connect(tw, &Structure::outdated, this, &MainWindow::autoCalculate, Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
     QMetaObject::invokeMethod(this, &MainWindow::autoCalculate, Qt::QueuedConnection);
 }
 
-void MainWindow::showFile(Structure *tw)
+void MainWindow::showPage(QWidget *w)
 {
-    page = pages.value(tw);
-    if(!page)
+    if(!pages.contains(w))
+        pages.append(w);
+    showTab(w);
+}
+
+void MainWindow::closeTab(QWidget *w)
+{
+    filePage *file = qobject_cast<filePage *>(w);
+    if(file && file->doc()->isChanged())
     {
-        page = new filePage(tw, this);
-        pages.insert(tw, page);
-        cStack->addWidget(page);
-        connect(page->viewports(), &cWidget::basePoint, this, qOverload<const QPointF &>(&MainWindow::copyBase));
-        connect(tw, &QObject::destroyed, this, [=, this]
-                { pages.take(tw)->deleteLater(); });
+        QMessageBox question(this);
+        question.setText(tr("The file \"%1\" has been modified.").arg(file->doc()->name()));
+        question.setInformativeText(tr("Do you want to save your changes?"));
+        question.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+        question.setDefaultButton(QMessageBox::Save);
+        const int answer = question.exec();
+        if(answer == QMessageBox::Cancel || (answer == QMessageBox::Save && !saveFile(file->doc(), file->doc()->path(), this)))
+            return;
     }
+    removeTab(w);
+}
+
+void MainWindow::removeTab(QWidget *w)
+{
+    if(files.size() == 1 && files.first() == w)
+        newFile();
+    const int i = tabs().indexOf(w);
+    if(i < files.size())
+    {
+        files.removeAt(i);
+        w->deleteLater();
+    }
+    else
+        pages.removeOne(w);
+    // the current tab stays. The file before follows if it is closed itself
+    const bool current = w == cStack->currentWidget();
+    showTab(current ? files[qBound(0, i - 1, int(files.size()) - 1)] : cStack->currentWidget());
+}
+
+void MainWindow::changeTab(int step)
+{
+    const QList<QWidget *> all = tabs();
+    showTab(all.at((all.indexOf(cStack->currentWidget()) + step + all.size()) % all.size()));
+}
+
+void MainWindow::actualizeTabs()
+{
+    QList<tabBar::tab> all;
+    for(filePage *p : files)
+        all.append({p->doc()->name(), colinIcons::svgIcon("calc")}); // TODO: replace with a tab icon
+    for(QWidget *w : pages)
+        all.append({w == settingsWidget ? tr("settings") : tr("library"), QIcon()});
+    tab->setTabs(all, tabs().indexOf(cStack->currentWidget()));
+}
+
+void MainWindow::newFile()
+{
+    addFile(new document(tr("untitled") + QString("_%1.xcs").arg(newFileCount++)));
+}
+
+void MainWindow::addFile(document *doc)
+{
+    filePage *file = new filePage(doc, this);
+    files.append(file);
+    cStack->addWidget(file);
+    filelist::instance().undoGroup()->addStack(doc->undoStack());
+    connect(file->viewports(), &cWidget::basePoint, this, qOverload<const QPointF &>(&MainWindow::copyBase));
+    // queued: after the change, but before it is drawn
+    connect(doc->structure(), &Structure::outdated, this, &MainWindow::autoCalculate, Qt::QueuedConnection);
+    showTab(file);
+}
+
+void MainWindow::setPage(filePage *file)
+{
+    page = file;
     page->loadLayout();
     page->sideBar()->setVisible(treeA->isChecked());
     autoCalcA->setChecked(page->autoCalculate);
     views->setViewports(page->viewports());
-    cStack->setCurrentWidget(page);
 }
 
-void MainWindow::closeTab()
+void MainWindow::open(const QString &path)
 {
-    closeFile(filelist::instance().currentIndex(), this);
-}
-
-void MainWindow::setCWidget(int i)
-{
-    if(i == filelist::SettingsPage)
+    for(filePage *p : files)
     {
-        cStack->setCurrentWidget(settingsWidget);
+        if(p->doc()->path() == path)
+        {
+            showTab(p);
+            return;
+        }
     }
-    else if(i == filelist::LibraryPage)
+    document *doc = new document();
+    if(!doc->open(path))
     {
-        cStack->setCurrentWidget(libraryWidget);
+        delete doc;
+        QMessageBox::warning(this, tr("open file"), tr("The file \"%1\" can't be opened.").arg(path));
+        return;
     }
+    filePage *first = files.first();
+    const bool replace = files.size() == 1 && first->doc()->isNew(); // the file of the program start
+    addFile(doc);
+    if(replace)
+        removeTab(first);
+    filelist::instance().addRecentFile(path);
 }
 
 void MainWindow::actionSelected(QAction *a)
 {
     bool hasEnum;
-    for(int i = 0; i < filelist::instance().filecount(); i++)
+    for(filePage *p : files)
     {
-        filelist::instance().file(i)->structure()->setlastObjectBeam(-1);
-        filelist::instance().file(i)->structure()->setlastObjectNode(-1);
+        p->doc()->structure()->setlastObjectBeam(-1);
+        p->doc()->structure()->setlastObjectNode(-1);
     }
     const Colin::Action cA = static_cast<Colin::Action>(a->data().toInt(&hasEnum));
     if(hasEnum)
@@ -518,42 +612,37 @@ void MainWindow::openT()
         this, tr("open file"), QDir::homePath(),
         tr("structures (*.xcs)"));
     if(!fileName.isEmpty())
-        openFile(fileName, this);
-}
-
-void MainWindow::autoOpen()
-{
-    foreach(QString s, qApp->arguments().mid(1)) // the first one is the program
-    {
-        const QFileInfo file(s);
-        openFile(file.exists() ? file.canonicalFilePath() : s, this);
-    }
+        open(fileName);
 }
 
 void MainWindow::saveCurrent()
 {
-    saveFile(filelist::instance().currentIndex(), this);
+    saveFile(page->doc(), page->doc()->path(), this);
+    actualizeTabs();
 }
 
 void MainWindow::saveAsT()
 {
-    saveFileAs(filelist::instance().currentIndex(), this);
+    saveFile(page->doc(), QString(), this);
+    actualizeTabs();
 }
 
 bool MainWindow::hasUnsavedFiles() const
 {
-    for(int i = 0; i < filelist::instance().filecount(); i++)
-        if(filelist::instance().file(i)->isChanged())
-            return true;
-    return false;
+    return std::any_of(files.begin(), files.end(), [](filePage *p)
+                       { return p->doc()->isChanged(); });
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
     if(hasUnsavedFiles())
     {
-        closeDialog *dia = new closeDialog(this);
+        QList<document *> docs;
+        for(filePage *p : files)
+            docs.append(p->doc());
+        closeDialog *dia = new closeDialog(docs, this);
         dia->exec();
+        actualizeTabs();
         if(dia->result() == QDialog::Rejected)
         {
             e->setAccepted(false);
@@ -747,7 +836,7 @@ void MainWindow::calculate()
     Solver *w = new Solver(tw);
     connect(w, &Solver::calcFinished, news, [=, this]
             {
-                if(tw->isCalculated() && tw == currentTw)
+                if(tw->isCalculated() && tw == filelist::instance().currentFile())
                     scales->autoScale();
                 news->showNews(tw->isCalculated() ? tr("calculation finished") : tr("calculation failed")); });
     startThread(w);
@@ -775,7 +864,7 @@ void MainWindow::calculateQuietly()
     Solver *w = new Solver(tw);
     connect(w, &Solver::calcFinished, this, [=, this]
             {
-                if(nothingShown && tw == currentTw && tw->hasDeformation())
+                if(nothingShown && tw == filelist::instance().currentFile() && tw->hasDeformation())
                     scales->autoScale(); });
     if(tw->node_n() > maxNodes)
         startThread(w);

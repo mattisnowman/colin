@@ -2,7 +2,6 @@
 
 #include "libwidget.h"
 #include "colinicons.h"
-#include "filelist.h"
 #include "unitsettings.h"
 
 #include <algorithm>
@@ -105,7 +104,7 @@ void libTable::contextMenuEvent(QContextMenuEvent *e)
     QMenu menu(this);
     QAction *a = menu.addAction(tr("delete"), this, &libTable::removeSelected);
     // the beams of the open files know their material and cross section by the index
-    a->setEnabled(filelist::instance().onlyNewFiles());
+    a->setEnabled(removable);
     menu.exec(e->globalPos());
 }
 
@@ -216,4 +215,10 @@ libWidget::libWidget(QWidget *parent) :
     QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);
     layout->addWidget(hint, 2, 0, 1, -1);
+}
+
+void libWidget::setRemovable(bool on)
+{
+    for(libTable *table : findChildren<libTable *>())
+        table->setRemovable(on);
 }

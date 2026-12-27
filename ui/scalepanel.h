@@ -16,11 +16,11 @@ public:
     explicit scalePanel(QWidget *parent = 0);
 
 public slots:
+    void setTw(Structure *t);
     void autoScale(); // after a calculation
     void fitAll();
 
 private slots:
-    void setTw(Structure *t);
     void dumpTw(QObject *o);
     void showValues();
     void setRanges();

@@ -20,7 +20,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "filelist.h"
+#include "document.h"
 #include "matrix.h"
 #include "undocommandmaker.h"
 #include "unitsettings.h"
@@ -283,7 +283,6 @@ private slots:
     void copySelection();
     void deleteSelection();
     void undoKeepsSelection();
-    void tabs();
     void savedFileIsUnchanged();
     void units();
 
@@ -2265,62 +2264,30 @@ void tst_structure::deleteSelection()
     QVERIFY(s.tw.isSelectionEmpty());
 }
 
-void tst_structure::tabs()
-{
-    filelist &files = filelist::instance();
-    files.newFile();
-    files.newFile();
-    files.showSettings();
-    QCOMPARE(files.tabs(), QList<int>({0, 1, filelist::SettingsPage}));
-    files.nextTab();
-    QCOMPARE(files.currentIndex(), 0);
-    files.previousTab();
-    QCOMPARE(files.currentIndex(), int(filelist::SettingsPage));
-
-    // closing another tab does not change the current one
-    files.newFile();
-    files.changeCurrentTo(1);
-    Structure *second = files.currentFile();
-    files.removeAt(filelist::SettingsPage);
-    QCOMPARE(files.currentFile(), second);
-    files.removeAt(2);
-    QCOMPARE(files.currentFile(), second);
-    QCOMPARE(files.tabs(), QList<int>({0, 1}));
-    files.removeAt(0);
-    QCOMPARE(files.currentFile(), second);
-    files.currentFile()->addNode(Node(1, 2));
-    QVERIFY(!files.onlyNewFiles());
-    files.removeAt(0); // an empty file takes its place
-    QCOMPARE(files.tabs(), QList<int>({0}));
-    QCOMPARE(files.currentIndex(), 0);
-    QVERIFY(files.onlyNewFiles());
-}
-
 void tst_structure::savedFileIsUnchanged()
 {
     QTemporaryDir dir;
-    filelist &files = filelist::instance();
-    files.newFile();
-    while(files.filecount() > 1)
-        files.removeAt(0);
-    Structure *tw = files.currentFile();
-    QVERIFY(!files.file(0)->isChanged());
-    tw->addNode(Node(1, 2));
-    QVERIFY(files.file(0)->isChanged());
-    QVERIFY(!files.saveAs(0, dir.filePath("missing/test.xcs")));
-    QVERIFY(files.file(0)->path().isEmpty());
-    QVERIFY(files.file(0)->isChanged());
-    QVERIFY(files.saveAs(0, dir.filePath("test.xcs")));
-    QVERIFY(!files.file(0)->isChanged());
-    files.undoGroup()->undo();
-    QVERIFY(files.file(0)->isChanged());
-    files.removeAt(0);
+    document file("untitled");
+    QVERIFY(file.isNew());
+    QVERIFY(!file.isChanged());
+    file.structure()->addNode(Node(1, 2));
+    QVERIFY(!file.isNew());
+    QVERIFY(file.isChanged());
+    QVERIFY(!file.save(dir.filePath("missing/test.xcs")));
+    QVERIFY(file.path().isEmpty());
+    QVERIFY(file.isChanged());
+    QVERIFY(file.save(dir.filePath("test.xcs")));
+    QCOMPARE(file.name(), QString("test.xcs"));
+    QVERIFY(!file.isChanged());
+    file.undoStack()->undo();
+    QVERIFY(file.isChanged());
 
-    // an opened file replaces the empty one
-    QVERIFY(files.openT(dir.filePath("test.xcs")));
-    QCOMPARE(files.filecount(), 1);
-    QCOMPARE(files.currentFile()->node_n(), 1);
-    files.removeAt(0);
+    document opened;
+    QVERIFY(!opened.open(dir.filePath("missing.xcs")));
+    QVERIFY(opened.open(dir.filePath("test.xcs")));
+    QCOMPARE(opened.structure()->node_n(), 1);
+    QVERIFY(!opened.isChanged());
+    QVERIFY(!opened.isNew());
 }
 
 void tst_structure::units()

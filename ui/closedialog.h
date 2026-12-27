@@ -7,17 +7,20 @@
 #include <QCheckBox>
 #include <QPushButton>
 
+#include "document.h"
+
 class closeDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit closeDialog(QWidget *parent = 0);
+    closeDialog(const QList<document *> &files, QWidget *parent);
 
 private slots:
     void oke();
     void saveAll();
 
 private:
+    const QList<document *> files;
     QList<QCheckBox *> checker;
 };
 

@@ -5,11 +5,10 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include "colinicons.h"
-#include "filelist.h"
 #include "savefile.h"
 
-closeDialog::closeDialog(QWidget *parent) :
-    QDialog(parent)
+closeDialog::closeDialog(const QList<document *> &files, QWidget *parent) :
+    QDialog(parent), files(files)
 {
     QGridLayout *layout = new QGridLayout(this);
     QPushButton *ok = new QPushButton(colinIcons::instance().icon(Colin::Ok), tr("save selected"), this);
@@ -24,13 +23,12 @@ closeDialog::closeDialog(QWidget *parent) :
     layout->addWidget(escape, 1, 3, 1, 1);
 
     QWidget *area = new QWidget(this);
-    QVBoxLayout *files = new QVBoxLayout(area);
-    filelist &fL = filelist::instance();
+    QVBoxLayout *list = new QVBoxLayout(area);
 
-    for(int i = 0; i < fL.filecount(); i++)
+    for(int i = 0; i < files.size(); i++)
     {
-        checker.append(new QCheckBox(fL.file(i)->name()));
-        if(!fL.file(i)->isChanged())
+        checker.append(new QCheckBox(files[i]->name()));
+        if(!files[i]->isChanged())
         {
             checker[i]->setDisabled(true);
             checker[i]->setText(checker[i]->text() + " - " + tr("unchanged"));
@@ -39,7 +37,7 @@ closeDialog::closeDialog(QWidget *parent) :
         {
             checker[i]->setChecked(true);
         }
-        files->addWidget(checker[i]);
+        list->addWidget(checker[i]);
     }
     scrollArea->setWidget(area); // at last, the dialog gets the size of it
     setWindowIcon(colinIcons::instance().icon(Colin::Save));
@@ -55,7 +53,7 @@ void closeDialog::oke()
 {
     for(int i = 0; i < checker.count(); i++)
     {
-        if(checker[i]->isChecked() && !saveFile(i, this))
+        if(checker[i]->isChecked() && !saveFile(files[i], files[i]->path(), this))
             return;
     }
     accept();
@@ -63,9 +61,9 @@ void closeDialog::oke()
 
 void closeDialog::saveAll()
 {
-    for(int i = 0; i < checker.count(); i++)
+    for(document *file : files)
     {
-        if(filelist::instance().file(i)->isChanged() && !saveFile(i, this))
+        if(file->isChanged() && !saveFile(file, file->path(), this))
             return;
     }
     accept();

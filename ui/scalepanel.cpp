@@ -4,7 +4,6 @@
 
 #include <QLabel>
 
-#include "filelist.h"
 #include "selectorbox.h"
 
 static const int steps = 1000; // of a slider
@@ -24,7 +23,6 @@ scalePanel::scalePanel(QWidget *parent) :
     addScale(QString("M [Nm%1m]").arg(equals), {0, &Structure::scaleM, &Structure::setScaleM, &Structure::mMax});
     addScale(tr("results at the mouse"), {0, &Structure::scaleResults, &Structure::setScaleResults, 0});
 
-    connect(&filelist::instance(), qOverload<Structure *>(&filelist::currentChanged), this, &scalePanel::setTw);
     connect(this, &scalePanel::aboutToShow, this, &scalePanel::setRanges);
 }
 

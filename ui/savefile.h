@@ -5,15 +5,9 @@
 
 #include <QWidget>
 
-// Saving, opening and closing of files, i is an open one. Saving asks for a name if there is none.
-// false: it was canceled or the file can't be written
-bool saveFile(const int &i, QWidget *parent);
-bool saveFileAs(const int &i, QWidget *parent);
+#include "document.h"
 
-// with a message if it is not possible
-void openFile(const QString &path, QWidget *parent);
-
-// asks if a changed file should be saved
-void closeFile(const int &i, QWidget *parent);
+// Asks for a name if the path is empty. false: it was canceled or the file can't be written
+bool saveFile(document *file, const QString &path, QWidget *parent);
 
 #endif // SAVEFILE_H

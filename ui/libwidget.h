@@ -13,6 +13,7 @@ class libTable : public pageList
     Q_OBJECT
 public:
     libTable(const Colin::otherAction &icon, QWidget *parent);
+    void setRemovable(bool on) { removable = on; }
 
 public slots:
     void refresh(); // shows what is in the library
@@ -44,6 +45,7 @@ private slots:
 
 private:
     Colin::otherAction icon;
+    bool removable = false;
 };
 
 /* The page with the library */
@@ -52,6 +54,7 @@ class libWidget : public page
     Q_OBJECT
 public:
     explicit libWidget(QWidget *parent = 0);
+    void setRemovable(bool on); // the materials and cross sections
 };
 
 #endif // LIBWIDGET_H

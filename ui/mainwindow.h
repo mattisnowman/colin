@@ -14,11 +14,10 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QClipboard>
-#include <QHash>
 
 #include "swidget.h"    // settings
 #include "libwidget.h"  // materials and cross sections
-#include "ctabbar.h"    // tabs of the open files
+#include "tabbar.h"     // tabs of the open files
 #include "ctoolbar.h"   // toolbar
 #include "toolpanel.h"  // drop-down panels of the tools
 #include "scalepanel.h" // scales of u, P, q and M
@@ -40,7 +39,6 @@ public:
     void closeEvent(QCloseEvent *e);
     void resizeEvent(QResizeEvent *e);
 
-    void autoOpen();
     void saveSettings() const;
     bool hasUnsavedFiles() const;
 
@@ -72,12 +70,21 @@ private:
                       const QList<QPair<Colin::Action, QString>> &members, const int &family = 0);
     void newSnapPanel();
 
-    void showFile(Structure *tw);
+    // the open files, the settings and the library
+    QList<QWidget *> tabs() const;
+    void showTab(QWidget *w);
+    void showPage(QWidget *w); // the settings or the library
+    void closeTab(QWidget *w); // asks if a changed file should be saved
+    void removeTab(QWidget *w);
+    void changeTab(int step);
+    void actualizeTabs();
+
+    void addFile(document *doc);
+    void setPage(filePage *file);
+    void open(const QString &path); // with a message if it is not possible
 
 public slots:
-    void setTw(Structure *tw); // changes the current file
-    void closeTab();        // closes the current tab
-    void setCWidget(int i); // selects the page of cStack
+    void newFile();
     void actionSelected(QAction *a); // connected with the tools, sets viewPortSettings::toDraw
 
     void calculate();
@@ -117,7 +124,7 @@ public slots:
 
 private:
     QStackedWidget *cStack; // the central widget, contains the pages below
-    cTabBar *tab;           // the tab bar, displays the open files
+    tabBar *tab;
     QList<cToolBar *> toolbars; // in one row if there is enough space
 
     sWidget *settingsWidget;  // settings page
@@ -139,9 +146,10 @@ private:
 
     viewPanel *views;
 
-    QHash<Structure *, filePage *> pages; // of all files
-    filePage *page;                    // of the current file, still there behind the settings and the library
-    Structure *currentTw;
+    QList<filePage *> files; // there is always at least one
+    QList<QWidget *> pages;  // the settings and the library, if they are open
+    filePage *page;          // the current file, still there behind the settings and the library
+    int newFileCount = 0;
 
     QRect geometryBeforeFullScreen;
     bool wasMaximized;
