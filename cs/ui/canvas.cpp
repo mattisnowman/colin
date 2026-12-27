@@ -662,9 +662,7 @@ void canvas::drawMirroredSide(QPainter *p, const colors &c) const
     QPainterPath mirrored; // the inner rectangle is a hole
     mirrored.addRect(rect());
     mirrored.addRect(drawingSide);
-    QColor gray = c.ink;
-    gray.setAlpha(30);
-    p->fillPath(mirrored, gray);
+    p->fillPath(mirrored, faded(c.ink, 30));
 }
 
 void canvas::paintEvent(QPaintEvent *)
@@ -679,11 +677,7 @@ void canvas::paintEvent(QPaintEvent *)
     grid::drawScale(&p, t.m11(), c);
     drawSection(&p, t, shown, c, doc->selection(), triangles);
     if(doc->hovered() >= 0)
-    {
-        QColor highlight = c.ink;
-        highlight.setAlpha(40);
-        p.fillPath(t.map(shown.parts[doc->hovered()].path()), highlight);
-    }
+        p.fillPath(t.map(shown.parts[doc->hovered()].path()), faded(c.ink, 40));
     drawResults(&p, size(), shown, lengthUnit, c);
 
     if(drawn)

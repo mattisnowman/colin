@@ -31,6 +31,7 @@
 #include <QPainter>
 #include <QWidget>
 
+#include "gridlines.h"
 #include "notebook.h"
 #include "structpainter.h"
 #include "unitsettings.h"
@@ -167,11 +168,11 @@ static void writeNames(QPainter *p, const QStringList &names, const QList<QColor
 static void writeRow(QPainter *p, const QString &name, const QStringList &values)
 {
     const QColor ink = p->pen().color();
-    p->setPen(structPainter::faded(ink, 150));
+    p->setPen(faded(ink, 150));
     p->drawText(QRect(0, 0, 0, rowHeight()), Qt::AlignRight | Qt::AlignVCenter | Qt::TextDontClip, name.trimmed());
     for(int i = 0; i < 3; i++)
     {
-        p->setPen(values.at(i) == "0" ? structPainter::faded(ink, 90) : ink);
+        p->setPen(values.at(i) == "0" ? faded(ink, 90) : ink);
         writeCell(p, i, values.at(i));
     }
     p->setPen(ink);

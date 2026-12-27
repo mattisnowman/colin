@@ -51,12 +51,6 @@ QPen structPainter::roundPen(const QColor &color, const double &width)
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
 
-QColor structPainter::faded(QColor color, const int &alpha)
-{
-    color.setAlpha(alpha);
-    return color;
-}
-
 // the head of an arrow in the color of the pen, d is its direction with the length 1
 static void drawHead(QPainter *p, const QPointF &tip, const QPointF &d, const double &length)
 {

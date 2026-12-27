@@ -111,10 +111,10 @@ protected:
         const QModelIndex &at = view->atMouse();
         const bool highlighted = at.isValid() && section == (orientation() == Qt::Vertical ? at.row() : at.column());
         if(highlighted)
-            p->fillRect(rect, structPainter::faded(palette().color(QPalette::Highlight), 60));
+            p->fillRect(rect, faded(palette().color(QPalette::Highlight), 60));
         const matrix &m = view->get();
         const matrix::line &line = (orientation() == Qt::Vertical ? m.rows : m.columns).at(section);
-        p->setPen(!highlighted || line.dofs.isEmpty() ? structPainter::faded(palette().color(QPalette::Text), 150) : lineColor(line));
+        p->setPen(!highlighted || line.dofs.isEmpty() ? faded(palette().color(QPalette::Text), 150) : lineColor(line));
         notebook::draw(p, rect, name(section));
     }
 
@@ -140,15 +140,15 @@ public:
 
         const QRect cell = m.vectors ? option.rect.adjusted(padding, 0, -padding, 0) : option.rect;
         if(row.locked || column.locked || (m.lockedElement && m.lockedElement(index.row(), index.column())))
-            p->fillRect(cell, structPainter::faded(text, 22));
+            p->fillRect(cell, faded(text, 22));
         if(row.marked && column.marked)
-            p->fillRect(cell, structPainter::faded(highlight, 60));
+            p->fillRect(cell, faded(highlight, 60));
         if(index == view->atMouse())
-            p->fillRect(cell, structPainter::faded(highlight, 90));
+            p->fillRect(cell, faded(highlight, 90));
 
         const QString s = index.data().toString();
         p->setFont(option.font);
-        p->setPen(s == "0" ? structPainter::faded(text, 90) : text);
+        p->setPen(s == "0" ? faded(text, 90) : text);
         if(m.text)
             drawFraction(p, cell, s);
         else

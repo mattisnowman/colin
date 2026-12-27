@@ -26,6 +26,12 @@
 
 #include <cmath>
 
+QColor faded(QColor color, int alpha)
+{
+    color.setAlpha(alpha);
+    return color;
+}
+
 QColor gridLines::axisColor(int direction)
 {
     static const QColor colors[] = {QColor(47, 158, 91), QColor(43, 111, 232), QColor(224, 72, 62)};
@@ -67,10 +73,9 @@ void gridLines::drawScale(QPainter *p, double cell, int exponent, const QColor &
     p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(exponent));
 }
 
-void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, QColor color)
+void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color)
 {
-    color.setAlpha(30);
-    draw(p, origin, rect, 20, color);
+    draw(p, origin, rect, 20, faded(color, 30));
 }
 
 void gridLines::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)

@@ -118,10 +118,8 @@ void sketch::arc(const QPointF &centre, double r, double from, double to, const 
 
 void sketch::draw()
 {
-    QColor fill = c.area(0);
-    fill.setAlpha(shape.type() == part::Polygon ? 25 : 70);
     p->setPen(QPen(c.ink, shape.type() == part::Polygon ? 0.7 : 1.5));
-    p->setBrush(fill);
+    p->setBrush(faded(c.area(0), shape.type() == part::Polygon ? 25 : 70));
     p->drawPath(t.map(shape.path()));
 
     const QPointF first = t.map(shape.points()[0]), centre = t.map(q.values.c);
@@ -166,9 +164,8 @@ void sketch::draw()
         break;
     }
     case part::Polygon:
-        fill.setAlpha(110);
         p->setPen(QPen(c.ink, 1.5));
-        p->setBrush(fill);
+        p->setBrush(faded(c.area(0), 110));
         p->drawPolygon(t.map(QPolygonF(q.points)));
         for(int i = 0; i < 3; i++)
         {

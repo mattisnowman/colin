@@ -98,7 +98,7 @@ protected:
         }
 
         const double dimension = y + length + 18;
-        p.setPen(structPainter::faded(ink, 150));
+        p.setPen(faded(ink, 150));
         p.drawLine(QPointF(left, dimension), QPointF(right, dimension));
         for(const double &x : {left, right})
             p.drawLine(QPointF(x - 4, dimension + 4), QPointF(x + 4, dimension - 4));
@@ -135,7 +135,7 @@ protected:
                 {
                     const QRect part(x + i * cell, j * cell, cell, cell);
                     if(i == 1 || j == 1)
-                        p.fillRect(part, structPainter::faded(ink, 22));
+                        p.fillRect(part, faded(ink, 22));
                     p.setPen(ink);
                     notebook::draw(&p, part, columns.at(i).at(j));
                 }

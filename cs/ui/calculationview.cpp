@@ -151,11 +151,9 @@ void calculationView::paintEvent(QPaintEvent *e)
     QTextBrowser::paintEvent(e);
 
     p.begin(viewport());
-    QColor highlight = colors::current().ink;
-    highlight.setAlpha(25);
     for(const row &r : rows)
         if(r.part == doc->hovered())
-            p.fillRect(rectOf(r), highlight);
+            p.fillRect(rectOf(r), faded(colors::current().ink, 25));
 }
 
 void calculationView::showEvent(QShowEvent *e)

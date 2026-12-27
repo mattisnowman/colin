@@ -28,6 +28,8 @@
 #include <QPainter>
 
 /* What the drawings and calculations of both programs have in common. All distances are in pixels */
+QColor faded(QColor color, int alpha);
+
 namespace gridLines
 {
     QColor axisColor(int direction); // the first axis, the second one, rotation
@@ -36,7 +38,7 @@ namespace gridLines
     // while objects are selected or an area to zoom is dragged
     void drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline = Qt::SolidLine);
     void drawScale(QPainter *p, double cell, int exponent, const QColor &ink);
-    void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, QColor color); // squared
+    void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color); // squared
 } // namespace gridLines
 
 #endif // GRIDLINES_H

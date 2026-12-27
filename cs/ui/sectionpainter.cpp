@@ -38,12 +38,6 @@ static const double lineWidth = 1.5;
 static const double handleRadius = 4;
 static const int resultsWidth = 170;
 
-static QColor faded(QColor color, int alpha)
-{
-    color.setAlpha(alpha);
-    return color;
-}
-
 void drawArrow(QPainter *p, const QPointF &from, const QPointF &to)
 {
     const double head = 11;
