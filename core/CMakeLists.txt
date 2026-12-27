@@ -33,7 +33,6 @@ add_library(colin_core STATIC
     wgv_load.cpp
     wgv_load.h
     wgv_mat.h
-    wgv_node.cpp
     wgv_node.h
     wgv_profile.h
     wgv_results.h

@@ -296,7 +296,7 @@ void treeView::setNode(const int &i, const wgv_node &n)
     blockSignals(true);
     QTreeWidgetItem *node = nodeParent->child(i);
     QTreeWidgetItem *bear;
-    node->setSelected(n.isSelected()); // undo also brings back the selection
+    node->setSelected(n.isSelected());
     node->setText(1, unitSettings::instance().shortText(n.x()));
     node->setText(2, unitSettings::instance().shortText(n.z()));
     // the angle belongs to the support, without one there is nothing to rotate

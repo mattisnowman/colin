@@ -26,17 +26,14 @@
 #define WGV_NODE_H
 
 #include <QPointF>
+#include <optional>
 #include "wgv_bearing.h"
 
 class wgv_node final : public wgv_element
 {
 public:
-    wgv_node();
-    wgv_node(double _x, double _z);
-    wgv_node(const wgv_node &n);
-    // copies are not selected, but nodes that move up in the list stay selected
-    wgv_node(wgv_node &&n) : wgv_node(n) { selec = n.selec; }
-    ~wgv_node();
+    wgv_node() = default;
+    wgv_node(double _x, double _z) : X(_x), Z(_z) {}
 
     void select(bool s = true)
     {
@@ -58,7 +55,7 @@ public:
 
     const inline double &angle() const { return bear->angle(); }
 
-    bool hasbearing() const;
+    bool hasbearing() const { return bear.has_value(); }
 
     const inline wgv_bearing &bearing() const { return *bear; }
 
@@ -67,13 +64,8 @@ public:
     void inline setX(double Xn) { X = Xn; }
     void inline setZ(double Zn) { Z = Zn; }
 
-    void setBearing(wgv_bearing bn);
-    void inline removeBearing()
-    {
-        if(bear != NULL)
-            delete bear;
-        bear = NULL;
-    }
+    void setBearing(const wgv_bearing &bn) { bear = bn; }
+    void removeBearing() { bear.reset(); }
 
     void setU(const double &un, const double &wn, const double &phin)
     {
@@ -95,23 +87,15 @@ public:
 
     inline QPointF toQPointF() const { return QPointF(X, Z); }
 
-    wgv_node &operator=(const wgv_node &other);
-    wgv_node &operator=(wgv_node &&other)
-    {
-        *this = other; // copies, a named object is not moved
-        selec = other.selec;
-        return *this;
-    }
-
 private:
-    double X;
-    double Z;
+    double X = 0;
+    double Z = 0;
 
-    double _u;
-    double _w;
-    double _phi;
+    double _u = 0;
+    double _w = 0;
+    double _phi = 0;
 
-    wgv_bearing *bear;
+    std::optional<wgv_bearing> bear;
 };
 
 #endif // WGV_NODE_H

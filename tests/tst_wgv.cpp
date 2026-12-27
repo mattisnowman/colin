@@ -304,6 +304,7 @@ private slots:
     void openGivesTheSameNumbers();
     void copySelection();
     void deleteSelection();
+    void undoKeepsSelection();
     void tabs();
     void savedFileIsUnchanged();
     void units();
@@ -2210,6 +2211,33 @@ void tst_wgv::copySelection()
     QCOMPARE(load.load(0).Pz(), 2e3);
     QCOMPARE(load.load(0).set(), 0);
     QCOMPARE(load.bls(0).name(), QString("set"));
+}
+
+void tst_wgv::undoKeepsSelection()
+{
+    structure s;
+    const int a = s.node(0, 0), b = s.node(1, 0);
+    s.clamp(a);
+    s.clamp(b);
+    s.beam(a, b);
+    s.load(wgv_load::nodeLoad, b, vec(0, P));
+    s.tw.selectNode(a, true);
+    s.tw.selectLoad(0, true);
+    s.tw.setX(a, -1);
+    s.tw.setAngle(a, 0.5);
+    s.tw.setLoadValue(0, wgv_load::Z, 2 * P);
+    QVERIFY(s.tw.node(a).isSelected() && s.tw.node(a).bearing().isSelected() && s.tw.load(0).isSelected());
+
+    s.tw.deselectAll();
+    for(int i = 0; i < 3; i++)
+        s.stack.undo();
+    QCOMPARE(s.tw.node(a).x(), 0.);
+    QVERIFY(s.tw.isSelectionEmpty());
+
+    // the others stay selected when one is removed
+    s.tw.selectNode(b, true);
+    s.tw.removeNode(a);
+    QVERIFY(s.tw.node(0).isSelected() && s.tw.node(0).bearing().isSelected());
 }
 
 void tst_wgv::deleteSelection()
