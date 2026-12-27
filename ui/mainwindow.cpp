@@ -681,6 +681,13 @@ void MainWindow::closeEvent(QCloseEvent *e)
         }
         delete dia;
     }
+    fullScreenA->setChecked(false);
+    saveSettings();
+}
+
+void MainWindow::saveSettings() const
+{
+    LIB.saveSettings();
     grid::instance().saveSettings();
     filelist::instance().saveSettings();
     viewPortSettings::instance().saveSettings();
@@ -688,7 +695,6 @@ void MainWindow::closeEvent(QCloseEvent *e)
     unitSettings::instance().saveSettings();
     shortcutSettings::instance().saveSettings();
 
-    fullScreenA->setChecked(false);
     QSettings settings("clazzes.org", "Colin");
     settings.setValue("MainWindow/geometry", saveGeometry());
     settings.setValue("MainWindow/windowState", saveState());

@@ -63,6 +63,7 @@ public:
     void resizeEvent(QResizeEvent *e);
 
     void autoOpen();
+    void saveSettings() const;
 
 private:
     void init();

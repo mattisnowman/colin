@@ -28,9 +28,6 @@ wgv_lib *wgv_lib::instance_ = NULL;
 
 wgv_lib::wgv_lib()
 {
-    connect(qApp, SIGNAL(aboutToQuit()),
-                         this, SLOT(dump()));
-
     QSettings settings("clazzes.org", "Colin");
     const int matCount = settings.value("lib/matCount").toInt();
     for(int i = 0; i < matCount; i++)
@@ -123,7 +120,7 @@ void wgv_lib::removeMat(const int &nr)
     emit matRemoved(nr);
 }
 
-void wgv_lib::dump()
+void wgv_lib::saveSettings() const
 {
     QSettings settings("clazzes.org", "Colin");
     settings.remove("lib");

@@ -491,6 +491,11 @@ void MainWindow::closeEvent(QCloseEvent *e)
             e->ignore();
             return;
         }
+    saveSettings();
+}
+
+void MainWindow::saveSettings() const
+{
     page->saveLayout();
     QSettings saved;
     saved.setValue("unit", unitIndex);

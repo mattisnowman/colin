@@ -95,6 +95,8 @@ public:
     const inline int &currentMaterial() const { return currentM; }
     const inline int &currentProfile() const { return currentP; }
 
+    void saveSettings() const;
+
 signals:
     void matRemoved(const int &nr);
     void matEdited(const int &nr);
@@ -103,9 +105,6 @@ signals:
     void profileRemoved(const int &nr);
     void profileEdited(const int &nr);
     void profileAdded();
-
-public slots:
-    void dump();
 
 private:
     wgv_lib();

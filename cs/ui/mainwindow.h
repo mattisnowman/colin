@@ -45,6 +45,7 @@ public:
     MainWindow();
     void open(const QString &path); // with a message if it is not possible
     void printTo(QPrinter *printer);
+    void saveSettings() const;
 
 protected:
     void closeEvent(QCloseEvent *e) override;

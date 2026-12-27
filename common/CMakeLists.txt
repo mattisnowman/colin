@@ -5,6 +5,7 @@ add_library(colin_common STATIC
     abstractcolintooltip.h
     appearance.cpp
     appearance.h
+    browsertab.h
     colintooltip.cpp
     colintooltip.h
     ctoolbar.h
