@@ -1046,12 +1046,8 @@ void viewport::setDrawCursor(Colin::Action a)
     }
     else if((a & Colin::drawBearing) == Colin::drawBearing ||
             (a & Colin::drawJoint) == Colin::drawJoint ||
-            Colin::testForNLoad(a) ||
-            a == Colin::drawILoad ||
-            a == Colin::drawULoad ||
-            a == Colin::drawDLoad ||
-            a == Colin::drawTemp ||
-            Colin::testForDoubleLoad(a))
+            Colin::testForLoad(a) ||
+            a == Colin::drawTemp)
     {
         int hotspot = 15;
         QPixmap cpix(hotspot + 32, hotspot + 32);

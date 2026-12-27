@@ -248,6 +248,7 @@ namespace Colin
     };
 
     inline bool testForDoubleLoad(const Action &a) { return a == drawDoubleLoad || a == drawDoubleMoment; }
+    inline bool testForLoad(const Action &a) { return testForNLoad(a) || testForBLoad(a) || testForDoubleLoad(a); }
 
 }; // namespace Colin
 
