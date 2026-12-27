@@ -231,7 +231,7 @@ void canvas::setTool(std::optional<part::Type> type)
     tool = type;
     selectTool = false;
     roundTool = false;
-    chosen.clear();
+    findCorners();
     drawn.reset();
     drag = Nothing;
     doc->hover(-1);
@@ -264,7 +264,7 @@ bool canvas::escape()
     if(drawn)
         drawn.reset();
     else if(!chosen.isEmpty())
-        chosen.clear();
+        findCorners();
     else if(drag == Parts || drag == Point || drag == Frame)
         drag = Nothing;
     else if(!doc->selection().isEmpty())
@@ -345,6 +345,7 @@ void canvas::finish()
 void canvas::findCorners()
 {
     chosen.clear();
+    sizing = false;
     if(roundTool)
         corners = ::findCorners(doc->current());
 }
@@ -374,20 +375,32 @@ QList<corner> canvas::chosenCorners() const
     return list;
 }
 
-void canvas::roundCorners()
+double canvas::mouseRadius() const
 {
-    const QList<corner> rounded = chosenCorners();
-    const double most = maxRadius(rounded);
+    const double r = length(toSection(mouse) - corners[chosen.last()].p);
+    return qMin(snapped(QPointF(r, r), {}).x(), maxRadius(chosenCorners())); // in steps of the grid
+}
+
+void canvas::askRadius()
+{
+    const double most = maxRadius(chosenCorners());
     const int decimals = 6 - qRound(std::log10(lengthUnit.factor)); // to 1/1000 mm
     bool ok;
     const double number = QInputDialog::getDouble(this, tr("round corners"), tr("Radius in %1, up to %2:").arg(lengthUnit.name, lengthUnit.text(most)),
                                                   lengthUnit.value(qMin(radius, most)), lengthUnit.value(1e-6), lengthUnit.value(most), decimals, &ok);
-    chosen.clear();
-    if(!ok)
+    if(ok)
+        roundCorners(number / lengthUnit.factor);
+    else
+        findCorners();
+}
+
+void canvas::roundCorners(double r)
+{
+    if(r <= 0)
         return;
-    radius = number / lengthUnit.factor;
+    radius = r;
     QList<part> parts;
-    for(const corner &c : rounded)
+    for(const corner &c : chosenCorners())
         parts += rounding(c, radius);
     doc->add(parts, tr("round corners"));
 }
@@ -415,9 +428,20 @@ void canvas::mousePressEvent(QMouseEvent *e)
         return;
     }
 
+    if(sizing)
+    {
+        roundCorners(mouseRadius());
+        return;
+    }
     if(roundTool)
     {
-        drag = cornerAt(pressed) >= 0 ? Nothing : View;
+        const int i = cornerAt(pressed);
+        if(i < 0)
+            drag = View;
+        else if(!chosen.removeOne(i) || !isAdding(e))
+            chosen.append(i);
+        sizing = i >= 0 && !isAdding(e);
+        update();
         return;
     }
 
@@ -497,20 +521,17 @@ void canvas::mouseReleaseEvent(QMouseEvent *e)
 {
     if(e->button() == Qt::RightButton)
         return;
-    // a part can also be drawn with the button held down
-    if(tool && drawn && e->button() == Qt::LeftButton && length(e->position() - pressed) > 2 * catchRange)
-        click(e->position());
+    // a part or a radius can also be drawn with the button held down
+    if(e->button() == Qt::LeftButton && length(e->position() - pressed) > 2 * catchRange)
+    {
+        if(drawn)
+            click(e->position());
+        else if(sizing)
+            roundCorners(mouseRadius());
+    }
 
     const Drag finished = drag;
     drag = Nothing;
-    const int i = cornerAt(e->position());
-    if(roundTool && e->button() == Qt::LeftButton && finished == Nothing && i >= 0)
-    {
-        if(!chosen.removeOne(i) || !isAdding(e))
-            chosen.append(i);
-        if(!isAdding(e))
-            roundCorners();
-    }
     if(finished == Frame)
         selectInFrame(isAdding(e));
     if(finished == Parts || finished == Point)
@@ -549,14 +570,14 @@ void canvas::keyPressEvent(QKeyEvent *e)
         update();
     }
     else if(enter && !chosen.isEmpty())
-        roundCorners();
+        askRadius();
     else
         QWidget::keyPressEvent(e);
 }
 
 void canvas::contextMenuEvent(QContextMenuEvent *e)
 {
-    if(drawn || drag == Parts || drag == Point || drag == Frame)
+    if(drawn || sizing || drag == Parts || drag == Point || drag == Frame)
     {
         escape();
         return;
@@ -586,25 +607,26 @@ void canvas::drawMouseTip(QPainter *p, const QString &icon, const QStringList &l
     p->drawText(r.adjusted(iconSize + 2 * margin, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, text);
 }
 
-// with a preview of the ones that would be rounded by a click
 void canvas::drawCorners(QPainter *p, const colors &c)
 {
-    const int hovered = underMouse() ? cornerAt(mouse) : -1;
+    const int hovered = !underMouse() ? -1 : (sizing ? chosen.last() : cornerAt(mouse));
     QList<corner> rounded = chosenCorners();
-    if(hovered >= 0 && !chosen.contains(hovered))
-        rounded.append(corners[hovered]);
+    const double r = sizing ? mouseRadius() : 0;
     p->setPen(QPen(c.selection, 1.5, Qt::DashLine));
     p->setBrush(Qt::NoBrush);
-    for(const corner &k : rounded)
-        for(const part &q : rounding(k, qMin(radius, maxRadius(rounded))))
-            p->drawPath(t.map(q.path()));
+    if(r > 0)
+        for(const corner &k : rounded)
+            for(const part &q : rounding(k, r))
+                p->drawPath(t.map(q.path()));
+    if(hovered >= 0 && !chosen.contains(hovered))
+        rounded.append(corners[hovered]);
     for(int i = 0; i < corners.size(); i++)
     {
         p->setPen(QPen(i == hovered || chosen.contains(i) ? c.selection : c.ink, 1.5));
         drawHandle(p, t.map(corners[i].p), c);
     }
     if(hovered >= 0)
-        drawMouseTip(p, "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), "r ≤ " + lengthUnit.text(maxRadius(rounded)) + " " + lengthUnit.name});
+        drawMouseTip(p, "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), (sizing ? "r = " + lengthUnit.text(r) : "r ≤ " + lengthUnit.text(maxRadius(rounded))) + " " + lengthUnit.name});
     else if(underMouse())
         drawMouseTip(p, "round", {tr("click on a corner,"), tr("with Ctrl on several")});
 }

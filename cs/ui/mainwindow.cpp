@@ -187,7 +187,7 @@ void MainWindow::initActions()
     newDrawTool(part::Sector, tr("Ctrl+B"), tr("A slice of a circle: click on the centre, then on the start and the end of the arc. It runs counter-clockwise."));
     newDrawTool(part::Polygon, tr("Ctrl+G"), tr("Click on all corners. A click on the first one, a double click or Enter closes it. It is split into triangles."));
     roundA = newTool(tr("round corners"), "round", QKeySequence(tr("Ctrl+F")), [this]
-                     { page->view()->setRounding(); }, tr("Click on a corner, or on several with Ctrl. An inner one gets a square, or two triangles, minus a sector. From an outer one the square is subtracted and the sector is added."));
+                     { page->view()->setRounding(); }, tr("Click on a corner and then as far away from it as the radius, or press Enter to type the radius. Keep Ctrl pressed to choose several corners first. An inner one gets a square, or two triangles, minus a sector. From an outer one the square is subtracted and the sector is added."));
     moveA = newTool(tr("move"), "move", QKeySequence(), [this]
                     { page->view()->setTool(std::nullopt); }, tr("Drag parts, their points or the view. Keep Ctrl pressed to add a part to the selection."));
     moveA->setChecked(true);

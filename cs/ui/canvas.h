@@ -102,7 +102,9 @@ private:
     void findCorners();
     QList<corner> chosenCorners() const;
     int cornerAt(const QPointF &pixel) const; // -1 if there is none
-    void roundCorners();                      // the chosen ones, asks for the radius
+    double mouseRadius() const;               // as far as the mouse is away from the last chosen one
+    void askRadius();
+    void roundCorners(double r); // the chosen ones
     void drawCorners(QPainter *p, const colors &c);
 
     void drawMirroredSide(QPainter *p, const colors &c) const;
@@ -126,6 +128,7 @@ private:
     bool roundTool = false;
     QList<corner> corners;
     QList<int> chosen;    // of the corners
+    bool sizing = false;  // the mouse sets the radius
     double radius = 0.01; // the last one
 
     Drag drag = Nothing;
