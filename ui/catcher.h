@@ -86,7 +86,8 @@ public:
         CatchPreSettings = CatchedNode +
                            CatchedGrid +
                            CatchedBeam +
-                           CatchedCrossing
+                           CatchedCrossing +
+                           CatchedOrthoGlob
     };
     Q_DECLARE_FLAGS(CatchCases, CatchCase);
 

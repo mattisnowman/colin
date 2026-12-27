@@ -333,7 +333,7 @@ void catcher::readSettings()
 
     catchRange_ = settings.value("catch/catchRange", 15).toInt();
 
-    isOn = static_cast<CatchCases>(settings.value("catch/isOn", catcher::CatchPreSettings).toUInt());
+    isOn = static_cast<CatchCases>(settings.value("catch/on", catcher::CatchPreSettings).toUInt());
 }
 
 void catcher::saveSettings()
@@ -342,5 +342,5 @@ void catcher::saveSettings()
 
     settings.setValue("catch/catchRange", catchRange_);
 
-    settings.setValue("catch/isOn", static_cast<int>(isOn));
+    settings.setValue("catch/on", static_cast<int>(isOn));
 }
