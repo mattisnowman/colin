@@ -10,6 +10,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QToolButton>
+#include <QTreeView>
 #include <QtTest>
 
 /* To use the windows of Colin and Colin-cs like a user */
@@ -35,6 +36,27 @@ namespace uiTest
         QTest::mouseMove(widget, (start + end) / 2);
         QTest::mouseMove(widget, end);
         QTest::mouseRelease(widget, Qt::LeftButton, {}, end);
+    }
+
+    // a key for the widget with the focus
+    inline void pressKey(Qt::Key key, Qt::KeyboardModifiers modifiers = {})
+    {
+        QTest::keyClick(QApplication::focusWidget(), key, modifiers);
+        QApplication::processEvents(); // Qt writes the value of a cell later
+    }
+
+    inline void typeKeys(const QString &text)
+    {
+        QTest::keyClicks(QApplication::focusWidget(), text);
+    }
+
+    // {list, row, column} of a tree, or {list, row, part, column} for the rows below an object
+    inline QModelIndex cell(const QTreeView *tree, const QList<int> &path)
+    {
+        QModelIndex row;
+        for(int i = 0; i < path.size() - 1; i++)
+            row = tree->model()->index(path.at(i), 0, row);
+        return row.siblingAtColumn(path.last());
     }
 
     // into the editor of a cell
@@ -75,6 +97,13 @@ namespace uiTest
                     if(b->text() == name)
                         return b;
         return nullptr;
+    }
+
+    inline void setSnap(const QWidget *window, const QAction *snap, const QString &to, bool on)
+    {
+        QAbstractButton *button = panelButton(window, snap, to);
+        if(button->isChecked() != on)
+            button->click();
     }
 
     // in the menu that is opened next

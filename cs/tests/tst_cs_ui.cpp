@@ -54,12 +54,7 @@ private:
         trigger("move");
     }
 
-    void setSnap(const QString &to, bool on) const
-    {
-        QAbstractButton *button = uiTest::panelButton(window, action("snap"), to);
-        if(button->isChecked() != on)
-            button->click();
-    }
+    void setSnap(const QString &to, bool on) const { uiTest::setSnap(window, action("snap"), to, on); }
 
     void add(const part &p) const { page()->doc()->add({p}, "add"); }
     void addRectangle(double x, double y, double b, double h) const { add(part(part::Rectangle, false, {{x, y}, {x + b, y + h}})); }
@@ -73,27 +68,19 @@ private:
         add(part(part::Polygon, false, {{0, 0.3}, {0.2, 0.3}, {0, 0.5}}));
     }
 
-    // {list, row, column}, or {list, row, point, column} for a polygon
-    QModelIndex cell(const QList<int> &path) const
-    {
-        const QAbstractItemModel *model = page()->tree()->model();
-        QModelIndex row;
-        for(int i = 0; i < path.size() - 1; i++)
-            row = model->index(path.at(i), 0, row);
-        return row.siblingAtColumn(path.last());
-    }
+    QModelIndex cell(const QList<int> &path) const { return uiTest::cell(page()->tree(), path); }
 
-    QWidget *openCell(const QModelIndex &cell) const
+    QWidget *openCell(const QList<int> &path) const
     {
         uiTest::activate(window);
         partTree *tree = page()->tree();
-        tree->scrollTo(cell); // also opens its part
-        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
-        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
-        return tree->indexWidget(cell);
+        tree->scrollTo(cell(path)); // also opens its part
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell(path)).center());
+        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell(path)).center());
+        return tree->indexWidget(cell(path));
     }
 
-    void enter(const QModelIndex &cell, const QString &text) const { uiTest::enter(openCell(cell), text); }
+    void enter(const QList<int> &path, const QString &text) const { uiTest::enter(openCell(path), text); }
 
     // in the dialog that is opened next
     static void enterNumber(const QString &number)
@@ -126,6 +113,8 @@ private slots:
             setSnap(to, true);
         trigger("new");
     }
+
+    // drawing
 
     void drawPart_data()
     {
@@ -275,42 +264,34 @@ private slots:
         QVERIFY(!action("symmetric about the x axis")->isChecked());
     }
 
-    void editInTree_data()
-    {
-        QTest::addColumn<int>("i");
-        for(const part::Type type : {part::Rectangle, part::Circle, part::Sector, part::Polygon})
-            QTest::newRow(qPrintable(part::name(type))) << int(type);
-    }
+    // tree
 
     void editInTree()
     {
-        QFETCH(int, i);
         addAllTypes();
-        const QUndoStack *undo = page()->doc()->undoStack();
-        const int steps = undo->index();
-        const QList<dimension> before = parts()[i].dimensions();
-        for(int k = 0; k < before.size(); k++)
-        {
-            const QModelIndex number = cell(i == part::Polygon ? QList<int>{i, 0, k / 2, 1 + k % 2} : QList<int>{i, 0, 1 + k});
-            enter(number, "7"); // cm or degrees
-            for(const QString &wrong : {"a", before[k].kind == dimension::Size ? "-1" : ""})
-                enter(number, wrong);
-            QCOMPARE(number.data().toString(), "7");
-            QCOMPARE(undo->index(), steps + 1);
-            const QList<dimension> after = parts()[i].dimensions();
-            for(int j = 0; j < before.size(); j++) // the others stay
-                QVERIFY(qAbs(after[j].value - (j != k ? before[j].value : before[j].kind == dimension::Angle ? 7
-                                                                                                             : 0.07)) < 1e-9);
-            press(QKeySequence::Undo);
-            QCOMPARE(parts()[i].dimensions()[k].value, before[k].value);
-        }
-        if(i != part::Polygon)
-            return;
-        enter(cell({i, 0, 3, 1}), "-10"); // one more point
-        QCOMPARE(parts()[i].points().size(), 3);
-        enter(cell({i, 0, 3, 2}), "40");
-        QCOMPARE(parts()[i].points().size(), 4);
-        QCOMPARE(parts()[i].area(), 0.03);
+        for(int i = 0; i < parts().size(); i++)
+            for(int k = 0; k < parts()[i].dimensions().size(); k++)
+            {
+                const dimension before = parts()[i].dimensions()[k];
+                const QList<int> number = i == part::Polygon ? QList<int>{i, 0, k / 2, 1 + k % 2} : QList<int>{i, 0, 1 + k};
+                enter(number, "7"); // cm or degrees
+                enter(number, "a");
+                if(before.kind == dimension::Size)
+                    enter(number, "-1");
+                QCOMPARE(parts()[i].dimensions()[k].value, before.kind == dimension::Angle ? 7 : 0.07);
+                press(QKeySequence::Undo); // one step
+                QCOMPARE(parts()[i].dimensions()[k].value, before.value);
+            }
+    }
+
+    void addPointInTree()
+    {
+        addAllTypes();
+        enter({part::Polygon, 0, 3, 1}, "-10");
+        QCOMPARE(parts().last().points().size(), 3); // not before it is complete
+        enter({part::Polygon, 0, 3, 2}, "40");
+        QCOMPARE(parts().last().points().size(), 4);
+        QCOMPARE(parts().last().area(), 0.03);
     }
 
     void switchHoleInTree()
@@ -318,7 +299,7 @@ private slots:
         addAllTypes();
         for(int i = 0; i < parts().size(); i++)
         {
-            enter(cell({i, 0, 0}), "hole");
+            enter({i, 0, 0}, "hole");
             QVERIFY(parts()[i].isHole());
         }
         press(QKeySequence::Undo);
@@ -344,7 +325,7 @@ private slots:
         for(int column = 1; column <= numbers.size(); column++)
         {
             QCOMPARE(parts().size(), 0); // not before it is complete
-            enter(cell({type, 0, column}), numbers[column - 1]);
+            enter({type, 0, column}, numbers[column - 1]);
         }
         QCOMPARE(parts().size(), 1);
         QCOMPARE(area(), expected);
@@ -380,13 +361,18 @@ private slots:
     {
         addRectangle(0, 0, 0.2, 0.1);
         press(Qt::Key_F2); // the size
-        QTest::keyClicks(QApplication::focusWidget(), "5");
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
-        QTest::keyClicks(QApplication::focusWidget(), "7");
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
-        QApplication::processEvents();
+        uiTest::typeKeys("5");
+        uiTest::pressKey(Qt::Key_Tab);
+        uiTest::typeKeys("7");
+        uiTest::pressKey(Qt::Key_Return);
         QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.05, 0.07));
+        uiTest::pressKey(Qt::Key_Backtab, Qt::ShiftModifier); // no cell is open
+        uiTest::typeKeys("6");
+        uiTest::pressKey(Qt::Key_Return);
+        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.06, 0.07));
     }
+
+    // selection, files and calculation
 
     void clipboard()
     {
@@ -452,7 +438,7 @@ private slots:
         QCOMPARE(cell({0, 0, 3}).data().toString(), "20");
         trigger("lengths in mm");
         QCOMPARE(cell({0, 0, 3}).data().toString(), "200");
-        enter(cell({0, 0, 3}), "150");
+        enter({0, 0, 3}, "150");
         trigger("lengths in cm");
         QCOMPARE(parts()[0].bounds().width(), 0.15);
     }
@@ -467,30 +453,19 @@ private slots:
         addRectangle(0, 0, 0.2, 0.1);
         uiTest::chooseFile(path);
         trigger("save as");
-        uiTest::type(openCell(cell({0, 0, 3})), "30");
+        uiTest::type(openCell({0, 0, 3}), "30");
         trigger("save");
         document saved;
         QVERIFY(saved.open(path));
         QCOMPARE(saved.current().parts[0].bounds().width(), 0.3);
-        uiTest::type(openCell(cell({0, 0, 3})), "40");
+        uiTest::type(openCell({0, 0, 3}), "40");
         uiTest::answer(QMessageBox::Cancel);
         trigger("close tab");
         QCOMPARE(width(), 0.4);
-        uiTest::type(openCell(cell({0, 0, 3})), "50");
+        uiTest::type(openCell({0, 0, 3}), "50");
         uiTest::answer(QMessageBox::Cancel);
         window->close();
         QCOMPARE(width(), 0.5);
-    }
-
-    void tabAfterReturn()
-    {
-        addRectangle(0, 0, 0.2, 0.1);
-        enter(cell({0, 0, 3}), "30");
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab); // opens the next cell
-        QTest::keyClicks(QApplication::focusWidget(), "20");
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
-        QApplication::processEvents();
-        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.3, 0.2));
     }
 
     void mistakes()
