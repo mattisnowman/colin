@@ -109,9 +109,7 @@ public:
     int getCombinationIDbyName(const QString &name) const;
 
     // results: one set per combined load set (one if there are none).
-    // Any number of combinations can be active, that means drawn. The results of
-    // the first active one are stored in the nodes and beams
-    int activeCombination() const { return qMax(0, int(activeCombinations.indexOf(true))); }
+    // Any number of combinations can be active, that means drawn
     bool isActiveCombination(const int &i) const { return activeCombinations.at(i); }
     int activeCombination_n() const { return activeCombinations.count(true); }
     QStringList activeCombinationNames() const;
@@ -254,7 +252,6 @@ private:
     void splitLoads(const int &left, const int &right, const double &at);
     QString uniqueName(const QString &name, bool combination) const;
     void changeActiveCombination(const QList<bool> &active);
-    void applyResults();
     void setScale(double *scale, const double &max, const double &s);
 
     QList<Node> nodes;

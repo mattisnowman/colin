@@ -357,10 +357,10 @@ void structPainter::drawNode(const Node &n, const int &i)
 
     // the reactions of several combinations would cover each other
     if(results.size() == 1 && toDraw.testFlag(Colin::support) && n.hasSupport())
-        drawReactions(n.support(), po);
+        drawReactions(results.first()->nodes.at(i), po);
 }
 
-void structPainter::drawReactions(const Support &b, const QPointF &po)
+void structPainter::drawReactions(const NodeResult &r, const QPointF &po)
 {
     const unitSettings &units = unitSettings::instance();
     p->setPen(roundPen(color(Colin::C_Reaction), lineWidth));
@@ -370,7 +370,7 @@ void structPainter::drawReactions(const Support &b, const QPointF &po)
         QString name;
         double value;
         QPointF axis;
-    } forces[] = {{notebook::symbol("A", "x"), b.a_x(), QPointF(1, 0)}, {notebook::symbol("A", "z"), b.a_z(), QPointF(0, 1)}};
+    } forces[] = {{notebook::symbol("A", "x"), r.ax, QPointF(1, 0)}, {notebook::symbol("A", "z"), r.az, QPointF(0, 1)}};
     for(const auto &f : forces)
     {
         const QString text = notebook::text(f.value * PPREFIX);
@@ -382,10 +382,10 @@ void structPainter::drawReactions(const Support &b, const QPointF &po)
         drawArrow(p, tail, tip, headLength);
         drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.unitP());
     }
-    const QString text = notebook::text(b.a_m() * MPREFIX);
+    const QString text = notebook::text(r.am * MPREFIX);
     if(text != "0")
     {
-        const double angle = momentAngle(b.a_m());
+        const double angle = momentAngle(r.am);
         drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
                   notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.unitM());

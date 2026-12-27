@@ -65,11 +65,10 @@ private:
     void make_p(const int &c);
     void make_s0();
 
-    void writeResultsNodes();
+    void writeResultsNodes(Result *result);
     void writeResultsBeams(Result *r);
 
     void setCombination(const int &c);
-    void storeResults(Result *r);
 
     int f_n;
     int a_n;

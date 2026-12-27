@@ -57,10 +57,6 @@ public:
     const inline double &c_z() const { return f[1]; }
     const inline double &c_phi() const { return f[2]; }
 
-    const inline double &a_x() const { return ax; }
-    const inline double &a_z() const { return az; }
-    const inline double &a_m() const { return am; }
-
     const inline double &angle() const { return alp; }
 
     inline void setForm(const Support::supports b_) { b = b_; }
@@ -72,13 +68,6 @@ public:
     inline void setCphi(const double &c) { setC(2, c); }
 
     inline void setAngle(const double &alpha) { alp = alpha; }
-
-    inline void setR(const double &Au, const double &Aw, const double &Aphi)
-    {
-        ax = Au;
-        az = Aw;
-        am = Aphi;
-    }
 
     friend bool operator!=(Support const &one, Support const &sec)
     {
@@ -93,10 +82,6 @@ private:
     supports b;
     double f[3] = {0, 0, 0};
     double alp = 0;
-
-    double ax;
-    double az;
-    double am;
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(Support::supports);

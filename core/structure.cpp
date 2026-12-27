@@ -729,7 +729,6 @@ void Structure::changeActiveCombination(const QList<bool> &active)
     if(active == activeCombinations)
         return;
     activeCombinations = active;
-    applyResults();
     emit changedActiveCombination();
     emit selectionChanged(); // repaints the viewports
 }
@@ -787,31 +786,6 @@ void Structure::setCurrentLoadSet(const int &i)
         return;
     currentSet = i;
     emit changedCurrentLoadSet();
-}
-
-void Structure::applyResults()
-{
-    // copy the results of the active combination to the nodes and beams
-    if(!result(activeCombination()))
-        return;
-    const Result &r = *result(activeCombination());
-    for(int i = 0; i < node_n(); i++)
-    {
-        const NodeResult &nr = r.nodes.at(i);
-        nodes[i].setU(nr.u, nr.w, nr.phi);
-        if(nodes[i].hasSupport())
-            nodes[i].support_editable().setR(nr.ax, nr.az, nr.am);
-    }
-    for(int i = 0; i < beam_n(); i++)
-    {
-        const BeamResult &br = r.beams.at(i);
-        beams[i].N() = br.N;
-        beams[i].Q() = br.Q;
-        beams[i].M() = br.M;
-        beams[i].u() = br.u;
-        beams[i].phi() = br.phi;
-        beams[i].w() = br.w;
-    }
 }
 
 int Structure::nearestNode(const QPointF &p, const double &maxabs) const

@@ -7,7 +7,6 @@
 #include <QRectF>
 #include "node.h"
 #include "library.h"
-#include "polynom.h"
 
 class Structure;
 
@@ -79,29 +78,6 @@ public:
     void setJoint(const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &pos, const double &c_f);
 
-    inline double N(const double &x) const { return _N(x); }
-    inline double Q(const double &x) const { return _Q(x); }
-    inline double M(const double &x) const { return _M(x); }
-    inline double u(const double &x) const { return _u(x); }
-    inline double phi(const double &x) const { return _p(x); }
-    inline double w(const double &x) const { return _w(x); }
-
-    inline polynom<2> &N() { return _N; }
-    inline polynom<2> &Q() { return _Q; }
-    inline polynom<3> &M() { return _M; }
-
-    inline polynom<3> &u() { return _u; }
-    inline polynom<4> &phi() { return _p; }
-    inline polynom<5> &w() { return _w; }
-
-    const inline polynom<2> &Nconst() const { return _N; }
-    const inline polynom<2> &Qconst() const { return _Q; }
-    const inline polynom<3> &Mconst() const { return _M; }
-
-    const inline polynom<3> &uconst() const { return _u; }
-    const inline polynom<4> &phiconst() const { return _p; }
-    const inline polynom<5> &wconst() const { return _w; }
-
     double k11() const { return (E() * A() / l()); }
     double k22() const { return (12 * E() * I() / (l() * l() * l())); }
     double k23() const { return (6 * E() * I() / (l() * l())); }
@@ -125,14 +101,6 @@ private:
     mutable double alp;
 
     mutable bool dirty;
-
-    polynom<2> _N;
-    polynom<2> _Q;
-    polynom<3> _M;
-
-    polynom<3> _u;
-    polynom<4> _p;
-    polynom<5> _w;
 
     Structure *par;
 };

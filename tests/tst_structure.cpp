@@ -65,12 +65,12 @@ struct vec
 };
 
 // N, Q, M, u, w and phi along a beam
-static QVector<double> functions(const Beam &b)
+static QVector<double> functions(const BeamResult &b, double length)
 {
     QVector<double> r;
     for(int k = 0; k <= 4; k++)
     {
-        const double x = b.l() * k / 4;
+        const double x = length * k / 4;
         r << b.N(x) / FORCE << b.Q(x) / FORCE << b.M(x) / FORCE
           << b.u(x) / LENGTH << b.w(x) / LENGTH << b.phi(x) / LENGTH;
     }
@@ -139,10 +139,14 @@ public:
         return tw.isCalculated();
     }
 
-    vec displacement(int n) const { return vec(tw.node(n).u(), tw.node(n).w(), tw.node(n).phi()).to(rot); }
-    vec reaction(int n) const { return vec(tw.node(n).Ax(), tw.node(n).Az(), tw.node(n).Am()).to(rot); }
+    // of the first active combination
+    const NodeResult &nodeResult(int n) const { return tw.activeResults().first()->nodes.at(n); }
+    const BeamResult &beamResult(int n) const { return tw.activeResults().first()->beams.at(n); }
+    vec displacement(int n) const { return vec(nodeResult(n).u, nodeResult(n).w, nodeResult(n).phi).to(rot); }
+    vec reaction(int n) const { return vec(nodeResult(n).ax, nodeResult(n).az, nodeResult(n).am).to(rot); }
+    QVector<double> functions(int beam) const { return ::functions(beamResult(beam), tw.beam(beam).l()); }
 
-    // all results of the combination that is shown
+    // all of them
     QVector<double> results() const
     {
         QVector<double> r;
@@ -157,7 +161,7 @@ public:
             }
         }
         for(int i = 0; i < tw.beam_n(); i++)
-            r << functions(tw.beam(i));
+            r << functions(i);
         return r;
     }
 
@@ -489,7 +493,7 @@ void tst_structure::cantilever()
         NEAR(s.reaction(a).phi, reaction.phi, FORCE);
 
         // the functions along the beam end in the same values
-        const Beam &beam = s.tw.beam(n);
+        const BeamResult &beam = s.beamResult(n);
         const double xa = reversed ? l : 0, xb = reversed ? 0 : l;
         const double sign = reversed ? -1 : 1;
         NEAR(beam.u(xb), sign * tip.x, LENGTH);
@@ -548,7 +552,7 @@ void tst_structure::clampedBeam()
     s.load(Load::form(typ), 0, vec(load.x / 2, load.z / 2));
     s.load(Load::form(typ), 0, vec(load.x / 2, load.z / 2));
     QVERIFY(s.solve());
-    const Beam &beam = s.tw.beam(0);
+    const BeamResult &beam = s.beamResult(0);
 
     NEAR(beam.N(0), left.x, FORCE);
     NEAR(beam.Q(0), left.z, FORCE);
@@ -593,7 +597,7 @@ void tst_structure::joint()
     s.beam(a, b, joint);
     s.load(Load::uniformlyDistibutedLoad, 0, vec(P, q));
     QVERIFY(s.solve());
-    const Beam &beam = s.tw.beam(0);
+    const BeamResult &beam = s.beamResult(0);
 
     NEAR(beam.N(0), left.x, FORCE);
     NEAR(beam.Q(0), left.z, FORCE);
@@ -691,7 +695,7 @@ void tst_structure::doubleLoad()
     // the two components without a joint have no effect
     s.load(joint < 3 ? Load::doubleLoadLeft : Load::doubleLoadRight, 0, vec(P, P, M));
     QVERIFY(s.solve());
-    const Beam &beam = s.tw.beam(0);
+    const BeamResult &beam = s.beamResult(0);
 
     NEAR(beam.N(0), left.x, FORCE);
     NEAR(beam.Q(0), left.z, FORCE);
@@ -792,8 +796,8 @@ void tst_structure::compareJointsAndSupports(Load::form typ, vec load, int joint
     if(mechanism)
         return;
 
-    const Beam &b = withJoints.tw.beam(0);
-    QVERIFY(difference(functions(b), functions(withSupports.tw.beam(0))) < 1e-8);
+    const BeamResult &b = withJoints.beamResult(0);
+    QVERIFY(difference(withJoints.functions(0), withSupports.functions(0)) < 1e-8);
 
     // Both could be wrong in the same way. The results are the exact solution if
     // they fulfil the conditions at the ends ...
@@ -815,12 +819,12 @@ void tst_structure::compareJointsAndSupports(Load::form typ, vec load, int joint
     const Load shape(typ, 0, 0, 0, 0);
     for(const double x : {0., l / 2, l})
     {
-        NEAR((b.Nconst() / DiffOp::dx)(x), -load.x * shape.p(x / l), FORCE);
-        NEAR((b.Qconst() / DiffOp::dx)(x), -load.z * shape.p(x / l), FORCE);
-        NEAR((b.Mconst() / DiffOp::dx)(x), b.Q(x), FORCE);
-        NEAR((b.uconst() / DiffOp::dx)(x), b.N(x) / EA + eps, LENGTH);
-        NEAR((b.phiconst() / DiffOp::dx)(x), -b.M(x) / EI - kappa, LENGTH);
-        NEAR((b.wconst() / DiffOp::dx)(x), b.phi(x), LENGTH);
+        NEAR((b.N / DiffOp::dx)(x), -load.x * shape.p(x / l), FORCE);
+        NEAR((b.Q / DiffOp::dx)(x), -load.z * shape.p(x / l), FORCE);
+        NEAR((b.M / DiffOp::dx)(x), b.Q(x), FORCE);
+        NEAR((b.u / DiffOp::dx)(x), b.N(x) / EA + eps, LENGTH);
+        NEAR((b.phi / DiffOp::dx)(x), -b.M(x) / EI - kappa, LENGTH);
+        NEAR((b.w / DiffOp::dx)(x), b.phi(x), LENGTH);
     }
 }
 
@@ -891,7 +895,7 @@ void tst_structure::inclinedRoller()
     s.beam(a, b);
     s.load(Load::uniformlyDistibutedLoad, 0, vec(0, q));
     QVERIFY(s.solve());
-    const Beam &beam = s.tw.beam(0);
+    const BeamResult &beam = s.beamResult(0);
 
     const double H = q * l / 2 * tan(angle);
     NEAR(s.reaction(a).x, -H, FORCE);
@@ -938,8 +942,8 @@ void tst_structure::settlement()
     NEAR(s.displacement(b).x, forced.x, LENGTH);
     NEAR(s.displacement(b).z, forced.z, LENGTH);
     NEAR(s.displacement(b).phi, forced.phi, LENGTH);
-    NEAR(s.tw.beam(0).u(l), forced.x, LENGTH);
-    NEAR(s.tw.beam(0).w(l), forced.z, LENGTH);
+    NEAR(s.beamResult(0).u(l), forced.x, LENGTH);
+    NEAR(s.beamResult(0).w(l), forced.z, LENGTH);
     NEAR(s.reaction(b).x, reaction.x, FORCE);
     NEAR(s.reaction(b).z, reaction.z, FORCE);
     NEAR(s.reaction(b).phi, reaction.phi, FORCE);
@@ -986,7 +990,7 @@ void tst_structure::forcedDisplacementAsLoad()
                 NEAR(moved.phi, forced.phi, LENGTH);
             QVector<double> beams;
             for(int i = 0; i < s.tw.beam_n(); i++)
-                beams << functions(s.tw.beam(i));
+                beams << s.functions(i);
 
             // K * u = p + r, the displacements of the supports are in u
             const Steps &steps = s.tw.steps();
@@ -1013,7 +1017,7 @@ void tst_structure::forcedDisplacementAsLoad()
             s.tw.setActiveCombination(0);
             QVector<double> withLoad;
             for(int i = 0; i < s.tw.beam_n(); i++)
-                withLoad << functions(s.tw.beam(i));
+                withLoad << s.functions(i);
             QVERIFY2(difference(beams, withLoad) < 1e-6, qPrintable(QString("rot %1, locked %2: %3").arg(rot).arg(locked).arg(difference(beams, withLoad))));
         }
     }
@@ -1197,6 +1201,7 @@ void tst_structure::materials()
 // what every result has to fulfill, without the matrices of the solver
 void tst_structure::checkResults(const Structure &tw)
 {
+    const Result &results = *tw.activeResults().first();
     vec whole; // loads and reactions, the moment is about the origin
     QVector<vec> nodes(tw.node_n());
     QVector<vec> forced(tw.node_n());       // displacements of the supports
@@ -1236,12 +1241,13 @@ void tst_structure::checkResults(const Structure &tw)
         const Node &n = tw.node(i);
         if(!n.hasSupport())
             continue;
-        const vec reaction(n.Ax(), n.Az(), n.Am());
+        const NodeResult &res = results.nodes.at(i);
+        const vec reaction(res.ax, res.az, res.am);
         nodes[i] = nodes[i] + reaction;
         addToWhole(n.toQPointF(), reaction);
 
         // without the forced displacement, in the directions of the support
-        const vec moved = (vec(n.u(), n.w(), n.phi()) - forced[i]).to(n.angle());
+        const vec moved = (vec(res.u, res.w, res.phi) - forced[i]).to(n.angle());
         const vec held = reaction.to(n.angle());
         const double u[3] = {moved.x, moved.z, moved.phi};
         const double force[3] = {held.x, held.z, held.phi};
@@ -1256,18 +1262,19 @@ void tst_structure::checkResults(const Structure &tw)
     for(int i = 0; i < tw.beam_n(); i++)
     {
         const Beam &b = tw.beam(i);
+        const BeamResult &res = results.beams.at(i);
         for(const bool right : {false, true})
         {
             const double x = right ? b.l() : 0, side = right ? -1 : 1;
             const int at = right ? b.rightNodeI() : b.leftNodeI();
-            const Node &n = tw.node(at);
+            const NodeResult &n = results.nodes.at(at);
             // the section forces act on the nodes
-            nodes[at] = nodes[at] + vec(side * b.N(x), side * b.Q(x), side * b.M(x)).from(b.angle());
+            nodes[at] = nodes[at] + vec(side * res.N(x), side * res.Q(x), side * res.M(x)).from(b.angle());
 
             // a beam moves with its node, only a hinge can open against its spring
-            const vec node = vec(n.u(), n.w(), n.phi()).to(b.angle());
-            const double gap[3] = {b.u(x) - node.x, b.w(x) - node.z, -b.phi(x) - node.phi};
-            const double force[3] = {b.N(x), b.Q(x), b.M(x)};
+            const vec node = vec(n.u, n.w, n.phi).to(b.angle());
+            const double gap[3] = {res.u(x) - node.x, res.w(x) - node.z, -res.phi(x) - node.phi};
+            const double force[3] = {res.N(x), res.Q(x), res.M(x)};
             const vec &pair = atHinges.at(2 * i + right);
             const double given[3] = {pair.x, pair.z, side * pair.phi};
             for(int j = 0; j < 3; j++)
@@ -1499,7 +1506,7 @@ void tst_structure::steps()
 
             const Dof &d = steps.dofs[i];
             if(d.beam < 0 && d.direction == 2)
-                NEAR(res.u[i], s.tw.node(d.node).phi(), LENGTH);
+                NEAR(res.u[i], s.nodeResult(d.node).phi, LENGTH);
         }
 
         // p is the sum of all loads, and the ones on beams are -A^T * s0
@@ -1529,7 +1536,7 @@ void tst_structure::steps()
         {
             const Beam &b = s.tw.beam(n);
             const BeamResult &r = res.beams.at(n);
-            const double ends[] = {-b.N(0), -b.Q(0), -b.M(0), b.N(b.l()), b.Q(b.l()), b.M(b.l())};
+            const double ends[] = {-r.N(0), -r.Q(0), -r.M(0), r.N(b.l()), r.Q(b.l()), r.M(b.l())};
             const double displacements[] = {r.u(0), r.w(0), -r.phi(0), r.u(b.l()), r.w(b.l()), -r.phi(b.l())}; // it is the slope of w
             for(int i = 0; i < 6; i++)
             {
@@ -1592,7 +1599,8 @@ void tst_structure::springMatrix()
 
         // straight from the global displacements
         const double sn = sin(beam.angle()), cs = cos(beam.angle());
-        const double ofNode[] = {cs * n.u() + sn * n.w(), -sn * n.u() + cs * n.w(), n.phi()};
+        const NodeResult &d = s.nodeResult(j < 3 ? a : b);
+        const double ofNode[] = {cs * d.u + sn * d.w, -sn * d.u + cs * d.w, d.phi};
         NEAR(r.s[j], c * (ofNode[j % 3] - r.v[j]), FORCE);
         QVERIFY(fabs(r.s[j]) > 1);
     }
@@ -1621,17 +1629,14 @@ void tst_structure::severalActiveCombinations()
         single[c] = s.results();
     }
 
-    // the nodes and beams have the results of the first active one
     QSignalSpy changed(&s.tw, &Structure::changedActiveCombination);
     s.tw.setActiveCombination(1, true);
-    QCOMPARE(s.tw.activeCombination(), 1);
     QCOMPARE(s.tw.activeResults().size(), 2);
     QCOMPARE(difference(s.results(), single[1]), 0.);
     s.tw.setActiveCombination(1, true); // no change
     QCOMPARE(changed.count(), 1);
     s.tw.setActiveCombination(1, false);
     QCOMPARE(difference(s.results(), single[2]), 0.);
-    QVERIFY(s.tw.activeResults().at(0)->beams.at(0).M(0) == s.tw.beam(0).Mconst()(0));
     QVERIFY(s.tw.isCalculated());
 
     // loads are drawn faded if they act in none of the active ones
@@ -1670,7 +1675,6 @@ void tst_structure::activeCombinationsFollowTheList()
     QVERIFY(s.tw.isActiveCombination(0));
     s.tw.removeCombination(0);
     QCOMPARE(s.tw.activeCombination_n(), 0);
-    QCOMPARE(s.tw.activeCombination(), 0);
 }
 
 /***************

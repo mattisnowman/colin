@@ -112,10 +112,9 @@ void Solver::run()
         for(int i = 0; i < a_n; i++)
             r.r[f_n - a_n + i] = pa[i] - p[f_n - a_n + i];
 
-        writeResultsNodes();
-        r.beams.resize(beam_n);
+        writeResultsNodes(&r);
         writeResultsBeams(&r);
-        storeResults(&r);
+        results.append(r);
     }
 }
 
@@ -130,32 +129,6 @@ void Solver::setCombination(const int &c)
         loads[i].setPz(f * givenLoads[i].Pz());
         loads[i].setM(f * givenLoads[i].M());
     }
-}
-
-void Solver::storeResults(Result *r)
-{
-    r->nodes.resize(node_n);
-    for(int i = 0; i < node_n; i++)
-    {
-        NodeResult &nr = r->nodes[i];
-        nr.u = nodes[i].u();
-        nr.w = nodes[i].w();
-        nr.phi = nodes[i].phi();
-        nr.ax = nodes[i].hasSupport() ? nodes[i].Ax() : 0;
-        nr.az = nodes[i].hasSupport() ? nodes[i].Az() : 0;
-        nr.am = nodes[i].hasSupport() ? nodes[i].Am() : 0;
-    }
-    for(int i = 0; i < beam_n; i++)
-    {
-        BeamResult &br = r->beams[i];
-        br.N = beams[i].N();
-        br.Q = beams[i].Q();
-        br.M = beams[i].M();
-        br.u = beams[i].u();
-        br.phi = beams[i].phi();
-        br.w = beams[i].w();
-    }
-    results.append(*r);
 }
 
 void Solver::writeBack()
@@ -176,7 +149,6 @@ void Solver::writeBack()
     tw->results = results;
     tw->steps_ = std::move(steps);
     tw->isCalc = true;
-    tw->applyResults();
     tw->globalMMax = globalMMax;
     tw->globalPMax = globalPMax;
     tw->globalUMax = globalUMax;
@@ -185,12 +157,13 @@ void Solver::writeBack()
     deleteLater();
 }
 
-void Solver::writeResultsNodes()
+void Solver::writeResultsNodes(Result *result)
 {
+    result->nodes.resize(node_n);
     int free = 0, locked = 0;
     for(int i = 0; i < node_n; i++)
     {
-        Node &n = nodes[i];
+        const Node &n = nodes[i];
         const Support b = n.hasSupport() ? n.support() : Support();
         const double c = cos(b.angle()), s = sin(b.angle());
         double v[3], r[3]; // in the coordinate system of the support
@@ -208,28 +181,25 @@ void Solver::writeResultsNodes()
                 r[d] = (forcedU[k_index[3 * i + d]] - v[d]) * b.c(d); // of a spring
             }
         }
-        n.setU(v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]);
-        if(n.hasSupport())
-        {
-            n.support_editable().setR(r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]);
-            globalPMax = qMax(globalPMax, qMax(fabs(n.support().a_x()), fabs(n.support().a_z())));
-            globalMMax = qMax(globalMMax, fabs(n.support().a_m()));
-        }
-        globalUMax = qMax(globalUMax, qMax(fabs(n.u()), fabs(n.w())));
+        NodeResult &nr = result->nodes[i];
+        nr = {v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2],
+              r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]};
+        globalPMax = qMax(globalPMax, qMax(fabs(nr.ax), fabs(nr.az)));
+        globalMMax = qMax(globalMMax, fabs(nr.am));
+        globalUMax = qMax(globalUMax, qMax(fabs(nr.u), fabs(nr.w)));
     }
 }
 
 void Solver::writeResultsBeams(Result *r)
 {
-    /**************
-     *   beams    *
-     **************/
-
+    r->beams.resize(beam_n);
     for(int n = 0; n < beam_n; n++)
     {
         const BeamSteps &e = steps.beams[n];
-        double *v = r->beams[n].v;
-        double *s = r->beams[n].s;
+        const Beam &b = beams[n];
+        BeamResult &br = r->beams[n];
+        double *v = br.v;
+        double *s = br.s;
 
         // end displacements v = A * d, d are the element DOFs, see make_k()
         for(int j = 0; j < 6; j++)
@@ -243,7 +213,7 @@ void Solver::writeResultsBeams(Result *r)
         // end forces s = k * v + s0
         for(int i = 0; i < 6; i++)
         {
-            r->beams[n].s0[i] = s[i] = s0[6 * n + i];
+            br.s0[i] = s[i] = s0[6 * n + i];
             for(int j = 0; j < 6; j++)
                 s[i] += e.k[i][j] * v[j];
         }
@@ -257,31 +227,31 @@ void Solver::writeResultsBeams(Result *r)
         const double w0 = v[1];
         const double p0 = v[2];
 
-        beams[n].N() = px[n] * DiffOp::dx * (-1) + N0;
+        br.N = px[n] * DiffOp::dx * (-1) + N0;
 
-        beams[n].u() = (beams[n].N() * DiffOp::dx / (beams[n].E() * beams[n].A()) + u0) + polynom<3>(0, 0, dT[n] * beams[n].aT(), 0);
+        br.u = (br.N * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, dT[n] * b.aT(), 0);
 
-        beams[n].Q() = pz[n] * DiffOp::dx * (-1) + Q0;
+        br.Q = pz[n] * DiffOp::dx * (-1) + Q0;
 
-        beams[n].M() = beams[n].Q() * DiffOp::dx + M0;
+        br.M = br.Q * DiffOp::dx + M0;
 
-        beams[n].phi() = (beams[n].M() * DiffOp::dx * (-1) / (beams[n].E() * beams[n].I()) - p0) + polynom<4>(0, 0, 0, -dTz[n] * beams[n].aT(), 0);
+        br.phi = (br.M * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -dTz[n] * b.aT(), 0);
 
-        beams[n].w() = beams[n].phi() * DiffOp::dx + w0;
+        br.w = br.phi * DiffOp::dx + w0;
 
-        beams[n].N().calcMax();
-        beams[n].Q().calcMax();
-        beams[n].M().calcMax();
+        br.N.calcMax();
+        br.Q.calcMax();
+        br.M.calcMax();
 
-        const double l = beams[n].l();
-        globalMMax = qMax(globalMMax, beams[n].M().maxAbs(l));
-        globalPMax = qMax(globalPMax, beams[n].N().maxAbs(l));
-        globalPMax = qMax(globalPMax, beams[n].Q().maxAbs(l));
+        const double l = b.l();
+        globalMMax = qMax(globalMMax, br.M.maxAbs(l));
+        globalPMax = qMax(globalPMax, br.N.maxAbs(l));
+        globalPMax = qMax(globalPMax, br.Q.maxAbs(l));
 
-        globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l() / 4.)));
-        globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l() / 2.)));
-        globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l() * 3. / 4.)));
-        globalUMax = qMax(globalUMax, fabs(beams[n].w(beams[n].l())));
+        globalUMax = qMax(globalUMax, fabs(br.w(l / 4.)));
+        globalUMax = qMax(globalUMax, fabs(br.w(l / 2.)));
+        globalUMax = qMax(globalUMax, fabs(br.w(l * 3. / 4.)));
+        globalUMax = qMax(globalUMax, fabs(br.w(l)));
     }
 }
 
