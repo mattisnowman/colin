@@ -14,6 +14,7 @@ add_library(colin_common_ui STATIC
     gridlines.cpp
     gridlines.h
     newslabel.h
+    opencell.h
     savedialog.cpp
     savedialog.h
     selectorbox.h

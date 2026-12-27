@@ -392,6 +392,7 @@ void MainWindow::selectTab(int i)
 
 void MainWindow::closeTab(int i)
 {
+    writeOpenCell();
     filePage *closed = pages[i];
     if(!mayClose(closed))
         return;
@@ -461,6 +462,7 @@ bool MainWindow::hasUnsavedFiles() const
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
+    writeOpenCell();
     for(filePage *p : pages)
         if(!mayClose(p))
         {

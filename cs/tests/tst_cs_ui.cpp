@@ -7,7 +7,6 @@
 
 #include <QClipboard>
 #include <QInputDialog>
-#include <QMessageBox>
 #include <QPrinter>
 
 #include "mainwindow.h"
@@ -84,17 +83,17 @@ private:
         return row.siblingAtColumn(path.last());
     }
 
-    void enter(const QModelIndex &cell, const QString &text) const
+    QWidget *openCell(const QModelIndex &cell) const
     {
         uiTest::activate(window);
         partTree *tree = page()->tree();
         tree->scrollTo(cell); // also opens its part
         QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
         QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell).center());
-        QWidget *editor = tree->indexWidget(cell);
-        QVERIFY(editor);
-        uiTest::enter(editor, text);
+        return tree->indexWidget(cell);
     }
+
+    void enter(const QModelIndex &cell, const QString &text) const { uiTest::enter(openCell(cell), text); }
 
     // in the dialog that is opened next
     static void enterNumber(const QString &number)
@@ -106,14 +105,6 @@ private:
                                QLineEdit *line = dialog->findChild<QLineEdit *>();
                                uiTest::type(line, number);
                                QTest::keyClick(line, Qt::Key_Return); });
-    }
-    static void answer(QMessageBox::StandardButton button)
-    {
-        QTimer::singleShot(0, [button]
-                           {
-                               QMessageBox *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-                               QVERIFY(question);
-                               question->button(button)->click(); });
     }
 
 private slots:
@@ -447,10 +438,10 @@ private slots:
     {
         addRectangle(0, 0, 0.2, 0.1);
         const int open = pages()->count();
-        answer(QMessageBox::Cancel);
+        uiTest::answer(QMessageBox::Cancel);
         trigger("close tab");
         QCOMPARE(pages()->count(), open);
-        answer(QMessageBox::Discard);
+        uiTest::answer(QMessageBox::Discard);
         trigger("close tab");
         QCOMPARE(pages()->count(), open - 1);
     }
@@ -464,6 +455,31 @@ private slots:
         enter(cell({0, 0, 3}), "150");
         trigger("lengths in cm");
         QCOMPARE(parts()[0].bounds().width(), 0.15);
+    }
+
+    void writesOpenCell()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("beam.colin-cs");
+        const document *doc = page()->doc(); // closing the window can show another changed file
+        const auto width = [doc]
+        { return doc->current().parts[0].bounds().width(); };
+        addRectangle(0, 0, 0.2, 0.1);
+        uiTest::chooseFile(path);
+        trigger("save as");
+        uiTest::type(openCell(cell({0, 0, 3})), "30");
+        trigger("save");
+        document saved;
+        QVERIFY(saved.open(path));
+        QCOMPARE(saved.current().parts[0].bounds().width(), 0.3);
+        uiTest::type(openCell(cell({0, 0, 3})), "40");
+        uiTest::answer(QMessageBox::Cancel);
+        trigger("close tab");
+        QCOMPARE(width(), 0.4);
+        uiTest::type(openCell(cell({0, 0, 3})), "50");
+        uiTest::answer(QMessageBox::Cancel);
+        window->close();
+        QCOMPARE(width(), 0.5);
     }
 
     void mistakes()

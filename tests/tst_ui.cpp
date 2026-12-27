@@ -617,6 +617,26 @@ private slots:
         QVERIFY(structure().load(1).Pz() != 20);
     }
 
+    void writesOpenCell()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("beam.xcs");
+        drawBeamWithLoads();
+        withFile("saveas", path);
+        write(cell({nodes, 1, 1}), "5");
+        trigger("save");
+        document saved;
+        QVERIFY(saved.open(path));
+        QCOMPARE(saved.structure()->node(1).x(), 5.);
+        write(cell({nodes, 1, 1}), "6");
+        click({2, 4}); // in the drawing
+        QCOMPARE(structure().node(1).x(), 6.);
+        write(cell({nodes, 1, 1}), "7");
+        uiTest::answer(QMessageBox::Cancel);
+        trigger("closetab");
+        QCOMPARE(structure().node(1).x(), 7.);
+    }
+
     void activeCombination()
     {
         addEverything();

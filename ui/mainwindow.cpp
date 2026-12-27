@@ -3,6 +3,7 @@
 #include "mainwindow.h"
 #include "unitsettings.h"
 #include "closedialog.h"
+#include "opencell.h"
 #include "savedialog.h"
 #include "xmlreader.h"
 #include "xmlwriter.h"
@@ -63,6 +64,7 @@ QAction *MainWindow::newAction(const QString &id, const QString &name, const QIc
     QAction *a = new QAction(icon, name, this);
     a->setShortcut(shortcut);
     shortcutSettings::instance().addAction(a, id, needsFile);
+    connect(a, &QAction::triggered, this, &writeOpenCell);
     addAction(a); // the shortcuts also have to work if the menu bar is hidden
     return a;
 }
@@ -496,6 +498,7 @@ void MainWindow::showPage(QWidget *w)
 
 void MainWindow::closeTab(QWidget *w)
 {
+    writeOpenCell();
     filePage *file = qobject_cast<filePage *>(w);
     if(file && file->doc()->isChanged())
     {
@@ -649,6 +652,7 @@ bool MainWindow::hasUnsavedFiles() const
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
+    writeOpenCell();
     if(hasUnsavedFiles())
     {
         QList<document *> docs;

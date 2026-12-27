@@ -10,6 +10,7 @@
 
 #include "ctoolbar.h"
 #include "filepage.h"
+#include "opencell.h"
 #include "tabbar.h"
 #include "toolpanel.h"
 #include "colintooltip.h"
@@ -40,6 +41,7 @@ private:
                        Slot slot, const QString &description = QString())
     {
         QAction *a = setUp(new QAction(name, this), icon, shortcut, description);
+        connect(a, &QAction::triggered, this, &writeOpenCell);
         connect(a, &QAction::triggered, this, slot);
         return a;
     }

@@ -7,6 +7,7 @@
 #include "gridlines.h"
 #include "loadvalue.h"
 #include "objectmenu.h"
+#include "opencell.h"
 #include "resultpixmap.h"
 #include "selectorbox.h"
 #include "unitsettings.h"
@@ -602,6 +603,7 @@ QPointF viewport::basePointAt(QPointF p) const
 
 void viewport::mousePressEvent(QMouseEvent *e)
 {
+    writeOpenCell();
     QPointF p = e->position();
     if(vS->toClip() != Colin::noRequest && e->button() != Qt::LeftButton)
     {

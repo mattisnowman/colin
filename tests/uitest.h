@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QToolButton>
 #include <QtTest>
 
@@ -98,6 +99,16 @@ namespace uiTest
                                QVERIFY(dialog);
                                dialog->selectFile(path);
                                static_cast<QDialog *>(dialog)->accept(); });
+    }
+
+    // the question that is opened next
+    inline void answer(QMessageBox::StandardButton button)
+    {
+        QTimer::singleShot(0, [button]
+                           {
+                               QMessageBox *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                               QVERIFY(question);
+                               question->button(button)->click(); });
     }
 } // namespace uiTest
 
