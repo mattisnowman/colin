@@ -2,6 +2,7 @@
 
 #include "catcher.h"
 
+#include "structpainter.h"
 #include "viewportsettings.h"
 
 catcher::catcher()
@@ -254,8 +255,28 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         }
     }
 
+    // only the length of the way counts for a moment, a rotation is shown in degrees
+    const bool isRotation = a == Colin::drawRotation;
+    if((a == Colin::drawMoment || a == Colin::drawDoubleMoment || isRotation) && tw.lastObjectNode() > -1 && c->testFlag(CatchedGrid))
+    {
+        QLineF way(t.map(tw.lastObjectClick()), *mouse);
+        double length = way.length();
+        if(grid::instance().gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? M_PI / 180 : 1), catchRange_))
+        {
+            way.setLength(length);
+            *mouse = way.p2();
+            *c = CatchedGrid;
+            return 1;
+        }
+    }
+
     *c = CatchedNothing;
     return -1;
+}
+
+double catcher::arcScale(const Structure &tw, bool isRotation, const double &zoom)
+{
+    return isRotation ? structPainter::momentRad * tw.scaleU() : tw.scaleM() * zoom;
 }
 
 double catcher::loadScale(const Structure &tw) const

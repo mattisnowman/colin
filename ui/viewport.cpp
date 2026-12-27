@@ -414,7 +414,9 @@ Load viewport::drawnLoad(const QPointF &pos) const
 {
     QPointF d = tw->lastObjectClick() - pos;
     fuzzyNull(&d);
-    const double M = (d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() / tw->scaleM();
+    // the arc is as long as the way of the mouse
+    const double zoom = globalMatrix().m11(),
+                 M = (d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() * zoom / catcher::arcScale(*tw, vS->toDraw() == Colin::drawRotation, zoom);
 
     Load l;
     l.setSet(tw->currentLoadSet());
@@ -440,8 +442,7 @@ Load viewport::drawnLoad(const QPointF &pos) const
         l.setTyp(Load::forcedRotation);
         l.setBeam(tw->lastObjectNode());
         l.setP(QPointF());
-        // the arc is as long as the way of the mouse
-        l.setM((d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() * globalMatrix().m11() / structPainter::momentRad / tw->scaleU());
+        l.setM(M);
         break;
     case Colin::drawILoad:
         l.setTyp(Load::increasingLinearLoad);

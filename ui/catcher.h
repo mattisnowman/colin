@@ -111,6 +111,7 @@ public:
                    const QTransform &t, int *adi = NULL, bool ignoreOff = false);
 
     double loadScale(const Structure &tw) const; // of the drawn or moved load. Negative for displacements, their arrows start at the node
+    static double arcScale(const Structure &tw, bool isRotation, const double &zoom); // pixels of the arc for 1 Nm or 1 rad
     int orthoCatch(const Structure &tw, const double &scale, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();
