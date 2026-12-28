@@ -105,8 +105,8 @@ ICONS['symmetric_y'] = symmetric('M17.5 4L28 4L28 9L21 9L21 23L28 23L28 28L17.5 
 
 # Like the node of Colin: solid, with an outline around it at the distance d
 def profile(d):
-    left, right, top, bottom, web, flange = 5 - d, 27 + d, 5 - d, 27 + d, 3 + d, 4.6 + 2 * d
-    outer, inner = 0.3 + d, 2.8 - d  # radii
+    left, right, top, bottom, web, flange = 7.2 - d, 24.8 + d, 6.8 - d, 25.2 + d, 1.1 + d, 2.4 + 2 * d
+    outer, inner = 0.3 + d, 2.6 - d  # radii
     points = [(left, top), (right, top), (right, top + flange), (16 + web, top + flange),
               (16 + web, bottom - flange), (right, bottom - flange), (right, bottom), (left, bottom),
               (left, bottom - flange), (16 - web, bottom - flange), (16 - web, top + flange), (left, top + flange)]
@@ -121,7 +121,7 @@ def profile(d):
     return path + 'Z'
 
 
-ICONS['colin-cs'] = '<path d="%s" fill="INK" stroke="none"/><path d="%s"/>' % (profile(0), profile(2))
+ICONS['colin-cs'] = '<path d="%s" fill="INK" stroke="none"/><path d="%s"/>' % (profile(0), profile(1.3))
 
 
 def gradient(name, y0, y1, top, bottom):
