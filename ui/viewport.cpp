@@ -342,7 +342,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 
         sPainter.drawStruct(*toPaste_, p, t,
                             Colin::beam |
-                                Colin::node |
+                                Colin::numbers |
                                 Colin::nload |
                                 Colin::support |
                                 Colin::joint);

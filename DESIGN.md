@@ -112,7 +112,10 @@ them: for light and dark, and with heavier lines in `small/`.
 - Forces and moments are thick block arrows, displacements and axes thin ones.
 - Text is upright on a translucent box. The number of a node has a round frame, the
   one of a beam or a part a square one.
-- The deformed structure is drawn normally, the undeformed one thin and gray.
+- The deformed structure is drawn normally, the undeformed one thin and gray. Beams,
+  nodes and supports move together, they are all part of *u*.
+- The numbers of nodes and beams can be hidden in each viewport, by default they are
+  only in the first one.
 - What does not act in the active combination is faded, not hidden. All active
   combinations are treated alike, never show the values of only the first one.
 - The grid stays in the background, the frame between the viewports is stronger. The

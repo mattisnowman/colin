@@ -15,7 +15,7 @@ namespace Colin
         Q = 0x4,
         M = 0x8,
 
-        node = 0x10,
+        numbers = 0x10, // of the nodes and beams
         beam = 0x20,
         support = 0x40,
         joint = 0x80,

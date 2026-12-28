@@ -53,6 +53,7 @@
         <file>dark/move.svg</file>
         <file>dark/node.svg</file>
         <file>dark/node_plus.svg</file>
+        <file>dark/number.svg</file>
         <file>dark/ok.svg</file>
         <file>dark/open.svg</file>
         <file>dark/ortho_g.svg</file>
@@ -139,6 +140,7 @@
         <file>dark/small/move.svg</file>
         <file>dark/small/node.svg</file>
         <file>dark/small/node_plus.svg</file>
+        <file>dark/small/number.svg</file>
         <file>dark/small/ok.svg</file>
         <file>dark/small/open.svg</file>
         <file>dark/small/ortho_g.svg</file>
@@ -225,6 +227,7 @@
         <file>light/move.svg</file>
         <file>light/node.svg</file>
         <file>light/node_plus.svg</file>
+        <file>light/number.svg</file>
         <file>light/ok.svg</file>
         <file>light/open.svg</file>
         <file>light/ortho_g.svg</file>
@@ -311,6 +314,7 @@
         <file>light/small/move.svg</file>
         <file>light/small/node.svg</file>
         <file>light/small/node_plus.svg</file>
+        <file>light/small/number.svg</file>
         <file>light/small/ok.svg</file>
         <file>light/small/open.svg</file>
         <file>light/small/ortho_g.svg</file>

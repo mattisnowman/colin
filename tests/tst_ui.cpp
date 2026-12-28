@@ -785,7 +785,7 @@ private slots:
             structPainter().drawStruct(structure(), &p, view()->globalMatrix(), elements);
             return image;
         };
-        const Colin::Elements parts = Colin::node | Colin::joint; // calculating changes the scale of the loads
+        const Colin::Elements parts = Colin::numbers | Colin::joint; // calculating changes the scale of the loads
         const QImage before = picture(parts);
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());

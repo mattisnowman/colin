@@ -1747,6 +1747,13 @@ def _node():
             node(c, 4.3)]
 
 
+@icon('number')
+def _number():
+    """The number of a node in the drawing."""
+    return [stroke_geo(circle_geo((16.0, 16.0), 12.0), w=1.2),
+            stroke((12.0, 12.6), (16.6, 9.2), (16.6, 22.8), w=2.6)]
+
+
 @icon('beam')
 def _beam():
     a, b = (6.25, 10.25), (25.75, 21.75)

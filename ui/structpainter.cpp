@@ -389,7 +389,8 @@ void structPainter::drawNode(const Node &n, const int &i)
     drawDot(po, nodeRad, c);
     p->setPen(c);
     // not on a support
-    drawLabel(po + (n.hasSupport() ? QPointF(22, 0) : QPointF(6, 6)), QPointF(1, 1), QString::number(i), 8);
+    if(toDraw.testFlag(Colin::numbers))
+        drawLabel(po + (n.hasSupport() ? QPointF(22, 0) : QPointF(6, 6)), QPointF(1, 1), QString::number(i), 8);
 
     if(isMoved)
     {
@@ -709,7 +710,8 @@ void structPainter::drawBeam(const Beam &s, const int &i)
         // the side where a positive moment pulls
         p->setPen(QPen(c, thinWidth, Qt::DashLine));
         p->drawLine(QPointF(len * 0.2, 5.5), QPointF(len * 0.8, 5.5));
-        drawLabel(QPointF(len / 2, 9), QPointF(0, 1), QString::number(i), 3);
+        if(toDraw.testFlag(Colin::numbers))
+            drawLabel(QPointF(len / 2, 9), QPointF(0, 1), QString::number(i), 3);
     }
 
     p->restore();
