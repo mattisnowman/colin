@@ -372,7 +372,7 @@ QString writer::parts(int shown) const
         html += shown < 0 ? "<h3>" + name + "</h3>" + hole
                           : "<h2>1&emsp;Part <a href=\"choose\">" + name + " <span class=\"arrow\">▾</span></a></h2>" + about + hole;
         if(p.type() == part::Polygon)
-            html += "<p>A polygon is split into triangles.</p>";
+            html += "<p>A polygon is split into triangles. The formulas with Δ<i>x</i> and Δ<i>y</i> are for triangles in any position. With a horizontal side, " + math(Ix) + " is the usual <i>b</i>·<i>h</i>³/36.</p>";
         const QList<piece> pieces = p.pieces();
         for(int k = 0; k < pieces.size(); k++)
             html += (p.type() == part::Polygon ? "<h3>triangle #" + number(i, k) + "</h3>" : "") + formulas(p, pieces[k], sketchName(i, k));
