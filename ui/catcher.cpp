@@ -294,7 +294,7 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
 
 double catcher::arcScale(const Structure &tw, bool isRotation, const double &zoom)
 {
-    return isRotation ? structPainter::momentRad * tw.scaleU() : tw.scaleM() * zoom;
+    return isRotation ? structPainter::rotationScale(tw.scaleU()) : tw.scaleM() * zoom;
 }
 
 double catcher::loadScale(const Structure &tw) const

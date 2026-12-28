@@ -112,13 +112,10 @@ static QPolygonF blockArrow(const double &length, const bool &hasNotch = false)
     return rounded(QPolygonF({{notch, 0}, {0, side}, {neck, side}, {neck, side}, {neck, wing}, {length, 0}, {neck, -wing}, {neck, -side}, {neck, -side}, {0, -side}, {notch, 0}}), 2);
 }
 
-// degrees, a longer arc would not fit on the circle
-const double fullArc = 345;
-
 // the same along a part of a circle, see drawArcArrow(). The notch shows that it should be longer
 static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const double &start, const double &span)
 {
-    const QPolygonF arrow = blockArrow(fabs(span) * M_PI / 180 * rad + blockHead, fabs(span) >= fullArc);
+    const QPolygonF arrow = blockArrow(fabs(span) * M_PI / 180 * rad + blockHead, fabs(span) >= structPainter::fullArc);
     QPolygonF bent;
     for(int i = 1; i < arrow.size(); i++)
     {
@@ -137,7 +134,7 @@ static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const d
 // degrees of the arc of a moment, which is as long as the arrow of a force would be
 static double arcAngle(const double &length)
 {
-    return qBound(-fullArc, length / structPainter::momentRad * 180 / M_PI, fullArc);
+    return qBound(-structPainter::fullArc, length / structPainter::momentRad * 180 / M_PI, structPainter::fullArc);
 }
 
 QList<QPolygonF> structPainter::blockArrows(const Load &l, const QLineF &line, const double &scale)
@@ -818,7 +815,7 @@ void structPainter::drawDisplacement(const Load &l, const QPointF &po)
 {
     const QPointF tip = po + QPointF(l.Px(), l.Pz()) * scaleU * trm.m11();
     const double length = QLineF(po, tip).length(),
-                 angle = qBound(-300., l.M() * scaleU * 180 / M_PI, 300.);
+                 angle = arcAngle(l.M() * rotationScale(scaleU));
     const auto draw = [&](const double &head)
     {
         if(l.has(Load::Phi))

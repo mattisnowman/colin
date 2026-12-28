@@ -415,9 +415,13 @@ Load viewport::drawnLoad(const QPointF &pos) const
 {
     QPointF d = tw->lastObjectClick() - pos;
     fuzzyNull(&d);
-    // the arc is as long as the way of the mouse
-    const double zoom = globalMatrix().m11(),
-                 M = (d.x() > 0 ? 1 : -1) * QLineF(QPointF(), d).length() * zoom / catcher::arcScale(*tw, vS->toDraw() == Colin::drawRotation, zoom);
+    // the arc is as long as the way of the mouse, a rotation ends when it is full
+    const bool isRotation = vS->toDraw() == Colin::drawRotation;
+    const double zoom = globalMatrix().m11();
+    double length = QLineF(QPointF(), d).length() * zoom;
+    if(isRotation)
+        length = qMin(length, qDegreesToRadians(structPainter::fullArc) * structPainter::momentRad);
+    const double M = (d.x() > 0 ? 1 : -1) * length / catcher::arcScale(*tw, isRotation, zoom);
 
     Load l;
     l.setSet(tw->currentLoadSet());

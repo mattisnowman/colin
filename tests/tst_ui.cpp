@@ -273,6 +273,16 @@ private slots:
         trigger("move");
     }
 
+    void largestRotation()
+    {
+        page()->doc()->structure()->setScaleU(0.1); // after large deformations
+        draw("nodes", {{0, 2}});
+        panelButton("loads", "forced rotation")->click();
+        draw("loads", {{0, 2}, {-20, 2}});
+        QCOMPARE(structure().load_n(), 1);
+        QCOMPARE(qRadiansToDegrees(qAbs(structure().load(0).M())), structPainter::fullArc);
+    }
+
     void snapNode_data()
     {
         QTest::addColumn<QString>("tool");

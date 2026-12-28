@@ -22,6 +22,9 @@ class structPainter
 {
 public:
     static constexpr double momentRad = 50; // of the arcs in pixels
+    static constexpr double fullArc = 345;  // degrees, a longer one would not fit on the circle
+    // pixels of the arc for 1 rad, it is never smaller than the rotation
+    static double rotationScale(const double &scaleU) { return momentRad * qMax(1., scaleU); }
 
     structPainter();
     void drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
