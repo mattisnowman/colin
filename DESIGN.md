@@ -135,7 +135,7 @@ them: for light and dark, and with heavier lines in `small/`.
 | a panel below a button of the toolbar | `dropDown`, `toolPanel` for tools |
 | a context menu with values | `formMenu` with a `menuForm` |
 | a button in the corner of a viewport | `selectorButton`, `selectorBox` |
-| a tooltip at the mouse | `viewPortToolTip`, or a class from `abstractColinToolTip` |
+| a tooltip at the mouse | `viewPortToolTip`, `textToolTip` for only a text |
 | a warning or an error | `newsLabel` |
 | symbols and values | `notebook::symbol()`, `notebook::text()` |
 

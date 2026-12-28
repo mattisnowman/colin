@@ -3,6 +3,7 @@
 #include "drawselectionwidget.h"
 #include "notebook.h"
 
+#include <QMouseEvent>
 #include <QPainter>
 
 #include "colinicons.h"
@@ -15,6 +16,7 @@ drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
     selector(parent)
 {
     id = _id;
+    tooltip = new textToolTip(this);
     actualize();
     // every open file has such a box for the same settings
     connect(&viewPortSettings::instance(), &viewPortSettings::settingschanged, this, &selector::actualize);
@@ -114,6 +116,48 @@ void drawSelectionWidget::paintEvent(QPaintEvent *)
         }
         icon.paint(&p, c.rect.adjusted(offset, offset, -offset, -offset), Qt::AlignCenter, active ? QIcon::Normal : QIcon::Disabled);
     }
+}
+
+static QString explanation(const Colin::Element &e)
+{
+    using notebook::symbol;
+    switch(e)
+    {
+    case Colin::u:
+        return QObject::tr("%1: the displacements. The structure is drawn deformed.").arg(symbol("u"));
+    case Colin::N:
+        return QObject::tr("%1: the normal force along the beam.<br>Tension is positive, compression negative.").arg(symbol("N"));
+    case Colin::Q:
+        return QObject::tr("%1: the shear force across the beam.<br>It is the slope of the moment %2.").arg(symbol("Q"), symbol("M"));
+    case Colin::M:
+        return QObject::tr("%1: the bending moment.<br>It is positive with tension on the side of the dashed line.").arg(symbol("M"));
+    case Colin::numbers:
+        return QObject::tr("The numbers of the nodes and beams.");
+    case Colin::nload:
+        return QObject::tr("The loads.<br>Those that do not act in the active combinations are faded.");
+    case Colin::support:
+        return QObject::tr("The support reactions.<br>They are only shown for a single combination.");
+    case Colin::joint:
+        return QObject::tr("The hinges at the ends of the beams.");
+    default:
+        return QString();
+    }
+}
+
+void drawSelectionWidget::mouseMoveEvent(QMouseEvent *e)
+{
+    selector::mouseMoveEvent(e);
+    QString text;
+    for(const cell &c : cells())
+        if(c.rect.contains(e->pos()))
+            text = explanation(c.element);
+    tooltip->showText(text);
+}
+
+void drawSelectionWidget::leaveEvent(QEvent *e)
+{
+    selector::leaveEvent(e);
+    tooltip->hide();
 }
 
 void drawSelectionWidget::clicked(const QPoint &pos)

@@ -9,6 +9,7 @@
 #include <QScrollBar>
 
 #include "document.h"
+#include "drawselectionwidget.h"
 #include "loadvalue.h"
 #include "mainwindow.h"
 #include "matrixview.h"
@@ -696,6 +697,19 @@ private slots:
         bar->setValue(bar->maximum()); // the icons are not visible
         draw("nodes", {{0, 2}});
         QCOMPARE(page()->tree()->visualRect(cell({nodes, 0, 1})).height(), height);
+    }
+
+    void explainResults()
+    {
+        drawSelectionWidget *results = view()->findChild<drawSelectionWidget *>();
+        const QLabel *tooltip = results->findChild<QLabel *>();
+        QTest::mouseMove(results, QPoint(8, 8));
+        QTRY_VERIFY(tooltip->isVisible());
+        QVERIFY(tooltip->text().contains("displacements"));
+        QTest::mouseMove(results, QPoint(8, results->height() - 8)); // the second row
+        QTRY_VERIFY(tooltip->text().contains("numbers"));
+        QTest::mouseMove(view(), view()->rect().center());
+        QTRY_VERIFY(!tooltip->isVisible());
     }
 
     // selection, files and calculation

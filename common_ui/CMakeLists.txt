@@ -46,6 +46,7 @@ add_library(colin_common_ui STATIC
     svgicons.h
     tabbar.cpp
     tabbar.h
+    texttooltip.h
     toolpanel.cpp
     toolpanel.h
     toolTipEater.h

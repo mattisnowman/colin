@@ -5,10 +5,11 @@
 
 #include "selector.h"
 #include "colin_namespace.h"
+#include "texttooltip.h"
 
 /* the box with the visible results (u, N, Q, M) in the top left corner of the
  * viewport, looks like combinationSelector. under the mouse it lists all of them and
- * the visible parts of the structure: a click shows or hides them */
+ * the visible parts of the structure: a click shows or hides them, a tooltip explains them */
 class drawSelectionWidget : public selector
 {
     Q_OBJECT
@@ -20,6 +21,8 @@ public:
 protected:
     void paintEvent(QPaintEvent *);
     void clicked(const QPoint &pos);
+    void mouseMoveEvent(QMouseEvent *e);
+    void leaveEvent(QEvent *e);
 
 private:
     class cell
@@ -34,6 +37,7 @@ private:
     void drawLetter(QPainter *p, const QRect &rect, const QString &letter, const Colin::Color &c, bool active);
 
     int id;
+    textToolTip *tooltip;
 };
 
 #endif // DRAWSELECTIONWIDGET_H

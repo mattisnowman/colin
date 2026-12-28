@@ -200,11 +200,7 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     steps->setFrameShape(QFrame::NoFrame);
     steps->setWidgetResizable(true);
     steps->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn); // the heights depend on the width
-    tooltip = new abstractColinToolTip(this);
-    explanation = new QLabel(tooltip);
-    QVBoxLayout *tooltipLayout = new QVBoxLayout(tooltip);
-    tooltipLayout->setContentsMargins(10, 8, 10, 8);
-    tooltipLayout->addWidget(explanation);
+    tooltip = new textToolTip(this);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -224,7 +220,7 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
 void calculationView::build()
 {
     setFont(paperSettings::instance().font());
-    explanation->setFont(font());
+    tooltip->setFont(font());
     const int spacing = paperSettings::instance().spacing();
     beamBoxes.clear();
     combinationBoxes.clear();
@@ -481,10 +477,7 @@ void calculationView::hideEvent(QHideEvent *e)
 // without an element at the mouse, what makes the structure unstable is seen
 void calculationView::point(const calculationMarks &marks, const QString &text)
 {
-    explanation->setText(text);
-    tooltip->adjustSize();
-    tooltip->place();
-    tooltip->setVisible(!text.isEmpty());
+    tooltip->showText(text);
     emit pointed(marks.dofs().isEmpty() && marks.beams.isEmpty() ? movable : marks);
 }
 

@@ -9,8 +9,8 @@
 #include <QStringListModel>
 #include <QVBoxLayout>
 
-#include "abstractcolintooltip.h"
 #include "matrixview.h"
+#include "texttooltip.h"
 
 /* All steps of the calculation with their numbers, for students. The elements of the
  * matrices are linked with the viewports: pointing at one shows where it is in the
@@ -104,8 +104,7 @@ private:
     QLabel *kFactor, *KeFactor, *KsFactor, *KFactor; // behind the matrix
     matrixView *kSymbols, *k, *A, *Ke, *ks, *As, *Ks, *K, *endLoads, *moved, *nodeLoads, *loadVector, *known, *freeRows, *supportRows, *forces;
     QLabel *integrals, *polynoms;
-    abstractColinToolTip *tooltip; // of the element at the mouse
-    QLabel *explanation;
+    textToolTip *tooltip; // of the element at the mouse
 };
 
 #endif // CALCULATIONVIEW_H
