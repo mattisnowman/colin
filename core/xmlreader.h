@@ -23,6 +23,7 @@ public:
     void readLoadSet();
     void readCombination();
     Support readSupport();
+    const QMap<QString, int> &crossSections() const { return crossSectionMap; } // name in the file and index in the library
 
 private:
     bool isRoot(const QString &element) const;

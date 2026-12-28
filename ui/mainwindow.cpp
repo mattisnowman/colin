@@ -468,6 +468,8 @@ void MainWindow::paste()
     {
         viewPortSettings::instance().setClipBoard(Colin::noRequest);
         delete tw;
+        for(const int i : reader.crossSections()) // copied in Colin-cs
+            page->news()->showNews(tr("cross section \"%1\" is in the library").arg(LIB.crossSection(i).name().toHtmlEscaped()));
     }
     else
     {

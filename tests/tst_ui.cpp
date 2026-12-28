@@ -725,6 +725,20 @@ private slots:
         QCOMPARE(structure().load_n(), 2);
     }
 
+    void pasteCrossSection() // copied in Colin-cs
+    {
+        const newsLabel *news = page()->news();
+        const int known = LIB.crossSection_n();
+        for(const QString height : {"0.1", "0.2", "0.2"})
+        {
+            QApplication::clipboard()->setText("<ColinClipboard version=\"0.02\"><crossSection name=\"box\" A=\"0.02\" I=\"1e-5\" h=\"" + height + "\"/></ColinClipboard>");
+            trigger("paste");
+            QVERIFY(news->isVisible());
+        }
+        QCOMPARE(LIB.crossSection_n(), known + 2);
+        QVERIFY(news->text().contains("\"box(1)\"")); // the name "box" was taken
+    }
+
     void saveAndOpen()
     {
         const QTemporaryDir dir;
