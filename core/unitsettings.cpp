@@ -10,7 +10,7 @@ const QList<unitSettings::choices> &unitSettings::all()
     static const QList<choices> all = {
         {tr("material constants"), "EUnit", 0, {"N/m\u00b2", "kN/m\u00b2", "kN/cm\u00b2", "N/cm\u00b2"}},
         {tr("cross sections"), "ProfUnit", 0, lengths},
-        {tr("forces and moments"), "PMUnit", 0, {"N, N/m & Nm", "N, N/m & Ncm", "kN, kN/m & kNm", "kN, kN/m & kNcm"}},
+        {tr("forces and moments"), "PMUnit", 2, {"N, N/m & Nm", "N, N/m & Ncm", "kN, kN/m & kNm", "kN, kN/m & kNcm"}},
         {tr("displacements"), "DisplacementUnit", 2, lengths},
         {tr("rotations"), "RotationUnit", 0, {"\u00b0", "rad", "mrad"}}};
     return all;

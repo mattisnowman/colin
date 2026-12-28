@@ -559,8 +559,8 @@ private slots:
         uiTest::pressKey(Qt::Key_Return);
         write({loads, 0, 3}, "30");
         uiTest::pressKey(Qt::Key_Escape);
-        QCOMPARE(structure().load(0).Pz(), 10.);
-        QCOMPARE(structure().load(1).Pz(), 20.);
+        QCOMPARE(structure().load(0).Pz(), 10000.);
+        QCOMPARE(structure().load(1).Pz(), 20000.);
     }
 
     void useTree()
