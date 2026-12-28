@@ -29,7 +29,8 @@ public:
     {
         Materials,
         CrossSections,
-        Forces
+        Forces,
+        Displacements
     };
 
     struct choices
@@ -56,6 +57,7 @@ public:
     Unit inertia() const;
     Unit force() const;
     Unit moment() const;
+    Unit displacement() const;
 
     int precision() const { return prec; }
     QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left

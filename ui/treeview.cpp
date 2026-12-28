@@ -193,8 +193,8 @@ void treeView::setHeader()
     temperatureParent->setText(4, tr("load set"));
     displacementParent->setText(0, tr("displacements"));
     displacementParent->setText(1, tr("node"));
-    displacementParent->setText(2, "ux[mm]");
-    displacementParent->setText(3, "uz[mm]");
+    displacementParent->setText(2, QString("ux[%1]").arg(units.displacement().name));
+    displacementParent->setText(3, QString("uz[%1]").arg(units.displacement().name));
     displacementParent->setText(4, QString(QChar(0x03C6)) + "[" + QChar(0x00B0) + "]");
     displacementParent->setText(5, tr("load set"));
     loadSetParent->setText(0, tr("load sets"));

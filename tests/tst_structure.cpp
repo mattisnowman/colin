@@ -2413,6 +2413,8 @@ void tst_structure::units()
     QCOMPARE(u.inertia().name, QString("cm\u2074"));
     const Load moved(Load::forcedDisplacement, 0, 0.002, 0, 0);
     QCOMPARE(loadText(moved), QString("2.000 mm, 0 mm"));
+    u.choose(unitSettings::Displacements, 1);
+    QCOMPARE(loadText(moved), QString("0.200 cm, 0 cm"));
 
     QCOMPARE(u.text(0.12345), QString("0.123"));
     QCOMPARE(u.text(-12.5), QString("-12.50"));
