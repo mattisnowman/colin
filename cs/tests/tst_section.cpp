@@ -168,6 +168,26 @@ static double areaOfMistakes(const section &s)
     return sum;
 }
 
+// the equations of the calculation in meters as plain text, a fraction is {a}{b}
+static QStringList equations(const section &s)
+{
+    static const QRegularExpression equation("<thead><tr>(.*?)</tr><tr>(.*?)</tr></thead>"), numerator("<td align=\"center\"[^>]*>(.*?)</td>"), tag("<[^>]*>");
+    QStringList lines;
+    const QString html = report(s, unit::all()[2], "");
+    for(const QRegularExpressionMatch &m : equation.globalMatch(html))
+    {
+        QString line = m.captured(1);
+        for(const QRegularExpressionMatch &below : numerator.globalMatch(m.captured(2)))
+        {
+            const QRegularExpressionMatch above = numerator.match(line);
+            line.replace(above.capturedStart(), above.capturedLength(), "{" + above.captured(1) + "}{" + below.captured(1) + "}");
+        }
+        line.remove(tag);
+        lines << line.insert(line.indexOf('='), ' ');
+    }
+    return lines;
+}
+
 class tst_section : public QObject
 {
     Q_OBJECT
@@ -206,6 +226,7 @@ private slots:
     void clipboard();
     void colin();
     void numbers();
+    void printedEquations();
     void reports();
 };
 
@@ -984,6 +1005,75 @@ void tst_section::reports()
     QVERIFY(mainResults(s, unit::all()[1]).contains("cm⁴"));
     if(qEnvironmentVariableIsSet("PRINT_REPORT"))
         qInfo().noquote() << html;
+}
+
+void tst_section::printedEquations()
+{
+    const section all{{rect(1, -2, 2, 3),
+                       part(part::Rectangle, false, {{0, 0}, polar(4, 30) + polar(2, 120)}, 30),
+                       part(part::Circle, false, {{3, 4}, {5, 4}}),
+                       part::sector(false, {1, 2}, 3, 0, 120),
+                       part::sector(true, {3, 5}, 2, 90, 180),
+                       polygon({{0, 0}, {4, 1}, {1, 3}})}};
+    QCOMPARE(equations(all), QStringList({"A = b·h = 2·3 = 6 m²",
+                                          "x = {x1 + x2}{2} = {1 + 3}{2} = 2 m",
+                                          "y = {y1 + y2}{2} = {(−2) + 1}{2} = −0.5 m",
+                                          "Ix = {b·h³}{12} = {2·3³}{12} = 4.5 m⁴",
+                                          "Iy = {h·b³}{12} = {3·2³}{12} = 2 m⁴",
+                                          "A = b·h = 4·2 = 8 m²",
+                                          "x = {x1 + x2}{2} = {0 + 2.4641}{2} = 1.2321 m",
+                                          "y = {y1 + y2}{2} = {0 + 3.7321}{2} = 1.866 m",
+                                          "Iu = {b·h³}{12} = {4·2³}{12} = 2.6667 m⁴",
+                                          "Iv = {h·b³}{12} = {2·4³}{12} = 10.667 m⁴",
+                                          "Ix = Iu·cos² φ + Iv·sin² φ = 2.6667·cos² 30° + 10.667·sin² 30° = 4.6667 m⁴",
+                                          "Iy = Iu·sin² φ + Iv·cos² φ = 2.6667·sin² 30° + 10.667·cos² 30° = 8.6667 m⁴",
+                                          "Ixy = (Iv − Iu)·sin φ·cos φ = (10.667 − 2.6667)·sin 30°·cos 30° = 3.4641 m⁴",
+                                          "A = π·r² = π·2² = 12.566 m²",
+                                          "x = xM = 3 m",
+                                          "y = yM = 4 m",
+                                          "Ix = Iy = {π·r⁴}{4} = {π·2⁴}{4} = 12.566 m⁴",
+                                          "A = α·r² = 1.0472·3² = 9.4248 m²",
+                                          "s = {2·r·sin α}{3·α} = {2·3·0.86603}{3·1.0472} = 1.654 m",
+                                          "x = xM + s·cos φ = 1 + 1.654·cos 60° = 1.827 m",
+                                          "y = yM + s·sin φ = 2 + 1.654·sin 60° = 3.4324 m",
+                                          "Iu = {r⁴}{4}·(α − sin α·cos α) = {3⁴}{4}·(1.0472 − 0.43301) = 12.437 m⁴",
+                                          "Iv = {r⁴}{4}·(α + sin α·cos α) − A·s² = {3⁴}{4}·(1.0472 + 0.43301) − 9.4248·1.654² = 4.1912 m⁴",
+                                          "Ix = Iu·cos² φ + Iv·sin² φ = 12.437·cos² 60° + 4.1912·sin² 60° = 6.2527 m⁴",
+                                          "Iy = Iu·sin² φ + Iv·cos² φ = 12.437·sin² 60° + 4.1912·cos² 60° = 10.376 m⁴",
+                                          "Ixy = (Iv − Iu)·sin φ·cos φ = (4.1912 − 12.437)·sin 60°·cos 60° = −3.5707 m⁴",
+                                          "A = {π·r²}{4} = {π·2²}{4} = 3.1416 m²",
+                                          "x = xM − {4·r}{3·π} = 3 − {4·2}{3·π} = 2.1512 m",
+                                          "y = yM + {4·r}{3·π} = 5 + {4·2}{3·π} = 5.8488 m",
+                                          "Ix = Iy = ({π}{16} − {4}{9·π})·r⁴ = 0.054878·2⁴ = 0.87806 m⁴",
+                                          "Ixy = ({4}{9·π} − {1}{8})·r⁴ = 0.016471·2⁴ = 0.26354 m⁴",
+                                          "A = {|Δx12·Δy13 − Δy12·Δx13|}{2} = {|(−1)·(−2) − (−3)·3|}{2} = 5.5 m²",
+                                          "x = {x1 + x2 + x3}{3} = {1 + 0 + 4}{3} = 1.6667 m",
+                                          "y = {y1 + y2 + y3}{3} = {3 + 0 + 1}{3} = 1.3333 m",
+                                          "Ix = {A}{36}·Σ Δy² = {5.5}{36}·((−3)² + 1² + 2²) = 2.1389 m⁴",
+                                          "Iy = {A}{36}·Σ Δx² = {5.5}{36}·((−1)² + 4² + (−3)²) = 3.9722 m⁴",
+                                          "Ixy = {A}{36}·Σ Δx·Δy = {5.5}{36}·((−1)·(−3) + 4·1 + (−3)·2) = 0.15278 m⁴",
+                                          "xS = {Σ(A·x)}{ΣA} = {79.183}{38.35} = 2.0648 m",
+                                          "yS = {Σ(A·y)}{ΣA} = {83.502}{38.35} = 2.1774 m",
+                                          "dx = x − xS",
+                                          "dy = y − yS",
+                                          "Ix = ΣIx + Σ(A·dy²) = 29.247 + 61.946 = 91.193 m⁴",
+                                          "Iy = ΣIy + Σ(A·dx²) = 36.703 + 17.945 = 54.648 m⁴",
+                                          "Ixy = ΣIxy + Σ(A·dx·dy) = −0.21732 + 22.574 = 22.357 m⁴",
+                                          "I1,2 = {Ix + Iy}{2} ± {1}{2}·√((Ix − Iy)² + 4·Ixy²)",
+                                          " = {91.193 + 54.648}{2} ± {1}{2}·√((91.193 − 54.648)² + 4·22.357²)",
+                                          "I1 = 101.79 m⁴",
+                                          "I2 = 44.046 m⁴",
+                                          "tan 2α = −{2·Ixy}{Ix − Iy} = −{2·22.357}{91.193 − 54.648}"}));
+
+    // only the upper half is drawn
+    const section symmetric{{rect(1, 2, 2, 1), rect(0, 0, 1, 2)}, true, false};
+    QCOMPARE(equations(symmetric).last(7), QStringList({"xS = {Σ(n·A·x)}{Σ(n·A)} = {10}{8} = 1.25 m",
+                                                        "yS = 0 because of the symmetry",
+                                                        "dx = x − xS",
+                                                        "dy = y − yS",
+                                                        "Ix = Σ(n·Ix) + Σ(n·A·dy²) = 1.6667 + 29 = 30.667 m⁴",
+                                                        "Iy = Σ(n·Iy) + Σ(n·A·dx²) = 1.6667 + 4.5 = 6.1667 m⁴",
+                                                        "Ixy = 0 because of the symmetry"}));
 }
 
 QTEST_GUILESS_MAIN(tst_section)
