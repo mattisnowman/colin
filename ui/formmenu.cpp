@@ -1,7 +1,6 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "formmenu.h"
-#include "unitsettings.h"
 
 #include <QButtonGroup>
 #include <QComboBox>
@@ -35,7 +34,7 @@ void menuForm::addTitle(const QIcon &icon, const QString &title)
     grid->addLayout(row, grid->rowCount(), 0, 1, 3);
 }
 
-void menuForm::addNumber(const QString &name, const QString &unit, const getNumber &get, const setNumber &set,
+void menuForm::addNumber(const QString &name, const Unit &unit, const getNumber &get, const setNumber &set,
                          const std::function<QString()> &hint, const bool &optional)
 {
     QLineEdit *edit = new QLineEdit(this);
@@ -44,9 +43,9 @@ void menuForm::addNumber(const QString &name, const QString &unit, const getNumb
     const int row = grid->rowCount();
     grid->addWidget(new QLabel(name, this), row, 0);
     grid->addWidget(edit, row, 1);
-    grid->addWidget(new QLabel(unit, this), row, 2);
+    grid->addWidget(new QLabel(unit.name, this), row, 2);
 
-    const number n = {edit, get, set, hint, optional};
+    const number n = {edit, unit, get, set, hint, optional};
     numbers.append(n);
     connect(edit, &QLineEdit::editingFinished, this, [=, this]()
             { apply(n); });
@@ -123,8 +122,7 @@ void menuForm::focusFirst()
 
 QString menuForm::number::text() const
 {
-    const double value = get();
-    return qIsNaN(value) ? QString() : unitSettings::instance().shortText(value);
+    return qIsNaN(value()) ? QString() : unitSettings::instance().shortText(value());
 }
 
 void menuForm::refresh()
@@ -159,8 +157,8 @@ void menuForm::apply(const number &n)
         value = qQNaN();
         ok = !qIsNaN(n.get());
     }
-    if(ok && value != n.get() && n.edit->text() != n.text())
-        n.set(value);
+    if(ok && value != n.value() && n.edit->text() != n.text())
+        n.set(value / n.unit.factor);
     emit changed(); // shows the old value again if the text is not a number
 }
 

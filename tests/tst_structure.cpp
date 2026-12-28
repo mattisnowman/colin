@@ -21,6 +21,7 @@
 #include <cstdio>
 
 #include "document.h"
+#include "loadvalue.h"
 #include "matrix.h"
 #include "undocommandmaker.h"
 #include "unitsettings.h"
@@ -2389,24 +2390,29 @@ void tst_structure::units()
     // the factors turn SI units into the shown ones
     unitSettings &u = unitSettings::instance();
     const double m2 = 1e4, m4 = 1e8; // in cm2 and cm4
-    u.setEUnit(unitSettings::kN_cm2);
-    QCOMPARE(u.Eprefix(), 1e-3 / m2);
-    QCOMPARE(u.Fprefix(), 1e-3 / 100);
-    QCOMPARE(u.FMprefix(), 1e-3);
-    u.setEUnit(unitSettings::N_cm2);
-    QCOMPARE(u.Eprefix(), 1 / m2);
-    QCOMPARE(u.Fprefix(), 1. / 100);
-    QCOMPARE(u.unitE(), QString("N/cm\u00b2"));
-    u.setPMUnit(unitSettings::Ncm);
-    QCOMPARE(u.Mprefix(), 100.);
-    QCOMPARE(u.Pprefix(), 1.);
-    u.setPMUnit(unitSettings::kNcm);
-    QCOMPARE(u.Mprefix(), 0.1);
-    QCOMPARE(u.Pprefix(), 1e-3);
-    QCOMPARE(u.unitM(), QString("kNcm"));
-    u.setCrossSectionUnit(unitSettings::cm);
-    QCOMPARE(u.Aprefix(), m2);
-    QCOMPARE(u.Iprefix(), m4);
+    u.choose(unitSettings::Materials, 2);
+    QCOMPARE(u.stress().name, QString("kN/cm\u00b2"));
+    QCOMPARE(u.stress().factor, 1e-3 / m2);
+    QCOMPARE(u.spring(0).factor, 1e-3 / 100);
+    QCOMPARE(u.spring(2).factor, 1e-3);
+    u.choose(unitSettings::Materials, 3);
+    QCOMPARE(u.stress().name, QString("N/cm\u00b2"));
+    QCOMPARE(u.stress().factor, 1 / m2);
+    QCOMPARE(u.spring(4).factor, 1. / 100);
+    u.choose(unitSettings::Forces, 1);
+    QCOMPARE(u.moment().text(2), QString("200.0 Ncm"));
+    QCOMPARE(u.force().text(2), QString("2.000 N"));
+    u.choose(unitSettings::Forces, 3);
+    QCOMPARE(u.moment().text(2), QString("0.200 kNcm"));
+    QCOMPARE(u.force().with("/m").text(-12500), QString("-12.50 kN/m"));
+    QVERIFY(u.force().isZero(0.1));
+    QVERIFY(!u.force().isZero(1));
+    u.choose(unitSettings::CrossSections, 1);
+    QCOMPARE(u.area().factor, m2);
+    QCOMPARE(u.inertia().factor, m4);
+    QCOMPARE(u.inertia().name, QString("cm\u2074"));
+    const Load moved(Load::forcedDisplacement, 0, 0.002, 0, 0);
+    QCOMPARE(loadText(moved), QString("2.000 mm, 0 mm"));
 
     QCOMPARE(u.text(0.12345), QString("0.123"));
     QCOMPARE(u.text(-12.5), QString("-12.50"));

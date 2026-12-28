@@ -2,7 +2,6 @@
 
 #include "structpainter.h"
 
-#include "unitsettings.h"
 #include "colinicons.h"
 #include "gridlines.h"
 #include "notebook.h"
@@ -394,22 +393,20 @@ void structPainter::drawReactions(const NodeResult &r, const QPointF &po)
     } forces[] = {{notebook::symbol("A", "x"), r.ax, QPointF(1, 0)}, {notebook::symbol("A", "z"), r.az, QPointF(0, 1)}};
     for(const auto &f : forces)
     {
-        const QString text = notebook::text(f.value * PPREFIX);
-        if(text == "0")
+        if(units.force().isZero(f.value))
             continue;
         const QPointF d = f.value > 0 ? f.axis : -f.axis;
         const QPointF tip = po - d * 30; // the support is in between
         const QPointF tail = tip - f.axis * f.value * scaleP * trm.m11();
         drawArrow(p, tail, tip, headLength);
-        drawLabel(tail - d * 4, -d, f.name + " = " + text + " " + units.unitP());
+        drawLabel(tail - d * 4, -d, f.name + " = " + notebook::typeset(units.force().text(f.value)));
     }
-    const QString text = notebook::text(r.am * MPREFIX);
-    if(text != "0")
+    if(!units.moment().isZero(r.am))
     {
         const double angle = arcAngle(r.am * scaleM * trm.m11());
         drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
         drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
-                  notebook::symbol("A", QChar(0x03C6)) + " = " + text + " " + units.unitM());
+                  notebook::symbol("A", QChar(0x03C6)) + " = " + notebook::typeset(units.moment().text(r.am)));
     }
 }
 
@@ -472,7 +469,7 @@ void structPainter::drawSupport(QPainter *p, const Support &b, const QPointF &po
 
 template <class P>
 void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
-                                const double &l, const double &scale, const double &prefix)
+                                const double &l, const double &scale, const Unit &unit)
 {
     // one color on each side of the beam
     QLinearGradient grad(0, 0.5, 0, -0.5);
@@ -516,8 +513,7 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
         foreach(const double &x, toW)
         {
             const double value = f.at(k)(x);
-            const QString text = notebook::text(value * prefix);
-            if(!(x >= 0 && x <= l) || done.contains(x) || text == "0")
+            if(!(x >= 0 && x <= l) || done.contains(x) || unit.isZero(value))
                 continue;
             done.append(x);
 
@@ -540,7 +536,7 @@ void structPainter::drawDiagram(const QList<P> &f, const int &max_n, const QColo
             const QColor &c = value > 0 ? cp : cm;
             drawDot(po, 2, c);
             p->setPen(c);
-            drawLabel(po + QPointF(0, 4 * side.y()), side, text);
+            drawLabel(po + QPointF(0, 4 * side.y()), side, notebook::typeset(unit.number(value)));
         }
     }
 }
@@ -566,12 +562,13 @@ void structPainter::drawDiagrams(const Beam &s, const int &i)
     p->save();
     toBeam(s);
 
+    const unitSettings &units = unitSettings::instance();
     if(toDraw.testFlag(Colin::N))
-        drawDiagram(N, 1, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, PPREFIX);
+        drawDiagram(N, 1, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, units.force());
     if(toDraw.testFlag(Colin::Q))
-        drawDiagram(Q, 1, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, PPREFIX);
+        drawDiagram(Q, 1, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, units.force());
     if(toDraw.testFlag(Colin::M))
-        drawDiagram(M, 2, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, MPREFIX);
+        drawDiagram(M, 2, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, units.moment());
 
     p->restore();
 }
@@ -734,9 +731,9 @@ void structPainter::drawStLoad(const Load &l)
         const double xi = (i + 0.5) / count,
                      head = qMin(maxHead, qMin(length(xi - 0.5 / count), length(xi + 0.5 / count)) * 0.6),
                      size = head / maxHead,
-                     wing = 1 + 0.8 * size, // the edge of the head, 1 is the one of the body
-                     inFront = i == 0 ? length(xi) : qMin(length(xi), fabs(along) / count), // up to the arrow before
-                     left = inLine ? inFront : qMax(head, length(xi - 0.5 / count)),
+                     wing = 1 + 0.8 * size,                                        // the edge of the head, 1 is the one of the body
+            inFront = i == 0 ? length(xi) : qMin(length(xi), fabs(along) / count), // up to the arrow before
+            left = inLine ? inFront : qMax(head, length(xi - 0.5 / count)),
                      right = inLine ? inFront : qMax(head, length(xi + 0.5 / count));
         const QPointF tip = shape[0] + base * xi,
                       bodySide = inLine ? side * size : side,

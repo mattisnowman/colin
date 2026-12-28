@@ -17,7 +17,7 @@ QString notebook::power(const int &exponent)
     return s;
 }
 
-static QString typeset(QString s)
+QString notebook::typeset(QString s)
 {
     const int e = s.indexOf('e');
     if(e >= 0)
@@ -28,15 +28,10 @@ static QString typeset(QString s)
 // large numbers without decimals, and powers of 10 only if there are too many digits
 QString notebook::number(const double &value)
 {
-    const int digits = PRECISION + 1;
+    const int digits = unitSettings::instance().precision() + 1;
     const double size = fabs(value);
     const QString s = size >= pow(10, digits) - 0.5 && size < 1e7 ? QString::number(value, 'f', 0) : QString::number(value, 'g', digits); // 9999.6 is rounded up
     return typeset(s);
-}
-
-QString notebook::text(const double &value, const char &format)
-{
-    return typeset(unitSettings::instance().text(value, format));
 }
 
 QString notebook::symbol(const QString &name, const QString &index)

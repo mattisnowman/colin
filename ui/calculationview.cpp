@@ -635,25 +635,29 @@ void calculationView::select(const calculationMarks &marks)
  **************/
 
 // one consistent system, so the numbers can be multiplied with each other: N or kN, m and rad
-static QString unit(const Dof &d, const bool &force)
+static Unit forceUnit()
+{
+    return unitSettings::instance().force();
+}
+static Unit unit(const Dof &d, const bool &force)
 {
     const bool turns = d.direction % 3 == 2;
     if(!force)
-        return turns ? "rad" : "m";
-    return unitSettings::instance().unitP() + (turns ? "m" : "");
+        return {turns ? "rad" : "m"};
+    return turns ? forceUnit().with("m") : forceUnit();
 }
 
-static QString equation(const QString &name, const double &value, const QString &unit)
+static QString equation(const QString &name, const double &value, const Unit &unit)
 {
-    return name + " = " + notebook::number(value) + " " + unit;
+    return name + " = " + notebook::number(value * unit.factor) + " " + unit.name;
 }
 
-// an element of a stiffness matrix
+// an element of a stiffness matrix, it already has the unit
 static QString stiffnessText(const matrix &m, const int &row, const int &column)
 {
     return calculationView::tr("%1, if %2 = 1 %3 and all others are 0")
-        .arg(equation(m.rows.at(row).name, m.value(row, column), unit(m.rows.at(row).dofs.first(), true)),
-             m.columns.at(column).name, unit(m.columns.at(column).dofs.first(), false));
+        .arg(equation(m.rows.at(row).name, m.value(row, column), {unit(m.rows.at(row).dofs.first(), true).name}),
+             m.columns.at(column).name, unit(m.columns.at(column).dofs.first(), false).name);
 }
 
 // an element of a transformation
@@ -733,7 +737,7 @@ static QString takeOutFactor(matrix *m, const double &biggest)
 
 static void showWithFactor(matrixView *view, QLabel *factor, matrix m, const double &biggest)
 {
-    factor->setText(takeOutFactor(&m, biggest * PPREFIX));
+    factor->setText(takeOutFactor(&m, biggest * forceUnit().factor));
     view->setMatrix(m);
     factor->setContentsMargins(0, view->horizontalHeader()->sizeHint().height(), 0, 0); // the middle of the brackets
 }
@@ -755,8 +759,7 @@ matrix calculationView::dofTable(const QList<std::vector<int>> &elements) const
         const int at = elements.at(i)[j];
         if(at < 0)
             return tr("No hinge: the beam moves with its node.");
-        return (at < free_n ? tr("%1 is free: row and column %2 of the global matrix") :
-                              tr("%1 is locked by the support: row and column %2 of the global matrix"))
+        return (at < free_n ? tr("%1 is free: row and column %2 of the global matrix") : tr("%1 is locked by the support: row and column %2 of the global matrix"))
             .arg(globalLine(at, false).name)
             .arg(at + 1);
     };
@@ -828,14 +831,21 @@ void calculationView::showDofs()
 
     const int nodes = 3 * tw->node_n(), all = dofs.size();
     dofCount->setText(tr("3 · %1 nodes + %2 hinges = %3 = %4 free + %5 locked")
-                          .arg(tw->node_n()).arg(all - nodes).arg(all).arg(free_n).arg(all - free_n));
+                          .arg(tw->node_n())
+                          .arg(all - nodes)
+                          .arg(all)
+                          .arg(free_n)
+                          .arg(all - free_n));
 }
 
 void calculationView::showStability()
 {
     const int n = tw->indeterminacy();
     balance->setText(tr("<i>n</i> = %1 reactions + 3 · %2 beams − 3 · %3 nodes − %4 hinges = %5")
-                         .arg(tw->reaction_n()).arg(tw->beam_n()).arg(tw->node_n()).arg(tw->hinge_n())
+                         .arg(tw->reaction_n())
+                         .arg(tw->beam_n())
+                         .arg(tw->node_n())
+                         .arg(tw->hinge_n())
                          .arg(QString::number(n).replace("-", "−")));
 
     const int i = tw->steps().movable;
@@ -844,11 +854,11 @@ void calculationView::showStability()
         movable = {{dofs[i]}, {}, true};
     point({}, QString());
 
-    const QString text = n < 0  ? tr("<b><i>n</i> &lt; 0: unstable.</b> There are not enough supports or beams, or too many hinges.") :
-                         n == 0 ? tr("<b><i>n</i> = 0: statically determinate</b>, if it is stable. "
-                                     "The forces follow from the equilibrium alone, without the displacements. They do not depend on the stiffness of the beams.") :
-                                  tr("<b><i>n</i> = %1: statically indeterminate to degree %1</b>, if it is stable. "
-                                     "The equilibrium alone is not enough: the forces also depend on the stiffness of the beams.").arg(n);
+    const QString text = n < 0 ? tr("<b><i>n</i> &lt; 0: unstable.</b> There are not enough supports or beams, or too many hinges.") : n == 0 ? tr("<b><i>n</i> = 0: statically determinate</b>, if it is stable. "
+                                                                                                                                                   "The forces follow from the equilibrium alone, without the displacements. They do not depend on the stiffness of the beams.")
+                                                                                                                                              : tr("<b><i>n</i> = %1: statically indeterminate to degree %1</b>, if it is stable. "
+                                                                                                                                                   "The equilibrium alone is not enough: the forces also depend on the stiffness of the beams.")
+                                                                                                                                                    .arg(n);
     const QString proof = tr("The count alone is not enough: the supports and beams can be in places such that some degrees of freedom are not supported. "
                              "The structure is only stable if the determinant of the global stiffness matrix, without the locked rows and columns, is not 0. "
                              "Otherwise at least one degree of freedom can move without any force.");
@@ -859,8 +869,7 @@ void calculationView::showStability()
         result = tr("<b>Stable:</b> the determinant is not 0.");
     stability->setText(n < 0 ? text : text + "<br>" + proof + (result.isEmpty() ? QString() : "<br>" + result));
 
-    hint->setText(n < 0 || i >= 0 ? tr("The next steps need a stable structure.") :
-                                    tr("Calculate the structure to see the next steps."));
+    hint->setText(n < 0 || i >= 0 ? tr("The next steps need a stable structure.") : tr("Calculate the structure to see the next steps."));
 }
 
 void calculationView::showStiffness()
@@ -874,7 +883,7 @@ void calculationView::showStiffness()
     m.rows = beamLines(true, beam);
     m.columns = beamLines(false, beam);
     m.value = [e](int i, int j)
-    { return e.k[i][j] * PPREFIX; };
+    { return e.k[i][j] * forceUnit().factor; };
     m.explanation = [m](int i, int j)
     { return stiffnessText(m, i, j); };
     m.textLines = 2;
@@ -885,13 +894,12 @@ void calculationView::showStiffness()
     m.text = {};
     showWithFactor(k, kFactor, m, qMax(b.k11(), qMax(b.k22(), b.k33())));
 
-    const QString F = unitSettings::instance().unitP();
-    given->setText(QStringList({equation("<i>l</i>", b.l(), "m"),
+    given->setText(QStringList({equation("<i>l</i>", b.l(), {"m"}),
                                 "<i>α</i> = " + notebook::number(b.angle() * ANGLEPREFIX) + "°",
-                                equation("<i>EA</i>", b.E() * b.A() * PPREFIX, F),
-                                equation("<i>EI</i>", b.E() * b.I() * PPREFIX, F + "m²")})
+                                equation("<i>EA</i>", b.E() * b.A(), forceUnit()),
+                                equation("<i>EI</i>", b.E() * b.I(), forceUnit().with("m²"))})
                        .join(", &nbsp; ") +
-                   "<br>" + tr("All matrices are in %1, m and rad.").arg(F));
+                   "<br>" + tr("All matrices are in %1, m and rad.").arg(forceUnit().name));
 
     // the equations of v = A * u
     QStringList equations;
@@ -900,9 +908,8 @@ void calculationView::showStiffness()
     {
         const matrix::line &end = k->get().columns.at(j);
         const QString own = b.joint(j) ? globalLine(e.dof[6 + j], false).name : QString();
-        equations << end.name + " = " + (b.joint(j) ? own + " &nbsp; " + tr("(hinge)") :
-                                               j % 3 == 2 ? ofNode(j, false) :
-                                                            ofNode(j, true) + " = " + ofNode(j, false));
+        equations << end.name + " = " + (b.joint(j) ? own + " &nbsp; " + tr("(hinge)") : j % 3 == 2 ? ofNode(j, false)
+                                                                                                    : ofNode(j, true) + " = " + ofNode(j, false));
         if(b.joint(j) && b.spring(j) != 0)
             springsAt << j;
     }
@@ -941,7 +948,7 @@ void calculationView::showStiffness()
     m.value = [e, used](int i, int j)
     {
         const int a = used.at(i), b = used.at(j);
-        return withoutNoise(e.Ke[a][b], sqrt(e.Ke[a][a] * e.Ke[b][b])) * PPREFIX;
+        return withoutNoise(e.Ke[a][b], sqrt(e.Ke[a][a] * e.Ke[b][b])) * forceUnit().factor;
     };
     m.explanation = [m](int i, int j)
     { return stiffnessText(m, i, j); };
@@ -970,7 +977,7 @@ void calculationView::showSprings(const QList<int> &springsAt)
     {
         const Dof d = {-1, beam, j};
         names << notebook::symbol("c", d.symbol(true) + d.index());
-        values << equation(names.last(), b.spring(j) * PPREFIX, unit(d, true) + "/" + unit(d, false));
+        values << equation(names.last(), b.spring(j), unit(d, true).with("/" + unit(d, false).name));
         for(const QString &side : {tr("node"), tr("end")})
         {
             m.rows.append({notebook::symbol(d.symbol(true), d.index() + "," + side), {d}, false, false, true});
@@ -980,7 +987,7 @@ void calculationView::showSprings(const QList<int> &springsAt)
     springValues->setText(values.join(", &nbsp; "));
 
     m.value = [b, springsAt](int i, int j)
-    { return i / 2 != j / 2 ? 0 : (i == j ? 1 : -1) * b.spring(springsAt.at(i / 2)) * PPREFIX; };
+    { return i / 2 != j / 2 ? 0 : (i == j ? 1 : -1) * b.spring(springsAt.at(i / 2)) * forceUnit().factor; };
     m.text = [names](int i, int j)
     { return i / 2 != j / 2 ? "0" : (i == j ? "" : "−") + names.at(i / 2); };
     m.explanation = [m](int i, int j)
@@ -1017,7 +1024,7 @@ void calculationView::showSprings(const QList<int> &springsAt)
 
     m.rows = forces;
     m.value = [e, used, biggest](int i, int j)
-    { return withoutNoise(e.Ks[used.at(i)][used.at(j)], biggest) * PPREFIX; };
+    { return withoutNoise(e.Ks[used.at(i)][used.at(j)], biggest) * forceUnit().factor; };
     m.explanation = [m](int i, int j)
     { return stiffnessText(m, i, j); };
     showWithFactor(Ks, KsFactor, m, biggest);
@@ -1067,7 +1074,7 @@ void calculationView::showGlobal()
     m.rows = globalLines(true);
     m.columns = globalLines(false);
     m.value = [this](int i, int j)
-    { return tw->steps().K[i].value(j) * PPREFIX; };
+    { return tw->steps().K[i].value(j) * forceUnit().factor; };
     m.beams = [this](int i, int j)
     { return beamsAt(i, j); };
     m.explanation = [this, m](int i, int j)
@@ -1091,8 +1098,7 @@ void calculationView::showGlobal()
     for(int i = 0; i < tw->node_n(); i++)
         for(int j = 0; j < 3; j++)
             hasSupportSprings |= tw->node(i).hasSupport() && tw->node(i).support().c(j) != 0;
-    KText->setText((hasSprings ? tr("The global stiffness matrix is the sum of the matrices of all beams and of the springs in their hinges.") :
-                                 tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
+    KText->setText((hasSprings ? tr("The global stiffness matrix is the sum of the matrices of all beams and of the springs in their hinges.") : tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
                    (hasSupportSprings ? " " + tr("Springs of supports are added on the diagonal.") : QString()));
     KFormula->setText("<i>K</i> = ∑ <i>K<sub>e</sub></i>" + QString(hasSprings ? " + ∑ <i>K<sub>s</sub></i>" : ""));
     showWithFactor(K, KFactor, m, biggest);
@@ -1119,7 +1125,7 @@ static matrix vectors(const QList<vectorColumn> &columns, const QList<matrix::li
             size = qMax(size, fabs(v));
         std::vector<double> shown;
         for(const double &v : c.values)
-            shown.push_back(withoutNoise(v, size) * (c.force ? PPREFIX : 1));
+            shown.push_back(withoutNoise(v, size) * (c.force ? forceUnit().factor : 1));
         values.append(shown);
     }
     m.value = [values](int i, int j)
@@ -1127,7 +1133,7 @@ static matrix vectors(const QList<vectorColumn> &columns, const QList<matrix::li
     m.explanation = [m, columns](int i, int j)
     {
         const Dof &d = m.rows.at(i).dofs.first();
-        return equation(columns.at(j).name + "[" + m.rows.at(i).name + "]", m.value(i, j), unit(d, columns.at(j).force));
+        return equation(columns.at(j).name + "[" + m.rows.at(i).name + "]", m.value(i, j), {unit(d, columns.at(j).force).name});
     };
     return m;
 }
@@ -1188,11 +1194,11 @@ void calculationView::showLoad()
     const Dof x = {l.at(), -1, 0}, phi = {l.at(), -1, 2}; // for the units
     const auto pair = [&](const QString &name, const QPointF &v, const QString &perLength)
     {
-        const QPointF shown = v * PPREFIX;
-        return equation(notebook::symbol(name, "x"), withoutNoise(shown.x(), fabs(shown.y())), unit(x, true) + perLength) + ", &nbsp; " +
-               equation(notebook::symbol(name, "z"), withoutNoise(shown.y(), fabs(shown.x())), unit(x, true) + perLength);
+        const Unit u = unit(x, true).with(perLength);
+        return equation(notebook::symbol(name, "x"), withoutNoise(v.x(), fabs(v.y())), u) + ", &nbsp; " +
+               equation(notebook::symbol(name, "z"), withoutNoise(v.y(), fabs(v.x())), u);
     };
-    const QString M = equation("<i>M</i>", l.M() * PPREFIX, unit(phi, true));
+    const QString M = equation("<i>M</i>", l.M(), unit(phi, true));
     const QPointF P(l.Px(), l.Pz());
     const double angle = !l.isOnBeam() && tw->node(l.at()).hasSupport() ? tw->node(l.at()).angle() : 0; // of the support
 
@@ -1201,14 +1207,12 @@ void calculationView::showLoad()
     {
     case Load::nodeLoad:
         text = tr("A force on node %1: %2.").arg(l.at()).arg(pair("F", P, "")) + " " +
-               (angle != 0 ?
-                    tr("The support is rotated by %1°, so the force is first turned into its coordinate system:").arg(notebook::number(angle * ANGLEPREFIX)) :
-                    tr("It acts directly on the degrees of freedom %1 and %2, so it goes into the load vector unchanged:")
-                        .arg(notebook::symbol("u", QString::number(l.at())), notebook::symbol("w", QString::number(l.at()))));
+               (angle != 0 ? tr("The support is rotated by %1°, so the force is first turned into its coordinate system:").arg(notebook::number(angle * ANGLEPREFIX)) : tr("It acts directly on the degrees of freedom %1 and %2, so it goes into the load vector unchanged:").arg(notebook::symbol("u", QString::number(l.at())), notebook::symbol("w", QString::number(l.at()))));
         break;
     case Load::moment:
         text = tr("A moment on node %1: %2. It acts directly on the degree of freedom %3, so it goes into the load vector unchanged:")
-                   .arg(l.at()).arg(M, notebook::symbol(phi.symbol(), phi.index()));
+                   .arg(l.at())
+                   .arg(M, notebook::symbol(phi.symbol(), phi.index()));
         break;
     case Load::doubleLoadLeft:
     case Load::doubleLoadRight:
@@ -1236,7 +1240,7 @@ void calculationView::showLoad()
     case Load::tempDiffrence:
         text = (l.typ() == Load::tempChange ? tr("The temperature of beam %1 changes: %2") : tr("The temperature of beam %1 changes across its height: %2"))
                    .arg(l.at())
-                   .arg(l.typ() == Load::tempChange ? equation("Δ" + notebook::symbol("T"), l.Px(), "K") : equation("d" + notebook::symbol("T") + "/d" + notebook::symbol("z"), l.Pz(), "K/m"));
+                   .arg(l.typ() == Load::tempChange ? equation("Δ" + notebook::symbol("T"), l.Px(), {"K"}) : equation("d" + notebook::symbol("T") + "/d" + notebook::symbol("z"), l.Pz(), {"K/m"}));
         break;
     default:
         text = (l.typ() == Load::uniformlyDistibutedLoad ? tr("A uniform load on beam %1, in the coordinate system of the beam: %2") : l.typ() == Load::increasingLinearLoad ? tr("A load on beam %1 that increases from 0 to <i>q</i>, in the coordinate system of the beam: %2")
@@ -1399,8 +1403,8 @@ void calculationView::showVectors()
                                       { return force != 0; });
     endText->setText(tr("The stiffness matrix <i>k</i> from section 3 gives the forces at the ends") +
                      (isLoaded ? ". " + tr("The loads between the nodes were replaced by the forces <i>f</i> (see section 8). "
-                                           "These do not really act at the ends, so they are subtracted:") :
-                                 ":"));
+                                           "These do not really act at the ends, so they are subtracted:")
+                               : ":"));
     endFormula->setText("<i>s</i> = <i>k</i> · <i>v</i>" + QString(isLoaded ? " − <i>f</i>" : ""));
     QList<vectorColumn> ends = {{notebook::symbol("v"), false, {b.v, b.v + 6}}};
     if(isLoaded)
@@ -1415,7 +1419,7 @@ void calculationView::showVectors()
 }
 
 template <int T>
-static QString polynomText(const polynom<T> &f, const double &l, const double &prefix)
+static QString polynomText(const polynom<T> &f, const double &l, const Unit &unit)
 {
     double size = 0;
     for(int i = 0; i <= T; i++)
@@ -1423,7 +1427,7 @@ static QString polynomText(const polynom<T> &f, const double &l, const double &p
     QString s;
     for(int i = T; i >= 0; i--)
     {
-        const double a = withoutNoise(f.a[i], size / pow(l, i)) * prefix;
+        const double a = withoutNoise(f.a[i], size / pow(l, i)) * unit.factor;
         if(a == 0)
             continue;
         if(s.isEmpty())
@@ -1433,7 +1437,7 @@ static QString polynomText(const polynom<T> &f, const double &l, const double &p
         if(i > 0)
             s += " <i>x</i>" + (i > 1 ? QString("<sup>%1</sup>").arg(i) : QString());
     }
-    return s.isEmpty() ? "0" : s;
+    return (s.isEmpty() ? "0" : s) + " " + unit.name;
 }
 
 // as in Solver::writeResultsBeams()
@@ -1468,12 +1472,11 @@ QString calculationView::functions() const
 {
     const BeamResult &b = tw->result(combination)->beams.at(beam);
     const double l = tw->beam(beam).l();
-    const QString F = unitSettings::instance().unitP();
-    return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N, l, PPREFIX) + " " + F,
-                        "<i>u</i>(<i>x</i>) = " + polynomText(b.u, l, 1) + " m",
-                        "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q, l, PPREFIX) + " " + F,
-                        "<i>M</i>(<i>x</i>) = " + polynomText(b.M, l, PPREFIX) + " " + F + "m",
-                        "<i>φ</i>(<i>x</i>) = " + polynomText(b.phi, l, -1) + " rad", // the solver has the slope of w
-                        "<i>w</i>(<i>x</i>) = " + polynomText(b.w, l, 1) + " m"})
+    return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N, l, forceUnit()),
+                        "<i>u</i>(<i>x</i>) = " + polynomText(b.u, l, {"m"}),
+                        "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q, l, forceUnit()),
+                        "<i>M</i>(<i>x</i>) = " + polynomText(b.M, l, forceUnit().with("m")),
+                        "<i>φ</i>(<i>x</i>) = " + polynomText(b.phi, l, {"rad", -1}), // the solver has the slope of w
+                        "<i>w</i>(<i>x</i>) = " + polynomText(b.w, l, {"m"})})
         .join("<br>");
 }

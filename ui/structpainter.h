@@ -7,6 +7,7 @@
 #include <QPainterPath>
 
 #include "structure.h"
+#include "unitsettings.h"
 #include "viewportsettings.h"
 #include "colinicons.h"
 
@@ -87,7 +88,6 @@ public:
 
     static void drawGround(QPainter *p, const QPointF &po);
 
-
 private:
     QPainter *p;
     viewPortSettings *v;
@@ -104,7 +104,7 @@ private:
     // the N, Q or M lines of a beam, one for every active combination
     template <class P>
     void drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
-                     const double &l, const double &scale, const double &prefix);
+                     const double &l, const double &scale, const Unit &unit);
 
     void toBeam(const Beam &s);
     void drawDiagrams(const Beam &s, const int &i);

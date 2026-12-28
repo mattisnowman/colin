@@ -4,38 +4,40 @@
 #define UNITSETTINGS_H
 
 #include <QObject>
+#include <QStringList>
 #include <cmath>
 
-#define PPREFIX unitSettings::instance().Pprefix()
-#define MPREFIX unitSettings::instance().Mprefix()
 #define ANGLEPREFIX (180 / M_PI)
-#define PRECISION unitSettings::instance().precision()
+
+/* A unit on the screen, everything is stored and calculated in SI units */
+struct Unit
+{
+    QString name;
+    double factor = 1; // from the SI unit
+
+    QString text(const double &value) const { return number(value) + " " + name; } // e.g. 12.5 kN
+    QString number(const double &value, const char &format = 'f') const;           // the same without the name
+    bool isZero(const double &value) const { return number(value) == "0"; }
+    Unit with(const QString &more) const { return {name + more, factor}; } // e.g. kN/m
+};
 
 class unitSettings : public QObject
 {
     Q_OBJECT
 public:
-    enum EUnits
+    enum setting
     {
-        N_m2 = 1,
-        kN_m2,
-        kN_cm2,
-        N_cm2
+        Materials,
+        CrossSections,
+        Forces
     };
 
-    enum crossSectionUnits
+    struct choices
     {
-        m = 1,
-        cm,
-        mm
-    };
-
-    enum PMUnits
-    {
-        Nm = 1,
-        Ncm,
-        kNm,
-        kNcm
+        QString name;
+        QString key; // in the saved settings
+        int standard;
+        QStringList units;
     };
 
     static unitSettings &instance()
@@ -43,32 +45,18 @@ public:
         static unitSettings *const instance = new unitSettings();
         return *instance;
     }
-    inline const EUnits &EU() { return EUnit; }
-    inline const crossSectionUnits &IU() { return crossSectionUnit; }
-    inline const PMUnits &PU() { return PMUnit; }
+    static const QList<choices> &all(); // in the order of setting
+    int chosen(const int &s) const { return chosen_.at(s); }
+    void choose(const int &s, const int &unit);
 
-    QString unitE() const;
-    QString unitF() const;
-    QString unitFM() const;
-    QString unitP() const;
-    QString unitM() const;
-    inline QString unitA() const { return unitLength() + QChar(0x00B2); }
-    inline QString unitI() const { return unitLength() + QChar(0x2074); }
-    inline QString unitH() const { return unitLength(); }
-    QString unitLength() const;
+    Unit stress() const;
+    Unit spring(const int &direction) const; // x, z, phi or N, Q, M
+    Unit height() const;
+    Unit area() const;
+    Unit inertia() const;
+    Unit force() const;
+    Unit moment() const;
 
-    double Eprefix() const;
-    double Fprefix() const;
-    double FMprefix() const;
-    // springs in the directions x, z, phi or N, Q, M
-    double springFactor(const int &direction) const { return direction % 3 == 2 ? FMprefix() : Fprefix(); }
-    QString springUnit(const int &direction) const { return direction % 3 == 2 ? unitFM() : unitF(); }
-    double Pprefix() const;
-    double Mprefix() const;
-    inline double Aprefix() const { return pow(Profprefix(), 2); }
-    inline double Iprefix() const { return pow(Profprefix(), 4); }
-    inline double hprefix() const { return Profprefix(); }
-    double Profprefix() const;
     int precision() const { return prec; }
     QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left
     QString shortText(const double &value) const;                      // without trailing zeros, small values keep their digits
@@ -76,10 +64,6 @@ public:
     void setPrecision(const int &p);
     void saveSettings();
     void loadSettings();
-public slots:
-    void setPMUnit(unitSettings::PMUnits unit);
-    void setEUnit(unitSettings::EUnits unit);
-    void setCrossSectionUnit(unitSettings::crossSectionUnits unit);
 
 signals:
     void settingschanged();
@@ -90,9 +74,7 @@ private:
         QObject() { loadSettings(); }
     ~unitSettings() { saveSettings(); }
     int prec;
-    EUnits EUnit;
-    crossSectionUnits crossSectionUnit;
-    PMUnits PMUnit;
+    QList<int> chosen_;
 };
 
 #endif // UNITSETTINGS_H

@@ -359,7 +359,7 @@ private slots:
         {
             const double off = l.Px() * direction.y() - l.Pz() * direction.x();
             if(l.has(Load::Phi))
-                return isRound(l.M() * loadValue(l, Load::Phi).factor);
+                return isRound(l.M() * loadValue(l, Load::Phi).unit.factor);
             return qAbs(off) < 1e-9 * std::hypot(l.Px(), l.Pz()) && (isRound(std::hypot(l.Px(), l.Pz())) || (isRound(l.Px()) && isRound(l.Pz())));
         };
         draw("loads", clicks);
@@ -470,7 +470,7 @@ private slots:
                 if(l.has(c))
                 {
                     edit({inList, i, 2 + c}, "7", "a");
-                    QCOMPARE(structure().load(i).value(c) * loadValue(l, c).factor, 7.);
+                    QCOMPARE(structure().load(i).value(c) * loadValue(l, c).unit.factor, 7.);
                 }
             edit({inList, i, l.isTemperature() ? 4 : 5}, "live");
             QCOMPARE(structure().load(i).set(), 1);

@@ -12,6 +12,8 @@
 #include <QMenu>
 #include <QPair>
 
+#include "unitsettings.h"
+
 /* Fields, switches and lists with their names. Everything is read with a function and
  * changed with another one. A number is changed with Enter, or when its field loses the focus */
 class menuForm : public QWidget
@@ -34,9 +36,9 @@ public:
 
     void addTitle(const QIcon &icon, const QString &title);
 
-    // get returns NaN if there is no value, the field shows the text of hint then.
+    // get and set use SI units. get returns NaN if there is no value, the field shows the text of hint then.
     // optional: the field can be cleared, set gets NaN. It is disabled without a value otherwise
-    void addNumber(const QString &name, const QString &unit, const getNumber &get, const setNumber &set,
+    void addNumber(const QString &name, const Unit &unit, const getNumber &get, const setNumber &set,
                    const std::function<QString()> &hint = std::function<QString()>(), const bool &optional = false);
     void addButtons(const QString &name, const Mode &mode, const QList<QPair<int, QIcon>> &buttons,
                     const getInt &get, const setInt &set);
@@ -61,10 +63,12 @@ private:
     struct number
     {
         QLineEdit *edit;
+        Unit unit;
         getNumber get;
         setNumber set;
         std::function<QString()> hint;
         bool optional;
+        double value() const { return get() * unit.factor; }
         QString text() const; // the rounded value
     };
 

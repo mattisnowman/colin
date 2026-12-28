@@ -3,19 +3,19 @@
 #ifndef LOADVALUE_H
 #define LOADVALUE_H
 
-#include <QStringList>
 #include "load.h"
+#include "unitsettings.h"
 
 /* How one number of a load is shown */
 struct loadValue
 {
     loadValue(const Load &l, const Load::component &c);
 
-    QString name, unit;
-    double factor; // from the saved number to the unit
+    QString name;
+    Unit unit;
 };
 
-const QStringList &loadNames(); // in the order of Load::form
+const QStringList &loadNames();  // in the order of Load::form
 QString loadText(const Load &l); // all numbers with their units
 
 #endif // LOADVALUE_H

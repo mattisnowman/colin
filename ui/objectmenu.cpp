@@ -34,14 +34,13 @@ static void addSprings(formMenu *menu, const QStringList &names, const auto &get
     formMenu *springs = new formMenu(tr("springs"), menu);
     for(int j = 0; j < names.size(); j++)
     {
-        const double factor = unitSettings::instance().springFactor(j);
         const auto spring = [=]()
-        { return get(j) != 0 ? get(j) * factor : qQNaN(); };
+        { return get(j) != 0 ? get(j) : qQNaN(); };
         const auto setSpring = [=](double c)
-        { set(j, qIsNaN(c) ? 0 : c / factor); };
+        { set(j, qIsNaN(c) ? 0 : c); };
         const auto noSpring = [=]()
         { return isLocked(j) ? tr("locked") : tr("free"); };
-        springs->form()->addNumber(names[j], unitSettings::instance().springUnit(j), spring, setSpring, noSpring, true);
+        springs->form()->addNumber(names[j], unitSettings::instance().spring(j), spring, setSpring, noSpring, true);
     }
     QObject::connect(springs->form(), &menuForm::changed, menu->form(), &menuForm::refresh);
     menu->addMenu(springs);
@@ -81,21 +80,21 @@ void objectMenu::openNode(Structure *tw, const int &node, const QPoint &pos, QWi
 
     // the angle belongs to the support, without one there is nothing to rotate
     const auto angle = [=]()
-    { return tw->node(i).hasSupport() ? -tw->node(i).angle() * ANGLEPREFIX : qQNaN(); };
+    { return tw->node(i).hasSupport() ? -tw->node(i).angle() : qQNaN(); };
     const auto setAngle = [=](double angle)
-    { tw->setAngle(i, -angle / ANGLEPREFIX); };
+    { tw->setAngle(i, -angle); };
     const auto noAngle = []()
     { return tr("no support"); };
 
     form->addTitle(icons.icon(Colin::drawNode), tr("node #%1").arg(i));
-    form->addNumber("x", "m", x, setX);
-    form->addNumber("z", "m", z, setZ);
+    form->addNumber("x", {"m"}, x, setX);
+    form->addNumber("z", {"m"}, z, setZ);
     form->addButtons(tr("support"), menuForm::Switches,
                      {{Support::X, icons.icon(Colin::drawSupportH)},
                       {Support::Z, icons.icon(Colin::drawSupportV)},
                       {Support::Phi, icons.icon(Colin::drawSupportM)}},
                      locked, setLocked);
-    form->addNumber(QChar(0x03B1), QChar(0x00B0), angle, setAngle, noAngle);
+    form->addNumber(QChar(0x03B1), {QChar(0x00B0), ANGLEPREFIX}, angle, setAngle, noAngle);
 
     const auto spring = [=](int j)
     { return support().c(j); };
@@ -233,9 +232,9 @@ void objectMenu::openLoad(Structure *tw, const int &load, const QPoint &pos, QWi
             continue;
         const loadValue v(l, c);
         const auto value = [=]()
-        { return tw->load(i).has(c) ? tw->load(i).value(c) * v.factor : qQNaN(); };
+        { return tw->load(i).has(c) ? tw->load(i).value(c) : qQNaN(); };
         const auto setValue = [=](double x)
-        { tw->setLoadValue(i, c, x / v.factor); };
+        { tw->setLoadValue(i, c, x); };
         form->addNumber(v.name, v.unit, value, setValue);
     }
 

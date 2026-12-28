@@ -144,7 +144,7 @@ protected:
             const Support &s = n.support();
             if(column == 0)
                 return {.icon = icons.icon(s.simpleform())};
-            return springCell(s.fixed(column - 1), s.c(column - 1) * unitSettings::instance().springFactor(column - 1));
+            return springCell(s.fixed(column - 1), s.c(column - 1) * unitSettings::instance().spring(column - 1).factor);
         }
         switch(column)
         {
@@ -165,7 +165,7 @@ protected:
     {
         if(part >= 0)
         {
-            const double c = toSpring(text) / unitSettings::instance().springFactor(column - 1);
+            const double c = toSpring(text) / unitSettings::instance().spring(column - 1).factor;
             n->support_editable().setFixed(column - 1, qIsInf(c));
             if(!qIsInf(c))
                 n->support_editable().setC(column - 1, c);
@@ -214,7 +214,7 @@ protected:
             if(column == 0)
                 return {.text = tr("hinge") + " " + QString::number(part),
                         .icon = b.hasSpring(part) ? svgIcons::svgIcon("spring") : (b.joint(part) ? icons.icon(hinges[part % 3]) : QIcon())};
-            return column == 1 ? springCell(!b.joint(part), b.spring(part) * unitSettings::instance().springFactor(part)) : treeCell();
+            return column == 1 ? springCell(!b.joint(part), b.spring(part) * unitSettings::instance().spring(part).factor) : treeCell();
         }
         switch(column)
         {
@@ -238,7 +238,7 @@ protected:
         const int node = toIndex(text, tw->node_n());
         if(part >= 0)
         {
-            const double c = toSpring(text) / unitSettings::instance().springFactor(part);
+            const double c = toSpring(text) / unitSettings::instance().spring(part).factor;
             b->setJoint(part, !qIsInf(c));
             if(!qIsInf(c))
                 b->setSpring(part, c);
@@ -308,7 +308,7 @@ protected:
             return {.text = set.name(), .icon = l.set() < 0 ? QIcon() : loadSetMenu::icon(set.color()), .editable = true, .choices = QStringList(none.name()) + loadSetNames(tw)};
         }
         const Load::component c = Load::component(column - 2);
-        return l.has(c) ? numberCell(l.value(c) * loadValue(l, c).factor) : treeCell{.text = "-"};
+        return l.has(c) ? numberCell(l.value(c) * loadValue(l, c).unit.factor) : treeCell{.text = "-"};
     }
 
     void change(Load *l, int, int column, const QString &text) const override
@@ -319,7 +319,7 @@ protected:
         else if(column == setColumn())
             l->setSet(tw->getLoadSetIDbyName(text));
         else if(column > 1)
-            l->setValue(c, toNumber(text) / loadValue(*l, c).factor);
+            l->setValue(c, toNumber(text) / loadValue(*l, c).unit.factor);
 
         // there have to be enough nodes or beams, a new load can get its number before its type
         const int places = hasTyp(*l) ? tw->placeCount(*l) : qMax(tw->node_n(), tw->beam_n());

@@ -1,36 +1,32 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "loadvalue.h"
-#include "unitsettings.h"
 
 #include <QCoreApplication>
 
 loadValue::loadValue(const Load &l, const Load::component &c)
 {
+    const unitSettings &units = unitSettings::instance();
     if(l.isTemperature())
     {
         name = c == Load::X ? "T" : "dT/dz";
-        unit = c == Load::X ? "K" : "K/m";
-        factor = 1;
+        unit = {c == Load::X ? "K" : "K/m"};
     }
     else if(l.isDisplacement())
     {
         name = c == Load::X ? "ux" : c == Load::Z ? "uz"
                                                   : QString(QChar(0x03C6));
-        unit = c == Load::Phi ? QString(QChar(0x00B0)) : "mm";
-        factor = c == Load::Phi ? ANGLEPREFIX : 1000;
+        unit = c == Load::Phi ? Unit{QChar(0x00B0), ANGLEPREFIX} : Unit{"mm", 1000};
     }
     else if(c == Load::Phi)
     {
         name = "M";
-        unit = unitSettings::instance().unitM();
-        factor = MPREFIX;
+        unit = units.moment();
     }
     else
     {
         name = c == Load::X ? "Px" : "Pz";
-        unit = unitSettings::instance().unitP() + (l.isDistributed() ? "/m" : "");
-        factor = PPREFIX;
+        unit = l.isDistributed() ? units.force().with("/m") : units.force();
     }
 }
 
@@ -61,10 +57,7 @@ QString loadText(const Load &l)
 {
     QStringList values;
     for(const Load::component c : {Load::X, Load::Z, Load::Phi})
-    {
-        const loadValue v(l, c);
         if(l.has(c))
-            values << unitSettings::instance().text(l.value(c) * v.factor) + " " + v.unit;
-    }
+            values << loadValue(l, c).unit.text(l.value(c));
     return values.join(", ");
 }

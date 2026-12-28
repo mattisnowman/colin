@@ -4,71 +4,55 @@
 
 #include <QSettings>
 
-struct unit
+const QList<unitSettings::choices> &unitSettings::all()
 {
-    const char *name;
-    double factor; // from the SI unit
-};
-
-// in the order of EUnits
-static const unit stresses[] = {{"N/m\u00b2", 1}, {"kN/m\u00b2", 1e-3}, {"kN/cm\u00b2", 1e-7}, {"N/cm\u00b2", 1e-4}};
-static const unit springs[] = {{"N/m", 1}, {"kN/m", 1e-3}, {"kN/cm", 1e-5}, {"N/cm", 1e-2}};
-static const unit momentSprings[] = {{"Nm/rad", 1}, {"kNm/rad", 1e-3}, {"kNm/rad", 1e-3}, {"Nm/rad", 1}};
-// in the order of PMUnits
-static const unit forces[] = {{"N", 1}, {"N", 1}, {"kN", 1e-3}, {"kN", 1e-3}};
-static const unit moments[] = {{"Nm", 1}, {"Ncm", 100}, {"kNm", 1e-3}, {"kNcm", 0.1}};
-// in the order of crossSectionUnits
-static const unit lengths[] = {{"m", 1}, {"cm", 100}, {"mm", 1000}};
-
-// the enums start with 1
-QString unitSettings::unitE() const
-{
-    return stresses[EUnit - 1].name;
-}
-QString unitSettings::unitF() const
-{
-    return springs[EUnit - 1].name;
-}
-QString unitSettings::unitFM() const
-{
-    return momentSprings[EUnit - 1].name;
-}
-QString unitSettings::unitP() const
-{
-    return forces[PMUnit - 1].name;
-}
-QString unitSettings::unitM() const
-{
-    return moments[PMUnit - 1].name;
-}
-QString unitSettings::unitLength() const
-{
-    return lengths[crossSectionUnit - 1].name;
+    static const QList<choices> all = {
+        {tr("material constants"), "EUnit", 0, {"N/m\u00b2", "kN/m\u00b2", "kN/cm\u00b2", "N/cm\u00b2"}},
+        {tr("cross sections"), "ProfUnit", 0, {"m", "cm", "mm"}},
+        {tr("forces and moments"), "PMUnit", 0, {"N, N/m & Nm", "N, N/m & Ncm", "kN, kN/m & kNm", "kN, kN/m & kNcm"}}};
+    return all;
 }
 
-double unitSettings::Eprefix() const
+// in the order of the choices
+static const Unit stresses[] = {{"N/m\u00b2", 1}, {"kN/m\u00b2", 1e-3}, {"kN/cm\u00b2", 1e-7}, {"N/cm\u00b2", 1e-4}};
+static const Unit springs[] = {{"N/m", 1}, {"kN/m", 1e-3}, {"kN/cm", 1e-5}, {"N/cm", 1e-2}};
+static const Unit momentSprings[] = {{"Nm/rad", 1}, {"kNm/rad", 1e-3}, {"kNm/rad", 1e-3}, {"Nm/rad", 1}};
+static const Unit forces[] = {{"N", 1}, {"N", 1}, {"kN", 1e-3}, {"kN", 1e-3}};
+static const Unit moments[] = {{"Nm", 1}, {"Ncm", 100}, {"kNm", 1e-3}, {"kNcm", 0.1}};
+static const Unit lengths[] = {{"m", 1}, {"cm", 100}, {"mm", 1000}};
+
+Unit unitSettings::stress() const
 {
-    return stresses[EUnit - 1].factor;
+    return stresses[chosen(Materials)];
 }
-double unitSettings::Fprefix() const
+Unit unitSettings::spring(const int &direction) const
 {
-    return springs[EUnit - 1].factor;
+    return (direction % 3 == 2 ? momentSprings : springs)[chosen(Materials)];
 }
-double unitSettings::FMprefix() const
+Unit unitSettings::height() const
 {
-    return momentSprings[EUnit - 1].factor;
+    return lengths[chosen(CrossSections)];
 }
-double unitSettings::Pprefix() const
+Unit unitSettings::area() const
 {
-    return forces[PMUnit - 1].factor;
+    return {height().name + QChar(0x00B2), pow(height().factor, 2)};
 }
-double unitSettings::Mprefix() const
+Unit unitSettings::inertia() const
 {
-    return moments[PMUnit - 1].factor;
+    return {height().name + QChar(0x2074), pow(height().factor, 4)};
 }
-double unitSettings::Profprefix() const
+Unit unitSettings::force() const
 {
-    return lengths[crossSectionUnit - 1].factor;
+    return forces[chosen(Forces)];
+}
+Unit unitSettings::moment() const
+{
+    return moments[chosen(Forces)];
+}
+
+QString Unit::number(const double &value, const char &format) const
+{
+    return unitSettings::instance().text(value * factor, format);
 }
 
 // the digits before the decimal point without the first one
@@ -97,12 +81,13 @@ QString unitSettings::shortText(const double &value) const
     return QString::number(qFuzzyIsNull(value) ? 0 : value, 'g', qMin(prec + 1 + exponent(value), 8));
 }
 
+// the saved numbers start with 1
 void unitSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
-    EUnit = static_cast<EUnits>(settings.value("EH/EUnit", 1).toInt());
-    crossSectionUnit = static_cast<crossSectionUnits>(settings.value("EH/ProfUnit", 1).toInt());
-    PMUnit = static_cast<PMUnits>(settings.value("EH/PMUnit", 1).toInt());
+    chosen_.clear();
+    for(const choices &c : all())
+        chosen_ << settings.value("EH/" + c.key, c.standard + 1).toInt() - 1;
     prec = settings.value("EH/precision", 3).toInt();
     emit settingschanged();
 }
@@ -110,27 +95,14 @@ void unitSettings::loadSettings()
 void unitSettings::saveSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
-    settings.setValue("EH/EUnit", static_cast<int>(EUnit));
-    settings.setValue("EH/ProfUnit", static_cast<int>(crossSectionUnit));
-    settings.setValue("EH/PMUnit", static_cast<int>(PMUnit));
+    for(int i = 0; i < all().size(); i++)
+        settings.setValue("EH/" + all().at(i).key, chosen(i) + 1);
     settings.setValue("EH/precision", prec);
 }
 
-void unitSettings::setPMUnit(unitSettings::PMUnits unit)
+void unitSettings::choose(const int &s, const int &unit)
 {
-    PMUnit = unit;
-    emit settingschanged();
-}
-
-void unitSettings::setEUnit(unitSettings::EUnits unit)
-{
-    EUnit = unit;
-    emit settingschanged();
-}
-
-void unitSettings::setCrossSectionUnit(unitSettings::crossSectionUnits unit)
-{
-    crossSectionUnit = unit;
+    chosen_[s] = unit;
     emit settingschanged();
 }
 

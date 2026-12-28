@@ -170,6 +170,7 @@ void treeView::popupCombinedSetMenu(const QPoint &p, const int &combination, con
 
 void treeView::setHeader()
 {
+    const unitSettings &units = unitSettings::instance();
     nodeParent->setText(0, tr("nodes"));
     nodeParent->setText(1, "X[m]");
     nodeParent->setText(2, "Z[m]");
@@ -181,9 +182,9 @@ void treeView::setHeader()
     beamParent->setText(4, tr("cross section"));
     forceParent->setText(0, tr("loads"));
     forceParent->setText(1, tr("position"));
-    forceParent->setText(2, QString("Px[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
-    forceParent->setText(3, QString("Pz[%1]/[%1/m]").arg(unitSettings::instance().unitP()));
-    forceParent->setText(4, QString("M[%1]").arg(unitSettings::instance().unitM()));
+    forceParent->setText(2, QString("Px[%1]/[%1/m]").arg(units.force().name));
+    forceParent->setText(3, QString("Pz[%1]/[%1/m]").arg(units.force().name));
+    forceParent->setText(4, QString("M[%1]").arg(units.moment().name));
     forceParent->setText(5, tr("load set"));
     temperatureParent->setText(0, tr("temperatures"));
     temperatureParent->setText(1, tr("beam"));

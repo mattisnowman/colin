@@ -20,7 +20,7 @@ const int drawingSize = 200;
 const int beamDrawingHeight = 90; // the biggest moment arrow fits
 const double penWidth = 1.5;
 const double headLength = 9;
-const QChar phi(0x03C6), degree(0x00B0);
+const QChar phi(0x03C6);
 
 static double validAngle(double angle)
 {
@@ -41,9 +41,13 @@ static QColor color(const Colin::Color &c)
 }
 
 // only a value that is not written as 0 gets an arrow
-static bool hasArrow(const double &value)
+static bool hasForceArrow(const double &P)
 {
-    return unitSettings::instance().text(value) != "0";
+    return !unitSettings::instance().force().isZero(P);
+}
+static bool hasMomentArrow(const double &M)
+{
+    return !unitSettings::instance().moment().isZero(M);
 }
 
 // The biggest force and the biggest moment of a drawing get the longest arrows.
@@ -83,18 +87,18 @@ static void drawMoment(QPainter *p, const arrowScale &s, const QPointF &center, 
 static void drawForces(QPainter *p, const arrowScale &s, const double &N, const double &Q, const double &M,
                        const double &NStart, const double &QStart, const double &MCenter, const double &MRad)
 {
-    if(hasArrow(N * PPREFIX))
+    if(hasForceArrow(N))
     {
         p->setPen(structPainter::roundPen(color(Colin::C_Np), penWidth));
         drawForce(p, QPointF(NStart, 0), QPointF(s.length(N), 0), N > 0);
     }
-    if(hasArrow(Q * PPREFIX))
+    if(hasForceArrow(Q))
     {
         const double length = s.length(Q);
         p->setPen(structPainter::roundPen(color(Colin::C_Qp), penWidth));
         drawForce(p, QPointF(QStart, -length / 2), QPointF(0, length), Q > 0);
     }
-    if(hasArrow(M * MPREFIX))
+    if(hasMomentArrow(M))
     {
         p->setPen(structPainter::roundPen(color(Colin::C_Mp), penWidth));
         drawMoment(p, s, QPointF(MCenter, 0), MRad, 0, M);
@@ -128,14 +132,16 @@ static void writeCell(QPainter *p, const int &column, const QString &html)
     notebook::draw(p, cell, html);
 }
 
+typedef std::array<Unit, 3> columnUnits;
+
 // the names of the three columns, the next row is written below
-static void writeNames(QPainter *p, const QStringList &names, const QList<QColor> &colors)
+static void writeNames(QPainter *p, const QStringList &names, const columnUnits &units, const QList<QColor> &colors)
 {
     p->save();
     for(int i = 0; i < 3; i++)
     {
         p->setPen(colors.at(i));
-        writeCell(p, i, names.at(i));
+        writeCell(p, i, names.at(i) + " [" + units[i].name + "]");
     }
     p->restore();
     p->translate(0, rowHeight());
@@ -168,8 +174,8 @@ static int nameWidth(const Structure *tw, const QString &name)
 }
 
 // three values, or the smallest and biggest ones with several active combinations
-static void writeValues(QPainter *p, const Structure *tw, const QString &name, const char &format,
-                        const auto &values)
+static void writeValues(QPainter *p, const Structure *tw, const QString &name, const columnUnits &units,
+                        const char &format, const auto &values)
 {
     QStringList min, max;
     for(int i = 0; i < 3; i++)
@@ -178,8 +184,8 @@ static void writeValues(QPainter *p, const Structure *tw, const QString &name, c
         for(const Result *r : tw->activeResults())
             all << values(*r)[i];
         const auto range = std::minmax_element(all.cbegin(), all.cend());
-        min << notebook::text(*range.first, format);
-        max << notebook::text(*range.second, format);
+        min << notebook::typeset(units[i].number(*range.first, format));
+        max << notebook::typeset(units[i].number(*range.second, format));
     }
     if(valueRows(tw) == 1)
         writeRow(p, name, min);
@@ -190,44 +196,44 @@ static void writeValues(QPainter *p, const Structure *tw, const QString &name, c
     }
 }
 
-static void writeForceNames(QPainter *p)
+static columnUnits forceUnits()
 {
     const unitSettings &units = unitSettings::instance();
-    writeNames(p, {notebook::symbol("N") + " [" + units.unitP() + "]", notebook::symbol("Q") + " [" + units.unitP() + "]", notebook::symbol("M") + " [" + units.unitM() + "]"},
+    return {units.force(), units.force(), units.moment()};
+}
+
+static void writeForceNames(QPainter *p)
+{
+    writeNames(p, {notebook::symbol("N"), notebook::symbol("Q"), notebook::symbol("M")}, forceUnits(),
                {color(Colin::C_Np), color(Colin::C_Qp), color(Colin::C_Mp)});
 }
 
 static void writeForces(QPainter *p, const Structure *tw, const QString &where, const int &beam, const double &x)
 {
-    writeValues(p, tw, where, 'f', [=](const Result &r) -> std::array<double, 3>
+    writeValues(p, tw, where, forceUnits(), 'f', [=](const Result &r) -> std::array<double, 3>
                 {
                     const BeamResult &b = r.beams.at(beam);
-                    return {b.N(x) * PPREFIX, b.Q(x) * PPREFIX, b.M(x) * MPREFIX}; });
+                    return {b.N(x), b.Q(x), b.M(x)}; });
 }
 
 static void writeReactions(QPainter *p, const Structure *tw, const int &node)
 {
-    const unitSettings &units = unitSettings::instance();
     p->translate(0, gap);
-    writeNames(p, {notebook::symbol("A", "x") + " [" + units.unitP() + "]", notebook::symbol("A", "z") + " [" + units.unitP() + "]", notebook::symbol("A", phi) + " [" + units.unitM() + "]"},
+    writeNames(p, {notebook::symbol("A", "x"), notebook::symbol("A", "z"), notebook::symbol("A", phi)}, forceUnits(),
                QList<QColor>(3, color(Colin::C_Reaction)));
-    writeValues(p, tw, "", 'f', [=](const Result &r) -> std::array<double, 3>
+    writeValues(p, tw, "", forceUnits(), 'f', [=](const Result &r) -> std::array<double, 3>
                 {
                     const NodeResult &n = r.nodes.at(node);
-                    return {n.ax * PPREFIX, n.az * PPREFIX, n.am * MPREFIX}; });
+                    return {n.ax, n.az, n.am}; });
 }
 
-// u, w and phi in rad
 static void writeDeformation(QPainter *p, const Structure *tw, const auto &values)
 {
+    const columnUnits units = {{{"m"}, {"m"}, {QChar(0x00B0), ANGLEPREFIX}}};
     p->translate(0, gap);
-    writeNames(p, {notebook::symbol("u") + " [m]", notebook::symbol("w") + " [m]", notebook::symbol(phi) + " [" + degree + "]"},
+    writeNames(p, {notebook::symbol("u"), notebook::symbol("w"), notebook::symbol(phi)}, units,
                QList<QColor>(3, p->pen().color()));
-    writeValues(p, tw, "", 'g', [&](const Result &r)
-                {
-                    std::array<double, 3> v = values(r);
-                    v[2] *= ANGLEPREFIX;
-                    return v; });
+    writeValues(p, tw, "", units, 'g', values);
 }
 
 // an empty pixmap with the size in the units of the widget
@@ -453,11 +459,11 @@ static void paintNode(QPainter *p, const Structure *tw, const int &node, const Q
     for(const Result *r : tw->activeResults()) // 0 without a support
     {
         const double Ax = r->nodes.at(node).ax, Az = r->nodes.at(node).az, Am = r->nodes.at(node).am;
-        if(hasArrow(Ax * PPREFIX))
+        if(hasForceArrow(Ax))
             drawForce(p, QPointF(-RStart, 0), QPointF(-s.length(Ax), 0), Ax < 0);
-        if(hasArrow(Az * PPREFIX))
+        if(hasForceArrow(Az))
             drawForce(p, QPointF(0, RStart), QPointF(0, s.length(Az)), Az > 0);
-        if(hasArrow(Am * MPREFIX))
+        if(hasMomentArrow(Am))
             drawMoment(p, s, QPointF(), RpStart, -90, Am);
     }
 }
@@ -557,7 +563,7 @@ QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, cons
     const QPixmap picture = drawing(w, beamDrawingHeight, [&](QPainter *p)
                                     { paintBeam(p, tw, beam, x); });
     const int rows = 2 + 2 * valueRows(tw);
-    return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', PRECISION), picture, nameWidth(tw, ""), rows * rowHeight() + gap,
+    return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', unitSettings::instance().precision()), picture, nameWidth(tw, ""), rows * rowHeight() + gap,
                    [&](QPainter *p)
                    { writeBeam(p, tw, beam, x); });
 }

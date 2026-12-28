@@ -9,8 +9,8 @@
 namespace notebook
 {
     QString number(const double &value);
-    QString text(const double &value, const char &format = 'f'); // rounded as in the settings
-    QString power(const int &exponent);                          // of 10
+    QString typeset(QString number);    // with a real minus and powers of 10
+    QString power(const int &exponent); // of 10
     QString symbol(const QString &name, const QString &index = QString());
     QSize size(const QString &html, const QFont &font);
     void draw(QPainter *p, const QRectF &rect, const QString &html); // in the middle, in the color of the pen

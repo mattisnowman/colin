@@ -5,6 +5,7 @@
 
 #include "colin_namespace.h"
 #include "page.h"
+#include "unitsettings.h"
 
 /* The materials or the cross sections of the library. It works like the lists of the
  * tree: a click edits a cell, and the last row adds a new one */
@@ -22,8 +23,7 @@ protected:
     struct number
     {
         QString name;
-        QString unit;
-        double factor; // the number of the library, multiplied by it, has this unit
+        Unit unit;
     };
 
     virtual QList<number> kinds() const = 0; // of the numbers

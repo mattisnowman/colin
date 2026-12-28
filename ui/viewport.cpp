@@ -283,11 +283,11 @@ void viewport::drawCursorAxes(QPainter *p)
         case catcher::CatchedOrthoLokal:
             text = tr("orthogonal: ");
             if(toDraw == Colin::drawBeam)
-                text += unitSettings::instance().text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalpos).length()) + " m";
+                text += Unit{"m"}.text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalpos).length());
             else
             {
                 const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(globalpos), Load::X);
-                text += unitSettings::instance().text(QLineF(tw->lastObjectClick(), globalpos).length() * v.factor / fabs(catcher::instance().loadScale(*tw))) + " " + v.unit;
+                text += v.unit.text(QLineF(tw->lastObjectClick(), globalpos).length() / fabs(catcher::instance().loadScale(*tw)));
             }
             break;
         case catcher::CatchedBeamEnd:

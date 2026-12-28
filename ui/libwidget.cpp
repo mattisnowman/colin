@@ -2,7 +2,6 @@
 
 #include "libwidget.h"
 #include "colinicons.h"
-#include "unitsettings.h"
 
 #include <algorithm>
 
@@ -31,7 +30,7 @@ void libTable::refresh()
 
     QStringList titles;
     for(const number &n : all)
-        titles.append(n.name + " [" + n.unit + "]");
+        titles.append(n.name + " [" + n.unit.name + "]");
     setValues(titles);
 
     QFont bold(font());
@@ -46,7 +45,7 @@ void libTable::refresh()
             texts = {"#" + QString::number(i), entries.at(i)};
             const QList<double> n = numbers(i);
             for(int j = 0; j < n.size(); j++)
-                texts.append(unitSettings::instance().shortText(n.at(j) * all.at(j).factor));
+                texts.append(unitSettings::instance().shortText(n.at(j) * all.at(j).unit.factor));
         }
         for(int j = 0; j < columnCount(); j++)
         {
@@ -83,7 +82,7 @@ void libTable::change(const int &row, const int &column)
     else
     {
         double &value = n[column - firstValue];
-        value = unitSettings::toNumber(text, &ok) / kinds().at(column - firstValue).factor;
+        value = unitSettings::toNumber(text, &ok) / kinds().at(column - firstValue).unit.factor;
         ok = ok && value > 0;
     }
 
@@ -139,9 +138,9 @@ protected:
     QList<number> kinds() const override
     {
         const unitSettings &units = unitSettings::instance();
-        return {{"A", units.unitA(), units.Aprefix()},
-                {"I", units.unitI(), units.Iprefix()},
-                {"h", units.unitH(), units.hprefix()}};
+        return {{"A", units.area()},
+                {"I", units.inertia()},
+                {"h", units.height()}};
     }
     QStringList names() const override { return LIB.crossSectionNames(); }
     QList<double> numbers(const int &i) const override
@@ -177,10 +176,9 @@ public:
 protected:
     QList<number> kinds() const override
     {
-        const unitSettings &units = unitSettings::instance();
-        return {{"E", units.unitE(), units.Eprefix()},
-                {QChar(0x03B1), "1/K", 1},
-                {QChar(0x03C1), "kg/m\u00b3", 1}};
+        return {{"E", unitSettings::instance().stress()},
+                {QChar(0x03B1), {"1/K"}},
+                {QChar(0x03C1), {"kg/m\u00b3"}}};
     }
     QStringList names() const override { return LIB.materialNames(); }
     QList<double> numbers(const int &i) const override
