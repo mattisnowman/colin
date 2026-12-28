@@ -30,7 +30,7 @@ public:
     // about the axes of the coordinate system
     bool symmetricX = false, symmetricY = false;
 
-    // First all parts, then their mirror images. A part that is symmetric itself has none
+    // First all parts, then the mirror images of all of them, also if they are on the axis
     QList<image> images() const;
     section whole() const; // the images as parts
 

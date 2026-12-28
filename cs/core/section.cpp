@@ -12,22 +12,12 @@ QList<image> section::images() const
         all.append({parts[i], i, 0});
     for(int i = 0; i < parts.size(); i++)
     {
-        QList<part> shapes = {parts[i]};
-        const auto add = [&](bool aboutX, bool aboutY)
-        {
-            const part m = parts[i].mirrored(aboutX, aboutY);
-            for(const part &p : shapes)
-                if(p.hasSameShape(m))
-                    return;
-            all.append({m, i, int(shapes.size())});
-            shapes.append(m);
-        };
         if(symmetricX)
-            add(true, false);
+            all.append({parts[i].mirrored(true, false), i, 1});
         if(symmetricY)
-            add(false, true);
+            all.append({parts[i].mirrored(false, true), i, symmetricX ? 2 : 1});
         if(symmetricX && symmetricY)
-            add(true, true);
+            all.append({parts[i].mirrored(true, true), i, 3});
     }
     return all;
 }

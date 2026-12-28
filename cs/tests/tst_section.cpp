@@ -779,22 +779,25 @@ void tst_section::symmetry()
     const auto symmetric = [](const QList<part> &parts, bool x, bool y)
     { return section{parts, x, y}; };
 
-    // half of an H with the web drawn as a whole: it is its own image
-    const part flange = rect(2, -3, 1, 6), web = rect(-2, -0.5, 4, 1);
+    // half of an H
+    const part flange = rect(2, -3, 1, 6), web = rect(0, -0.5, 2, 1);
     const section h = symmetric({flange, web}, false, true);
-    QCOMPARE(h.images().size(), 3);
-    QCOMPARE(h.images().last().number(), QString("1′"));
-    QVERIFY(same(h.values(), values({flange, web, rect(-3, -3, 1, 6)})));
+    QCOMPARE(h.images().size(), 4);
+    QCOMPARE(h.images().last().number(), QString("2′"));
+    QVERIFY(same(h.values(), values({flange, rect(-2, -0.5, 4, 1), rect(-3, -3, 1, 6)})));
     QCOMPARE(h.extent(), QRectF(-3, -3, 6, 6));
     QVERIFY(describeMistakes(h).isEmpty());
-    QCOMPARE(symmetric({flange, web}, true, true).images().size(), 3);
     const QString text = report(h, unit::all()[0], "");
     QVERIFY(!text.contains("′")); // the drawn half is counted twice
     QCOMPARE(text.count("because of the symmetry"), 2);
 
-    // it crosses the axis, but not in the middle
-    QCOMPARE(describeMistakes(symmetric({rect(-1, 0, 3, 1)}, false, true)),
-             QStringList("The areas #1, #1′ overlap, this is counted more than once."));
+    // what crosses the axis overlaps with its image, also in the middle
+    for(const part &p : {rect(-1, 0, 3, 1), rect(-1, 0, 2, 1), part(part::Circle, false, {{0, 0}, {1, 0}}), part::sector(false, {}, 1, 30, 390)})
+    {
+        const section s = symmetric({p}, false, true);
+        QVERIFY(near(s.values().A, 2 * p.area()));
+        QCOMPARE(describeMistakes(s), QStringList("The areas #1, #1′ overlap, this is counted more than once."));
+    }
 
     // every shape is reflected
     part turned = rect(3, 1, 2, 1);
@@ -815,6 +818,10 @@ void tst_section::symmetry()
     QVERIFY(near(maxRadius(corners), 1, 1e-3));
     quarter.parts += rounding(corners[0], 0.5);
     QVERIFY(near(quarter.values().A, 8 - (4 - M_PI) * 0.25));
+
+    // the rounding of the tip on the axis would be counted twice
+    const section roof = symmetric({polygon({{0, 0}, {2, 0}, {0, 2}})}, false, true);
+    QCOMPARE(findCorners(roof).size(), 1);
 
     // belongs to the file and can be undone
     document doc;

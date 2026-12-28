@@ -219,6 +219,8 @@ QList<corner> findCorners(const section &s)
     QList<corner> corners;
     for(const corner &c : allCorners(s.whole()))
     {
+        if(isImage(c, c)) // on the axis, its rounding would be counted twice
+            continue;
         const auto original = std::find_if(corners.begin(), corners.end(), [&](const corner &o)
                                            { return isImage(o, c); });
         if(original == corners.end())

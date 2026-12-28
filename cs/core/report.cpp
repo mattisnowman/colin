@@ -2,7 +2,6 @@
 
 #include "report.h"
 
-#include <QMap>
 #include <QRegularExpression>
 #include <QtMath>
 #include <cmath>
@@ -13,13 +12,11 @@ namespace
     {
     public:
         writer(const section &s, const unit &u) :
-            s(s), u(u), total(s.values())
+            s(s), u(u), total(s.values()), copies((s.symmetricX ? 2 : 1) * (s.symmetricY ? 2 : 1))
         {
             for(const part &p : s.parts)
                 for(const QPointF &c : p.cornerPoints())
                     size = qMax(size, length(c));
-            for(const image &m : s.images())
-                counts[m.original]++;
         }
 
         QString results() const;
@@ -33,8 +30,8 @@ namespace
         const section &s;
         const unit &u;
         const areaValues total;
-        QMap<int, int> counts; // of each part with its mirror images
-        double size = 0;       // to know what is only a rounding error
+        const int copies; // of each part, itself and its mirror images
+        double size = 0;  // to know what is only a rounding error
 
         QString n(double v, int power = 1) const { return u.text(std::abs(v) < 1e-12 * std::pow(size, power) ? 0 : v, power); }
         // to stand behind another sign
@@ -195,7 +192,7 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
         for(int k = 0; k < pieces.size(); k++)
         {
             const areaValues &v = pieces[k].values;
-            const int count = counts[i] * p.sign();
+            const int count = copies * p.sign();
             const double a = count * v.A;
             const QPointF d = v.c - total.c;
             const double values[9] = {a, a * v.c.x(), a * v.c.y(),
@@ -206,7 +203,7 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
                 sums[j] += values[j];
             QStringList name = {QString("<a href=\"%1\">#%2</a>").arg(QString::number(i), number(i, k))};
             if(symmetric)
-                name << QString::number(counts[i]);
+                name << QString::number(copies);
             const QString color = selection.contains(i) ? selectionColor : "";
             first += row(name + QStringList{n(a, 2), n(v.c.x()), n(v.c.y())} + cells(moments, [&](int j)
                                                                                      { return n(values[j], 3); }),
