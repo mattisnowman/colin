@@ -29,6 +29,7 @@ public:
     // the id of the button that is on, or the sum of the ids of all switches that are on
     int value() const;
     void setValue(const int &v);
+    int sliderValue() const { return slider->value(); }
 
 public slots:
     void setToolsEnabled(const bool &on); // gray but still visible

@@ -18,7 +18,7 @@
 #include "sectionpainter.h"
 #include "svgicons.h"
 
-static const double catchRange = 12, handleRange = 8; // pixels
+static const double handleRange = 8, dragRange = 24; // pixels
 
 canvas::canvas(document *doc, QWidget *parent) :
     QWidget(parent), doc(doc), lengthUnit(unit::all().first())
@@ -524,7 +524,7 @@ void canvas::mouseReleaseEvent(QMouseEvent *e)
     if(e->button() == Qt::RightButton)
         return;
     // a part or a radius can also be drawn with the button held down
-    if(e->button() == Qt::LeftButton && length(e->position() - pressed) > 2 * catchRange)
+    if(e->button() == Qt::LeftButton && length(e->position() - pressed) > dragRange)
     {
         if(drawn)
             click(e->position());

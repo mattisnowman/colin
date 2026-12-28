@@ -269,7 +269,9 @@ void MainWindow::initToolBar()
     snapPanel->addTool(canvas::Points, svgIcons::svgIcon(canvas::snapIcon(canvas::Points)), tr("points"));
     snapPanel->addTool(canvas::Orthogonal, svgIcons::svgIcon(canvas::snapIcon(canvas::Orthogonal)), tr("orthogonal"));
     snapPanel->setValue(QSettings().value("snap", canvas::Grid | canvas::Points | canvas::Orthogonal).toInt());
+    snapPanel->addSlider(tr("range"), "px", 10, 50, QSettings().value("catchRange", 15).toInt());
     connect(snapPanel, &toolPanel::valueChanged, this, &MainWindow::applySwitches);
+    connect(snapPanel, &toolPanel::sliderChanged, this, &MainWindow::applySwitches);
     connect(snapA, &QAction::toggled, snapPanel, &toolPanel::setToolsEnabled);
     connect(snapPanel, &QMenu::aboutToShow, tip, &QWidget::hide);
     QToolButton *snapButton = qobject_cast<QToolButton *>(bar->widgetForAction(snapA));
@@ -333,6 +335,7 @@ void MainWindow::applySwitches()
                              : tr("What you draw is added. Click to draw holes instead, or keep Shift pressed."));
     page->view()->setHole(hole);
     page->view()->setSnap(snapA->isChecked() ? snapPanel->value() : 0);
+    page->view()->setCatchRange(snapPanel->sliderValue());
     page->sideBar()->setVisible(treeA->isChecked());
 }
 
@@ -478,6 +481,7 @@ void MainWindow::saveSettings() const
     QSettings saved;
     saved.setValue("unit", unitIndex);
     saved.setValue("snap", snapPanel->value());
+    saved.setValue("catchRange", snapPanel->sliderValue());
     saved.setValue("MainWindow/geometry", saveGeometry());
     saved.setValue("MainWindow/tree", treeA->isChecked());
 }

@@ -8,6 +8,7 @@
 #include <QClipboard>
 #include <QInputDialog>
 #include <QPrinter>
+#include <QSlider>
 
 #include "mainwindow.h"
 #include "newslabel.h"
@@ -54,6 +55,7 @@ private:
         trigger("move");
     }
 
+    QAbstractButton *panelButton(const QString &tool, const QString &name) const { return uiTest::panelButton(window, action(tool), name); }
     void setSnap(const QString &to, bool on) const { uiTest::setSnap(window, action("snap"), to, on); }
 
     void add(const part &p) const { page()->doc()->add({p}, "add"); }
@@ -205,6 +207,24 @@ private slots:
         const bool off = !snapped();
         trigger("snap");
         QVERIFY(off);
+    }
+
+    void catchRange()
+    {
+        QSlider *range = panelButton("snap", "grid")->parentWidget()->findChild<QSlider *>();
+        const int before = range->value();
+        const auto width = [this]
+        {
+            draw("rectangle", {{0, 0}, {0.3 + 30 / view()->toPixels().m11(), 0.1}}); // 30 pixels beside the line
+            const double w = parts().last().bounds().width();
+            press(QKeySequence::Undo); // the next one would snap to it
+            return w;
+        };
+        range->setValue(20);
+        QVERIFY(width() > 0.3);
+        range->setValue(40);
+        QCOMPARE(width(), 0.3);
+        range->setValue(before);
     }
 
     void movePart()

@@ -32,6 +32,7 @@ public:
     bool escape();                                // stops the last thing the user started, false if there is none
     void setHole(bool on);
     void setSnap(int to) { snap = to; }
+    void setCatchRange(int pixels) { catchRange = pixels; }
     static QString snapIcon(int to); // its name
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation
@@ -107,6 +108,7 @@ private:
     std::optional<part::Type> tool;
     bool hole = false;
     int snap = 0;
+    int catchRange = 0;
     int snappedTo = 0; // one of them, what the last point was snapped to
     std::optional<part> drawn;
     int nextPoint = 0;
