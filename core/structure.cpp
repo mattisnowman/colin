@@ -661,8 +661,7 @@ void Structure::setLoadSetColor(const int &i, const QColor &color)
 
 int Structure::getCombinedSetByName(const QString &name) const
 {
-    const int i = getLoadSetIDbyName(name); // first, older files can have their own "gravity"
-    return i == -1 && name == LoadSet::gravitySet().name() ? LoadSet::gravity : i;
+    return name == LoadSet::gravitySet().name() ? LoadSet::gravity : getLoadSetIDbyName(name);
 }
 
 int Structure::addCombination(const Combination &n)

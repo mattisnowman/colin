@@ -41,12 +41,6 @@ static const Colin::Elements defaultElements[] = {
 
 static colorSettings loadColors()
 {
-    // Colin used to save all the colors, also the ones nobody has changed
-    QSettings settings;
-    for(const auto &[key, color] : {std::pair("colors/background", QColor(230, 230, 220)), std::pair("colors/grid", QColor(140, 140, 140))})
-        if(settings.value(key).value<QColor>() == color)
-            settings.remove(key);
-
     QList<colorSettings::entry> entries;
     for(int c = 0; c < int(std::size(defaultColors)); c++)
         entries.append({defaultColors[c].name, Colin::colorToString(Colin::Color(c)), defaultColors[c].light, defaultColors[c].dark});

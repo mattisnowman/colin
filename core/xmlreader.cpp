@@ -7,12 +7,9 @@ XmlReader::XmlReader(Structure *t)
     tw = t;
 }
 
-// The files of version 0.01 have other names for supports (bearing), load sets (bls),
-// combinations (cls) and cross sections (profile)
 bool XmlReader::isRoot(const QString &element) const
 {
-    const auto version = attributes().value("version");
-    return name() == element && (version == u"0.02" || version == u"0.01");
+    return name() == element && attributes().value("version") == u"0.02";
 }
 
 double XmlReader::number(const QString &name)
@@ -99,11 +96,11 @@ void XmlReader::readTw()
             readLoad();
         else if(name() == u"material")
             readMaterial();
-        else if(name() == u"crossSection" || name() == u"profile")
+        else if(name() == u"crossSection")
             readCrossSection();
-        else if(name() == u"loadSet" || name() == u"bls")
+        else if(name() == u"loadSet")
             readLoadSet();
-        else if(name() == u"combination" || name() == u"cls")
+        else if(name() == u"combination")
             readCombination();
         else
             skipCurrentElement();
@@ -115,7 +112,7 @@ void XmlReader::readNode()
     Node n(number("X"), number("Z"));
     while(readNextStartElement())
     {
-        if(name() == u"support" || name() == u"bearing")
+        if(name() == u"support")
             n.setSupport(readSupport());
         else
             skipCurrentElement();
@@ -129,7 +126,7 @@ void XmlReader::readBeam()
     s.setLeftNode(index("from", tw->node_n()));
     s.setRightNode(index("to", tw->node_n()));
     s.setMaterial(libraryIndex(materialMap, "material"));
-    s.setCrossSection(libraryIndex(crossSectionMap, attributes().hasAttribute("profile") ? "profile" : "crossSection"));
+    s.setCrossSection(libraryIndex(crossSectionMap, "crossSection"));
 
     while(readNextStartElement())
     {
@@ -164,25 +161,14 @@ void XmlReader::readLoad()
 {
     Load l = load();
     l.setBeam(index("position", l.isOnBeam() ? tw->beam_n() : tw->node_n()));
-    if(l.isDouble() && !l.has(Load::Phi) && l.M() != 0)
-    {
-        // in older files a double load has forces and a moment
-        if(l.Px() != 0 || l.Pz() != 0)
-            tw->commandInsert(tw->load_n(), Load(l.typ(), l.at(), l.Px(), l.Pz(), 0, l.set()));
-        l.setTyp(l.isLeft() ? Load::doubleMomentLeft : Load::doubleMomentRight);
-        l.setP(QPointF());
-    }
     tw->commandInsert(tw->load_n(), l);
     skipCurrentElement();
 }
 
 void XmlReader::readLoadSet()
 {
-    LoadSet b(attributes().value("name").toString(),
-              QColor(attributes().value("color").toString()));
-    if(!b.color().isValid()) // files of colin2 have no colors
-        b.setColor(LoadSet::standardColor(tw->loadSet_n()));
-    tw->commandInsert(tw->loadSet_n(), b);
+    tw->commandInsert(tw->loadSet_n(), LoadSet(attributes().value("name").toString(),
+                                               QColor(attributes().value("color").toString())));
     skipCurrentElement();
 }
 
@@ -191,9 +177,9 @@ void XmlReader::readCombination()
     Combination c(attributes().value("name").toString());
     while(readNextStartElement())
     {
-        if(name() == u"loadSet" || name() == u"lschild")
+        if(name() == u"loadSet")
         {
-            const int b = tw->getCombinedSetByName(attributes().value(name() == u"loadSet" ? "name" : "blsName").toString());
+            const int b = tw->getCombinedSetByName(attributes().value("name").toString());
             if(b != -1)
                 c.addLoadSet(b, number("factor"));
         }
@@ -224,11 +210,7 @@ Support XmlReader::readSupport()
 
 void XmlReader::readMaterial()
 {
-    const QString name = attributes().value("name").toString();
-    const int known = LIB.IndexFromMaterialByName(name);
-    // older files have no density, they get the one of the library
-    const double rho = known >= 0 && !attributes().hasAttribute("rho") ? LIB.material(known).rho() : number("rho");
-    const Material m(number("E"), number("alphaT"), rho, name);
+    const Material m(number("E"), number("alphaT"), number("rho"), attributes().value("name").toString());
     materialMap.insert(m.name(), LIB.addMissing(m));
     skipCurrentElement();
 }

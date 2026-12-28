@@ -283,8 +283,6 @@ private slots:
     void loadWithoutLoadSet();
     void editLibrary();
     void openWithOtherLibrary();
-    void openWithoutDensity();
-    void openOldDoubleLoad();
     void openGivesTheSameNumbers();
     void copySelection();
     void deleteSelection();
@@ -303,7 +301,6 @@ private slots:
     void damagedFiles_data();
     void damagedFiles();
     void unknownMaterial();
-    void oldNames();
     void beamWithoutLength();
     void runsAsThread();
     void replacedCalculationIsIgnored();
@@ -2155,49 +2152,6 @@ void tst_structure::openWithOtherLibrary()
     LIB.editCrossSection(p, CrossSection(A, I, 0.2, "profile"));
 }
 
-void tst_structure::openWithoutDensity()
-{
-    // files of older versions: the material of the library is used, not a second one
-    structure s;
-    s.beam(s.node(0, 0), s.node(1, 0));
-    QByteArray file = save(s.tw);
-    file.replace(" rho=\"7850\"", "");
-    QVERIFY(!file.contains("rho"));
-
-    Structure opened;
-    QVERIFY(open(&opened, file));
-    QCOMPARE(opened.beam(0).material().name(), QString("steel"));
-    QCOMPARE(opened.beam(0).material().rho(), rho);
-}
-
-void tst_structure::openOldDoubleLoad()
-{
-    // one load with forces and a moment, it is a double force and a double moment now
-    structure s(0.3);
-    const int a = s.node(0, 0), b = s.node(l, 0);
-    s.clamp(a);
-    s.clamp(b);
-    s.beam(a, b, 1);
-    s.tw.setJoint(0, 5, true);
-    s.load(Load::doubleLoadLeft, 0, vec(0, P, 0));
-    s.load(Load::doubleLoadRight, 0, vec(0, 0, M));
-    s.load(Load::doubleLoadLeft, 0, vec(P, 2 * P, M));
-    QVERIFY(s.solve());
-
-    structure opened(0.3);
-    QVERIFY(open(&opened.tw, save(s.tw)));
-    const Load::form types[] = {Load::doubleLoadLeft, Load::doubleMomentRight, Load::doubleLoadLeft, Load::doubleMomentLeft};
-    QCOMPARE(opened.tw.load_n(), 4);
-    for(int i = 0; i < 4; i++)
-    {
-        QVERIFY(opened.tw.load(i).typ() == types[i]);
-        for(const Load::component c : {Load::X, Load::Z, Load::Phi})
-            QVERIFY(opened.tw.load(i).has(c) || opened.tw.load(i).value(c) == 0);
-    }
-    QVERIFY(opened.solve());
-    QVERIFY(difference(opened.results(), s.results()) < 1e-8);
-}
-
 void tst_structure::openGivesTheSameNumbers()
 {
     structure s(0.3); // gives numbers with many digits
@@ -2631,36 +2585,6 @@ void tst_structure::unknownMaterial()
         structure damaged;
         QVERIFY(!open(&damaged.tw, QByteArray(data).replace(name, name + "not ")));
     }
-}
-
-void tst_structure::oldNames()
-{
-    // files before version 0.02
-    structure s;
-    frame(s);
-    addSets(s);
-    s.tw.addCombination(combination("all", 1, 1.5, 0));
-    const QByteArray data = save(s.tw);
-    QString old = data;
-    const QList<std::pair<QString, QString>> names = {
-        {"\"0.02\"", "\"0.01\""},
-        {"<loadSet name=\"", "<lschild blsName=\""},
-        {"<combination", "<cls"},
-        {"</combination", "</cls"},
-        {"<support", "<bearing"},
-        {"</support", "</bearing"},
-        {"<crossSection", "<profile"},
-        {" crossSection=", " profile="}};
-    for(const auto &[now, before] : names)
-    {
-        QVERIFY(old.contains(now));
-        old.replace(now, before);
-    }
-    // a load set outside of a combination has a color
-    old.replace(QRegularExpression("<lschild blsName=(\"[^\"]*\" color)"), "<bls name=\\1");
-    structure copy;
-    QVERIFY(open(&copy.tw, old.toUtf8()));
-    QCOMPARE(save(copy.tw), data);
 }
 
 void tst_structure::beamWithoutLength()
