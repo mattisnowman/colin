@@ -23,7 +23,7 @@ drawSelectionWidget::drawSelectionWidget(int _id, QWidget *parent) :
 QList<drawSelectionWidget::cell> drawSelectionWidget::cells() const
 {
     const Colin::Element results[] = {Colin::u, Colin::N, Colin::Q, Colin::M};
-    const Colin::Element parts[] = {Colin::node, Colin::nload, Colin::support, Colin::joint};
+    const Colin::Element parts[] = {Colin::nload, Colin::support, Colin::joint};
     const int h = selectorBox::height(fontMetrics());
 
     QList<cell> c;
@@ -96,9 +96,6 @@ void drawSelectionWidget::paintEvent(QPaintEvent *)
         case Colin::M:
             drawLetter(&p, c.rect, tr("M"), Colin::C_Mp, active);
             continue;
-        case Colin::node:
-            icon = colinIcons::instance().icon(Colin::drawNode);
-            break;
         case Colin::nload:
             icon = colinIcons::instance().icon(Colin::drawNLoad);
             break;

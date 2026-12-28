@@ -774,6 +774,25 @@ private slots:
         QVERIFY(!structure().isCalculated());
     }
 
+    void displacedStructure() // only a part of u
+    {
+        drawBeamWithLoads();
+        const auto picture = [&](const Colin::Elements &elements)
+        {
+            QImage image(view()->size(), QImage::Format_RGB32);
+            image.fill(Qt::white);
+            QPainter p(&image);
+            structPainter().drawStruct(structure(), &p, view()->globalMatrix(), elements);
+            return image;
+        };
+        const Colin::Elements parts = Colin::node | Colin::joint; // calculating changes the scale of the loads
+        const QImage before = picture(parts);
+        trigger("calculate");
+        QTRY_VERIFY(structure().isCalculated());
+        QCOMPARE(picture(parts), before);
+        QVERIFY(picture(parts | Colin::u) != before);
+    }
+
     void calculationPage()
     {
         const QWidget *calculation = page()->sideBar()->widget(1);

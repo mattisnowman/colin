@@ -377,11 +377,11 @@ void structPainter::drawHotSpot(const QPointF &po)
 void structPainter::drawNode(const Node &n, const int &i)
 {
     const QPointF po = trm.map(n.toQPointF());
-    const bool isMoved = drawResults && toDraw.testFlag(Colin::node);
+    const bool isMoved = drawResults && toDraw.testFlag(Colin::u);
     if(!isMoved && !n.hasSupport() && !isVisible(QRectF(po, po))) // the reactions can be long
         return;
     if(n.hasSupport())
-        drawSupport(n.support(), po, drawResults && toDraw.testFlag(Colin::u));
+        drawSupport(n.support(), po, isMoved);
 
     if(setHalo(n.isSelected()))
         p->drawEllipse(po, nodeRad, nodeRad);
