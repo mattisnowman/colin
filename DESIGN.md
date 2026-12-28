@@ -160,7 +160,8 @@ them: for light and dark, and with heavier lines in `small/`.
 - It has one consistent system of units: N or kN, m and rad.
 - Few colors: in a matrix only the row and the column at the mouse. Colored names
   everywhere were too much.
-- The page and the drawing are linked, each shows what is chosen in the other one.
+- The page and the drawing are linked, each shows what is chosen in the other one, with
+  the same names: the row of a stiffness is a force, the column a displacement.
 - Readers are bachelor students: technical and short, not childish. No "books do it
   like this" without a source.
 - Colin-cs has a formula for every shape and the parallel axis theorem, nothing

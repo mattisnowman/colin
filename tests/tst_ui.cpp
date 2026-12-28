@@ -783,8 +783,23 @@ private slots:
         trigger("calculate");
         const auto matrices = calculation->findChildren<matrixView *>();
         QVERIFY(!matrices.isEmpty());
-        QTRY_VERIFY(std::any_of(matrices.begin(), matrices.end(), [](const matrixView *m)
-                                { return m->isVisible() && m->get().columns.size() == 6; })); // k of the beam
+        const auto isStiffness = [](const matrixView *m)
+        { return m->isVisible() && m->get().columns.size() == 6 && m->get().rows.first().force; };
+        QTRY_VERIFY(std::any_of(matrices.begin(), matrices.end(), isStiffness));
+
+        // the row is a force, the column a displacement
+        matrixView *k = *std::find_if(matrices.begin(), matrices.end(), isStiffness);
+        calculationMarks marks;
+        connect(k, &matrixView::pointed, this, [&](const calculationMarks &m)
+                { marks = m; });
+        emit k->entered(k->model()->index(1, 2));
+        QCOMPARE(marks.forces, QList<Dof>({{-1, 0, 1}}));
+        QCOMPARE(marks.displacements, QList<Dof>({{-1, 0, 2}}));
+        QCOMPARE(marks.dofs().size(), 2);
+        emit k->entered(k->model()->index(1, 1));
+        QCOMPARE(marks.forces, marks.displacements);
+        QCOMPARE(marks.dofs().size(), 1); // one arrow with both names
+        k->disconnect(this);
     }
 };
 

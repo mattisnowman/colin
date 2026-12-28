@@ -485,7 +485,7 @@ void calculationView::point(const calculationMarks &marks, const QString &text)
     tooltip->adjustSize();
     tooltip->place();
     tooltip->setVisible(!text.isEmpty());
-    emit pointed(marks.dofs.isEmpty() && marks.beams.isEmpty() ? movable : marks);
+    emit pointed(marks.dofs().isEmpty() && marks.beams.isEmpty() ? movable : marks);
 }
 
 // the structure is just being changed. The new results can be there before
@@ -591,7 +591,7 @@ void calculationView::chooseMarked()
 
 void calculationView::selectBeam(const int &i)
 {
-    select({{}, {i}});
+    select({.beams = {i}});
 }
 
 void calculationView::selectLoad(const int &i)
@@ -618,7 +618,7 @@ void calculationView::select(const calculationMarks &marks)
             tw->selectBeam(b, true);
         if(marks.beams.isEmpty())
         {
-            for(const Dof &d : marks.dofs)
+            for(const Dof &d : marks.dofs())
             {
                 if(d.beam < 0)
                     tw->selectNode(d.node, true);
@@ -851,7 +851,7 @@ void calculationView::showStability()
     const int i = tw->steps().movable;
     movable = {};
     if(i >= 0)
-        movable = {{dofs[i]}, {}, true};
+        movable = {.displacements = {dofs[i]}, .unstable = true};
     point({}, QString());
 
     const QString text = n < 0 ? tr("<b><i>n</i> &lt; 0: unstable.</b> There are not enough supports or beams, or too many hinges.") : n == 0 ? tr("<b><i>n</i> = 0: statically determinate</b>, if it is stable. "

@@ -267,14 +267,12 @@ calculationMarks matrixView::marksOf(const QModelIndex &index) const
     if(m.dof)
     {
         if(const Dof *d = m.dof(index.row(), index.column()))
-            marks.dofs.append(*d);
+            marks.displacements.append(*d);
     }
     else
     {
-        marks.dofs = m.rows.at(index.row()).dofs;
-        for(const Dof &d : m.columns.at(index.column()).dofs)
-            if(!marks.dofs.contains(d))
-                marks.dofs.append(d);
+        for(const matrix::line &line : {m.rows.at(index.row()), m.columns.at(index.column())})
+            (line.force ? marks.forces : marks.displacements) += line.dofs;
     }
     if(m.beams)
         marks.beams = m.beams(index.row(), index.column());

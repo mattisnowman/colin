@@ -14,9 +14,19 @@
 // a part of the calculation, to be shown in the structure
 struct calculationMarks
 {
-    QList<Dof> dofs;
-    QList<int> beams;
-    bool unstable = false; // nothing holds the dofs
+    QList<Dof> displacements = {};
+    QList<Dof> forces = {}; // on the diagonal of K the same as the displacements
+    QList<int> beams = {};
+    bool unstable = false; // nothing holds the displacements
+
+    QList<Dof> dofs() const // each one only once
+    {
+        QList<Dof> all;
+        for(const Dof &d : displacements + forces)
+            if(!all.contains(d))
+                all.append(d);
+        return all;
+    }
 };
 
 class structPainter

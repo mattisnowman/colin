@@ -241,16 +241,23 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
     setHalo(true, 5 * beamWidth);
     for(const int &i : marks.beams)
         p->drawLine(trm.map(t.beam(i).toQLineF()));
+    const QList<Dof> dofs = marks.dofs();
     QSet<int> nodes; // each one only once, the halo is transparent
-    for(const Dof &d : marks.dofs)
+    for(const Dof &d : dofs)
         if(d.beam < 0)
             nodes.insert(d.node);
     for(const int &i : nodes)
         p->drawEllipse(trm.map(t.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
 
-    for(const Dof &d : marks.dofs)
+    for(const Dof &d : dofs)
     {
         p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : drawing::axisColor(d.direction % 3), beamWidth));
+        QStringList names;
+        if(marks.forces.contains(d))
+            names << notebook::symbol(d.symbol(true), d.index(true));
+        if(marks.displacements.contains(d))
+            names << notebook::symbol(d.symbol(), d.index());
+        const QString name = names.join(", ");
         const double length = 50, gap = 8;
         p->save();
         if(d.beam < 0)
@@ -270,13 +277,13 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
         if(d.direction % 3 == 2)
         {
             drawArcArrow(p, QPointF(0, 0), length / 2, -60, 120, headLength);
-            drawLabel(QPointF(length / 2 + 4, 0), QPointF(1, 0), notebook::symbol(d.symbol(), d.index()));
+            drawLabel(QPointF(length / 2 + 4, 0), QPointF(1, 0), name);
         }
         else
         {
             const QPointF axis = d.direction % 3 == 0 ? QPointF(1, 0) : QPointF(0, 1);
             drawing::drawArrow(p, axis * gap, axis * length, headLength);
-            drawLabel(axis * (length + 4), axis, notebook::symbol(d.symbol(), d.index()));
+            drawLabel(axis * (length + 4), axis, name);
         }
         p->restore();
     }
