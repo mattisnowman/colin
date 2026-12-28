@@ -2341,6 +2341,16 @@ def _select():
     return select_icon()
 
 
+@icon('prof_plus')
+def _prof_plus():
+    return with_plus(scaled(_prof(), 0.8, 0.8, 0.8))
+
+
+@icon('mat_plus')
+def _mat_plus():
+    return with_plus(scaled(_mat(), 0.85, -1.0, -1.0))
+
+
 def move_icon(edge=2.5, reach=13.8, beam_w=-0.06, fillet=0.0):
     """Two beams crossing corner to corner, each end in a triangular head
     whose sides lie along the icon's edges; edge and reach give where the

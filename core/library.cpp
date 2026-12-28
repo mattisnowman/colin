@@ -121,10 +121,28 @@ void Library::saveSettings() const
     }
 }
 
+QList<Material> Library::standardMaterials()
+{
+    // steel: EN 1993-1-1, 3.2.6
+    // https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.1.2005.pdf
+    // concrete C30/37: EN 1992-1-1, table 3.1 and 3.1.3(5)
+    // https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf
+    // timber C24 parallel to the grain: EN 338, table 1, printed in "Design of timber structures", volume 2, table 3.3
+    // https://www.swedishwood.com/siteassets/5-publikationer/pdfer/sw-design-of-timber-structures-vol2-2022.pdf
+    // expansion parallel to the grain: EN 1991-1-5, table C.1
+    // https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.5.2003.pdf
+    // densities: EN 1991-1-1, annex A, concrete with the usual reinforcement
+    // https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf
+    return {{2.1e11, 1.2e-5, 7850, "steel"},
+            {3.3e10, 1e-5, 2500, "concrete"},
+            {1.1e10, 5e-6, 420, "timber"}};
+}
+
 void Library::setUp()
 {
     if(crossSection_n() < 1)
         addCrossSection(CrossSection(1.06e-2, 1.126e-4, 0.24, "HEB 240"));
     if(material_n() < 1)
-        addMaterial(Material(2.1e11, 1.2e-5, 7850, "steel"));
+        for(const Material &m : standardMaterials())
+            addMaterial(m);
 }

@@ -64,6 +64,8 @@ public:
     int addMissing(Material m);
     int addMissing(CrossSection p);
 
+    static QList<Material> standardMaterials();
+
     // of new beams
     void setCurrentMaterial(const int &i) { currentM = i; }
     void setCurrentCrossSection(const int &i) { currentP = i; }

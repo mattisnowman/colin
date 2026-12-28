@@ -44,6 +44,7 @@
         <file>dark/load_scale.svg</file>
         <file>dark/magnet.svg</file>
         <file>dark/mat.svg</file>
+        <file>dark/mat_plus.svg</file>
         <file>dark/middle.svg</file>
         <file>dark/moment.svg</file>
         <file>dark/moment_plus.svg</file>
@@ -63,6 +64,7 @@
         <file>dark/plus.svg</file>
         <file>dark/plus_on.svg</file>
         <file>dark/prof.svg</file>
+        <file>dark/prof_plus.svg</file>
         <file>dark/redo.svg</file>
         <file>dark/rotation.svg</file>
         <file>dark/save.svg</file>
@@ -131,6 +133,7 @@
         <file>dark/small/load_scale.svg</file>
         <file>dark/small/magnet.svg</file>
         <file>dark/small/mat.svg</file>
+        <file>dark/small/mat_plus.svg</file>
         <file>dark/small/middle.svg</file>
         <file>dark/small/moment.svg</file>
         <file>dark/small/moment_plus.svg</file>
@@ -150,6 +153,7 @@
         <file>dark/small/plus.svg</file>
         <file>dark/small/plus_on.svg</file>
         <file>dark/small/prof.svg</file>
+        <file>dark/small/prof_plus.svg</file>
         <file>dark/small/redo.svg</file>
         <file>dark/small/rotation.svg</file>
         <file>dark/small/save.svg</file>
@@ -218,6 +222,7 @@
         <file>light/load_scale.svg</file>
         <file>light/magnet.svg</file>
         <file>light/mat.svg</file>
+        <file>light/mat_plus.svg</file>
         <file>light/middle.svg</file>
         <file>light/moment.svg</file>
         <file>light/moment_plus.svg</file>
@@ -237,6 +242,7 @@
         <file>light/plus.svg</file>
         <file>light/plus_on.svg</file>
         <file>light/prof.svg</file>
+        <file>light/prof_plus.svg</file>
         <file>light/redo.svg</file>
         <file>light/rotation.svg</file>
         <file>light/save.svg</file>
@@ -305,6 +311,7 @@
         <file>light/small/load_scale.svg</file>
         <file>light/small/magnet.svg</file>
         <file>light/small/mat.svg</file>
+        <file>light/small/mat_plus.svg</file>
         <file>light/small/middle.svg</file>
         <file>light/small/moment.svg</file>
         <file>light/small/moment_plus.svg</file>
@@ -324,6 +331,7 @@
         <file>light/small/plus.svg</file>
         <file>light/small/plus_on.svg</file>
         <file>light/small/prof.svg</file>
+        <file>light/small/prof_plus.svg</file>
         <file>light/small/redo.svg</file>
         <file>light/small/rotation.svg</file>
         <file>light/small/save.svg</file>

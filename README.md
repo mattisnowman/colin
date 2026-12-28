@@ -25,7 +25,7 @@ forces. Point at a value and the drawing shows what it means.
 - load sets and combinations
 - results after every change, also while you drag a node
 - all results as tables, to paste them into a spreadsheet or a document
-- a library of materials and cross sections
+- a library of materials and cross sections, with IPE, HEA and HEB
 - the degree of static indeterminacy, and what moves if the structure is unstable
 
 Colin uses the linear theory of slender beams: small displacements, elastic material, no

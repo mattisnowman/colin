@@ -2,6 +2,7 @@
 
 #include "libwidget.h"
 #include "colinicons.h"
+#include "standardcrosssections.h"
 
 #include <algorithm>
 
@@ -11,14 +12,16 @@
 
 libTable::libTable(const QString &icon, QWidget *parent) :
     pageList(parent),
+    standard(new QMenu(this)),
     icon(icon)
 {
     connect(this, &libTable::itemClicked, this, [this](QTableWidgetItem *cell)
             {
                 if(cell->flags() & Qt::ItemIsEditable)
-                    editItem(cell); });
+                    editItem(cell);
+                else if(cell->row() == names().size() && cell->column() == iconColumn)
+                    standard->popup(viewport()->mapToGlobal(visualItemRect(cell).bottomLeft())); });
     connect(this, &libTable::cellChanged, this, &libTable::change);
-    connect(this, &libTable::currentCellChanged, this, &libTable::choose);
     connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &libTable::refresh);
 }
 
@@ -58,7 +61,7 @@ void libTable::refresh()
                 cell->setFlags(cell->flags() | Qt::ItemIsEditable);
             cell->setForeground(isNew ? palette().brush(QPalette::Disabled, QPalette::Text) : QBrush());
         }
-        item(i, iconColumn)->setIcon(svgIcons::svgIcon(isNew ? "plus" : icon));
+        item(i, iconColumn)->setIcon(svgIcons::svgIcon(isNew ? icon + "_plus" : icon));
         item(i, nameColumn)->setFont(i == current() ? bold : font());
     }
 }
@@ -89,15 +92,14 @@ void libTable::change(const int &row, const int &column)
     if(ok)
     {
         write(row, name, n);
-        setCurrent(row);
+        if(isNew)
+            setCurrent(row);
     }
     refresh(); // a wrong input is replaced by the old value
 }
 
 void libTable::choose(const int &row)
 {
-    if(row < 0 || row >= names().size())
-        return;
     setCurrent(row);
     refresh();
 }
@@ -105,6 +107,10 @@ void libTable::choose(const int &row)
 void libTable::contextMenuEvent(QContextMenuEvent *e)
 {
     QMenu menu(this);
+    const int row = rowAt(e->pos().y());
+    menu.addAction(tr("use for new beams"), this, [=, this]
+                   { choose(row); })
+        ->setEnabled(row >= 0 && row < names().size());
     QAction *a = menu.addAction(tr("delete"), this, &libTable::removeSelected);
     // the beams of the open files know their material and cross section by the index
     a->setEnabled(removable);
@@ -131,6 +137,13 @@ public:
         connect(&LIB, &Library::crossSectionAdded, this, &libTable::refresh);
         connect(&LIB, &Library::crossSectionEdited, this, &libTable::refresh);
         connect(&LIB, &Library::crossSectionRemoved, this, &libTable::refresh);
+        for(const auto &[name, series] : standardCrossSections().asKeyValueRange())
+        {
+            QMenu *sizes = standard->addMenu(name);
+            for(const CrossSection &c : series)
+                sizes->addAction(c.name(), this, [=, this]
+                                 { choose(LIB.addMissing(c)); });
+        }
         refresh();
     }
 
@@ -170,6 +183,9 @@ public:
         connect(&LIB, &Library::materialAdded, this, &libTable::refresh);
         connect(&LIB, &Library::materialEdited, this, &libTable::refresh);
         connect(&LIB, &Library::materialRemoved, this, &libTable::refresh);
+        for(const Material &m : LIB.standardMaterials())
+            standard->addAction(m.name(), this, [=, this]
+                                { choose(LIB.addMissing(m)); });
         refresh();
     }
 
@@ -214,7 +230,7 @@ libWidget::libWidget(QWidget *parent) :
     addList(0, tr("Cross sections"), new crossSectionTable(this));
     addList(1, tr("Materials"), new materialTable(this));
 
-    QLabel *hint = new QLabel(tr("New beams get the bold ones. Deleting is only possible while all open files are new and empty."), this);
+    QLabel *hint = new QLabel(tr("Press the green plus to add a standard cross section or write in the new row to add a custom one. New beams get the bold ones, right click a row to change that. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);
     layout->addWidget(hint, 2, 0, 1, -1);
 }

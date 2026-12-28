@@ -171,14 +171,25 @@ private:
         trigger(action);
     }
 
+    static void fillLibrary()
+    {
+        LIB.addMissing(Material(1.1e10, 5e-6, 420, "timber"));
+        LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
+    }
+
+    static void click(libTable *table, int row, int column)
+    {
+        const QRect cell = table->visualRect(table->model()->index(row, column));
+        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, cell.center());
+    }
+
 private slots:
     void initTestCase()
     {
         window = new MainWindow;
         window->resize(1280, 800);
         window->show();
-        LIB.addMaterial(Material(1.1e10, 5e-6, 420, "timber"));
-        LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
+        fillLibrary();
     }
 
     void cleanupTestCase() { delete window; }
@@ -194,6 +205,20 @@ private slots:
     }
 
     void texts() { uiTest::checkTexts(); }
+
+    void useForNewBeams()
+    {
+        trigger("library");
+        libTable *table = window->findChild<libWidget *>()->findChild<libTable *>();
+        click(table, 1, pageList::nameColumn);
+        QCOMPARE(LIB.currentCrossSection(), 0);
+        const QPoint cell = table->visualRect(table->model()->index(1, pageList::nameColumn)).center();
+        uiTest::chooseInMenu("use for new beams");
+        QContextMenuEvent e(QContextMenuEvent::Mouse, cell, table->viewport()->mapToGlobal(cell));
+        QApplication::sendEvent(table->viewport(), &e);
+        QCOMPARE(LIB.currentCrossSection(), 1);
+        LIB.setCurrentCrossSection(0);
+    }
 
     // drawing
 
@@ -856,6 +881,31 @@ private slots:
         QVERIFY(rows.contains("#1\t2\t0\t-3.265\t0"));
         QVERIFY(rows.contains("#0\tmax Q\t0\t0\t3.265\t0\t2"));
         QVERIFY(rows.contains("#0\tmax M\t2.000\t0\t0\t3.265\t2"));
+    }
+
+    void addStandardCrossSection()
+    {
+        const int before = LIB.crossSection_n(), current = LIB.currentCrossSection();
+        const auto add = [this](const QString &name)
+        {
+            for(const QMenu *series : window->findChild<libWidget *>()->findChildren<QMenu *>())
+                for(QAction *size : series->actions())
+                    if(size->text() == name)
+                        size->trigger();
+            QCOMPARE(LIB.crossSection(LIB.currentCrossSection()).name(), name); // new beams get it
+        };
+        add("IPE 400");
+        QCOMPARE(LIB.crossSection_n(), before + 1);
+        QCOMPARE(LIB.crossSection("IPE 400").h(), 0.4);
+        add("HEB 240"); // it is already there
+        add("IPE 400");
+        QCOMPARE(LIB.crossSection_n(), before + 1);
+        LIB.setCurrentCrossSection(current);
+
+        trigger("library");
+        click(window->findChild<libWidget *>()->findChild<libTable *>(), before + 1, pageList::iconColumn);
+        QVERIFY(QApplication::activePopupWidget()); // the plus opens the menu
+        QApplication::activePopupWidget()->close();
     }
 
     void calculationPage()

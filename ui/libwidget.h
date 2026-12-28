@@ -7,6 +7,8 @@
 #include "page.h"
 #include "unitsettings.h"
 
+class QMenu;
+
 /* The materials or the cross sections of the library. It works like the lists of the
  * tree: a click edits a cell, and the last row adds a new one */
 class libTable : public pageList
@@ -38,9 +40,11 @@ protected:
 
     void contextMenuEvent(QContextMenuEvent *e) override;
 
+    void choose(const int &row); // for new beams
+    QMenu *standard;             // what can be added with the plus
+
 private slots:
     void change(const int &row, const int &column); // after the user has edited a cell
-    void choose(const int &row);
     void removeSelected();
 
 private:
