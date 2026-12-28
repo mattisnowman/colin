@@ -102,6 +102,29 @@ QIcon svgIcons::svgIcon(const QString &name)
     return QIcon(new svgIconEngine(name));
 }
 
+QIcon svgIcons::windowIcon(const QString &name)
+{
+    QIcon icon;
+    for(int px : {16, 24, 32, 48, 64, 96, 128, 256})
+    {
+        QPixmap pm(px, px);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        QLinearGradient paper(0, 0, 0, px);
+        paper.setColorAt(0, QColor(255, 255, 255));
+        paper.setColorAt(1, QColor(228, 228, 228));
+        p.setBrush(paper);
+        p.setPen(QPen(QColor(138, 138, 138), qMax(1.0, px / 50.0)));
+        const qreal margin = px / 32.0;
+        p.drawRoundedRect(QRectF(pm.rect()).adjusted(margin, margin, -margin, -margin), px * 0.19, px * 0.19);
+        p.drawPixmap(0, 0, render(name, true, px));
+        p.end();
+        icon.addPixmap(pm);
+    }
+    return icon;
+}
+
 QPixmap svgIcons::pixmap(const QString &name, bool darkArt, int size)
 {
     const qreal scale = qApp->devicePixelRatio();

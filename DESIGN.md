@@ -81,6 +81,9 @@ What is the same is `final` or not virtual, what a program has to say is pure vi
   undo, are shared.
 - It shows the real thing: the magnet is a horseshoe in perspective, the hinge a ball
   bearing. Flat standard symbols (warning triangle, red circle) were rejected.
+- **The window icon** is the dark icon of the program on a tile of light paper
+  (`svgIcons::windowIcon()`), in both modes: the panel of the desktop can be light or
+  dark. All other icons have no tile.
 
 ### Making one
 

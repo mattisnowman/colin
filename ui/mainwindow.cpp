@@ -20,11 +20,7 @@ MainWindow::MainWindow(QWidget *parent) : // TODO: replace "calc" with a tab ico
 
 void MainWindow::init()
 {
-    QIcon wIcon;
-    wIcon.addPixmap(colinIcons::pixmap("node", false, 32));
-    wIcon.addPixmap(colinIcons::pixmap("node", true, 128));
-
-    setWindowIcon(wIcon);
+    setWindowIcon(svgIcons::windowIcon("node"));
 
     libraryWidget = new libWidget(this);
     libraryWidget->setWindowTitle(tr("library"));

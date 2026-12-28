@@ -10,7 +10,7 @@
 MainWindow::MainWindow() :
     filesWindow("Colin-cs", svgIcons::svgIcon("colin-cs"), svgIcons::svgIcon("colin-cs"), tr("cross sections"), ".colin-cs", nullptr)
 {
-    setWindowIcon(svgIcons::svgIcon("colin-cs"));
+    setWindowIcon(svgIcons::windowIcon("colin-cs"));
 
     initActions();
     initMenu();
