@@ -14,6 +14,8 @@
 #include <QTreeView>
 #include <QtTest>
 
+#include "shortcutsettings.h"
+
 /* To use the windows of Colin and Colin-cs like a user */
 namespace uiTest
 {
@@ -60,6 +62,16 @@ namespace uiTest
         for(int i = 0; i < path.size() - 1; i++)
             row = tree->model()->index(path.at(i), 0, row);
         return row.siblingAtColumn(path.last());
+    }
+
+    // the rules for texts in DESIGN.md
+    inline void checkTexts()
+    {
+        for(const act &a : shortcutSettings::instance().actions())
+        {
+            const QString name = a.a->text();
+            QVERIFY2(name.at(0).isLower(), qPrintable(name));
+        }
     }
 
     // clicks on it, nullptr if it does not open

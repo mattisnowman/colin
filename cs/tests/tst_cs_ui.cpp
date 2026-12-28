@@ -118,6 +118,8 @@ private slots:
         trigger("new");
     }
 
+    void texts() { uiTest::checkTexts(); }
+
     // drawing
 
     void drawPart_data()

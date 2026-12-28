@@ -169,6 +169,8 @@ private slots:
         trigger("new");
     }
 
+    void texts() { uiTest::checkTexts(); }
+
     // drawing
 
     void drawAndUndo()

@@ -10,8 +10,8 @@ programWindow::programWindow(QWidget *parent) :
 {
     toolBarTip = new colinToolTip(this);
     // the undo group enables them and changes their text
-    newUndoAction(undo.createUndoAction(this), "undo", tr("undo"), QKeySequence::Undo);
-    newUndoAction(undo.createRedoAction(this), "redo", tr("redo"), QKeySequence::Redo);
+    newUndoAction(undo.createUndoAction(this, tr("undo")), "undo", tr("undo"), QKeySequence::Undo);
+    newUndoAction(undo.createRedoAction(this, tr("redo")), "redo", tr("redo"), QKeySequence::Redo);
     QAction *fullScreenA = newAction("fullscreen", tr("full screen"), QIcon(), QKeySequence(Qt::Key_F11), false);
     fullScreenA->setCheckable(true);
     connect(fullScreenA, &QAction::toggled, this, &programWindow::fullScreen);
