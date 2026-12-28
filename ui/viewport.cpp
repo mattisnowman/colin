@@ -145,6 +145,13 @@ void viewport::paintEvent(QPaintEvent *)
     // draw the structure
     drawStruct(&p);
 
+    if(isTopLeft() && tw->node_n() == 0)
+    {
+        p.setPen(vS->ink());
+        p.drawText(rect().adjusted(0, 2 * edge + hider->sizeHint().height(), -edge, 0), // below the buttons
+                   Qt::AlignRight, tr("Draw a beam to start,\nthen add supports and loads."));
+    }
+
     // cursor
     drawCursorAxes(&p);
 
