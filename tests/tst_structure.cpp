@@ -2304,18 +2304,18 @@ void tst_structure::savedFileIsUnchanged()
     file.structure()->addNode(Node(1, 2));
     QVERIFY(!file.isNew());
     QVERIFY(file.isChanged());
-    QVERIFY(!file.save(dir.filePath("missing/test.xcs")));
+    QVERIFY(!file.save(dir.filePath("missing/test.colin")));
     QVERIFY(file.path().isEmpty());
     QVERIFY(file.isChanged());
-    QVERIFY(file.save(dir.filePath("test.xcs")));
-    QCOMPARE(file.name(), QString("test.xcs"));
+    QVERIFY(file.save(dir.filePath("test.colin")));
+    QCOMPARE(file.name(), QString("test.colin"));
     QVERIFY(!file.isChanged());
     file.undoStack()->undo();
     QVERIFY(file.isChanged());
 
     document opened;
-    QVERIFY(!opened.open(dir.filePath("missing.xcs")));
-    QVERIFY(opened.open(dir.filePath("test.xcs")));
+    QVERIFY(!opened.open(dir.filePath("missing.colin")));
+    QVERIFY(opened.open(dir.filePath("test.colin")));
     QCOMPARE(opened.structure()->node_n(), 1);
     QVERIFY(!opened.isChanged());
     QVERIFY(!opened.isNew());
@@ -2326,13 +2326,13 @@ void tst_structure::savedFileIsUnchanged()
     tw->addNode(Node(0, 0));
     tw->addNode(Node(1, 0));
     tw->addBeam(Beam(tw, 0, 1, 0, 0));
-    QVERIFY(withBeam.save(dir.filePath("beam.xcs")));
+    QVERIFY(withBeam.save(dir.filePath("beam.colin")));
     LIB.addMaterial(LIB.material(0));
     LIB.editMaterial(1, LIB.material(1));
     QVERIFY(!withBeam.isChanged());
     LIB.editMaterial(0, LIB.material(0));
     QVERIFY(withBeam.isChanged());
-    QVERIFY(withBeam.save(dir.filePath("beam.xcs")));
+    QVERIFY(withBeam.save(dir.filePath("beam.colin")));
     LIB.editCrossSection(0, LIB.crossSection(0));
     QVERIFY(withBeam.isChanged());
     QVERIFY(!opened.isChanged());
@@ -2528,7 +2528,7 @@ void tst_structure::examples_data()
     QTest::addColumn<QString>("path");
     QTest::addColumn<bool>("stable");
     for(const QString folder : {"stable", "unstable"})
-        for(const QFileInfo &file : QDir(EXAMPLES "/" + folder).entryInfoList({"*.xcs"}))
+        for(const QFileInfo &file : QDir(EXAMPLES "/" + folder).entryInfoList({"*.colin"}))
             QTest::newRow(qPrintable(folder + "/" + file.baseName())) << file.filePath() << (folder == "stable");
 }
 
@@ -2558,7 +2558,7 @@ void tst_structure::damagedFiles_data()
 void tst_structure::damagedFiles()
 {
     QFETCH(QByteArray, value);
-    QFile file(EXAMPLES "/stable/materials-and-loads.xcs");
+    QFile file(EXAMPLES "/stable/materials-and-loads.colin");
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QString data = file.readAll();
     static const QRegularExpression attribute("=\"([^\"]*)\"");

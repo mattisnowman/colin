@@ -592,7 +592,7 @@ private slots:
     void writesOpenCell()
     {
         const QTemporaryDir dir;
-        const QString path = dir.filePath("beam.xcs");
+        const QString path = dir.filePath("beam.colin");
         drawBeamWithLoads();
         withFile("saveas", path);
         write({nodes, 1, 1}, "5");
@@ -742,7 +742,7 @@ private slots:
     void saveAndOpen()
     {
         const QTemporaryDir dir;
-        const QString path = dir.filePath("beam.xcs");
+        const QString path = dir.filePath("beam.colin");
         drawBeamWithLoads();
         withFile("saveas", path);
         QVERIFY(QFile::exists(path));
@@ -756,7 +756,7 @@ private slots:
 
     void openShowsWholeStructure()
     {
-        withFile("open", EXAMPLES "/stable/materials-and-loads.xcs");
+        withFile("open", EXAMPLES "/stable/materials-and-loads.colin");
         const QTransform toPixels = view()->globalMatrix();
         const QRectF visible = toPixels.mapRect(structure().boundingRect());
         QVERIFY(QRectF(view()->rect()).contains(visible));

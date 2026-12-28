@@ -9,7 +9,7 @@
 #include <algorithm>
 
 MainWindow::MainWindow(QWidget *parent) : // TODO: replace "calc" with a tab icon
-    filesWindow("Colin", colinIcons::svgIcon("node"), colinIcons::svgIcon("calc"), tr("structures"), ".xcs", parent)
+    filesWindow("Colin", colinIcons::svgIcon("node"), colinIcons::svgIcon("calc"), tr("structures"), ".colin", parent)
 {
     init();
     initActions();
