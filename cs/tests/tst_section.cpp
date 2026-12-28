@@ -39,6 +39,24 @@ static areaValues values(const QList<part> &parts)
     return section{parts}.values();
 }
 
+// integrated along the outline, without any triangles
+static areaValues integrated(const QList<QPointF> &p)
+{
+    areaValues v; // the moments of inertia about the origin first
+    for(int i = 0; i < p.size(); i++)
+    {
+        const QPointF a = p[i], b = p[(i + 1) % p.size()];
+        const double cross = a.x() * b.y() - b.x() * a.y();
+        v.A += cross / 2;
+        v.c += cross / 6 * (a + b);
+        v.Ix += cross / 12 * (a.y() * a.y() + a.y() * b.y() + b.y() * b.y());
+        v.Iy += cross / 12 * (a.x() * a.x() + a.x() * b.x() + b.x() * b.x());
+        v.Ixy += cross / 24 * (2 * a.x() * a.y() + a.x() * b.y() + b.x() * a.y() + 2 * b.x() * b.y());
+    }
+    v.c /= v.A;
+    return {v.A, v.c, v.Ix - v.A * v.c.y() * v.c.y(), v.Iy - v.A * v.c.x() * v.c.x(), v.Ixy - v.A * v.c.x() * v.c.y()};
+}
+
 // the arc of a sector as a polygon with many corners
 static part roughSector(const QPointF &c, double r, double from, double to)
 {
@@ -161,6 +179,7 @@ private slots:
     void sector();
     void polygons_data();
     void polygons();
+    void randomPolygons();
     void crossingPolygons_data();
     void crossingPolygons();
     void holes();
@@ -268,6 +287,27 @@ void tst_section::polygons()
         p /= 1000;
     QVERIFY(polygon(points).isValid());
     QVERIFY(near(values({polygon(points)}).Ix * 1e12, expected.Ix));
+}
+
+void tst_section::randomPolygons()
+{
+    QRandomGenerator random(1);
+    for(int run = 0; run < 200; run++)
+    {
+        QList<QPointF> points = {{0, 0}, {20, 0}, {0, 20}};
+        for(int i = 0; i < 100; i++) // whole numbers, so that many corners are on one line
+        {
+            QList<QPointF> more = points;
+            more.insert(random.bounded(points.size()), QPointF(random.bounded(20), random.bounded(20)));
+            if(polygon(more).isValid())
+                points = more;
+        }
+        part turned = polygon(points);
+        turned.rotate({}, run);
+        const QList<QPointF> &p = turned.points();
+        QVERIFY(same(values({turned}), integrated(p)));
+        QVERIFY(same(values({polygon({p.rbegin(), p.rend()})}), integrated(p))); // clockwise
+    }
 }
 
 void tst_section::crossingPolygons_data()
