@@ -4,10 +4,17 @@
 
 #include <cmath>
 
+#include "abstractcolintooltip.h"
+
 QColor faded(QColor color, int alpha)
 {
     color.setAlpha(alpha);
     return color;
+}
+
+QPen haloPen(const QColor &selection, double width)
+{
+    return QPen(faded(selection, 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin); // round ends of long lines are slow
 }
 
 QColor gridLines::axisColor(int direction)
@@ -16,13 +23,45 @@ QColor gridLines::axisColor(int direction)
     return colors[direction];
 }
 
-void gridLines::draw(QPainter *p, const QPointF &origin, const QRect &rect, double distance, const QColor &color)
+static void drawLines(QPainter *p, const QPointF &origin, const QRect &rect, double distance, const QColor &color)
 {
     p->setPen(color);
     for(double x = std::fmod(origin.x(), distance); x < rect.right(); x += distance)
         p->drawLine(QLineF(x, rect.top(), x, rect.bottom()));
     for(double y = std::fmod(origin.y(), distance); y < rect.bottom(); y += distance)
         p->drawLine(QLineF(rect.left(), y, rect.right(), y));
+}
+
+static int cellExponent(double zoom)
+{
+    const double smallest = 20; // pixels
+    return int(std::ceil(std::log10(smallest / zoom)));
+}
+
+double gridLines::cell(double zoom)
+{
+    return std::pow(10., cellExponent(zoom));
+}
+
+void gridLines::drawGrid(QPainter *p, const QTransform &t, const QRect &rect, const QColor &background, const QColor &color)
+{
+    p->fillRect(rect, background);
+    drawLines(p, QPointF(t.dx(), t.dy()), rect, cell(t.m11()) * t.m11(), color);
+}
+
+void gridLines::drawAxes(QPainter *p, const QTransform &t, bool upwards)
+{
+    p->save();
+    p->translate(t.dx(), t.dy());
+    for(int direction = 0; direction < 2; direction++)
+    {
+        p->setPen(axisColor(direction));
+        p->setBrush(axisColor(direction));
+        p->drawLine(-10, 0, 40, 0);
+        p->drawPolygon(QPolygon({QPoint(40, -3), QPoint(40, 3), QPoint(48, 0)}));
+        p->rotate(upwards ? -90 : 90);
+    }
+    p->restore();
 }
 
 // 10^exponent meters
@@ -39,21 +78,45 @@ static QString lengthText(int exponent)
     return QString("1e%1 m").arg(exponent);
 }
 
-void gridLines::drawScale(QPainter *p, double cell, int exponent, const QColor &ink)
+void gridLines::drawScale(QPainter *p, double zoom, const QColor &ink)
 {
     const int x = 10;
-    const int w = qRound(cell);
+    const int w = qRound(cell(zoom) * zoom);
     const QPoint bracket[] = {QPoint(x, 12), QPoint(x, 18), QPoint(x + w, 18), QPoint(x + w, 12)};
     p->setRenderHint(QPainter::Antialiasing, false);
     p->setPen(QPen(ink, 2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin));
     p->setBrush(Qt::NoBrush);
     p->drawPolyline(bracket, 4);
-    p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(exponent));
+    p->drawText(QRect(x + w + 8, 5, 100, 20), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, lengthText(cellExponent(zoom)));
+}
+
+// in a box like the tooltips
+static void drawCoordinate(QPainter *p, const QString &text, QPoint pos, bool above, const QPalette &palette)
+{
+    const QSize size = p->fontMetrics().size(Qt::TextSingleLine, text) + QSize(12, 4);
+    if(above)
+        pos.ry() -= size.height();
+    const QRect box(pos, size);
+    abstractColinToolTip::drawPanel(p, box, palette);
+    p->setPen(palette.color(QPalette::WindowText));
+    p->drawText(box, Qt::AlignCenter, text);
+}
+
+void gridLines::drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette)
+{
+    p->setPen(ink);
+    p->setBrush(Qt::NoBrush);
+    p->setRenderHint(QPainter::Antialiasing, false);
+    p->drawLine(0, mouse.y(), rect.width(), mouse.y());
+    p->drawLine(mouse.x(), 0, mouse.x(), rect.height());
+    p->drawRect(mouse.x() - 3, mouse.y() - 3, 6, 6);
+    drawCoordinate(p, y, QPoint(4, mouse.y() - 4), true, palette);
+    drawCoordinate(p, x, QPoint(mouse.x() + 4, 4), false, palette);
 }
 
 void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color)
 {
-    draw(p, origin, rect, 20, faded(color, 30));
+    drawLines(p, origin, rect, 20, faded(color, 30));
 }
 
 void gridLines::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)

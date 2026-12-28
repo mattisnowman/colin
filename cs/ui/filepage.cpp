@@ -19,6 +19,7 @@ filePage::filePage(document *doc, QWidget *parent) :
     view_ = new canvas(doc, this);
     connect(calculation_, &calculationView::shown, view_, &canvas::showTriangles);
     newsLabel *news = new newsLabel(view_);
+    news->installEventFilter(view_->tip());
     const auto showMistakes = [=]
     { news->setNews(describeMistakes(doc->current())); };
     connect(doc, &document::changed, news, showMistakes);

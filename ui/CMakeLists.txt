@@ -18,8 +18,6 @@ add_library(colin_ui STATIC
     filepage.h
     formmenu.cpp
     formmenu.h
-    grid.cpp
-    grid.h
     libwidget.cpp
     libwidget.h
     loadsetmenu.cpp
@@ -59,8 +57,6 @@ add_library(colin_ui STATIC
     viewportpresenter.h
     viewportsettings.cpp
     viewportsettings.h
-    viewporttooltip.cpp
-    viewporttooltip.h
 )
 target_include_directories(colin_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(colin_ui PUBLIC colin_core colin_common_ui)

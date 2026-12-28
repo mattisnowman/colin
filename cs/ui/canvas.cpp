@@ -10,10 +10,8 @@
 #include <QPainter>
 #include <cmath>
 
-#include "abstractcolintooltip.h"
 #include "appearance.h"
 #include "coverage.h"
-#include "grid.h"
 #include "gridlines.h"
 #include "sectionpainter.h"
 #include "svgicons.h"
@@ -23,6 +21,8 @@ static const double handleRange = 8, dragRange = 24; // pixels
 canvas::canvas(document *doc, QWidget *parent) :
     QWidget(parent), doc(doc), lengthUnit(unit::all().first())
 {
+    tooltip = new viewPortToolTip(this);
+    showCursor();
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
     setMinimumSize(200, 150);
@@ -118,7 +118,7 @@ static bool catchLines(QPointF *q, const QPointF &p, const QPointF &target, doub
 
 QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start)
 {
-    const double range = catchRange / t.m11(), cell = grid::cell(t.m11());
+    const double range = catchRange / t.m11(), cell = gridLines::cell(t.m11());
     QPointF q = p;
     if(snap & Points)
         q = nearestCorner(others, p, range);
@@ -134,7 +134,8 @@ QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::
 
 QString canvas::snapIcon(int to)
 {
-    return to == Grid ? "grid" : to == Points ? "point" : "orthogonal";
+    return to == Grid ? "grid" : to == Points ? "point"
+                                              : "orthogonal";
 }
 
 // the smallest one, a large part would hide what is inside of it
@@ -230,12 +231,8 @@ void canvas::setTool(std::optional<part::Type> type)
     drag = Nothing;
     doc->hover(-1);
     if(tool)
-    {
         doc->select({});
-        setCursor(Qt::CrossCursor);
-    }
-    else
-        unsetCursor();
+    showCursor();
     update();
 }
 
@@ -243,6 +240,17 @@ void canvas::setSelecting()
 {
     setTool(std::nullopt);
     selectTool = true;
+    showCursor();
+}
+
+void canvas::showCursor()
+{
+    if(tool)
+        setCursor(Qt::BlankCursor); // there are lines through the mouse
+    else if(selectTool || roundTool)
+        setCursor(Qt::ArrowCursor);
+    else
+        setCursor(drag == Nothing ? Qt::OpenHandCursor : Qt::ClosedHandCursor);
 }
 
 void canvas::setRounding()
@@ -251,6 +259,7 @@ void canvas::setRounding()
     doc->select({});
     roundTool = true;
     findCorners();
+    showCursor();
 }
 
 bool canvas::escape()
@@ -463,6 +472,7 @@ void canvas::mousePressEvent(QMouseEvent *e)
         selectAt(pressed, add);
         drag = partAt(pressed) >= 0 ? Parts : View;
     }
+    showCursor();
 }
 
 void canvas::mouseMoveEvent(QMouseEvent *e)
@@ -507,8 +517,6 @@ void canvas::mouseMoveEvent(QMouseEvent *e)
             }
         }
     }
-    else if(!tool && !selectTool)
-        setCursor((roundTool ? cornerAt(mouse) : handleAt(mouse).first) >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
     findHovered();
     update();
 }
@@ -544,6 +552,7 @@ void canvas::mouseReleaseEvent(QMouseEvent *e)
         if(valid)
             doc->change(dragged, tr("move"), doc->selection());
     }
+    showCursor();
     findHovered();
     update();
 }
@@ -591,22 +600,9 @@ void canvas::contextMenuEvent(QContextMenuEvent *e)
 
 // ---------------------------------------------------------------- painting
 
-// at the mouse, like the results in Colin
-void canvas::drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const
+void canvas::showTip(const QString &icon, const QStringList &lines, const QString &hint)
 {
-    const QString text = lines.join("\n");
-    const int iconSize = svgIcons::iconSize().width(), margin = 10;
-    const QRect textRect = fontMetrics().boundingRect(QRect(0, 0, 400, 400), Qt::AlignLeft, text);
-    QRect r(0, 0, textRect.width() + iconSize + 3 * margin, qMax(textRect.height(), iconSize) + 2 * margin - 4);
-    r.moveTopLeft(mouse.toPoint() + QPoint(20, 20));
-    if(r.right() > width())
-        r.moveRight(mouse.x() - 20);
-    if(r.bottom() > height())
-        r.moveBottom(mouse.y() - 20);
-    abstractColinToolTip::drawPanel(p, r, palette());
-    svgIcons::svgIcon(icon).paint(p, r.left() + margin, r.top() + margin - 2, iconSize, iconSize);
-    p->setPen(palette().color(QPalette::WindowText));
-    p->drawText(r.adjusted(iconSize + 2 * margin, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, text);
+    tooltip->set(icon.isEmpty() ? QIcon() : svgIcons::svgIcon(icon), lines.join("\n"), hint);
 }
 
 void canvas::drawCorners(QPainter *p, const colors &c)
@@ -628,9 +624,9 @@ void canvas::drawCorners(QPainter *p, const colors &c)
         drawHandle(p, t.map(corners[i].p), c);
     }
     if(hovered >= 0)
-        drawMouseTip(p, sizing && snappedTo ? snapIcon(snappedTo) : "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), (sizing ? "r = " + lengthUnit.text(r) : "r ≤ " + lengthUnit.text(maxRadius(rounded))) + " " + lengthUnit.name});
+        showTip(sizing && snappedTo ? snapIcon(snappedTo) : "round", {corners[hovered].inner ? tr("inner corner") : tr("outer corner"), sizing ? "r = " + lengthText(r) : "r ≤ " + lengthText(maxRadius(rounded))});
     else if(underMouse())
-        drawMouseTip(p, "round", {tr("click on a corner,"), tr("with Ctrl on several")});
+        showTip("round", {tr("click on a corner,"), tr("with Ctrl on several")});
 }
 
 QStringList canvas::dimensionLines(const part &q, int point) const
@@ -640,7 +636,7 @@ QStringList canvas::dimensionLines(const part &q, int point) const
     if(q.type() == part::Polygon)
         dimensions = dimensions.mid(2 * point, 2);
     for(const dimension &d : dimensions)
-        lines << d.name + " = " + (d.kind == dimension::Angle ? numberText(d.value) + "°" : lengthUnit.text(d.value) + " " + lengthUnit.name);
+        lines << d.name + " = " + (d.kind == dimension::Angle ? numberText(d.value) + "°" : lengthText(d.value));
     return lines;
 }
 
@@ -658,16 +654,54 @@ void canvas::drawMirroredSide(QPainter *p, const colors &c) const
     p->fillPath(mirrored, faded(c.ink, 30));
 }
 
+// what is there or what is drawn, and the lines to draw a point
+void canvas::drawMouse(QPainter *p, const section &shown, const colors &c)
+{
+    const auto icon = [this](const QString &name)
+    { return snappedTo ? snapIcon(snappedTo) : name; };
+    const auto coordinates = [this](const QPointF &q)
+    { return lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y()); };
+    if(tool)
+    {
+        const QPointF q = drawn ? drawn->points()[nextPoint] : drawingPoint(mouse, doc->current().parts);
+        gridLines::drawCursor(p, rect(), t.map(q), lengthText(q.x()), lengthText(q.y()), c.ink, palette());
+        showTip(icon(part::name(*tool)), QStringList{hole ? tr("hole") : tr("area")} + (drawn ? dimensionLines(*drawn, nextPoint) : QStringList{coordinates(q)}));
+    }
+    else if(drag == Point)
+        showTip(icon(shown.parts[dragPart].name()), dimensionLines(shown.parts[dragPart], dragPoint));
+    else if(drag == Parts && !doc->selection().isEmpty())
+    {
+        const int i = doc->selection().first();
+        showTip(icon("move"), {tr("moved by"), coordinates(shown.parts[i].points().first() - doc->current().parts[i].points().first())});
+    }
+    else if(doc->hovered() >= 0)
+    {
+        const part &q = shown.parts[doc->hovered()];
+        QStringList lines = {QString("#%1 %2").arg(doc->hovered() + 1).arg(q.isHole() ? tr("hole") : tr("area"))};
+        if(q.type() != part::Polygon)
+            lines << dimensionLines(q, 0);
+        lines << "A = " + lengthUnit.text(q.area(), 2) + " " + lengthUnit.powerName(2);
+        for(const mistake &m : findMistakes(shown))
+            if(m.outline.containsPoint(toSection(mouse), Qt::OddEvenFill))
+                lines << (m.count > 1 ? tr("counted %1 times!").arg(m.count) : tr("nothing here to subtract from!"));
+        const QString hint = handleAt(mouse).first >= 0 ? tr("drag to change the part") : tr("drag to move the part");
+        showTip(q.name(), lines, selectTool ? QString() : hint);
+    }
+    else
+        showTip("", {coordinates(toSection(mouse))});
+}
+
 void canvas::paintEvent(QPaintEvent *)
 {
     const colors &c = colors::current();
     const bool moving = drag == Parts || drag == Point;
     const section &shown = moving ? dragged : doc->current();
     QPainter p(this);
-    grid::draw(&p, t, rect(), c);
+    gridLines::drawGrid(&p, t, rect(), c.background, c.grid);
     drawMirroredSide(&p, c);
-    grid::drawOrigin(&p, t);
-    grid::drawScale(&p, t.m11(), c);
+    p.setRenderHint(QPainter::Antialiasing);
+    gridLines::drawAxes(&p, t, true);
+    gridLines::drawScale(&p, t.m11(), c.ink);
     drawSection(&p, t, shown, c, doc->selection(), triangles);
     if(doc->hovered() >= 0)
         p.fillPath(t.map(shown.parts[doc->hovered()].path()), faded(c.ink, 40));
@@ -676,7 +710,7 @@ void canvas::paintEvent(QPaintEvent *)
     if(drawn)
     {
         const bool open = drawn->type() == part::Polygon && drawn->points().size() < 3;
-        p.setPen(QPen(open || drawn->isValid() ? (hole ? c.ink : c.area(shown.parts.size())) : c.selection, 1.5, Qt::DashLine));
+        p.setPen(QPen(open || drawn->isValid() ? (hole ? c.ink : c.area(shown.parts.size())) : c.mistake, 1.5, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawPath(t.map(drawn->path()));
     }
@@ -684,45 +718,13 @@ void canvas::paintEvent(QPaintEvent *)
     if(drag == Frame)
     {
         gridLines::drawFrame(&p, pressed, mouse, selectsTouched() ? Qt::DashLine : Qt::SolidLine);
-        drawMouseTip(&p, "select_profile", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
+        showTip("select_profile", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
     }
 
     if(roundTool)
         drawCorners(&p, c);
-    else if(underMouse())
-    {
-        const auto icon = [this](const QString &name) { return snappedTo ? snapIcon(snappedTo) : name; };
-        const QStringList kind = {hole ? tr("hole") : tr("area")}; // of what is drawn
-        if(drawn)
-            drawMouseTip(&p, icon(drawn->name()), kind + dimensionLines(*drawn, nextPoint));
-        else if(tool)
-        {
-            const QPointF q = drawingPoint(mouse, doc->current().parts);
-            p.setPen(QPen(hole ? c.ink : c.area(shown.parts.size()), 1.5));
-            drawHandle(&p, t.map(q), c);
-            drawMouseTip(&p, icon(part::name(*tool)), kind + QStringList{lengthUnit.text(q.x()) + ", " + lengthUnit.text(q.y())});
-        }
-        else if(drag == Point)
-            drawMouseTip(&p, icon(shown.parts[dragPart].name()), dimensionLines(shown.parts[dragPart], dragPoint));
-        else if(drag == Parts && !doc->selection().isEmpty())
-        {
-            const int i = doc->selection().first();
-            const QPointF d = shown.parts[i].points().first() - doc->current().parts[i].points().first();
-            drawMouseTip(&p, icon("move"), {tr("moved by"), lengthUnit.text(d.x()) + ", " + lengthUnit.text(d.y())});
-        }
-        else if(doc->hovered() >= 0)
-        {
-            const part &q = shown.parts[doc->hovered()];
-            QStringList lines = {QString("#%1 %2").arg(doc->hovered() + 1).arg(q.isHole() ? tr("hole") : tr("area"))};
-            if(q.type() != part::Polygon)
-                lines << dimensionLines(q, 0);
-            lines << "A = " + lengthUnit.text(q.area(), 2) + " " + lengthUnit.powerName(2);
-            for(const mistake &m : findMistakes(shown))
-                if(m.outline.containsPoint(toSection(mouse), Qt::OddEvenFill))
-                    lines << (m.count > 1 ? tr("counted %1 times!").arg(m.count) : tr("nothing here to subtract from!"));
-            drawMouseTip(&p, q.name(), lines);
-        }
-    }
+    else if(underMouse() && drag != Frame)
+        drawMouse(&p, shown, c);
 
     // frame
     p.setPen(Qt::darkGray); // seen on light and dark backgrounds

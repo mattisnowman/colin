@@ -7,7 +7,6 @@
 #include <cmath>
 
 #include "structure.h"
-#include "grid.h"
 #include "colin_namespace.h"
 
 class catcher

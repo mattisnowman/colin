@@ -11,6 +11,7 @@
 #include "corners.h"
 #include "document.h"
 #include "unit.h"
+#include "viewporttooltip.h"
 
 /* Shows the cross section to draw, select and move its parts with the mouse */
 class canvas : public QWidget
@@ -37,6 +38,7 @@ public:
     void setUnit(const unit &u);
     void showTriangles(bool on); // of the polygons, for the calculation
     const QTransform &toPixels() const { return t; }
+    viewPortToolTip *tip() const { return tooltip; }
 
 public slots:
     void zoomAll();
@@ -95,11 +97,15 @@ private:
     void roundCorners(double r); // the chosen ones
     void drawCorners(QPainter *p, const colors &c);
 
+    void drawMouse(QPainter *p, const section &shown, const colors &c);
     void drawMirroredSide(QPainter *p, const colors &c) const;
-    void drawMouseTip(QPainter *p, const QString &icon, const QStringList &lines) const;
+    void showTip(const QString &icon, const QStringList &lines, const QString &hint = QString());
+    void showCursor();
+    QString lengthText(double meters) const { return lengthUnit.text(meters) + " " + lengthUnit.name; }
     QStringList dimensionLines(const part &q, int point) const; // point: only this one of a polygon
 
     document *doc;
+    viewPortToolTip *tooltip; // at the mouse
     unit lengthUnit;
     bool triangles = false;
     QTransform t;       // from the section to pixels

@@ -1,6 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "viewportpresenter.h"
+#include "gridlines.h"
 #include "viewportsettings.h"
 
 viewPortPresenter::viewPortPresenter(QWidget *parent) :
@@ -65,12 +66,7 @@ void viewPortPresenter::paintEvent(QPaintEvent *)
         p.restore();
     }
 
-    QLinearGradient gradm(mouseRect.topLeft(), mouseRect.bottomRight());
-    gradm.setColorAt(0, QColor(255, 138, 0, 100));
-    gradm.setColorAt(1, QColor(120, 52, 75, 100));
-    p.setPen(QColor(255, 138, 0));
-    p.setBrush(QBrush(gradm));
-    p.drawRect(mouseRect);
+    gridLines::drawFrame(&p, mouseRect.topLeft(), QRectF(mouseRect).bottomRight());
 }
 
 // the square of a viewport

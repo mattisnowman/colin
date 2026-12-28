@@ -178,10 +178,9 @@ QColor structPainter::loadColor(const Load &l) const
     return color(Colin::C_Load1);
 }
 
-// The pen for the glow around a selected object, which keeps its own color
 bool structPainter::setHalo(const bool &selected, const double &width)
 {
-    p->setPen(QPen(faded(color(Colin::C_Selection), 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin)); // round ends of long lines are slow
+    p->setPen(haloPen(color(Colin::C_Selection), width));
     p->setBrush(Qt::NoBrush);
     return selected;
 }

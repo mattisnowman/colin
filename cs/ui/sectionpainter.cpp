@@ -166,10 +166,14 @@ static void drawCentre(QPainter *p, const QTransform &t, const section &s, const
 void drawSection(QPainter *p, const QTransform &t, const section &s, const colors &c, const QList<int> &selection, bool triangles)
 {
     p->setRenderHint(QPainter::Antialiasing);
+    p->setPen(haloPen(c.selection));
+    p->setBrush(Qt::NoBrush);
+    for(const int i : selection)
+        p->drawPath(t.map(s.parts[i].path()));
+
     const auto lineColor = [&](const image &m)
-    { return m.primes > 0 ? faded(c.reference, 130) : selection.contains(m.original) ? c.selection
-                                                  : m.shape.isHole()                 ? c.ink
-                                                                                     : c.area(m.original); };
+    { return m.primes > 0 ? faded(c.reference, 130) : m.shape.isHole() ? c.ink
+                                                                       : c.area(m.original); };
     const QList<image> images = s.images();
     QList<image> areas;
     for(const image &m : images)

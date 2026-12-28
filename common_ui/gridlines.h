@@ -7,15 +7,20 @@
 
 /* What the drawings and calculations of both programs have in common. All distances are in pixels */
 QColor faded(QColor color, int alpha);
+QPen haloPen(const QColor &selection, double width = 10); // the glow around a selected object, which keeps its own color
 
 namespace gridLines
 {
     QColor axisColor(int direction); // the first axis, the second one, rotation
-    void draw(QPainter *p, const QPointF &origin, const QRect &rect, double distance, const QColor &color);
-    // a bracket as long as a cell of 10^exponent meters, its length is to the right
+    // The grid behind the drawing. t is from meters to pixels, the zoom has to be finite and more than 0
+    double cell(double zoom); // a power of ten in meters, the drawing snaps to its lines
+    void drawGrid(QPainter *p, const QTransform &t, const QRect &rect, const QColor &background, const QColor &color);
+    void drawAxes(QPainter *p, const QTransform &t, bool upwards); // from the origin to the right, and up or down
+    void drawScale(QPainter *p, double zoom, const QColor &ink);   // a bracket as long as a cell, its length is to the right
     // while objects are selected or an area to zoom is dragged
     void drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline = Qt::SolidLine);
-    void drawScale(QPainter *p, double cell, int exponent, const QColor &ink);
+    // lines through the mouse to draw a point, with its coordinates
+    void drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette);
     void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color); // squared
 } // namespace gridLines
 

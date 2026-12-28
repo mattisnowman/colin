@@ -7,7 +7,6 @@
 #include <QBasicTimer>
 #include <QApplication>
 
-#include "grid.h"
 #include "structpainter.h"
 #include "catcher.h"
 #include "colinicons.h"
@@ -101,7 +100,6 @@ private:
 
     void drawStruct(QPainter *p);
     void drawCursorAxes(QPainter *p);
-    void drawCoordinate(QPainter *p, const double &value, QPoint pos, bool above);
     void drawCurrentObject(QPainter *p, const QPointF &cursorpos);
     void translate(const QPoint &p);
     void selectRect(const QRect &r);

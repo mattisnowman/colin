@@ -16,7 +16,7 @@ colorSettings &colors::settings()
                               {"ink", QObject::tr("holes and centre"), 0x23272e, 0xebebeb},
                               {"mistake", QObject::tr("mistakes"), 0xe0483e, 0xff5a5a},
                               {"reference", QObject::tr("mirror images and principal axes"), 0x9aa1ad, 0x7b828d},
-                              {"selection", QObject::tr("selection"), 0xff9500, 0xffaa00}});
+                              {"selection", QObject::tr("selection"), 0x1e88e5, 0x4aa8ff}});
     return all;
 }
 

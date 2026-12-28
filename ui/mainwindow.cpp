@@ -308,7 +308,6 @@ void MainWindow::saveSettings() const
 {
     filesWindow::saveSettings();
     LIB.saveSettings();
-    grid::instance().saveSettings();
     viewPortSettings::instance().saveSettings();
     catcher::instance().saveSettings();
     unitSettings::instance().saveSettings();

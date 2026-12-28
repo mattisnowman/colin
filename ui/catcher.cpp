@@ -2,8 +2,31 @@
 
 #include "catcher.h"
 
+#include "gridlines.h"
 #include "structpainter.h"
 #include "viewportsettings.h"
+
+// moves the length in pixels to the nearest line of the grid if it is in the range
+static bool gridCatch(double *length, double zoom, const int &range)
+{
+    if(!(zoom > 0) || !qIsFinite(zoom)) // there is no grid with 0, inf and nan
+        return false;
+    const double distance = std::remainder(*length, gridLines::cell(zoom) * zoom);
+    if(fabs(distance) >= range)
+        return false;
+    *length -= distance;
+    return true;
+}
+
+static bool gridCatch(QPointF *point, const QTransform &t, const int &range)
+{
+    const QPointF origin(t.dx(), t.dy());
+    QPointF p = *point - origin;
+    if(!gridCatch(&p.rx(), t.m11(), range) || !gridCatch(&p.ry(), t.m11(), range))
+        return false;
+    *point = p + origin;
+    return true;
+}
 
 catcher::catcher()
 {
@@ -196,7 +219,7 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         const Colin::Action a = viewPortSettings::instance().toDraw();
         if(!Colin::testForLoad(a) && !(a == Colin::drawMove && tw.lastObjectLoad() > -1))
         {
-            if(grid::instance().gridCatch(mouse, t, catchRange_))
+            if(gridCatch(mouse, t, catchRange_))
             {
                 *c = CatchedGrid;
                 return 1;
@@ -265,7 +288,7 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         const double angle = a == Colin::drawDoubleLoad ? tw.beam(tw.lastObjectBeam()).angle() : 0;
         const QTransform axes = QTransform::fromTranslate(start.x(), start.y()).rotateRadians(angle);
         QPointF p = axes.inverted().map(*mouse);
-        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) && grid::instance().gridCatch(&p, QTransform::fromScale(scale, scale), catchRange_))
+        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) && gridCatch(&p, QTransform::fromScale(scale, scale), catchRange_))
         {
             *mouse = axes.map(p);
             *c = CatchedGrid;
@@ -279,7 +302,7 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
     {
         QLineF way(t.map(tw.lastObjectClick()), *mouse);
         double length = way.length();
-        if(grid::instance().gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? M_PI / 180 : 1), catchRange_))
+        if(gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? M_PI / 180 : 1), catchRange_))
         {
             way.setLength(length);
             *mouse = way.p2();
@@ -323,7 +346,7 @@ int catcher::orthoCatch(const Structure &tw, const double &scale, const QPointF 
         {
             double length = vertical ? d.y() : d.x();
             if(testForGrid)
-                grid::instance().gridCatch(&length, scale, catchRange_);
+                gridCatch(&length, scale, catchRange_);
             *newPos = oldPos + (vertical ? QPointF(0, length) : QPointF(length, 0));
             *c = catcher::CatchedOrthoGlob;
             return 1;
@@ -341,7 +364,7 @@ int catcher::orthoCatch(const Structure &tw, const double &scale, const QPointF 
             if(fabs(difference) >= atan2(catchRange_, length))
                 return false;
             if(testForGrid)
-                grid::instance().gridCatch(&length, scale, catchRange_);
+                gridCatch(&length, scale, catchRange_);
             *newPos = oldPos + QPointF(cos(angle - difference), sin(angle - difference)) * length;
             *c = catcher::CatchedOrthoLokal;
             return true;

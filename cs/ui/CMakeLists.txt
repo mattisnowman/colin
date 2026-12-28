@@ -12,8 +12,6 @@ add_library(colin_cs_ui STATIC
     colors.h
     filepage.cpp
     filepage.h
-    grid.cpp
-    grid.h
     mainwindow.cpp
     mainwindow.h
     parttree.cpp

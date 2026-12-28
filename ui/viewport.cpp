@@ -100,6 +100,19 @@ void viewport::setFullyArea(bool doI)
     allshower->setHidden(!doI);
 }
 
+// an arrow around the origin
+static void drawRotation(QPainter *p, const QTransform &t)
+{
+    const QColor color = gridLines::axisColor(2);
+    p->save();
+    p->translate(t.dx(), t.dy());
+    p->setPen(color);
+    p->setBrush(color);
+    p->drawArc(-30, -30, 60, 60, -45 * 16, 90 * 16);
+    p->drawPolygon(QTransform().rotate(-45).map(QPolygon({QPoint(27, 0), QPoint(33, 0), QPoint(30, -8)})));
+    p->restore();
+}
+
 void viewport::paintEvent(QPaintEvent *)
 {
 #ifndef QT_NO_DEBUG
@@ -117,18 +130,17 @@ void viewport::paintEvent(QPaintEvent *)
 
     // background and grid, its lines are sharp without antialiasing
 
-    grid::instance().drawGrid(&p, globM, rect());
+    gridLines::drawGrid(&p, globM, rect(), vS->color(Colin::C_Background), vS->color(Colin::C_Grid));
 
     // coordinate system in the origin
 
-    p.setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
-    p.translate(globM.dx(), globM.dy());
-    grid::instance().drawCordsys(&p);
+    p.setRenderHint(QPainter::Antialiasing, vS->antialiasing());
+    gridLines::drawAxes(&p, globM, false);
+    drawRotation(&p, globM);
 
     // scale of the grid
 
-    p.resetTransform();
-    grid::instance().drawScale(&p, globM.m11());
+    gridLines::drawScale(&p, globM.m11(), vS->ink());
 
     // draw the structure
     drawStruct(&p);
@@ -306,34 +318,11 @@ void viewport::drawCursorAxes(QPainter *p)
     // the object that is being drawn at the moment
     drawCurrentObject(p, cursorpos);
 
-    if(vS->toDraw() == Colin::drawBeam ||
-       vS->toDraw() == Colin::drawNode)
+    if(toDraw == Colin::drawBeam || toDraw == Colin::drawNode)
     {
-        // cursor axes
-        p->setPen(vS->ink());
-        p->setBrush(Qt::NoBrush);
-        p->setRenderHint(QPainter::Antialiasing, false);
-
-        p->drawLine(0, cursorpos.y(), width(), cursorpos.y());
-        p->drawLine(cursorpos.x(), 0, cursorpos.x(), height());
-        p->drawRect(cursorpos.x() - 3, cursorpos.y() - 3, 6, 6);
-
-        drawCoordinate(p, globalpos.y(), QPoint(4, cursorpos.y() - 4), true);
-        drawCoordinate(p, globalpos.x(), QPoint(cursorpos.x() + 4, 4), false);
+        const unitSettings &units = unitSettings::instance();
+        gridLines::drawCursor(p, rect(), cursorpos, units.shortText(globalpos.x()) + " m", units.shortText(globalpos.y()) + " m", vS->ink(), palette());
     }
-}
-
-// in a box like the tooltips, above or below pos
-void viewport::drawCoordinate(QPainter *p, const double &value, QPoint pos, bool above)
-{
-    const QString text = unitSettings::instance().shortText(value) + " m";
-    const QSize size = p->fontMetrics().size(Qt::TextSingleLine, text) + QSize(12, 4);
-    if(above)
-        pos.ry() -= size.height();
-    const QRect box(pos, size);
-    abstractColinToolTip::drawPanel(p, box, palette());
-    p->setPen(palette().color(QPalette::WindowText));
-    p->drawText(box, Qt::AlignCenter, text);
 }
 
 void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
@@ -914,17 +903,10 @@ void viewport::setDrawCursor(Colin::Action a)
         colinIcons::instance().icon(a).paint(&p, hotspot, hotspot, 32, 32);
         setCursor(QCursor(cpix, 15, 15));
     }
-    else if(a == Colin::drawZoomIn)
-    {
-        setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoomIn).pixmap(QSize(32, 32)), 22, 10));
-    }
-    else if(a == Colin::drawZoomOut)
-    {
-        setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoomOut).pixmap(QSize(32, 32)), 22, 10));
-    }
     else if((a & Colin::drawZoom) == Colin::drawZoom)
     {
-        setCursor(QCursor(colinIcons::instance().icon(Colin::drawZoom).pixmap(QSize(32, 32)), 22, 10));
+        const QIcon icon = colinIcons::instance().icon(a == Colin::drawZoomRect ? Colin::drawZoom : a);
+        setCursor(QCursor(icon.pixmap(QSize(32, 32)), 22, 10));
     }
 
     termoValueWidget::finish(); // also if the temperature is chosen again
