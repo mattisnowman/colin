@@ -28,6 +28,7 @@ public:
     void setElements(const int &id_, const Colin::Elements &e)
     {
         drawList[id_] = e;
+        foundResults = true;
         emit settingschanged();
     }
     bool isLinked(const int &i) const { return links.at(i); }
@@ -41,6 +42,8 @@ public:
 
     const bool &antialiasing() const { return AAOn; }
     void setAntiAliasing(const bool &isOn) { AAOn = isOn; }
+
+    bool foundResults, foundViews; // the user has used them once, no hint is needed
 
     void loadSettings();
     void saveSettings();

@@ -62,6 +62,7 @@ void cWidget::hideView()
 
 void cWidget::showAll()
 {
+    viewPortSettings::instance().foundViews = true;
     foreach(viewport *v, views)
         v->show();
     updateButtons();

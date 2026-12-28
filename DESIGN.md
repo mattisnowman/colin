@@ -145,6 +145,8 @@ them: for light and dark, and with heavier lines in `small/`.
 - **Actions**: everything the user can do is an action with a name, and in the toolbar
   also with an icon and a description (`whatsThis()`). Its id is the key of the saved
   shortcut, do not rename it. `setToolTip()` has no effect.
+- **Hints** with an arrow point at what is hard to find, until it was used once, but
+  not in an empty drawing.
 - **Escape** first cancels what is in progress, then goes back to the move tool, and
   removes the selection last.
 - **Pages** are white like paper: one column that scrolls, aligned to the left, not

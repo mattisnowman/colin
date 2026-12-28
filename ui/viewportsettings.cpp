@@ -71,6 +71,8 @@ void viewPortSettings::loadSettings()
     ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/shift", static_cast<int>(Colin::u)).toInt());
 
     AAOn = (settings.value("drawing/antiAliasing", 1).toInt() == 1);
+    foundResults = settings.value("found/results", false).toBool();
+    foundViews = settings.value("found/views", false).toBool();
     emit settingschanged();
 }
 
@@ -88,6 +90,8 @@ void viewPortSettings::saveSettings()
     settings.setValue("modifier/shift", static_cast<int>(ShiftMod));
 
     settings.setValue("drawing/antiAliasing", (AAOn ? 1 : 0));
+    settings.setValue("found/results", foundResults);
+    settings.setValue("found/views", foundViews);
 }
 
 void viewPortSettings::setCurrentAction(Colin::Action a)
