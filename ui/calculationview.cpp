@@ -1279,7 +1279,7 @@ void calculationView::showLoad()
     if(l.isDistributed())
         transfer->setText(tr("The load acts between the nodes, but the equations only have forces at the degrees of freedom. So it is replaced by forces <i>f</i> at the ends of the beam.") + " " +
                           (l.typ() == Load::uniformlyDistibutedLoad ? tr("Half of the load goes to each end.") : tr("Along the beam, 1/3 of the load goes to the end where it is 0 and 2/3 to the other one. "
-                                                                                                                    "Across the beam it is 3/10 and 7/10, because the ends can not rotate freely.")) +
+                                                                                                                    "Across the beam it is 3/10 and 7/10, because the ends cannot rotate freely.")) +
                           " " + tr("The part across the beam also gives a moment at both ends:"));
     else
         transfer->setText(l.typ() == Load::tempChange ? tr("A warmer beam expands and a colder one contracts, with the strain <i>ε</i> = <i>α</i><sub>T</sub> · Δ<i>T</i> "

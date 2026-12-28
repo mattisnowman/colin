@@ -104,8 +104,8 @@ void shortcutSettingsWidget::assign(const int &i, const QKeySequence &keys)
         if(j == i || keys.isEmpty() || scS.action(j).a->shortcut() != keys)
             continue;
         if(QMessageBox::question(this,
-                                 tr("shortcut in use!"),
-                                 QString(tr("The shortcut you choose is occupied by the action") + " \"%1\".\n" + tr("Replace?")).arg(scS.action(j).name)) != QMessageBox::Yes)
+                                 tr("shortcut in use"),
+                                 tr("The action \"%1\" already has this shortcut. Use it here instead?").arg(scS.action(j).name)) != QMessageBox::Yes)
             return;
         scS.setShortcut(j, QKeySequence()); // a shortcut of two actions starts none of them
     }

@@ -53,9 +53,9 @@ void MainWindow::initActions()
     newAction("rotate", tr("rotate"), "rotate", QKeySequence(tr("Ctrl+T")), [this]
               {
                   bool ok;
-                  const double degrees = QInputDialog::getDouble(this, tr("rotate"), tr("Angle in degrees, counter-clockwise:"), 90, -360, 360, 2, &ok);
+                  const double degrees = QInputDialog::getDouble(this, tr("rotate"), tr("Angle in degrees, counterclockwise:"), 90, -360, 360, 2, &ok);
                   if(ok)
-                      page->doc()->rotateSelection(degrees); }, tr("Rotate the selected parts together about their centre."));
+                      page->doc()->rotateSelection(degrees); }, tr("Rotate the selected parts together about their center."));
     newAction("copyforcolin", tr("copy for Colin"), "node", QKeySequence(tr("Ctrl+Shift+C")), [this]
               { QApplication::clipboard()->setText(page->doc()->forColin()); }, tr("Copy A, Ix as I, and the height. Paste it in Colin to add the cross section to the library."));
 
@@ -64,8 +64,8 @@ void MainWindow::initActions()
     { drawTools.append(newTool(part::name(type), part::name(type), part::name(type), QKeySequence(key), [=, this]
                                { page->view()->setTool(type); }, description)); };
     newDrawTool(part::Rectangle, tr("Ctrl+R"), tr("Click on two opposite corners."));
-    newDrawTool(part::Circle, tr("Ctrl+K"), tr("Click on the centre and on any point of the circle."));
-    newDrawTool(part::Sector, tr("Ctrl+B"), tr("A slice of a circle: click on the centre, then on the start and the end of the arc. It runs counter-clockwise."));
+    newDrawTool(part::Circle, tr("Ctrl+K"), tr("Click on the center and on any point of the circle."));
+    newDrawTool(part::Sector, tr("Ctrl+B"), tr("A slice of a circle: click on the center, then on the start and the end of the arc. It runs counterclockwise."));
     newDrawTool(part::Polygon, tr("Ctrl+G"), tr("Click on all corners. A click on the first one, a double click or Enter closes it. It is split into triangles."));
     newTool("round", tr("round corners"), "round", QKeySequence(tr("Ctrl+F")), [this]
             { page->view()->setRounding(); }, tr("Click on a corner and then as far away from it as the radius, or press Enter to type the radius. Keep Ctrl pressed to choose several corners first. An inner one gets a square, or two triangles, minus a sector. From an outer one the square is subtracted and the sector is added."));

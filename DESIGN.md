@@ -180,7 +180,8 @@ them: for light and dark, and with heavier lines in `small/`.
 - Descriptions are one or two sentences that say what the user can do, with a capital
   letter and a period (`Show or hide the list.`). No jokes, no names from the code.
 - One word for one thing: *support*, *hinge*, *load set*, *combination*, *cross
-  section*. A quantity has a *value*, not a number. Objects are `#3`.
+  section*, *delete*, *quit*. American spelling: *color*, *center*. A quantity has a
+  *value*, not a number. Objects are `#3`.
 - Never write a unit into a text. Colin takes a `Unit` from `unitSettings`, its
   `text()` makes the value and the name. Colin-cs has `unit`. Read what the user typed
   with `unitSettings::toNumber()`, Qt also accepts `nan` and `inf`.

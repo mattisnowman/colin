@@ -14,8 +14,8 @@ closeDialog::closeDialog(const QList<file> &files, QWidget *parent) :
 {
     QGridLayout *layout = new QGridLayout(this);
     QPushButton *ok = new QPushButton(svgIcons::svgIcon("ok"), tr("save selected"), this);
-    QPushButton *wS = new QPushButton(QIcon(svgIcons::svgIcon("close").pixmap(32, QIcon::Normal, QIcon::On)), tr("exit without saving"), this);
-    QPushButton *escape = new QPushButton(svgIcons::svgIcon("close"), tr("don't exit"), this);
+    QPushButton *wS = new QPushButton(QIcon(svgIcons::svgIcon("close").pixmap(32, QIcon::Normal, QIcon::On)), tr("quit without saving"), this);
+    QPushButton *escape = new QPushButton(svgIcons::svgIcon("close"), tr("don't quit"), this);
     QScrollArea *scrollArea = new QScrollArea(this);
     layout->addWidget(scrollArea, 0, 0, 1, 3);
     layout->addWidget(ok, 1, 0, 1, 1);

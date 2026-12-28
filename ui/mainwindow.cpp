@@ -57,10 +57,10 @@ void MainWindow::initActions()
     // clipboard
     a = newAction("copy", tr("copy"), svgIcons::svgIcon("copy"), QKeySequence::Copy, true, this, &MainWindow::copy);
     a->setWhatsThis(tr("Copy the selection to the clipboard."));
-    newAction("copybase", tr("copy with basepoint"), svgIcons::svgIcon("copy"), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true, this, qOverload<>(&MainWindow::copyBase));
+    newAction("copybase", tr("copy with base point"), svgIcons::svgIcon("copy"), QKeySequence(tr("Ctrl+Shift+C", "action | copy with base point")), true, this, qOverload<>(&MainWindow::copyBase));
     a = newAction("cut", tr("cut"), svgIcons::svgIcon("cut"), QKeySequence::Cut, true, this, &MainWindow::cut);
     a->setWhatsThis(tr("Move the selection to the clipboard."));
-    newAction("cutbase", tr("cut with basepoint"), svgIcons::svgIcon("cut"), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true, this, &MainWindow::cutBase);
+    newAction("cutbase", tr("cut with base point"), svgIcons::svgIcon("cut"), QKeySequence(tr("Ctrl+Shift+X", "action | cut with base point")), true, this, &MainWindow::cutBase);
     a = newAction("paste", tr("paste"), svgIcons::svgIcon("paste"), QKeySequence::Paste, true, this, &MainWindow::paste);
     a->setWhatsThis(tr("Paste from the clipboard."));
 
@@ -314,7 +314,7 @@ void MainWindow::aboutMe()
     QMessageBox::about(this, tr("about Colin"),
                        tr("Colin\n"
 
-                          "named after Colin from \"mostly harmless\" by Douglas Adams.\n\n"
+                          "Named after Colin from \"Mostly Harmless\" by Douglas Adams.\n\n"
 #ifndef QT_NO_DEBUG
                           "WARNING: this is the DEBUG build!\n\n"
 #endif

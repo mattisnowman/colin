@@ -920,7 +920,7 @@ QStringList Structure::warnings() const
         const Dof &d = steps_.dofs[steps_.movable];
         const QString what = d.beam < 0 ? tr("node #%1").arg(d.node) : d.direction < 3 ? tr("the left end of beam #%1").arg(d.beam)
                                                                                        : tr("the right end of beam #%1").arg(d.beam);
-        all << tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("turn") : tr("move"));
+        all << tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("rotate") : tr("move"));
     }
 
     QStringList unused;
@@ -928,9 +928,9 @@ QStringList Structure::warnings() const
         if(load(i).set() < 0)
             unused << QString("#%1").arg(i);
     if(unused.size() == 1)
-        all << tr("Load %1 has no load set, so no load combination uses it.").arg(unused.first());
+        all << tr("Load %1 has no load set, so no combination uses it.").arg(unused.first());
     else if(unused.size() > 1)
-        all << tr("Load %1 and %2 more have no load set, so no load combination uses them.").arg(unused.first()).arg(unused.size() - 1);
+        all << tr("Load %1 and %2 more have no load set, so no combination uses them.").arg(unused.first()).arg(unused.size() - 1);
 
     for(int i = 0; i < loadSet_n() && combination_n() > 0; i++)
     {
@@ -938,7 +938,7 @@ QStringList Structure::warnings() const
                                           { return l.set() == i; });
         if(hasLoads && std::none_of(combinations.begin(), combinations.end(), [=](const Combination &c)
                                     { return c.contains(i); }))
-            all << tr("The load set \"%1\" is in no load combination, so its loads have no effect.").arg(loadSet(i).name());
+            all << tr("The load set \"%1\" is in no combination, so its loads have no effect.").arg(loadSet(i).name());
     }
     return all;
 }

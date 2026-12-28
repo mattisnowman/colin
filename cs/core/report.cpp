@@ -231,10 +231,10 @@ QString writer::tables(const QString &selectionColor, const QList<int> &selectio
     { return line(name, "{Σ(" + quantities[j] + ")}{" + sumOf(0) + "}", "{" + n(sums[j], 3) + "}{" + n(sums[0], 2) + "}", v, 1); };
     const auto steiner = [&](const QString &name, int j, double v)
     { return line(name, sumOf(j) + " + Σ(" + quantities[j + 1] + ")", n(sums[j], 4) + " + " + brackets(n(sums[j + 1], 4)), v, 4); };
-    return "<h2>2&emsp;Area and centre</h2>" + symmetry() + "<p>The area is the sum of all parts, holes count negative. The centre <i>S</i> is the mean value of the centres of the parts, weighted with their areas:</p>" + unitOf.arg(QStringList{u.name, u.powerName(2), u.powerName(3)}.join(", ")) + first + "<p></p>" +
+    return "<h2>2&emsp;Area and center</h2>" + symmetry() + "<p>The area is the sum of all parts, holes count negative. The center <i>S</i> is the mean value of the centers of the parts, weighted with their areas:</p>" + unitOf.arg(QStringList{u.name, u.powerName(2), u.powerName(3)}.join(", ")) + first + "<p></p>" +
            (s.symmetricY ? zero(xS) : centre(xS, 1, total.c.x())) +
            (s.symmetricX ? zero(yS) : centre(yS, 2, total.c.y())) +
-           "<h2>3&emsp;Moments of inertia about the centre</h2><p>The moments of inertia of the parts are about their own centres. To have them about <i>S</i>, the area times the square of the distance is added (parallel axis theorem). The distances are:</p>" +
+           "<h2>3&emsp;Moments of inertia about the center</h2><p>The moments of inertia of the parts are about their own centers. To have them about <i>S</i>, the area times the square of the distance is added (parallel axis theorem). The distances are:</p>" +
            equation("d<sub>x</sub>", math("x − " + xS)) + equation("d<sub>y</sub>", math("y − " + yS)) + unitOf.arg(u.powerName(4)) + second + "<p></p>" +
            steiner(Ix, 3, total.Ix) +
            steiner(Iy, 5, total.Iy) +
@@ -255,7 +255,7 @@ QString writer::rectangle(const part &p, const areaValues &v) const
     const QString w = n(q.b), h = n(q.h);
     const bool isTurned = p.rotation() != 0;
     const QPointF from = p.points()[0], to = p.points()[1];
-    return QString("<p>Two opposite corners are 1 (%1 | %2) and 2 (%3 | %4), the centre is in the middle between them.</p>").arg(n(from.x()), n(from.y()), n(to.x()), n(to.y())) +
+    return QString("<p>Two opposite corners are 1 (%1 | %2) and 2 (%3 | %4), the center is in the middle between them.</p>").arg(n(from.x()), n(from.y()), n(to.x()), n(to.y())) +
            (isTurned ? "<p>The side <i>b</i> is rotated by <i>φ</i> = " + degrees(p.rotation()) + ". <i>u</i> and <i>v</i> are the axes along <i>b</i> and <i>h</i>:</p>" : "") +
            line("A", "b·h", w + "·" + h, v.A, 2) +
            line("x", "{x<sub>1</sub> + x<sub>2</sub>}{2}", QString("{%1 + %2}{2}").arg(b(from.x()), b(to.x())), v.c.x(), 1) +
@@ -268,7 +268,7 @@ QString writer::rectangle(const part &p, const areaValues &v) const
 QString writer::circle(const part &p, const areaValues &v) const
 {
     const QString r = n(length(p.points()[1] - p.points()[0]));
-    return QString("<p>A circle with the radius <i>r</i> around its centre <i>M</i> (%1 | %2):</p>").arg(n(v.c.x()), n(v.c.y())) +
+    return QString("<p>A circle with the radius <i>r</i> around its center <i>M</i> (%1 | %2):</p>").arg(n(v.c.x()), n(v.c.y())) +
            line("A", "π·r²", "π·" + r + "²", v.A, 2) +
            equation("x", math("x<sub>M</sub>") + " = <b>" + n(v.c.x()) + " " + u.name + "</b>") +
            equation("y", math("y<sub>M</sub>") + " = <b>" + n(v.c.y()) + " " + u.name + "</b>") +
@@ -283,7 +283,7 @@ QString writer::sector(const part &p, const areaValues &v) const
     const double sinCos = std::sin(q.alpha) * std::cos(q.alpha);
     const QString r = n(q.r), a = numberText(q.alpha), f = degrees(q.phi);
     return QString("<p>A slice of a circle with the radius <i>r</i> around <i>M</i>. <i>α</i> = %1 = %2 rad is half of its angle, "
-                   "<i>φ</i> = %3 the direction of its axis of symmetry <i>u</i>. <i>s</i> is the distance from <i>M</i> to the centre:</p>")
+                   "<i>φ</i> = %3 the direction of its axis of symmetry <i>u</i>. <i>s</i> is the distance from <i>M</i> to the center:</p>")
                .arg(degrees(qRadiansToDegrees(q.alpha)), a, f) +
            line("A", "α·r²", a + "·" + r + "²", v.A, 2) +
            line("s", "{2·r·sin α}{3·α}", QString("{2·%1·%2}{3·%3}").arg(r, angular(std::sin(q.alpha)), a), q.s, 1) +
@@ -363,7 +363,7 @@ QString writer::onePart(int i) const
 {
     const part &p = s.parts[i];
     QString html = "<h2>1&emsp;Part <a href=\"choose\">#" + QString::number(i + 1) + " " + p.name() + " <span class=\"arrow\">▾</span></a></h2>";
-    html += "<p>Every part has formulas for its area <i>A</i>, its centre and its moments of inertia about the axes <i>x</i> and <i>y</i> through this centre.</p>";
+    html += "<p>Every part has formulas for its area <i>A</i>, its center and its moments of inertia about the axes <i>x</i> and <i>y</i> through this center.</p>";
     if(p.isHole())
         html += "<p>This is a hole, its values are subtracted.</p>";
     if(p.type() == part::Polygon)

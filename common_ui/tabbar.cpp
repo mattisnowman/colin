@@ -10,7 +10,7 @@
 #include "svgicons.h"
 
 tabBar::tabBar(const QString &program, const QIcon &programIcon, QWidget *parent) :
-    QToolBar(tr("tabbar"), parent), program(program), programIcon(programIcon)
+    QToolBar(tr("tabs"), parent), program(program), programIcon(programIcon)
 {
     setFixedHeight(30);
     setMouseTracking(true);

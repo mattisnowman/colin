@@ -536,7 +536,7 @@ private slots:
         trigger("close tab");
         QCOMPARE(width(), 0.4);
         uiTest::type(openCell({0, 0, 3}), "50");
-        uiTest::clickButton("don't exit");
+        uiTest::clickButton("don't quit");
         window->close();
         QCOMPARE(width(), 0.5);
     }

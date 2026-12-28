@@ -56,10 +56,10 @@ static void addMouseWheel(settingsForm *form)
     viewPortSettings &vS = viewPortSettings::instance();
     form->addTitle(QObject::tr("Mouse wheel"));
     const QList<QPair<QString, int>> zooms = {
-        {QObject::tr("zoom deformation"), int(Colin::u)},
-        {QObject::tr("zoom forces"), int(Colin::N)},
-        {QObject::tr("zoom moments"), int(Colin::M)},
-        {QObject::tr("zoom forces and moments"), int(Colin::N | Colin::M)},
+        {QObject::tr("scale deformation"), int(Colin::u)},
+        {QObject::tr("scale forces"), int(Colin::N)},
+        {QObject::tr("scale moments"), int(Colin::M)},
+        {QObject::tr("scale forces and moments"), int(Colin::N | Colin::M)},
     };
     form->addList(wheelWith(QObject::tr("Ctrl", "mouse wheel modifier | Control"), form), zooms, vS.wheelMod(Qt::ControlModifier), [&vS](int e)
                   { vS.setCtrlMod(Colin::Elements(e)); });
