@@ -9,3 +9,6 @@ Clean code is the priority:
    abstractions for cases that do not exist.
 
 One commit per bug. The message says what went wrong for the user.
+
+Read [DESIGN.md](DESIGN.md) before changing anything the user sees: icons, colors,
+widgets, drawings or texts of Colin and Colin-cs.
