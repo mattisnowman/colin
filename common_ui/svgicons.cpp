@@ -145,27 +145,22 @@ static QPen keyPen()
 
 QPixmap svgIcons::key(const QString &name)
 {
-    // some keys are wider than the others
-    static const QMap<QString, int> widths = {
-        {QObject::tr("Ctrl", "shortcuts | Control-Key"), 48},
-        {QObject::tr("Tab", "shortcuts | Tab-Key"), 48},
-        {QObject::tr("Backtab", "shortcuts | Backtab(Shift-Key+Tab-Key)"), 48},
-        {QObject::tr("Shift", "shortcuts | Shift-Key"), 64},
-        {QObject::tr("Space", "shortcuts | Space-Key"), 64}};
+    QFont f;
+    f.setPixelSize(12);
+    const int margin = 8, step = 16;
+    const int width = (QFontMetrics(f).horizontalAdvance(name) + 2 * margin + step - 1) / step * step;
     const QPixmap normal = render("key", !appearance::isDark(), 32);
-    QPixmap wide(widths.value(name, 32), 32);
+    QPixmap wide(width, 32);
     wide.fill(Qt::transparent);
 
     // both ends of the normal key, with its middle repeated in between
     QPainter p(&wide);
-    for(int x = 0; x < wide.width(); x += 16)
-        p.drawPixmap(x, 0, normal, x == 0 ? 0 : (x == wide.width() - 16 ? 16 : 8), 0, 16, 32);
+    for(int x = 0; x < width; x += step)
+        p.drawPixmap(x, 0, normal, x == 0 ? 0 : (x == width - step ? 16 : 8), 0, step, 32);
 
     p.setPen(keyPen());
-    QFont f = p.font();
-    f.setPixelSize(9);
     p.setFont(f);
-    p.drawText(QRect(8, 4, wide.width() - 8, 24), name, Qt::AlignLeft | Qt::AlignTop);
+    p.drawText(QRect(margin, 4, width - margin, 24), name, Qt::AlignLeft | Qt::AlignTop);
     return wide;
 }
 
