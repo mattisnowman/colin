@@ -37,7 +37,6 @@ public:
         tree(tree), type(type) { clearDraft(); }
     int partCount() const override { return type == part::Polygon && object() ? object()->points().size() + 1 : 0; }
     bool isShown() const override { return object() ? object()->type() == type : type != part::Polygon; } // it is drawn
-    int mainColumn() const override { return object() ? 3 : 1; }                                          // the size
 
 protected:
     int shownNumber() const override { return number() + 1; }

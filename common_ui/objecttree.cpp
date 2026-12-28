@@ -219,11 +219,9 @@ void objectTree::editSelection()
     if(!row)
         return;
     setFocus(); // an open editor writes its value
-    if(!selectedItems().contains(currentItem()) || !cell(currentIndex()).editable)
-    {
-        setCurrentItem(row, row->mainColumn(), QItemSelectionModel::NoUpdate);
-        row->setExpanded(row->isExpanded() || !cell(currentIndex()).editable); // its parts have the values
-    }
-    scrollToItem(currentItem()); // also opens its list
-    editCell(cell(currentIndex()).editable ? currentIndex() : moveCursor(MoveNext, Qt::NoModifier));
+    setCurrentItem(row, 0, QItemSelectionModel::NoUpdate);
+    scrollToItem(row); // also opens its list
+    if(!row->cell(1).editable) // its parts have the values
+        row->setExpanded(true);
+    editCell(moveCursor(MoveNext, Qt::NoModifier)); // the first value
 }

@@ -33,7 +33,6 @@ public:
     bool isNew() const { return !isPart() && number() == parent()->childCount() - 1; }
     virtual int partCount() const { return 0; }
     virtual bool isShown() const { return true; }
-    virtual int mainColumn() const { return 1; } // the most interesting value
 
     QVariant data(int column, int role) const override
     {

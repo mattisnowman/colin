@@ -97,7 +97,7 @@ namespace uiTest
         pressKey(Qt::Key_Escape);
         QVERIFY(!tree->indexWidget(first));
         pressKey(Qt::Key_F2);
-        QVERIFY(isOpen(first));
+        QVERIFY(isOpen(first.siblingAtColumn(1)));
         pressKey(Qt::Key_Escape);
         QVERIFY(!openCell(window, tree, cells.last(), Qt::ControlModifier)); // selects several rows
         QVERIFY(!openCell(window, tree, cells.last(), Qt::ShiftModifier));

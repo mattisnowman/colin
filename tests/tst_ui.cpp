@@ -528,7 +528,8 @@ private slots:
         uiTest::typeKeys("3"); // z
         uiTest::pressKey(Qt::Key_Return);
         QCOMPARE(place(), QPointF(5, 3));
-        uiTest::pressKey(Qt::Key_F2); // the same cell again
+        uiTest::pressKey(Qt::Key_F2); // x again
+        uiTest::pressKey(Qt::Key_Tab);
         uiTest::typeKeys("4");
         uiTest::pressKey(Qt::Key_Return);
         QCOMPARE(place(), QPointF(5, 4));

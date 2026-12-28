@@ -382,16 +382,16 @@ private slots:
     void keysInTree()
     {
         addRectangle(0, 0, 0.2, 0.1);
-        press(Qt::Key_F2); // the size
+        press(Qt::Key_F2); // x
         uiTest::typeKeys("5");
         uiTest::pressKey(Qt::Key_Tab);
         uiTest::typeKeys("7");
         uiTest::pressKey(Qt::Key_Return);
-        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.05, 0.07));
+        QCOMPARE(parts()[0].bounds(), QRectF(0.05, 0.07, 0.2, 0.1));
         uiTest::pressKey(Qt::Key_Backtab, Qt::ShiftModifier); // no cell is open
         uiTest::typeKeys("6");
         uiTest::pressKey(Qt::Key_Return);
-        QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.06, 0.07));
+        QCOMPARE(parts()[0].bounds(), QRectF(0.06, 0.07, 0.2, 0.1));
     }
 
     void useTree()
