@@ -44,14 +44,8 @@ QIcon colinIcons::icon(const Colin::otherAction &a) const
 {
     using namespace Colin;
     static const QMap<Colin::otherAction, QString> names = {
-        {Open, "open"},
-        {Save, "save"},
         {Close, "close"},
-        {Settings, "settings"},
-        {Grid, "grid"},
         {Snap, "magnet"},
-        {Undo, "undo"},
-        {Redo, "redo"},
         {New, "plus"},
         {Copy, "copy"},
         {Cut, "cut"},
@@ -61,12 +55,10 @@ QIcon colinIcons::icon(const Colin::otherAction &a) const
         {Window, "window"},
         {Windows, "windows"},
         {Link, "link"},
-        {SideBar, "sidebar"},
         {Spring, "spring"},
         {RightJoint, "joint_r"},
         {Colin::Material, "mat"},
         {Colin::CrossSection, "prof"},
-        {Ok, "ok"},
         {ScaleForces, "load_scale"}};
     return svgIcon(names.value(a, "placeholder"));
 }
@@ -114,11 +106,4 @@ QIcon colinIcons::icon(const Support::supports &b) const
     if((b & Support::Phi) == Support::Phi)
         a |= Colin::drawSupportM;
     return icon(Colin::Action(a.toInt()));
-}
-
-QIcon colinIcons::icon(const Colin::Color &c) const
-{
-    QPixmap pix(32, 32);
-    pix.fill(viewPortSettings::instance().color(c));
-    return QIcon(pix);
 }

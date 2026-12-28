@@ -10,8 +10,6 @@ add_library(colin_ui STATIC
     combinationselector.h
     colinicons.cpp
     colinicons.h
-    colorsettingswidget.cpp
-    colorsettingswidget.h
     cwidget.cpp
     cwidget.h
     drawselectionwidget.cpp
@@ -34,8 +32,6 @@ add_library(colin_ui STATIC
     notebook.h
     objectmenu.cpp
     objectmenu.h
-    page.cpp
-    page.h
     resultpixmap.cpp
     resultpixmap.h
     scalepanel.cpp
@@ -46,10 +42,6 @@ add_library(colin_ui STATIC
     selector.h
     selectorbutton.cpp
     selectorbutton.h
-    settingsform.cpp
-    settingsform.h
-    shortcutsettingswidget.cpp
-    shortcutsettingswidget.h
     structpainter.cpp
     structpainter.h
     swidget.cpp

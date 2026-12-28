@@ -2,20 +2,16 @@
 
 #include "swidget.h"
 
-#include <QPushButton>
 #include <QSettings>
 
 #include "colinicons.h"
-#include "colorsettingswidget.h"
-#include "settingsform.h"
-#include "shortcutsettings.h"
-#include "shortcutsettingswidget.h"
 #include "unitsettings.h"
 #include "viewportsettings.h"
 
 static void addUnits(settingsForm *form)
 {
     unitSettings &uS = unitSettings::instance();
+    form->addTitle(QObject::tr("Units"));
     form->addList(QObject::tr("material constants"),
                   {{"N/m\u00b2", unitSettings::N_m2}, {"kN/m\u00b2", unitSettings::kN_m2}, {"kN/cm\u00b2", unitSettings::kN_cm2}, {"N/cm\u00b2", unitSettings::N_cm2}},
                   uS.EU(), [&uS](int u)
@@ -33,39 +29,6 @@ static void addUnits(settingsForm *form)
         digits.append({QString::number(i), i});
     form->addList(QObject::tr("precision"), digits, uS.precision(), [&uS](int p)
                   { uS.setPrecision(p); });
-}
-
-static void addLook(settingsForm *form)
-{
-    appearance &a = appearance::instance();
-    viewPortSettings &vS = viewPortSettings::instance();
-    form->addList(QObject::tr("light or dark"),
-                  {{QObject::tr("like the system"), appearance::System}, {QObject::tr("light"), appearance::Light}, {QObject::tr("dark"), appearance::Dark}},
-                  a.scheme(), [&a](int s)
-                  { a.setScheme(appearance::Scheme(s)); })
-        ->setEnabled(appearance::canSwitch());
-    form->addList(QObject::tr("antialiasing"),
-                  {{QObject::tr("on (slow)"), true}, {QObject::tr("off (fast)"), false}},
-                  vS.antialiasing(), [&vS](int on)
-                  { vS.setAntiAliasing(on); });
-}
-
-static void addCalculationPage(settingsForm *form)
-{
-    viewPortSettings &vS = viewPortSettings::instance();
-    form->addList(QObject::tr("font"),
-                  {{QObject::tr("like in a book"), true}, {QObject::tr("like the program"), false}},
-                  vS.serif(), [&vS](int on)
-                  { vS.setSerif(on); });
-    QList<QPair<QString, int>> sizes;
-    for(int percent : {80, 90, 100, 110, 125, 150, 200})
-        sizes.append({QString("%1 %").arg(percent), percent});
-    form->addList(QObject::tr("font size"), sizes, vS.textSize(), [&vS](int percent)
-                  { vS.setTextSize(percent); });
-    form->addList(QObject::tr("spacing"),
-                  {{QObject::tr("narrow"), 4}, {QObject::tr("normal"), 8}, {QObject::tr("wide"), 14}},
-                  vS.spacing(), [&vS](int s)
-                  { vS.setSpacing(s); });
 }
 
 // a key and the mouse wheel
@@ -94,6 +57,7 @@ static QWidget *wheelWith(const QString &key, QWidget *parent)
 static void addMouseWheel(settingsForm *form)
 {
     viewPortSettings &vS = viewPortSettings::instance();
+    form->addTitle(QObject::tr("Mouse wheel"));
     const QList<QPair<QString, int>> zooms = {
         {QObject::tr("zoom deformation"), int(Colin::u)},
         {QObject::tr("zoom forces"), int(Colin::N)},
@@ -107,57 +71,31 @@ static void addMouseWheel(settingsForm *form)
 }
 
 sWidget::sWidget(QWidget *parent) :
-    page(parent)
+    settingsPage(&viewPortSettings::instance().colors(), parent)
 {
-    settings = NULL;
-    QPushButton *restoreB = new QPushButton(tr("restore settings"), this);
-    connect(restoreB, &QPushButton::clicked, this, &sWidget::restore);
-
-    layout = new QVBoxLayout(widget());
-    layout->addWidget(restoreB, 0, Qt::AlignLeft);
-    layout->addStretch(1);
     showSettings();
 }
 
-// again after a change from outside, the widgets read the settings when they are made
-void sWidget::showSettings()
+void sWidget::fill(settingsForm *form)
 {
-    delete settings;
-    settingsForm *form = new settingsForm(this);
-    settings = form;
-    layout->insertWidget(0, form, 0, Qt::AlignLeft); // as wide as it needs
-
-    form->addTitle(tr("Units"));
+    viewPortSettings &vS = viewPortSettings::instance();
     addUnits(form);
-
-    form->addTitle(tr("Appearance"));
-    addLook(form);
-
-    form->addTitle(tr("Calculation page"));
+    addAppearance(form);
+    form->addList(tr("antialiasing"),
+                  {{tr("on (slow)"), true}, {tr("off (fast)"), false}},
+                  vS.antialiasing(), [&vS](int on)
+                  { vS.setAntiAliasing(on); });
     addCalculationPage(form);
-
-    form->addTitle(tr("Colors"));
-    form->addText(tr("Click on a color to change it. The light and the dark mode have their own colors."));
-    form->addWide(new colorSettingsWidget(form));
-
-    form->addTitle(tr("Mouse wheel"));
+    addColors(form);
     addMouseWheel(form);
-
-    form->addTitle(tr("Shortcuts"));
-    form->addText(tr("Click on an action and press the new keys. Esc keeps the old shortcut, Backspace removes it.\n"
-                     "The context menu restores it."));
-    form->addWide(new shortcutSettingsWidget(form));
+    addShortcuts(form);
 }
 
-void sWidget::restore()
+void sWidget::restoreOthers()
 {
     QSettings saved("clazzes.org", "Colin");
-    for(const char *group : {"appearance", "colors", "colorsDark", "elements", "modifier", "drawing", "notebook", "EH"})
+    for(const char *group : {"elements", "modifier", "drawing", "EH"})
         saved.remove(group);
-    appearance::instance().loadSettings();
     unitSettings::instance().loadSettings();
     viewPortSettings::instance().loadSettings();
-    shortcutSettings::instance().restoreAll();
-
-    showSettings();
 }

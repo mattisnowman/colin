@@ -1,6 +1,8 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "matrixview.h"
+
+#include "papersettings.h"
 #include "gridlines.h"
 #include "viewportsettings.h"
 
@@ -200,7 +202,7 @@ matrixView::matrixView(QWidget *parent) :
 void matrixView::setMatrix(const matrix &m)
 {
     model_->setMatrix(m);
-    verticalHeader()->setDefaultSectionSize(m.textLines * fontMetrics().height() + viewPortSettings::instance().spacing() - 2);
+    verticalHeader()->setDefaultSectionSize(m.textLines * fontMetrics().height() + paperSettings::instance().spacing() - 2);
     fitWidth();
     setMaximumWidth(fullWidth());
     updateGeometry();

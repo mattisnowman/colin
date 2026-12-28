@@ -26,7 +26,6 @@ public:
     QIcon icon(const Colin::otherAction &a) const;
     QIcon icon(const Load::form &f) const;
     QIcon icon(const Support::supports &b) const;
-    QIcon icon(const Colin::Color &c) const;
 
     inline QIcon icon(const catcher::CatchCase &c) const { return icon(catcher::CatchCases(c)); }
 

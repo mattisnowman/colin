@@ -4,10 +4,8 @@
 #define VIEWPORTSETTINGS_H
 
 #include <QObject>
-#include <QColor>
-#include <QSettings>
 
-#include "appearance.h"
+#include "colorsettings.h"
 #include "colin_namespace.h"
 
 class viewPortSettings : public QObject
@@ -22,8 +20,8 @@ public:
 
     inline const Colin::Action &toDraw() const { return toDraw_; }
     inline const Colin::clipboardAction &toClip() const { return toClip_; }
-    // the light and the dark mode have their own colors
-    const QColor &color(Colin::Color c) const { return colors[appearance::isDark()].at(int(c)); }
+    colorSettings &colors() { return colors_; }
+    const QColor &color(Colin::Color c) const { return colors_.color(int(c)); }
     // for lines and text right on the background
     QColor ink() const { return color(Colin::C_Background).lightness() < 128 ? QColor(235, 235, 235) : QColor(0, 0, 0); }
     const Colin::Elements &elements(const int &i) const { return drawList.at(i); }
@@ -38,32 +36,11 @@ public:
         links[i] = on;
         emit linkedChanged(i);
     }
-    void setColor(Colin::Color, const QColor &color); // only for the visible mode
 
     Colin::Elements wheelMod(const Qt::KeyboardModifiers &mod);
 
     const bool &antialiasing() const { return AAOn; }
     void setAntiAliasing(const bool &isOn) { AAOn = isOn; }
-
-    // the look of the calculation page
-    bool serif() const { return serif_; }
-    void setSerif(const bool &on)
-    {
-        serif_ = on;
-        emit notebookChanged();
-    }
-    int textSize() const { return textSize_; } // in percent
-    void setTextSize(const int &percent)
-    {
-        textSize_ = percent;
-        emit notebookChanged();
-    }
-    int spacing() const { return spacing_; } // between its parts
-    void setSpacing(const int &s)
-    {
-        spacing_ = s;
-        emit notebookChanged();
-    }
 
     void loadSettings();
     void saveSettings();
@@ -71,7 +48,6 @@ public:
 signals:
     void settingschanged();
     void linkedChanged(int i);
-    void notebookChanged();
     void currentActionChanged(Colin::Action a);
     void clipBoardActionChanged(Colin::clipboardAction a);
 
@@ -84,25 +60,16 @@ public slots:
 private:
     Q_DISABLE_COPY(viewPortSettings)
 
-    viewPortSettings() :
-        QObject()
-    {
-        toDraw_ = Colin::drawMove;
-        toClip_ = Colin::noRequest;
-        loadSettings();
-    }
+    viewPortSettings();
 
     QList<Colin::Elements> drawList;
     QList<bool> links; // the viewports with the same view
-    QList<QColor> colors[2]; // light, dark
+    colorSettings colors_;
     Colin::Action toDraw_;
     Colin::clipboardAction toClip_;
     Colin::Elements CtrlMod;
     Colin::Elements ShiftMod;
     bool AAOn;
-    bool serif_;
-    int textSize_;
-    int spacing_;
 };
 
 #endif // VIEWPORTSETTINGS_H

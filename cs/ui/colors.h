@@ -3,17 +3,20 @@
 #ifndef COLORS_H
 #define COLORS_H
 
-#include <QColor>
+#include "colorsettings.h"
 
-/* The colors of the drawing, the same as in Colin */
+/* The colors of the drawing. They start with the ones of Colin */
 struct colors
 {
     QColor background, grid, ink, mistake, reference, selection;
 
     QColor area(int i) const;     // like the load sets
-    static const colors &light(); // also for printing
-    static const colors &dark();
-    static const colors &current();
+    static colorSettings &settings();
+    static colors light() { return of(false); } // for printing
+    static colors current() { return of(appearance::isDark()); }
+
+private:
+    static colors of(bool dark);
 };
 
 #endif // COLORS_H

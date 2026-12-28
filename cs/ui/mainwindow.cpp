@@ -21,7 +21,6 @@
 MainWindow::MainWindow() :
     filesWindow("Colin-cs", svgIcons::svgIcon("colin-cs"), svgIcons::svgIcon("colin-cs"), tr("cross sections"), ".colin-cs", nullptr)
 {
-    unitIndex = qBound(0, QSettings().value("unit", 1).toInt(), int(unit::all().size()) - 1);
     setWindowIcon(svgIcons::svgIcon("colin-cs"));
 
     initActions();
@@ -30,7 +29,12 @@ MainWindow::MainWindow() :
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &MainWindow::actualize);
 
     resize(1200, 800);
-    start();
+    settings = new sWidget(this); // it shows all the actions
+    connect(settings, &sWidget::unitChanged, this, [this]
+            {
+                for(filePage *p : files)
+                    p->setUnit(settings->lengthUnit()); });
+    start(settings);
 }
 
 // ----------------------------------------------------------------- actions
@@ -87,7 +91,7 @@ void MainWindow::initActions()
     newTool("select", tr("select"), "select", QKeySequence(), [this]
             { page->view()->setSelecting(); }, tr("Click on a part or drag a frame: to the right it selects what is completely inside, to the left all it touches. Keep Ctrl pressed to add to the selection."));
 
-    holeA = newAction("drawholes", tr("draw holes"), "", QKeySequence(tr("Ctrl+D")), [this]
+    holeA = newAction("drawholes", tr("draw holes"), "subtract", QKeySequence(tr("Ctrl+D")), [this]
                       {
                           drawHoles = !drawHoles;
                           applySwitches(); });
@@ -130,42 +134,12 @@ void MainWindow::cancel()
         action("move")->trigger();
 }
 
-static void addChoices(QMenu *menu, const QStringList &names, int current, const auto &choose)
-{
-    QActionGroup *group = new QActionGroup(menu);
-    for(int i = 0; i < names.size(); i++)
-    {
-        QAction *a = menu->addAction(names[i], menu, [=]
-                                     { choose(i); });
-        a->setCheckable(true);
-        a->setChecked(i == current);
-        group->addAction(a);
-    }
-}
-
 void MainWindow::initMenu()
 {
     newFileMenu({"", "print", "", "save", "saveas", "", "closetab", "quit"});
     newMenu(tr("&edit"), {"undo", "redo", "", "copy", "cut", "paste", "copyforcolin", "", "selectall", "",
-                          "editintree", "rotate", "round", "switchholes", "delete", "", "symmetric_x", "symmetric_y"});
+                          "editintree", "rotate", "round", "switchholes", "delete", "", "symmetric_x", "symmetric_y", "", "settings"});
     newMenu(tr("&view"), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "fullscreen"});
-
-    QMenu *settings = newMenu(tr("&settings"), {});
-    QStringList units;
-    for(const unit &u : unit::all())
-        units << tr("lengths in %1").arg(u.name);
-    addChoices(settings, units, unitIndex, [this](int i)
-               {
-                   unitIndex = i;
-                   for(filePage *p : files)
-                       p->setUnit(unit::all()[i]); });
-    if(appearance::canSwitch())
-    {
-        settings->addSeparator();
-        addChoices(settings, {tr("light or dark like the system"), tr("light"), tr("dark")}, // in the order of appearance::Scheme
-                   appearance::instance().scheme(), [](int i)
-                   { appearance::instance().setScheme(appearance::Scheme(i)); });
-    }
 
     QMenu *aboutm = newMenu(tr("&about"), {});
     aboutm->addAction("Colin-cs", this, &MainWindow::aboutMe);
@@ -256,7 +230,7 @@ void MainWindow::actualize()
 
 void MainWindow::prepare(filePage *file)
 {
-    file->setUnit(unit::all()[unitIndex]);
+    file->setUnit(settings->lengthUnit());
     for(QWidget *w : {static_cast<QWidget *>(file->view()), static_cast<QWidget *>(file->tree())})
         showActions(w, {"editintree", "rotate", "switchholes", "copy", "cut", "paste", "delete"});
     connect(file->view(), &canvas::editRequested, action("editintree"), &QAction::trigger);
@@ -281,8 +255,8 @@ void MainWindow::opened()
 void MainWindow::saveSettings() const
 {
     filesWindow::saveSettings();
+    colors::settings().saveSettings();
     QSettings saved;
-    saved.setValue("unit", unitIndex);
     saved.setValue("snap", snapPanel->value());
     saved.setValue("catchRange", snapPanel->sliderValue());
 }
@@ -322,7 +296,7 @@ static void keepHeadings(QTextDocument *text, QPrinter *printer)
 void MainWindow::printTo(QPrinter *printer)
 {
     const section &s = page->doc()->current();
-    const unit &u = unit::all()[unitIndex];
+    const unit &u = settings->lengthUnit();
     const int scale = 3; // more pixels than on the screen
     const QSize size(640, 360);
     QImage picture(size * scale, QImage::Format_RGB32);
@@ -336,7 +310,7 @@ void MainWindow::printTo(QPrinter *printer)
     p.end();
 
     QTextDocument text;
-    text.setDefaultFont(calculationPaper::font(9));
+    text.setDefaultFont(paperSettings::instance().font(9));
     text.setDefaultStyleSheet(calculationPaper::styleSheet(onPaper, text.defaultFont()));
     calculationPaper::addSketches(&text, s, onPaper);
     text.addResource(QTextDocument::ImageResource, QUrl("section"), picture);

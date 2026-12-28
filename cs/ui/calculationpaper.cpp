@@ -7,25 +7,20 @@
 #include <cmath>
 
 #include "gridlines.h"
+#include "papersettings.h"
 #include "sectionpainter.h"
-
-// the same as in Colin
-QFont calculationPaper::font(double size)
-{
-    QFont f;
-    f.setFamilies({"STIX Two Text", "STIX", "Cambria", "Times New Roman", "DejaVu Serif"});
-    f.setStyleHint(QFont::Serif);
-    f.setPointSizeF(size);
-    return f;
-}
 
 QString calculationPaper::styleSheet(const colors &c, const QFont &font)
 {
-    return QString("a { text-decoration: none; color: %1; } .arrow { color: %2; } p { line-height: 105%; margin: 6px 0px; }"
-                   "h2 { font-size: %3pt; margin-top: 26px; margin-bottom: 6px; } h3 { font-size: %4pt; margin-top: 14px; margin-bottom: 4px; }")
+    const int spacing = paperSettings::instance().spacing();
+    return QString("a { text-decoration: none; color: %1; } .arrow { color: %2; } p { line-height: 105%; margin: %5px 0px; }"
+                   "h2 { font-size: %3pt; margin-top: %6px; margin-bottom: 6px; } h3 { font-size: %4pt; margin-top: %7px; margin-bottom: 4px; }")
         .arg(c.ink.name(), gridLines::axisColor(1).name())
         .arg(font.pointSizeF() * 1.4)
-        .arg(font.pointSizeF());
+        .arg(font.pointSizeF())
+        .arg(spacing - 2)
+        .arg(3 * spacing + 2)
+        .arg(2 * spacing - 2);
 }
 
 namespace
@@ -177,7 +172,7 @@ void calculationPaper::addSketches(QTextDocument *text, const section &s, const 
             QPainter p(&picture);
             p.setRenderHint(QPainter::Antialiasing);
             p.scale(scale, scale);
-            QFont f = font(11);
+            QFont f = paperSettings::instance().font(11);
             f.setPixelSize(15);
             f.setItalic(true);
             p.setFont(f);

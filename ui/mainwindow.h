@@ -79,7 +79,6 @@ public slots:
     void zoomOut();
 
 private:
-    sWidget *settingsWidget;  // settings page
     libWidget *libraryWidget; // library page
 
     QActionGroup *tools; // nodes, beams, ..., move and select

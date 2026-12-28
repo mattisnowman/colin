@@ -3,25 +3,17 @@
 #ifndef SWIDGET_H
 #define SWIDGET_H
 
-#include <QVBoxLayout>
-
-#include "page.h"
+#include "settingspage.h"
 
 /* The page with the settings */
-class sWidget : public page
+class sWidget : public settingsPage
 {
-    Q_OBJECT
 public:
     explicit sWidget(QWidget *parent = 0);
 
-private slots:
-    void restore();
-
 private:
-    void showSettings();
-
-    QVBoxLayout *layout;
-    QWidget *settings;
+    void fill(settingsForm *form) override;
+    void restoreOthers() override;
 };
 
 #endif // SWIDGET_H

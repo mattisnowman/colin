@@ -8,11 +8,10 @@
 #include "colors.h"
 #include "report.h"
 
-/* The look of the calculation on the screen and in print: the font, and a sketch of each part
+/* The look of the calculation on the screen and in print: the font sizes and distances, and a sketch of each part
  * with the names in its formulas */
 namespace calculationPaper
 {
-    QFont font(double size); // in points
     QString styleSheet(const colors &c, const QFont &font);
     void addSketches(QTextDocument *text, const section &s, const colors &c, int shown = -1); // of one part or all
 } // namespace calculationPaper

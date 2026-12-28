@@ -7,6 +7,7 @@
 
 #include "filepage.h"
 #include "fileswindow.h"
+#include "swidget.h"
 #include "toolpanel.h"
 
 class QPrinter;
@@ -57,7 +58,7 @@ private:
     void print();
     void aboutMe();
 
-    int unitIndex;
+    sWidget *settings;
     bool drawHoles = false;
     bool shiftHeld = false;
 

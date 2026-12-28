@@ -15,7 +15,7 @@ MainWindow::MainWindow(QWidget *parent) : // TODO: replace "calc" with a tab ico
     initActions();
     initMenu();
     initToolBar();
-    start();
+    start(new sWidget(this)); // it shows all the actions
 }
 
 void MainWindow::init()
@@ -55,9 +55,6 @@ void MainWindow::initActions()
     const QIcon none;
     QAction *a;
 
-    // pages
-    newAction("settings", tr("settings"), icons.icon(Colin::Settings), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, this, [this]
-              { showPage(settingsWidget); });
     newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false, this, [this]
               { showPage(libraryWidget); });
 
@@ -136,10 +133,6 @@ void MainWindow::initActions()
     autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure. Each file has its own setting."));
 
     action("tree")->setWhatsThis(tr("show or hide the list of all nodes, beams and loads, and the steps of the calculation."));
-
-    settingsWidget = new sWidget(this); // it shows all the actions
-    settingsWidget->setWindowTitle(tr("settings"));
-    stack->addWidget(settingsWidget);
 }
 
 void MainWindow::initMenu()

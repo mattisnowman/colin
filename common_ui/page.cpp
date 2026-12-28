@@ -4,7 +4,7 @@
 
 #include <QHeaderView>
 
-#include "colinicons.h"
+#include "svgicons.h"
 
 page::page(QWidget *parent) :
     QScrollArea(parent)
@@ -36,7 +36,7 @@ pageList::pageList(QWidget *parent) :
     setFrameShape(NoFrame);
     setSelectionBehavior(SelectRows);
     setAlternatingRowColors(true);
-    setIconSize(colinIcons::iconSize());
+    setIconSize(svgIcons::iconSize());
     setShowGrid(false);
     verticalHeader()->hide();
     setValues({});

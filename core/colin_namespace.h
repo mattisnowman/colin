@@ -156,14 +156,8 @@ namespace Colin
 
     enum class otherAction
     {
-        Open = 0x40011,
-        Save = 0x40012,
         Close = 0x40013,
-        Settings = 0x40014,
-        Grid = 0x40015,
         Snap = 0x40016,
-        Undo = 0x40017,
-        Redo = 0x40018,
         New = 0x40019,
         Copy = 0x4001A,
         Cut = 0x4001B,
@@ -176,10 +170,8 @@ namespace Colin
         Material = 0x40022,
         CrossSection = 0x40023,
         Delete = 0x40024,
-        Ok = 0x40025,
         ScaleForces = 0x40026,
         Link = 0x40027,
-        SideBar = 0x40028,
         AutoCalculate = 0x40029
     };
     using enum otherAction;

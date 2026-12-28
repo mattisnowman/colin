@@ -85,6 +85,15 @@ private:
 
     void enter(const QList<int> &path, const QString &text) const { uiTest::enter(openCell(path), text); }
 
+    // in the first list on the page with the settings
+    void chooseSetting(const QString &name) const
+    {
+        press(tr("Ctrl+Space"));
+        QWidget *settings = pages()->currentWidget();
+        settings->findChild<QComboBox *>()->setCurrentText(name);
+        press(tr("Ctrl+W")); // back to the file
+    }
+
     // in the dialog that is opened next
     static void enterNumber(const QString &number)
     {
@@ -457,10 +466,10 @@ private slots:
     {
         addRectangle(0, 0, 0.2, 0.1);
         QCOMPARE(cell({0, 0, 3}).data().toString(), "20");
-        trigger("lengths in mm");
+        chooseSetting("mm");
         QCOMPARE(cell({0, 0, 3}).data().toString(), "200");
         enter({0, 0, 3}, "150");
-        trigger("lengths in cm");
+        chooseSetting("cm");
         QCOMPARE(parts()[0].bounds().width(), 0.15);
     }
 

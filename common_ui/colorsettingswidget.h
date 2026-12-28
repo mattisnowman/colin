@@ -3,18 +3,22 @@
 #ifndef COLORSETTINGSWIDGET_H
 #define COLORSETTINGSWIDGET_H
 
+#include "colorsettings.h"
 #include "page.h"
 
-/* All colors of the drawing in the order of Colin::Color, a click changes one */
+/* All colors of the drawing, a click changes one */
 class colorSettingsWidget : public pageList
 {
     Q_OBJECT
 public:
-    explicit colorSettingsWidget(QWidget *parent = 0);
+    colorSettingsWidget(colorSettings *colors, QWidget *parent);
 
 private slots:
     void actualize(); // light and dark mode have their own colors
     void change(const int &i);
+
+private:
+    colorSettings *colors;
 };
 
 #endif // COLORSETTINGSWIDGET_H

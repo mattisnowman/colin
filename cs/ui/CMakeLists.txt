@@ -20,6 +20,8 @@ add_library(colin_cs_ui STATIC
     parttree.h
     sectionpainter.cpp
     sectionpainter.h
+    swidget.cpp
+    swidget.h
 )
 target_include_directories(colin_cs_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(colin_cs_ui PUBLIC colin_cs_core colin_common_ui Qt6::PrintSupport)

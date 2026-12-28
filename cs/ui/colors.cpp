@@ -2,8 +2,6 @@
 
 #include "colors.h"
 
-#include "appearance.h"
-
 QColor colors::area(int i) const
 {
     static const QRgb areas[] = {0x3d6fb6, 0x3a9d7c, 0x8a63b8, 0xb8902f, 0xc45c7c, 0x4a9fb8, 0x7d8f3a, 0xa0674b};
@@ -11,19 +9,19 @@ QColor colors::area(int i) const
     return background.lightness() < 128 ? c.lighter(140) : c;
 }
 
-const colors &colors::light()
+colorSettings &colors::settings()
 {
-    static const colors c = {0xf5f6f8, 0xdce0e6, 0x23272e, 0xe0483e, 0x9aa1ad, 0xff9500};
-    return c;
+    static colorSettings all({{"background", QObject::tr("background"), 0xf5f6f8, 0x222428},
+                              {"grid", QObject::tr("grid"), 0xdce0e6, 0x383c43},
+                              {"ink", QObject::tr("holes and centre"), 0x23272e, 0xebebeb},
+                              {"mistake", QObject::tr("mistakes"), 0xe0483e, 0xff5a5a},
+                              {"reference", QObject::tr("mirror images and principal axes"), 0x9aa1ad, 0x7b828d},
+                              {"selection", QObject::tr("selection"), 0xff9500, 0xffaa00}});
+    return all;
 }
 
-const colors &colors::dark()
+colors colors::of(bool dark)
 {
-    static const colors c = {0x222428, 0x383c43, 0xebebeb, 0xff5a5a, 0x7b828d, 0xffaa00};
-    return c;
-}
-
-const colors &colors::current()
-{
-    return appearance::isDark() ? dark() : light();
+    const colorSettings &s = settings(); // in the order of the list above
+    return {s.color(0, dark), s.color(1, dark), s.color(2, dark), s.color(3, dark), s.color(4, dark), s.color(5, dark)};
 }

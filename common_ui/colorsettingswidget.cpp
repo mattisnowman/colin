@@ -4,13 +4,11 @@
 
 #include <QColorDialog>
 
-#include "colinicons.h"
-
-colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
-    pageList(parent)
+colorSettingsWidget::colorSettingsWidget(colorSettings *colors, QWidget *parent) :
+    pageList(parent), colors(colors)
 {
-    for(int i = 0; i <= int(Colin::C_Mm); i++)
-        addRow(QIcon(), Colin::colorToString(Colin::Color(i)));
+    for(const colorSettings::entry &e : colors->entries())
+        addRow(QIcon(), e.name);
     showAllRows();
     actualize();
 
@@ -20,17 +18,19 @@ colorSettingsWidget::colorSettingsWidget(QWidget *parent) :
 
 void colorSettingsWidget::actualize()
 {
+    QPixmap pix(32, 32);
     for(int i = 0; i < rowCount(); i++)
-        item(i, iconColumn)->setIcon(colinIcons::instance().icon(Colin::Color(i)));
+    {
+        pix.fill(colors->color(i));
+        item(i, iconColumn)->setIcon(QIcon(pix));
+    }
 }
 
 void colorSettingsWidget::change(const int &i)
 {
-    viewPortSettings &vS = viewPortSettings::instance();
-    const Colin::Color color = Colin::Color(i);
-    const QColor chosen = QColorDialog::getColor(vS.color(color), this, Colin::colorToString(color), QColorDialog::ShowAlphaChannel);
+    const QColor chosen = QColorDialog::getColor(colors->color(i), this, colors->entries().at(i).name, QColorDialog::ShowAlphaChannel);
     if(!chosen.isValid()) // canceled
         return;
-    vS.setColor(color, chosen);
+    colors->setColor(i, chosen);
     actualize();
 }

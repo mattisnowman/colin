@@ -12,7 +12,9 @@
 
 #include "closedialog.h"
 #include "programwindow.h"
+#include "papersettings.h"
 #include "savedialog.h"
+#include "settingspage.h"
 #include "tabbar.h"
 
 /* The tabs with the open files, and with other pages like the settings. There is always at
@@ -55,6 +57,7 @@ public:
     virtual void saveSettings() const
     {
         shortcutSettings::instance().saveSettings();
+        paperSettings::instance().saveSettings();
         page->saveLayout();
         QSettings settings;
         settings.setValue("recentFileList", recentFiles);
@@ -93,11 +96,13 @@ protected:
     }
 
     // when all the actions and toolbars are there
-    void start()
+    void start(settingsPage *settings)
     {
-        const QSettings settings;
-        restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
-        restoreState(settings.value("MainWindow/windowState").toByteArray());
+        settingsTab = settings;
+        stack->addWidget(settings);
+        const QSettings saved;
+        restoreGeometry(saved.value("MainWindow/geometry").toByteArray());
+        restoreState(saved.value("MainWindow/windowState").toByteArray());
         newFile();
     }
 
@@ -168,6 +173,8 @@ private:
                   { changeTab(1); });
         newAction("previoustab", tr("previous tab"), QIcon(), QKeySequence::PreviousChild, false, this, [this]
                   { changeTab(-1); });
+        newAction("settings", tr("settings"), svgIcons::svgIcon("settings"), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, this, [this]
+                  { showPage(settingsTab); });
         newAction("quit", tr("quit"), svgIcons::svgIcon("close"), QKeySequence::Quit, false, this, &QWidget::close);
 
         QAction *tree = newAction("tree", tr("side bar"), svgIcons::svgIcon("sidebar"), QKeySequence(), true);
@@ -294,6 +301,7 @@ private:
     const QIcon icon;
     const QString kind, suffix;
     tabBar *tabs;
+    settingsPage *settingsTab;
     QList<QWidget *> pages; // the other ones that are open
     int newFileCount = 0;
     QStringList recentFiles;

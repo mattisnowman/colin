@@ -5,8 +5,8 @@
 #include <QAction>
 #include <QMessageBox>
 
-#include "colinicons.h"
 #include "shortcutsettings.h"
+#include "svgicons.h"
 
 shortcutSettingsWidget::shortcutSettingsWidget(QWidget *parent) :
     pageList(parent)
@@ -36,7 +36,7 @@ void shortcutSettingsWidget::showKeys(const int &i, const QKeySequence &keys)
 {
     QVariant picture;
     if(!keys.isEmpty())
-        picture = colinIcons::keys(keys).scaledToHeight(iconSize().height(), Qt::SmoothTransformation);
+        picture = svgIcons::keys(keys).scaledToHeight(iconSize().height(), Qt::SmoothTransformation);
     item(i, firstValue)->setData(Qt::DecorationRole, picture);
     item(i, firstValue)->setText(i == waiting && keys.isEmpty() ? tr("press the new keys") : QString());
 }

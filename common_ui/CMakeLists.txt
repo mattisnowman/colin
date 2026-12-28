@@ -10,6 +10,10 @@ add_library(colin_common_ui STATIC
     closedialog.h
     colintooltip.cpp
     colintooltip.h
+    colorsettings.cpp
+    colorsettings.h
+    colorsettingswidget.cpp
+    colorsettingswidget.h
     ctoolbar.h
     dropdown.cpp
     dropdown.h
@@ -18,13 +22,23 @@ add_library(colin_common_ui STATIC
     gridlines.h
     newslabel.h
     opencell.h
+    page.cpp
+    page.h
+    papersettings.cpp
+    papersettings.h
     programwindow.cpp
     programwindow.h
     savedialog.cpp
     savedialog.h
     selectorbox.h
+    settingsform.cpp
+    settingsform.h
+    settingspage.cpp
+    settingspage.h
     shortcutsettings.cpp
     shortcutsettings.h
+    shortcutsettingswidget.cpp
+    shortcutsettingswidget.h
     startprogram.h
     svgicons.cpp
     svgicons.h

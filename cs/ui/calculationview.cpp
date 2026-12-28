@@ -12,6 +12,7 @@
 #include "appearance.h"
 #include "gridlines.h"
 #include "calculationpaper.h"
+#include "papersettings.h"
 #include "svgicons.h"
 
 calculationView::calculationView(::document *doc, QWidget *parent) :
@@ -20,7 +21,7 @@ calculationView::calculationView(::document *doc, QWidget *parent) :
     setOpenLinks(false);
     setFrameShape(QFrame::NoFrame);
     document()->setDocumentMargin(20);
-    setFont(calculationPaper::font(font().pointSizeF() * 1.2));
+    setFont(paperSettings::instance().font());
     // queued: the selection replaces the text with the link
     connect(this, &QTextBrowser::anchorClicked, this, [this](const QUrl &link)
             {
@@ -32,6 +33,10 @@ calculationView::calculationView(::document *doc, QWidget *parent) :
     connect(doc, &::document::selectionChanged, this, &calculationView::showSelection);
     connect(doc, &::document::hoveredChanged, viewport(), qOverload<>(&QWidget::update));
     connect(&appearance::instance(), &appearance::changed, this, &calculationView::refresh);
+    connect(&paperSettings::instance(), &paperSettings::changed, this, [this]
+            {
+                setFont(paperSettings::instance().font());
+                refresh(); });
 }
 
 void calculationView::setUnit(const unit &u)

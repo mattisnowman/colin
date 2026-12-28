@@ -3,6 +3,7 @@
 #include "calculationview.h"
 #include "gridlines.h"
 #include "page.h"
+#include "papersettings.h"
 #include "unitsettings.h"
 #include "viewportsettings.h"
 #include "solver.h"
@@ -214,7 +215,7 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     connect(tw, &Structure::outdated, this, &calculationView::refreshLater);
     connect(tw, &Structure::changedCombination, this, &calculationView::refresh); // its name
     connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &calculationView::refresh);
-    connect(&viewPortSettings::instance(), &viewPortSettings::notebookChanged, this, [this]()
+    connect(&paperSettings::instance(), &paperSettings::changed, this, [this]()
             {
                 delete steps->takeWidget();
                 refresh(); });
@@ -222,9 +223,9 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
 
 void calculationView::build()
 {
-    setFont(notebook::font());
+    setFont(paperSettings::instance().font());
     explanation->setFont(font());
-    const int spacing = viewPortSettings::instance().spacing();
+    const int spacing = paperSettings::instance().spacing();
     beamBoxes.clear();
     combinationBoxes.clear();
     dashes.clear();

@@ -2,6 +2,8 @@
 
 #include "viewportsettings.h"
 
+#include <QSettings>
+
 // in the order of Colin::Color
 static const struct
 {
@@ -37,37 +39,31 @@ static const Colin::Elements defaultElements[] = {
     Colin::M | Colin::beam | theories,
 };
 
-static QString colorKey(int c, bool dark)
+static colorSettings loadColors()
 {
-    return QString(dark ? "colorsDark/" : "colors/") + defaultColors[c].name;
+    // Colin used to save all the colors, also the ones nobody has changed
+    QSettings settings;
+    for(const auto &[key, color] : {std::pair("colors/background", QColor(230, 230, 220)), std::pair("colors/grid", QColor(140, 140, 140))})
+        if(settings.value(key).value<QColor>() == color)
+            settings.remove(key);
+
+    QList<colorSettings::entry> entries;
+    for(int c = 0; c < int(std::size(defaultColors)); c++)
+        entries.append({defaultColors[c].name, Colin::colorToString(Colin::Color(c)), defaultColors[c].light, defaultColors[c].dark});
+    return colorSettings(entries);
 }
 
-static QColor defaultColor(int c, bool dark)
+viewPortSettings::viewPortSettings() :
+    colors_(loadColors())
 {
-    return QColor(dark ? defaultColors[c].dark : defaultColors[c].light);
-}
-
-// Colin used to save all the colors, also the ones nobody has changed
-static bool isOldDefault(int c, const QColor &color)
-{
-    return (c == int(Colin::C_Background) && color == QColor(230, 230, 220)) ||
-           (c == int(Colin::C_Grid) && color == QColor(140, 140, 140));
+    toDraw_ = Colin::drawMove;
+    toClip_ = Colin::noRequest;
+    loadSettings();
 }
 
 void viewPortSettings::loadSettings()
 {
     QSettings settings("clazzes.org", "Colin", this);
-    for(bool dark : {false, true})
-    {
-        colors[dark].clear();
-        for(int c = 0; c < int(std::size(defaultColors)); c++)
-        {
-            const QColor saved = settings.value(colorKey(c, dark)).value<QColor>();
-            const bool useSaved = saved.isValid() && (dark || !isOldDefault(c, saved));
-            colors[dark].append(useSaved ? saved : defaultColor(c, dark));
-        }
-    }
-
     drawList.clear();
     links.clear();
     for(int i = 0; i < 4; i++)
@@ -81,27 +77,13 @@ void viewPortSettings::loadSettings()
     ShiftMod = static_cast<Colin::Elements>(settings.value("modifier/shift", static_cast<int>(Colin::u)).toInt());
 
     AAOn = (settings.value("drawing/antiAliasing", 1).toInt() == 1);
-    serif_ = settings.value("notebook/serif", true).toBool();
-    textSize_ = settings.value("notebook/size", 100).toInt();
-    spacing_ = settings.value("notebook/spacing", 8).toInt();
     emit settingschanged();
-    emit notebookChanged();
 }
 
 void viewPortSettings::saveSettings()
 {
     QSettings settings("clazzes.org", "Colin");
-    for(bool dark : {false, true})
-    {
-        for(int c = 0; c < int(std::size(defaultColors)); c++)
-        {
-            if(colors[dark].at(c) == defaultColor(c, dark))
-                settings.remove(colorKey(c, dark));
-            else
-                settings.setValue(colorKey(c, dark), colors[dark].at(c));
-        }
-    }
-
+    colors_.saveSettings();
     for(int i = 0; i < 4; i++)
     {
         settings.setValue(QString("elements/viewport%1").arg(i + 1), static_cast<int>(drawList.at(i)));
@@ -112,9 +94,6 @@ void viewPortSettings::saveSettings()
     settings.setValue("modifier/shift", static_cast<int>(ShiftMod));
 
     settings.setValue("drawing/antiAliasing", (AAOn ? 1 : 0));
-    settings.setValue("notebook/serif", serif_);
-    settings.setValue("notebook/size", textSize_);
-    settings.setValue("notebook/spacing", spacing_);
 }
 
 void viewPortSettings::setCurrentAction(Colin::Action a)
@@ -127,11 +106,6 @@ void viewPortSettings::setClipBoard(Colin::clipboardAction a)
 {
     toClip_ = a;
     emit clipBoardActionChanged(a);
-}
-
-void viewPortSettings::setColor(Colin::Color c, const QColor &color)
-{
-    colors[appearance::isDark()][int(c)] = color;
 }
 
 Colin::Elements viewPortSettings::wheelMod(const Qt::KeyboardModifiers &mod)
