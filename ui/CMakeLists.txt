@@ -48,8 +48,6 @@ add_library(colin_ui STATIC
     selectorbutton.h
     settingsform.cpp
     settingsform.h
-    shortcutsettings.cpp
-    shortcutsettings.h
     shortcutsettingswidget.cpp
     shortcutsettingswidget.h
     structpainter.cpp

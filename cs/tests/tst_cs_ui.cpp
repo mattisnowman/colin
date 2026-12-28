@@ -20,7 +20,7 @@ class tst_cs_ui : public QObject
     Q_OBJECT
 
 public:
-    static void initMain() { uiTest::initMain(); }
+    static void initMain() { uiTest::initMain("Colin-cs"); }
 
 private:
     MainWindow *window;
@@ -450,7 +450,7 @@ private slots:
         QCOMPARE(pages()->count(), open);
         uiTest::answer(QMessageBox::Discard);
         trigger("close tab");
-        QCOMPARE(pages()->count(), open - 1);
+        QTRY_COMPARE(pages()->count(), open - 1); // it is deleted later
     }
 
     void units()

@@ -12,6 +12,7 @@ class document
 {
 public:
     explicit document(const QString &name = QString());
+    ~document() { undo.disconnect(); } // it would send signals while it is destroyed
 
     Structure *structure() { return &structure_; }
     QUndoStack *undoStack() { return &undo; }

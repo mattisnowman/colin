@@ -13,13 +13,19 @@ add_library(colin_common_ui STATIC
     ctoolbar.h
     dropdown.cpp
     dropdown.h
+    fileswindow.h
     gridlines.cpp
     gridlines.h
     newslabel.h
     opencell.h
+    programwindow.cpp
+    programwindow.h
     savedialog.cpp
     savedialog.h
     selectorbox.h
+    shortcutsettings.cpp
+    shortcutsettings.h
+    startprogram.h
     svgicons.cpp
     svgicons.h
     tabbar.cpp

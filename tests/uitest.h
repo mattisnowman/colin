@@ -18,10 +18,12 @@
 namespace uiTest
 {
     // No screen is needed, and the settings of the user are not touched. Before the application is created
-    inline void initMain()
+    inline void initMain(const QString &program)
     {
         static const QTemporaryDir settings;
         QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settings.path());
+        QCoreApplication::setOrganizationName("clazzes.org");
+        QCoreApplication::setApplicationName(program);
         qputenv("QT_QPA_PLATFORM", "offscreen");
     }
 

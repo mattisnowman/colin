@@ -5,6 +5,7 @@
 
 #include <QSplitter>
 #include <QTabWidget>
+#include <memory>
 
 #include "calculationview.h"
 #include "canvas.h"
@@ -16,10 +17,10 @@ class filePage : public QSplitter
 {
     Q_OBJECT
 public:
-    filePage(const QString &name, QWidget *parent);
+    filePage(document *doc, QWidget *parent); // takes the document
     ~filePage();
 
-    document *doc() { return &doc_; }
+    document *doc() const { return doc_.get(); }
     QTabWidget *sideBar() const { return sideBar_; }
     partTree *tree() const { return tree_; }
     canvas *view() const { return view_; }
@@ -30,7 +31,7 @@ public:
     void saveLayout() const;
 
 private:
-    document doc_;
+    const std::unique_ptr<document> doc_;
     QTabWidget *sideBar_;
     partTree *tree_;
     calculationView *calculation_;

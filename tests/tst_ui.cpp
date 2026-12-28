@@ -20,7 +20,7 @@ class tst_ui : public QObject
     Q_OBJECT
 
 public:
-    static void initMain() { uiTest::initMain(); }
+    static void initMain() { uiTest::initMain("Colin"); }
 
 private:
     enum list // of the tree

@@ -15,7 +15,7 @@ void shortcutSettings::addAction(QAction *a, const QString &id, const bool &need
     n.reqFile = needsFile;
     actions_.append(n);
 
-    const QSettings settings("clazzes.org", "Colin");
+    const QSettings settings;
     const QString key = "keys/" + id;
     if(settings.contains(key))
         a->setShortcut(QKeySequence(settings.value(key).toString()));
@@ -49,7 +49,7 @@ QAction *shortcutSettings::action(const QString &id) const
 
 void shortcutSettings::saveSettings() const
 {
-    QSettings settings("clazzes.org", "Colin");
+    QSettings settings;
     for(const act &ac : actions_)
         settings.setValue("keys/" + ac.id, ac.a->shortcut().toString(QKeySequence::PortableText));
 }

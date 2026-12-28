@@ -7,20 +7,22 @@
 #include "coverage.h"
 #include "newslabel.h"
 
-filePage::filePage(const QString &name, QWidget *parent) :
-    QSplitter(parent), doc_(name)
+filePage::filePage(document *doc, QWidget *parent) :
+    QSplitter(parent), doc_(doc)
 {
     sideBar_ = new QTabWidget(this);
     sideBar_->setDocumentMode(true);
-    tree_ = new partTree(&doc_, sideBar_);
-    calculation_ = new calculationView(&doc_, sideBar_);
+    tree_ = new partTree(doc, sideBar_);
+    calculation_ = new calculationView(doc, sideBar_);
     sideBar_->addTab(tree_, tr("cross section"));
     sideBar_->addTab(calculation_, tr("calculation"));
-    view_ = new canvas(&doc_, this);
+    view_ = new canvas(doc, this);
     connect(calculation_, &calculationView::shown, view_, &canvas::showTriangles);
     newsLabel *news = new newsLabel(view_);
-    connect(&doc_, &document::changed, news, [=, this]
-            { news->setNews(describeMistakes(doc_.current())); });
+    const auto showMistakes = [=]
+    { news->setNews(describeMistakes(doc->current())); };
+    connect(doc, &document::changed, news, showMistakes);
+    showMistakes();
 
     addWidget(sideBar_);
     addWidget(view_);
