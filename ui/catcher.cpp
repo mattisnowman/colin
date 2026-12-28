@@ -296,13 +296,13 @@ int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
         }
     }
 
-    // only the length of the way counts for a moment, a rotation is shown in degrees
+    // only the length of the way counts for a moment, a rotation is round in its unit
     const bool isRotation = a == Colin::drawRotation;
     if((a == Colin::drawMoment || a == Colin::drawDoubleMoment || isRotation) && tw.lastObjectNode() > -1 && c->testFlag(CatchedGrid))
     {
         QLineF way(t.map(tw.lastObjectClick()), *mouse);
         double length = way.length();
-        if(gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? M_PI / 180 : 1), catchRange_))
+        if(gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? 1 / unitSettings::instance().rotation().factor : 1), catchRange_))
         {
             way.setLength(length);
             *mouse = way.p2();

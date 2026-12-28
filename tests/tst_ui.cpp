@@ -63,6 +63,8 @@ private:
         trigger("move");
     }
 
+    static bool isRound(double value) { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); }
+
     void drawBeamWithLoads()
     {
         draw("beams", {{0, 2}, {4, 2}});
@@ -323,6 +325,21 @@ private slots:
         QVERIFY(off);
     }
 
+    void snapRotation() // to round numbers in all units
+    {
+        addCrossingBeams();
+        panelButton("loads", "forced rotation")->click();
+        unitSettings &units = unitSettings::instance();
+        for(const int unit : {1, 2, 0})
+        {
+            units.choose(unitSettings::Rotations, unit);
+            draw("loads", {{4.4, 3.3}, {5.7, 4.2}});
+            QCOMPARE(structure().load_n(), 1);
+            QVERIFY(isRound(structure().load(0).M() * units.rotation().factor));
+            trigger("undo");
+        }
+    }
+
     void snapLoad_data()
     {
         QTest::addColumn<QString>("tool");
@@ -353,8 +370,6 @@ private slots:
         QFETCH(QPointF, direction);
         addCrossingBeams();
         panelButton("loads", tool)->click();
-        const auto isRound = [](double value)
-        { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); };
         const auto snapped = [&](const Load &l)
         {
             const double off = l.Px() * direction.y() - l.Pz() * direction.x();

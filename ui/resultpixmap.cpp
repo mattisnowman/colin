@@ -229,8 +229,8 @@ static void writeReactions(QPainter *p, const Structure *tw, const int &node)
 
 static void writeDeformation(QPainter *p, const Structure *tw, const auto &values)
 {
-    const Unit length = unitSettings::instance().displacement();
-    const columnUnits units = {length, length, {QChar(0x00B0), ANGLEPREFIX}};
+    const unitSettings &settings = unitSettings::instance();
+    const columnUnits units = {settings.displacement(), settings.displacement(), settings.rotation()};
     p->translate(0, gap);
     writeNames(p, {notebook::symbol("u"), notebook::symbol("w"), notebook::symbol(phi)}, units,
                QList<QColor>(3, p->pen().color()));

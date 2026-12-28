@@ -16,7 +16,7 @@ loadValue::loadValue(const Load &l, const Load::component &c)
     {
         name = c == Load::X ? "ux" : c == Load::Z ? "uz"
                                                   : QString(QChar(0x03C6));
-        unit = c == Load::Phi ? Unit{QChar(0x00B0), ANGLEPREFIX} : units.displacement();
+        unit = c == Load::Phi ? units.rotation() : units.displacement();
     }
     else if(c == Load::Phi)
     {

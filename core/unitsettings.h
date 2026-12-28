@@ -30,7 +30,8 @@ public:
         Materials,
         CrossSections,
         Forces,
-        Displacements
+        Displacements,
+        Rotations
     };
 
     struct choices
@@ -58,6 +59,7 @@ public:
     Unit force() const;
     Unit moment() const;
     Unit displacement() const;
+    Unit rotation() const; // of nodes and beams, the angles of the structure are always in degrees
 
     int precision() const { return prec; }
     QString text(const double &value, const char &format = 'f') const; // "0" if only a rounding error is left

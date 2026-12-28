@@ -195,7 +195,7 @@ void treeView::setHeader()
     displacementParent->setText(1, tr("node"));
     displacementParent->setText(2, QString("ux[%1]").arg(units.displacement().name));
     displacementParent->setText(3, QString("uz[%1]").arg(units.displacement().name));
-    displacementParent->setText(4, QString(QChar(0x03C6)) + "[" + QChar(0x00B0) + "]");
+    displacementParent->setText(4, QString(QChar(0x03C6)) + "[" + units.rotation().name + "]");
     displacementParent->setText(5, tr("load set"));
     loadSetParent->setText(0, tr("load sets"));
     loadSetParent->setText(1, tr("name"));

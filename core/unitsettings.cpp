@@ -11,7 +11,8 @@ const QList<unitSettings::choices> &unitSettings::all()
         {tr("material constants"), "EUnit", 0, {"N/m\u00b2", "kN/m\u00b2", "kN/cm\u00b2", "N/cm\u00b2"}},
         {tr("cross sections"), "ProfUnit", 0, lengths},
         {tr("forces and moments"), "PMUnit", 0, {"N, N/m & Nm", "N, N/m & Ncm", "kN, kN/m & kNm", "kN, kN/m & kNcm"}},
-        {tr("displacements"), "DisplacementUnit", 2, lengths}};
+        {tr("displacements"), "DisplacementUnit", 2, lengths},
+        {tr("rotations"), "RotationUnit", 0, {"\u00b0", "rad", "mrad"}}};
     return all;
 }
 
@@ -22,6 +23,7 @@ static const Unit momentSprings[] = {{"Nm/rad", 1}, {"kNm/rad", 1e-3}, {"kNm/rad
 static const Unit forces[] = {{"N", 1}, {"N", 1}, {"kN", 1e-3}, {"kN", 1e-3}};
 static const Unit moments[] = {{"Nm", 1}, {"Ncm", 100}, {"kNm", 1e-3}, {"kNcm", 0.1}};
 static const Unit lengths[] = {{"m", 1}, {"cm", 100}, {"mm", 1000}};
+static const Unit rotations[] = {{"\u00b0", ANGLEPREFIX}, {"rad", 1}, {"mrad", 1000}};
 
 Unit unitSettings::stress() const
 {
@@ -54,6 +56,10 @@ Unit unitSettings::moment() const
 Unit unitSettings::displacement() const
 {
     return lengths[chosen(Displacements)];
+}
+Unit unitSettings::rotation() const
+{
+    return rotations[chosen(Rotations)];
 }
 
 QString Unit::number(const double &value, const char &format) const
