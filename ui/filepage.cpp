@@ -10,6 +10,7 @@ filePage::filePage(document *doc, QWidget *parent) :
     QSplitter(parent), doc_(doc)
 {
     Structure *tw = doc->structure();
+    autoCalculate = tw->node_n() < 10 && tw->beam_n() < 10;
     sideBar_ = new QTabWidget(this);
     sideBar_->setDocumentMode(true);
     tree_ = new treeView(tw, sideBar_);

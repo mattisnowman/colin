@@ -500,6 +500,7 @@ private slots:
 
     void editLoads()
     {
+        trigger("autocalculate"); // off, drawing the results of all these loads is slow
         addEverything();
         for(int i = 0; i < structure().load_n(); i++)
         {
@@ -806,6 +807,7 @@ private slots:
 
     void calculate()
     {
+        trigger("autocalculate"); // off
         drawBeamWithLoads();
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());
@@ -815,6 +817,7 @@ private slots:
 
     void displacedStructure() // only a part of u
     {
+        trigger("autocalculate"); // off
         drawBeamWithLoads();
         const Colin::Elements parts = Colin::numbers | Colin::joint; // calculating changes the scale of the loads
         const QImage before = picture(parts);

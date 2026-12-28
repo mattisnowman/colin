@@ -29,7 +29,7 @@ public:
     void loadLayout();
     void saveLayout() const;
 
-    bool autoCalculate = false; // after every change
+    bool autoCalculate; // after every change
 
 private:
     const std::unique_ptr<document> doc_;
