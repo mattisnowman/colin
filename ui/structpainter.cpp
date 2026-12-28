@@ -101,20 +101,24 @@ static QPolygonF rounded(const QPolygonF &line, const double &size)
     return points;
 }
 
-// a wide arrow like in the icon, from (0, 0) to (length, 0)
-static QPolygonF blockArrow(const double &length)
+// a wide arrow like in the icon, from (0, 0) to (length, 0). The tail can have a notch for the tip of an arrow
+static QPolygonF blockArrow(const double &length, const bool &hasNotch = false)
 {
     const double head = qMin(blockHead, length * 0.6),
                  side = blockWidth / 2,
                  wing = side * (1 + 0.9 * head / blockHead),
-                 neck = length - head;
-    return rounded(QPolygonF({{0, 0}, {0, side}, {neck, side}, {neck, side}, {neck, wing}, {length, 0}, {neck, -wing}, {neck, -side}, {neck, -side}, {0, -side}, {0, 0}}), 2);
+                 neck = length - head,
+                 notch = hasNotch ? side * head / wing : 0;
+    return rounded(QPolygonF({{notch, 0}, {0, side}, {neck, side}, {neck, side}, {neck, wing}, {length, 0}, {neck, -wing}, {neck, -side}, {neck, -side}, {0, -side}, {notch, 0}}), 2);
 }
 
-// the same along a part of a circle, see drawArcArrow()
+// degrees, a longer arc would not fit on the circle
+const double fullArc = 345;
+
+// the same along a part of a circle, see drawArcArrow(). The notch shows that it should be longer
 static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const double &start, const double &span)
 {
-    const QPolygonF arrow = blockArrow(fabs(span) * M_PI / 180 * rad + blockHead);
+    const QPolygonF arrow = blockArrow(fabs(span) * M_PI / 180 * rad + blockHead, fabs(span) >= fullArc);
     QPolygonF bent;
     for(int i = 1; i < arrow.size(); i++)
     {
@@ -133,7 +137,7 @@ static QPolygonF blockArcArrow(const QPointF &center, const double &rad, const d
 // degrees of the arc of a moment, which is as long as the arrow of a force would be
 static double arcAngle(const double &length)
 {
-    return qBound(-300., length / structPainter::momentRad * 180 / M_PI, 300.);
+    return qBound(-fullArc, length / structPainter::momentRad * 180 / M_PI, fullArc);
 }
 
 QList<QPolygonF> structPainter::blockArrows(const Load &l, const QLineF &line, const double &scale)
