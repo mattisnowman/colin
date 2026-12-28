@@ -10,7 +10,7 @@
 #include "section.h"
 #include "unit.h"
 
-/* Draws the cross section, on the screen and for printing: the areas in different colors, the
+/* Draws the cross section: the areas in different colors, the
  * holes cut out, the axes through the centre and hatched what is not plausible */
 void drawSection(QPainter *p, const QTransform &t, const section &s, const colors &c, const QList<int> &selection, bool triangles);
 

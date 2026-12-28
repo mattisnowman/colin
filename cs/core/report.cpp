@@ -20,7 +20,7 @@ namespace
         }
 
         QString results() const;
-        QString parts(int shown) const; // or all
+        QString onePart(int i) const;
         QString formulas(const part &p, const piece &q, const QString &sketch) const;
         QString tables(const QString &selectionColor, const QList<int> &selection) const;
         QString principalAxes() const;
@@ -359,24 +359,18 @@ QString writer::formulas(const part &p, const piece &q, const QString &sketch) c
     return picture + triangle(q);
 }
 
-QString writer::parts(int shown) const
+QString writer::onePart(int i) const
 {
-    const QString about = "<p>Every part has formulas for its area <i>A</i>, its centre and its moments of inertia about the axes <i>x</i> and <i>y</i> through this centre.</p>";
-    QString html = shown < 0 ? "<h2>1&emsp;Parts</h2>" + about : "";
-    for(int i = 0; i < s.parts.size(); i++)
-    {
-        if(shown >= 0 && i != shown)
-            continue;
-        const part &p = s.parts[i];
-        const QString name = "#" + QString::number(i + 1) + " " + p.name(), hole = p.isHole() ? "<p>This is a hole, its values are subtracted.</p>" : "";
-        html += shown < 0 ? "<h3>" + name + "</h3>" + hole
-                          : "<h2>1&emsp;Part <a href=\"choose\">" + name + " <span class=\"arrow\">▾</span></a></h2>" + about + hole;
-        if(p.type() == part::Polygon)
-            html += "<p>A polygon is split into triangles. The formulas with Δ<i>x</i> and Δ<i>y</i> are for triangles in any position. With a horizontal side, " + math(Ix) + " is the usual <i>b</i>·<i>h</i>³/36.</p>";
-        const QList<piece> pieces = p.pieces();
-        for(int k = 0; k < pieces.size(); k++)
-            html += (p.type() == part::Polygon ? "<h3>triangle #" + number(i, k) + "</h3>" : "") + formulas(p, pieces[k], sketchName(i, k));
-    }
+    const part &p = s.parts[i];
+    QString html = "<h2>1&emsp;Part <a href=\"choose\">#" + QString::number(i + 1) + " " + p.name() + " <span class=\"arrow\">▾</span></a></h2>";
+    html += "<p>Every part has formulas for its area <i>A</i>, its centre and its moments of inertia about the axes <i>x</i> and <i>y</i> through this centre.</p>";
+    if(p.isHole())
+        html += "<p>This is a hole, its values are subtracted.</p>";
+    if(p.type() == part::Polygon)
+        html += "<p>A polygon is split into triangles. The formulas with Δ<i>x</i> and Δ<i>y</i> are for triangles in any position. With a horizontal side, " + math(Ix) + " is the usual <i>b</i>·<i>h</i>³/36.</p>";
+    const QList<piece> pieces = p.pieces();
+    for(int k = 0; k < pieces.size(); k++)
+        html += (p.type() == part::Polygon ? "<h3>triangle #" + number(i, k) + "</h3>" : "") + formulas(p, pieces[k], sketchName(i, k));
     return html;
 }
 
@@ -407,5 +401,5 @@ QString report(const section &s, const unit &u, const QString &selectionColor, c
     if(!nothing.isEmpty())
         return "<p>" + nothing + "</p>";
     const writer w(s, u);
-    return w.parts(shown) + w.tables(selectionColor, selection) + w.principalAxes();
+    return w.onePart(shown) + w.tables(selectionColor, selection) + w.principalAxes();
 }

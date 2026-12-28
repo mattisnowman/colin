@@ -159,26 +159,24 @@ void sketch::draw()
 
 void calculationPaper::addSketches(QTextDocument *text, const section &s, const colors &c, int shown)
 {
-    const int scale = 3; // more pixels than on the screen, for printing
-    for(int i = 0; i < s.parts.size(); i++)
+    if(s.parts.isEmpty())
+        return;
+    const int scale = 3; // sharp on fine screens
+    const part &shape = s.parts[shown];
+    const QList<piece> pieces = shape.pieces();
+    for(int k = 0; k < pieces.size(); k++)
     {
-        if(shown >= 0 && i != shown)
-            continue;
-        const QList<piece> pieces = s.parts[i].pieces();
-        for(int k = 0; k < pieces.size(); k++)
-        {
-            QImage picture(sketchSize * scale, QImage::Format_ARGB32_Premultiplied);
-            picture.fill(Qt::transparent);
-            QPainter p(&picture);
-            p.setRenderHint(QPainter::Antialiasing);
-            p.scale(scale, scale);
-            QFont f = paperSettings::instance().font(11);
-            f.setPixelSize(15);
-            f.setItalic(true);
-            p.setFont(f);
-            sketch(&p, s.parts[i], pieces[k], c).draw();
-            p.end();
-            text->addResource(QTextDocument::ImageResource, QUrl(sketchName(i, k)), picture);
-        }
+        QImage picture(sketchSize * scale, QImage::Format_ARGB32_Premultiplied);
+        picture.fill(Qt::transparent);
+        QPainter p(&picture);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.scale(scale, scale);
+        QFont f = paperSettings::instance().font();
+        f.setPixelSize(15);
+        f.setItalic(true);
+        p.setFont(f);
+        sketch(&p, shape, pieces[k], c).draw();
+        p.end();
+        text->addResource(QTextDocument::ImageResource, QUrl(sketchName(shown, k)), picture);
     }
 }

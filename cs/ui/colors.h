@@ -10,13 +10,9 @@ struct colors
 {
     QColor background, grid, ink, mistake, reference, selection;
 
-    QColor area(int i) const;     // like the load sets
+    QColor area(int i) const; // like the load sets
     static colorSettings &settings();
-    static colors light() { return of(false); } // for printing
-    static colors current() { return of(appearance::isDark()); }
-
-private:
-    static colors of(bool dark);
+    static colors current();
 };
 
 #endif // COLORS_H

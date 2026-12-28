@@ -2,21 +2,10 @@
 
 #include "mainwindow.h"
 
-#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QClipboard>
 #include <QInputDialog>
 #include <QMenuBar>
-#include <QPrintDialog>
-#include <QPrinter>
-#include <QTextBlock>
-#include <QTextDocument>
-#include <memory>
-
-#include "appearance.h"
-#include "calculationpaper.h"
-#include "report.h"
-#include "sectionpainter.h"
 
 MainWindow::MainWindow() :
     filesWindow("Colin-cs", svgIcons::svgIcon("colin-cs"), svgIcons::svgIcon("colin-cs"), tr("cross sections"), ".colin-cs", nullptr)
@@ -41,11 +30,6 @@ MainWindow::MainWindow() :
 
 void MainWindow::initActions()
 {
-    newAction("print", tr("print"), "", QKeySequence::Print, &MainWindow::print);
-#ifdef Q_OS_WASM
-    action("print")->setVisible(false); // Qt can't print in the browser
-#endif
-
     newAction("copy", tr("copy"), "copy", QKeySequence::Copy, [this]
               { QApplication::clipboard()->setText(QString::fromUtf8(page->doc()->selectionToText())); }, tr("copy the selected parts into the clipboard."));
     newAction("cut", tr("cut"), "cut_profile", QKeySequence::Cut, [this]
@@ -136,7 +120,7 @@ void MainWindow::cancel()
 
 void MainWindow::initMenu()
 {
-    newFileMenu({"", "print", "", "save", "saveas", "", "closetab", "quit"});
+    newFileMenu({"", "save", "saveas", "", "closetab", "quit"});
     newMenu(tr("&edit"), {"undo", "redo", "", "copy", "cut", "paste", "copyforcolin", "", "selectall", "",
                           "editintree", "rotate", "round", "switchholes", "delete", "", "symmetric_x", "symmetric_y", "", "settings"});
     newMenu(tr("&view"), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "fullscreen"});
@@ -216,11 +200,9 @@ void MainWindow::actualize()
     if(!showsFile())
         return;
     const section &current = page->doc()->current();
-    const areaValues values = current.values();
     for(const char *id : {"copy", "cut", "delete", "rotate", "switchholes"})
         action(id)->setEnabled(!page->doc()->selection().isEmpty());
-    action("copyforcolin")->setEnabled(isPossible(values));
-    action("print")->setEnabled(values.A > 0);
+    action("copyforcolin")->setEnabled(isPossible(current.values()));
     action("symmetric_x")->setChecked(current.symmetricX);
     action("symmetric_y")->setChecked(current.symmetricY);
     action("paste")->setEnabled(!QApplication::clipboard()->text().isEmpty());
@@ -259,68 +241,6 @@ void MainWindow::saveSettings() const
     QSettings saved;
     saved.setValue("snap", snapPanel->value());
     saved.setValue("catchRange", snapPanel->sliderValue());
-}
-
-void MainWindow::print()
-{
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintDialog dialog(&printer, this);
-    if(dialog.exec() == QDialog::Accepted)
-        printTo(&printer);
-}
-
-// A heading at the end of a page goes to the next one, to its text. The pages are the ones of QTextDocument::print()
-static void keepHeadings(QTextDocument *text, QPrinter *printer)
-{
-    const std::unique_ptr<QTextDocument> printed(text->clone());
-    printed->documentLayout()->setPaintDevice(printer);
-    QTextFrameFormat format = printed->rootFrame()->frameFormat();
-    format.setMargin(int(2 / 2.54 * QGuiApplication::primaryScreen()->logicalDotsPerInchX())); // 2 cm
-    printed->rootFrame()->setFrameFormat(format);
-    printed->setPageSize(QSizeF(printer->width(), printer->height()));
-    const auto pageOf = [&](const QTextBlock &b) // a line that does not fit moves to the next page, its block does not
-    {
-        printed->pageCount(); // finishes the layout
-        return int((printed->documentLayout()->blockBoundingRect(b).top() + b.layout()->lineAt(0).y()) / printer->height());
-    };
-    for(QTextBlock b = printed->begin(); b.next().isValid(); b = b.next())
-        if(b.blockFormat().headingLevel() > 0 && pageOf(b) != pageOf(b.next()))
-        {
-            QTextBlockFormat onNextPage;
-            onNextPage.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
-            QTextCursor(b).mergeBlockFormat(onNextPage);
-            QTextCursor(text->findBlockByNumber(b.blockNumber())).mergeBlockFormat(onNextPage);
-        }
-}
-
-void MainWindow::printTo(QPrinter *printer)
-{
-    const section &s = page->doc()->current();
-    const unit &u = settings->lengthUnit();
-    const int scale = 3; // more pixels than on the screen
-    const QSize size(640, 360);
-    QImage picture(size * scale, QImage::Format_RGB32);
-    picture.fill(Qt::white);
-    QPainter p(&picture);
-    p.scale(scale, scale);
-    colors onPaper = colors::light();
-    onPaper.background = Qt::white;
-    drawSection(&p, fit(s.extent(), size), s, onPaper, {}, true);
-    drawResults(&p, size, s, u, onPaper);
-    p.end();
-
-    QTextDocument text;
-    text.setDefaultFont(paperSettings::instance().font(9));
-    text.setDefaultStyleSheet(calculationPaper::styleSheet(onPaper, text.defaultFont()));
-    calculationPaper::addSketches(&text, s, onPaper);
-    text.addResource(QTextDocument::ImageResource, QUrl("section"), picture);
-    text.setHtml(QString("<h2>%1</h2><p><img src=\"section\" width=\"%2\" height=\"%3\"></p>")
-                     .arg(QFileInfo(page->doc()->name()).completeBaseName().toHtmlEscaped())
-                     .arg(size.width())
-                     .arg(size.height()) +
-                 report(s, u, ""));
-    keepHeadings(&text, printer);
-    text.print(printer);
 }
 
 void MainWindow::aboutMe()

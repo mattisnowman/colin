@@ -168,12 +168,21 @@ static double areaOfMistakes(const section &s)
     return sum;
 }
 
+// with the formulas of all parts, the page only shows one of them
+static QString wholeReport(const section &s, const unit &u, const QString &selectionColor = QString(), const QList<int> &selection = {})
+{
+    QString html;
+    for(int i = 0; i < s.parts.size(); i++)
+        html += report(s, u, selectionColor, selection, i).section("<h2>2", 0, 0);
+    return html + report(s, u, selectionColor, selection).section("<h2>2", 1);
+}
+
 // the equations of the calculation in meters as plain text, a fraction is {a}{b}
 static QStringList equations(const section &s)
 {
     static const QRegularExpression equation("<thead><tr>(.*?)</tr><tr>(.*?)</tr></thead>"), numerator("<td align=\"center\"[^>]*>(.*?)</td>"), tag("<[^>]*>");
     QStringList lines;
-    const QString html = report(s, unit::all()[2], "");
+    const QString html = wholeReport(s, unit::all()[2]);
     for(const QRegularExpressionMatch &m : equation.globalMatch(html))
     {
         QString line = m.captured(1);
@@ -993,7 +1002,7 @@ void tst_section::reports()
 
     const section s{{rect(0, 0, 0.05, 0.01), polygon({{0, 0.01}, {0.01, 0.01}, {0, 0.09}}),
                      part::sector(true, {0.02, 0.005}, 0.002, 0, 90), part(part::Circle, true, {{0.03, 0.005}, {0.03, 0.007}})}};
-    const QString html = report(s, unit::all()[1], "#ff0000", {0});
+    const QString html = wholeReport(s, unit::all()[1], "#ff0000", {0});
     QVERIFY(html.contains("triangle #2.1") && html.contains("#ff0000") && html.contains("Axis 1"));
     QVERIFY(!html.contains("nan") && !html.contains("%"));
     QVERIFY(report(section{{part(part::Circle, false, {{0.09, 0.21}, {0.1, 0.21}})}}, unit::all()[1], "").contains("= <b>21 cm</b>"));

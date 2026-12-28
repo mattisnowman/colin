@@ -17,7 +17,6 @@ public:
     int textSize() const { return textSize_; } // in percent
     int spacing() const { return spacing_; }   // between its parts
     QFont font() const;
-    QFont font(double points) const; // the same one in another size
 
     void setSerif(bool on);
     void setTextSize(int percent);

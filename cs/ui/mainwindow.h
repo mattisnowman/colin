@@ -10,14 +10,11 @@
 #include "swidget.h"
 #include "toolpanel.h"
 
-class QPrinter;
-
 class MainWindow : public filesWindow<document, filePage>
 {
     Q_OBJECT
 public:
     MainWindow();
-    void printTo(QPrinter *printer);
     void saveSettings() const override;
 
 protected:
@@ -55,7 +52,6 @@ private:
     void holdShift(bool on); // draws holes instead of areas and the other way round
     void actualize();        // the actions
     void cancel();
-    void print();
     void aboutMe();
 
     sWidget *settings;

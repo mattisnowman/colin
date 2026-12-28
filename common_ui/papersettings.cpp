@@ -23,18 +23,13 @@ paperSettings::paperSettings()
 
 QFont paperSettings::font() const
 {
-    return font(QFont().pointSizeF() * textSize_ / 100 * (serif_ ? 1.15 : 1));
-}
-
-QFont paperSettings::font(double points) const
-{
     QFont f;
     if(serif_)
     {
         f.setFamilies({"STIX Two Text", "STIX", "Cambria", "Times New Roman", "DejaVu Serif"});
         f.setStyleHint(QFont::Serif);
     }
-    f.setPointSizeF(points);
+    f.setPointSizeF(QFont().pointSizeF() * textSize_ / 100 * (serif_ ? 1.15 : 1));
     return f;
 }
 

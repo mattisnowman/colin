@@ -20,8 +20,9 @@ colorSettings &colors::settings()
     return all;
 }
 
-colors colors::of(bool dark)
+colors colors::current()
 {
+    const bool dark = appearance::isDark();
     const colorSettings &s = settings(); // in the order of the list above
     return {s.color(0, dark), s.color(1, dark), s.color(2, dark), s.color(3, dark), s.color(4, dark), s.color(5, dark)};
 }

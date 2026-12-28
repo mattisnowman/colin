@@ -1,4 +1,4 @@
-# The program: window, drawing and printing. All but main() is a library, the
+# The program: window and drawing. All but main() is a library, the
 # tests use it too.
 
 add_library(colin_cs_ui STATIC
@@ -22,7 +22,7 @@ add_library(colin_cs_ui STATIC
     swidget.h
 )
 target_include_directories(colin_cs_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(colin_cs_ui PUBLIC colin_cs_core colin_common_ui Qt6::PrintSupport)
+target_link_libraries(colin_cs_ui PUBLIC colin_cs_core colin_common_ui)
 
 qt_add_executable(Colin-cs main.cpp ../icons/cs_icons.qrc ${PROJECT_SOURCE_DIR}/icons/icons.qrc)
 target_link_libraries(Colin-cs PRIVATE colin_cs_ui)

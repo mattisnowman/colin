@@ -8,11 +8,11 @@
 #include "section.h"
 #include "unit.h"
 
-/* The calculation as it is written on paper, in HTML: the formulas of the parts with their
+/* The calculation as it is written on paper, in HTML: the formulas of the part shown with their
  * numbers, and the tables with the parallel axis theorem.
- * With only the formulas of the part shown there is the link "choose" for another one, the names
- * of the parts are links to their index. The sketches are pictures that have to be added */
-QString report(const section &s, const unit &u, const QString &selectionColor, const QList<int> &selection = {}, int shown = -1);
+ * There is the link "choose" for another part, the names of the parts are links to their index.
+ * The sketches are pictures that have to be added */
+QString report(const section &s, const unit &u, const QString &selectionColor, const QList<int> &selection = {}, int shown = 0);
 
 // the picture of a part, or of triangle k of a polygon
 QString sketchName(int i, int k);

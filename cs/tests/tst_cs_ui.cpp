@@ -8,11 +8,11 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QInputDialog>
-#include <QPrinter>
 #include <QSlider>
 
 #include "mainwindow.h"
 #include "newslabel.h"
+#include "report.h"
 #include "uitest.h"
 
 class tst_cs_ui : public QObject
@@ -579,15 +579,7 @@ private slots:
         page()->sideBar()->setCurrentIndex(1);
         const QTextBrowser *text = static_cast<QTextBrowser *>(page()->sideBar()->currentWidget());
         QVERIFY(text->toPlainText().contains(unit::all()[1].text(page()->doc()->current().values().Ix, 4)));
-
-        const QTemporaryDir dir;
-        QPrinter printer;
-        printer.setOutputFileName(dir.filePath("calculation.pdf"));
-        window->printTo(&printer);
-        QFile pdf(printer.outputFileName());
-        QVERIFY(pdf.open(QIODevice::ReadOnly));
-        const QByteArray printed = pdf.readAll();
-        QVERIFY(printed.contains("/Subtype /Image")); // the drawing
+        QVERIFY(!text->document()->resource(QTextDocument::ImageResource, QUrl(sketchName(0, 0))).isNull());
     }
 };
 
