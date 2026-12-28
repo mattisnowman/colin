@@ -75,7 +75,7 @@ protected:
         if(column == 0)
         {
             p.setHole(text == tr("hole"));
-            tree->change(number(), p, tr("area or hole"));
+            tree->change(number(), p, tr("switch area and hole"));
             return;
         }
         const int k = index(point, column);

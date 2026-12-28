@@ -125,7 +125,7 @@ void document::switchHoles()
     section s = section_;
     for(const int i : selection_)
         s.parts[i].setHole(!s.parts[i].isHole());
-    change(s, tr("area or hole"), selection_);
+    change(s, tr("switch area and hole"), selection_);
 }
 
 void document::rotateSelection(double degrees)

@@ -307,7 +307,7 @@ void Structure::setSupport(const int &k, const Support &b)
         after.removeSupport();
     else
         after.setSupport(b);
-    beginScript(tr("edit node %1").arg(k));
+    beginScript(tr("edit node #%1").arg(k));
     emit edited(k, after);
     for(int i = load_n() - 1; i >= 0; i--)
     {
@@ -337,7 +337,7 @@ void Structure::setSupport(const int &k, const Support &b)
 void Structure::removeNode(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    emit beginS(tr("remove node %1").arg(o));
+    emit beginS(tr("delete node #%1").arg(o));
     emit removed(o, nodes.at(o));
     emit endS();
 }
@@ -406,7 +406,7 @@ void Structure::editBeam(const int &o, const Beam &n)
 void Structure::removeBeam(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
-    emit beginS(tr("remove beam %1").arg(o));
+    emit beginS(tr("delete beam #%1").arg(o));
     emit removed(o, beams.at(o));
     emit endS();
 }
@@ -576,7 +576,7 @@ void Structure::prepareFor(const Load &l)
 
 void Structure::changeLoad(const int &o, const Load &l)
 {
-    beginScript(tr("edit load %1").arg(o));
+    beginScript(tr("edit load #%1").arg(o));
     editLoad(o, l);
     prepareFor(l);
     endScript();
@@ -636,7 +636,7 @@ int Structure::addLoadSet(const LoadSet &n)
 void Structure::removeLoadSet(const int &i)
 {
     Q_ASSERT(!(i < 0 || i >= loadSet_n()));
-    emit beginS(tr("remove load set %1").arg(loadSet(i).name()));
+    emit beginS(tr("delete load set \"%1\"").arg(loadSet(i).name()));
     emit removed(i, loadSet(i));
     emit endS();
 }
