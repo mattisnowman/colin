@@ -62,6 +62,59 @@ namespace uiTest
         return row.siblingAtColumn(path.last());
     }
 
+    // clicks on it, nullptr if it does not open
+    inline QWidget *openCell(QWidget *window, QTreeView *tree, const QList<int> &path, Qt::KeyboardModifiers modifiers = {})
+    {
+        activate(window);
+        tree->scrollTo(cell(tree, path)); // also opens its object
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, modifiers, tree->visualRect(cell(tree, path)).center());
+        return tree->indexWidget(cell(tree, path));
+    }
+
+    // The trees of both programs are used in the same way. cells: in the order of Tab,
+    // newObject: the ones of the last row of a list
+    inline void useTree(QWidget *window, QTreeView *tree, const QList<QList<int>> &cells, const QList<QList<int>> &newObject)
+    {
+        const auto isOpen = [tree](const QModelIndex &i)
+        { return tree->currentIndex() == i && tree->indexWidget(i); };
+
+        QVERIFY(openCell(window, tree, cells[0]));
+        for(int i = 1; i < cells.size(); i++)
+        {
+            pressKey(Qt::Key_Tab);
+            QVERIFY2(isOpen(cell(tree, cells[i])), qPrintable(QString("Tab %1").arg(i)));
+        }
+        for(int i = cells.size() - 2; i >= 0; i--)
+        {
+            pressKey(Qt::Key_Backtab, Qt::ShiftModifier);
+            QVERIFY2(isOpen(cell(tree, cells[i])), qPrintable(QString("Backtab %1").arg(i)));
+        }
+        const QModelIndex first = cell(tree, cells[0]), below = tree->indexBelow(first).siblingAtColumn(first.column());
+        pressKey(Qt::Key_Down);
+        QVERIFY(isOpen(below));
+        pressKey(Qt::Key_Up);
+        QVERIFY(isOpen(first));
+        pressKey(Qt::Key_Escape);
+        QVERIFY(!tree->indexWidget(first));
+        pressKey(Qt::Key_F2);
+        QVERIFY(isOpen(first));
+        pressKey(Qt::Key_Escape);
+        QVERIFY(!openCell(window, tree, cells.last(), Qt::ControlModifier)); // selects several rows
+        QVERIFY(!openCell(window, tree, cells.last(), Qt::ShiftModifier));
+
+        QVERIFY(openCell(window, tree, newObject[0]));
+        for(int i = 1; i <= newObject.size(); i++)
+        {
+            pressKey(Qt::Key_Tab);
+            QVERIFY2(isOpen(cell(tree, newObject[i % newObject.size()])), qPrintable(QString("Tab in the last row %1").arg(i)));
+        }
+        pressKey(Qt::Key_Escape);
+        pressKey(Qt::Key_F2);
+        QVERIFY(isOpen(cell(tree, newObject[0])));
+        pressKey(Qt::Key_Escape);
+        typeKeys("5"); // no cell is open, Qt searches in all rows
+    }
+
     // into the editor of a cell
     inline void type(QWidget *editor, const QString &text)
     {

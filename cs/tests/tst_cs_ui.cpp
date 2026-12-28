@@ -62,7 +62,7 @@ private:
     void add(const part &p) const { page()->doc()->add({p}, "add"); }
     void addRectangle(double x, double y, double b, double h) const { add(part(part::Rectangle, false, {{x, y}, {x + b, y + h}})); }
 
-    // part i is in list i of the tree
+    // part i is shown in list i of the tree
     void addAllTypes() const
     {
         addRectangle(0, 0, 0.2, 0.1);
@@ -73,15 +73,7 @@ private:
 
     QModelIndex cell(const QList<int> &path) const { return uiTest::cell(page()->tree(), path); }
 
-    QWidget *openCell(const QList<int> &path) const
-    {
-        uiTest::activate(window);
-        partTree *tree = page()->tree();
-        tree->scrollTo(cell(path)); // also opens its part
-        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell(path)).center());
-        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell(path)).center());
-        return tree->indexWidget(cell(path));
-    }
+    QWidget *openCell(const QList<int> &path) const { return uiTest::openCell(window, page()->tree(), path); }
 
     void enter(const QList<int> &path, const QString &text) const { uiTest::enter(openCell(path), text); }
 
@@ -303,7 +295,7 @@ private slots:
             for(int k = 0; k < parts()[i].dimensions().size(); k++)
             {
                 const dimension before = parts()[i].dimensions()[k];
-                const QList<int> number = i == part::Polygon ? QList<int>{i, 0, k / 2, 1 + k % 2} : QList<int>{i, 0, 1 + k};
+                const QList<int> number = i == part::Polygon ? QList<int>{i, i, k / 2, 1 + k % 2} : QList<int>{i, i, 1 + k};
                 enter(number, "7"); // cm or degrees
                 enter(number, "a");
                 if(before.kind == dimension::Size)
@@ -317,9 +309,9 @@ private slots:
     void addPointInTree()
     {
         addAllTypes();
-        enter({part::Polygon, 0, 3, 1}, "-10");
+        enter({part::Polygon, 3, 3, 1}, "-10");
         QCOMPARE(parts().last().points().size(), 3); // not before it is complete
-        enter({part::Polygon, 0, 3, 2}, "40");
+        enter({part::Polygon, 3, 3, 2}, "40");
         QCOMPARE(parts().last().points().size(), 4);
         QCOMPARE(parts().last().area(), 0.03);
     }
@@ -329,7 +321,7 @@ private slots:
         addAllTypes();
         for(int i = 0; i < parts().size(); i++)
         {
-            enter({i, 0, 0}, "hole");
+            enter({i, i, 0}, "hole");
             QVERIFY(parts()[i].isHole());
         }
         press(QKeySequence::Undo);
@@ -400,6 +392,55 @@ private slots:
         uiTest::typeKeys("6");
         uiTest::pressKey(Qt::Key_Return);
         QCOMPARE(parts()[0].bounds(), QRectF(0, 0, 0.06, 0.07));
+    }
+
+    void useTree()
+    {
+        addAllTypes();
+        add(part::sector(false, {0.9, 0}, 0.1, 0, 90)); // part 4
+        const auto newPart = [](part::Type type)
+        {
+            QList<QList<int>> cells;
+            for(int column = 1; column <= part::standard(type).dimensions().size(); column++)
+                cells.append({type, 5, column});
+            return cells;
+        };
+        uiTest::useTree(window, page()->tree(),
+                        {{part::Rectangle, 0, 4}, {part::Rectangle, 0, 5}, {part::Rectangle, 5, 1}},
+                        newPart(part::Rectangle));
+        uiTest::useTree(window, page()->tree(), // with a list to choose from
+                        {{part::Sector, 2, 0}, {part::Sector, 2, 1}, {part::Sector, 2, 2}},
+                        newPart(part::Sector));
+        uiTest::useTree(window, page()->tree(), // points
+                        {{part::Polygon, 3, 1, 1}, {part::Polygon, 3, 1, 2}, {part::Polygon, 3, 2, 1}, {part::Polygon, 3, 2, 2}, {part::Polygon, 3, 3, 1}},
+                        newPart(part::Circle));
+        QCOMPARE(page()->doc()->undoStack()->count(), 5); // the parts
+    }
+
+    // without the mouse
+    void addPointsInTree()
+    {
+        addAllTypes();
+        uiTest::type(openCell({part::Polygon, 3, 3, 1}), "-10");
+        for(const char *number : {"40", "-15", "20"})
+        {
+            uiTest::pressKey(Qt::Key_Tab);
+            uiTest::typeKeys(number);
+        }
+        uiTest::pressKey(Qt::Key_Return);
+        QCOMPARE(parts().last().points().size(), 5);
+        QCOMPARE(parts().last().points().last(), QPointF(-0.15, 0.2));
+    }
+
+    // the value must not get into the next part
+    void deleteWithOpenCell()
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        addRectangle(0.5, 0, 0.3, 0.1);
+        uiTest::type(openCell({part::Rectangle, 0, 3}), "77");
+        page()->doc()->deleteSelection();
+        QCOMPARE(parts().size(), 1);
+        QCOMPARE(parts()[0].bounds().width(), 0.3);
     }
 
     // selection, files and calculation

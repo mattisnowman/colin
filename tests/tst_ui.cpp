@@ -113,14 +113,7 @@ private:
     int rowsBeside(const QList<int> &path) const { return page()->tree()->model()->rowCount(cell(path).parent()); }
 
     // clicks on a cell of the tree
-    QWidget *openCell(const QList<int> &path)
-    {
-        uiTest::activate(window);
-        treeView *tree = page()->tree();
-        tree->scrollTo(cell(path)); // also opens its object
-        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(cell(path)).center());
-        return tree->indexWidget(cell(path));
-    }
+    QWidget *openCell(const QList<int> &path) { return uiTest::openCell(window, page()->tree(), path); }
 
     // the cell stays open
     void write(const QList<int> &path, const QString &text) { uiTest::type(openCell(path), text); }
@@ -552,6 +545,32 @@ private slots:
         uiTest::pressKey(Qt::Key_Escape);
         QCOMPARE(structure().load(0).Pz(), 10.);
         QCOMPARE(structure().load(1).Pz(), 20.);
+    }
+
+    void useTree()
+    {
+        addEverything();
+        uiTest::useTree(window, page()->tree(),
+                        {{nodes, 0, 1}, {nodes, 0, 2}, {nodes, 0, 3}, {nodes, 1, 1}, {nodes, 1, 2}, {nodes, 2, 1}, {nodes, 2, 2}, {nodes, 3, 1}, {nodes, 3, 2}},
+                        {{nodes, 3, 1}, {nodes, 3, 2}});
+        uiTest::useTree(window, page()->tree(), // with a list to choose from
+                        {{loads, 0, 0}, {loads, 0, 1}, {loads, 0, 2}, {loads, 0, 3}},
+                        {{loadSets, 2, 1}});
+        QCOMPARE(page()->doc()->undoStack()->index(), page()->doc()->undoStack()->count());
+    }
+
+    // without the mouse
+    void addSeveralInTree()
+    {
+        write({nodes, 0, 1}, "7");
+        for(const char *number : {"1", "8", "2"})
+        {
+            uiTest::pressKey(Qt::Key_Tab);
+            uiTest::typeKeys(number);
+        }
+        uiTest::pressKey(Qt::Key_Return);
+        QCOMPARE(structure().node_n(), 2);
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(8, 2));
     }
 
     void writesOpenCell()

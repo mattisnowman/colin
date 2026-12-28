@@ -11,102 +11,25 @@
 
 #include <QApplication>
 #include <QColorDialog>
-#include <QComboBox>
-#include <QHeaderView>
-#include <QItemDelegate>
-#include <QKeyEvent>
 #include <QMenu>
 #include <QSignalBlocker>
 
-// a combo box for the cells with choices, Up and Down go to the next row
-class treeView::cellDelegate : public QItemDelegate
-{
-public:
-    explicit cellDelegate(treeView *tree) :
-        QItemDelegate(tree), tree(tree) {}
-
-    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const override
-    {
-        const treeCell cell = tree->cell(index);
-        if(cell.choices.isEmpty())
-            return QItemDelegate::createEditor(parent, option, index);
-        QComboBox *combo = new QComboBox(parent);
-        for(int i = 0; i < cell.choices.size(); i++)
-            combo->addItem(cell.choiceIcon ? cell.choiceIcon(cell.choices.at(i)) : QIcon(), cell.choices.at(i));
-        combo->setEditable(cell.otherText);
-        cellDelegate *self = const_cast<cellDelegate *>(this);
-        connect(combo, &QComboBox::activated, self, [=]
-                { self->writeAndClose(combo); });
-        return combo;
-    }
-
-    void setEditorData(QWidget *editor, const QModelIndex &index) const override
-    {
-        if(QComboBox *combo = qobject_cast<QComboBox *>(editor))
-            combo->setCurrentIndex(combo->findText(index.data(Qt::EditRole).toString()));
-        else
-            QItemDelegate::setEditorData(editor, index);
-    }
-
-    // Qt only asks the visible columns, the icons are in the first one
-    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
-    {
-        return QItemDelegate::sizeHint(option, index).expandedTo(QSize(0, tree->iconSize().height()));
-    }
-
-protected:
-    bool eventFilter(QObject *editor, QEvent *event) override
-    {
-        const int key = event->type() == QEvent::KeyPress ? static_cast<QKeyEvent *>(event)->key() : 0;
-        if(key != Qt::Key_Up && key != Qt::Key_Down)
-            return QItemDelegate::eventFilter(editor, event);
-        writeAndClose(static_cast<QWidget *>(editor));
-        const QModelIndex i = tree->currentIndex(), next = key == Qt::Key_Up ? tree->indexAbove(i) : tree->indexBelow(i);
-        if(next.isValid())
-            tree->setCurrentIndex(next);
-        tree->editCell(next);
-        return true;
-    }
-
-private:
-    void writeAndClose(QWidget *editor)
-    {
-        emit commitData(editor);
-        emit closeEditor(editor);
-    }
-
-    treeView *tree;
-};
-
 treeView::treeView(Structure *tw, QWidget *parent) :
-    QTreeWidget(parent),
+    objectTree(parent),
     selectionisUpToDate(true),
     openScripts(1), // the lists are filled in the constructor
     tw(tw)
 {
-    setColumnCount(6);
-    setHeaderHidden(true); // every list has its own titles
-    // the first column fits its texts, the others share the rest
-    header()->setSectionResizeMode(QHeaderView::Stretch);
-    header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    setSelectionMode(QAbstractItemView::ExtendedSelection);
-    setItemDelegate(new cellDelegate(this));
-    setEditTriggers(NoEditTriggers); // see popupEditor()
-    setTabKeyNavigation(true);
-    setIconSize(QSize(24, 24));
-    setAllColumnsShowFocus(true);
-    setAlternatingRowColors(true);
-    setUniformRowHeights(true);
     setContextMenuPolicy(Qt::CustomContextMenu);
 
     const colinIcons &icons = colinIcons::instance();
-    nodeParent = addList<nodeRow>(icons.icon(Colin::drawNode), tw->node_n(), &Structure::addedNode, &Structure::changedNode, &Structure::erasedNode);
-    beamParent = addList<beamRow>(icons.icon(Colin::drawBeam), tw->beam_n(), &Structure::addedBeam, &Structure::changedBeam, &Structure::erasedBeam);
-    forceParent = addList<forceRow>(icons.icon(Load::nodeLoad), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
-    temperatureParent = addList<temperatureRow>(icons.icon(Colin::drawTemp), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
-    displacementParent = addList<displacementRow>(icons.icon(Load::forcedDisplacement), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
-    loadSetParent = addList<loadSetRow>(loadSetMenu::setsIcon(false), tw->loadSet_n(), &Structure::addedLoadSet, &Structure::changedLoadSet, &Structure::erasedLoadSet);
-    combinationParent = addList<combinationRow>(loadSetMenu::setsIcon(true), tw->combination_n(), &Structure::addedCombination, &Structure::changedCombination, &Structure::erasedCombination);
+    nodeParent = addObjects<nodeRow>(icons.icon(Colin::drawNode), tw->node_n(), &Structure::addedNode, &Structure::changedNode, &Structure::erasedNode);
+    beamParent = addObjects<beamRow>(icons.icon(Colin::drawBeam), tw->beam_n(), &Structure::addedBeam, &Structure::changedBeam, &Structure::erasedBeam);
+    forceParent = addObjects<forceRow>(icons.icon(Load::nodeLoad), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    temperatureParent = addObjects<temperatureRow>(icons.icon(Colin::drawTemp), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    displacementParent = addObjects<displacementRow>(icons.icon(Load::forcedDisplacement), tw->load_n(), &Structure::addedLoad, &Structure::changedLoad, &Structure::erasedLoad);
+    loadSetParent = addObjects<loadSetRow>(loadSetMenu::setsIcon(false), tw->loadSet_n(), &Structure::addedLoadSet, &Structure::changedLoadSet, &Structure::erasedLoadSet);
+    combinationParent = addObjects<combinationRow>(loadSetMenu::setsIcon(true), tw->combination_n(), &Structure::addedCombination, &Structure::changedCombination, &Structure::erasedCombination);
     setHeader();
     enableSelection();
 
@@ -119,26 +42,20 @@ treeView::treeView(Structure *tw, QWidget *parent) :
     connect(tw, &Structure::beginS, this, &treeView::disableSelection);
     connect(tw, &Structure::endS, this, &treeView::enableSelection);
     connect(this, &treeView::itemSelectionChanged, this, &treeView::selectedStructChanged);
-    connect(this, &treeView::clicked, this, &treeView::popupEditor);
+    connect(this, &treeView::clicked, this, &treeView::clickColor);
     connect(this, &treeView::customContextMenuRequested, this, &treeView::popupMenu);
 }
 
 /* A list with the rows of all objects of one kind, the last one adds an object.
  * The selection can change while rows are moved, it does not fit to the structure then. */
 template <typename Row>
-QTreeWidgetItem *treeView::addList(const QIcon &icon, const int &count, numberSignal added, numberSignal changed, numberSignal erased)
+QTreeWidgetItem *treeView::addObjects(const QIcon &icon, const int &count, numberSignal added, numberSignal changed, numberSignal erased)
 {
-    QTreeWidgetItem *list = new QTreeWidgetItem(this);
-    list->setIcon(0, icon);
-    list->addChild(new Row(tw));
-    list->setExpanded(true);
-
+    QTreeWidgetItem *list = addList(icon, new Row(tw));
     const auto insert = [=, this](const int &i)
     {
-        const QSignalBlocker blocker(this);
         Row *row = new Row(tw);
-        list->insertChild(i, row);
-        updateRow(row);
+        insertRow(list, i, row);
         row->setExpanded(std::is_same_v<Row, combinationRow>);
     };
     for(int i = 0; i < count; i++)
@@ -152,41 +69,6 @@ QTreeWidgetItem *treeView::addList(const QIcon &icon, const int &count, numberSi
                 deleteRow(list->child(i));
                 viewport()->update(); });
     return list;
-}
-
-void treeView::updateRow(treeRow *row)
-{
-    const QSignalBlocker blocker(this);
-    while(row->childCount() > row->partCount())
-        deleteRow(row->child(row->childCount() - 1));
-    while(row->childCount() < row->partCount())
-        row->addChild(new treeRow(tw));
-    if(row->isHidden() == row->isShown()) // Qt would arrange all rows again
-        row->setHidden(!row->isShown());
-    storeWidth(row);
-    for(int i = 0; i < row->childCount(); i++)
-        storeWidth(row->child(i));
-    viewport()->update();   // other rows can show the number or the name of this one
-}
-
-// Qt measures the whole first column again when this changes, it takes long
-void treeView::storeWidth(QTreeWidgetItem *row)
-{
-    row->QTreeWidgetItem::setData(0, Qt::UserRole, sizeHintForIndex(indexFromItem(row)).width());
-}
-
-void treeView::deleteRow(QTreeWidgetItem *row)
-{
-    QTreeWidgetItem *parent = row->parent(), *next;
-    int i = parent->indexOfChild(row);
-    do
-        next = parent->child(++i);
-    while(next && next->isHidden());
-    if(QWidget *editor = indexWidget(currentIndex())) // its value could get into another object
-        closeEditor(editor, QAbstractItemDelegate::NoHint);
-    if(currentItem() == row || (currentItem() && currentItem()->parent() == row)) // Qt would also select the next one
-        setCurrentItem(next ? next : parent, currentColumn(), QItemSelectionModel::NoUpdate);
-    delete row;
 }
 
 void treeView::chooseColor(const int &loadSet)
@@ -321,11 +203,7 @@ void treeView::setHeader()
     combinationParent->setText(1, tr("name"));
     combinationParent->setText(2, tr("active"));
 
-    int width = 0; // of the longest title, no column gets narrower
-    for(int i = 0; i < topLevelItemCount(); i++)
-        for(int j = 1; j < columnCount(); j++)
-            width = qMax(width, sizeHintForIndex(indexFromItem(topLevelItem(i), j)).width());
-    header()->setMinimumSectionSize(width);
+    fitTitles();
     viewport()->update(); // the numbers have other units
 }
 
@@ -382,26 +260,10 @@ void treeView::selectedStructChanged()
     selectionisUpToDate = false;
 }
 
-void treeView::keyPressEvent(QKeyEvent *e)
-{
-    // the keys start at the selected row, it can be selected in the drawing
-    if(selectedItems().count() == 1)
-        setCurrentItem(selectedItems().at(0), currentColumn(), QItemSelectionModel::NoUpdate);
-    QTreeWidget::keyPressEvent(e);
-    if(e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab)
-        editCell(currentIndex());
-}
-
 // selected rows have the color of the drawing, but pale: their text and icons stay readable
-void treeView::drawRow(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const
+QColor treeView::selectionColor() const
 {
-    const QColor base = palette().color(QPalette::Base), c = viewPortSettings::instance().color(Colin::C_Selection);
-    const auto mix = [](const int &a, const int &b)
-    { return (3 * a + b) / 4; };
-    QStyleOptionViewItem pale(option); // without transparency, the parts of a row overlap
-    pale.palette.setColor(QPalette::Highlight, QColor(mix(base.red(), c.red()), mix(base.green(), c.green()), mix(base.blue(), c.blue())));
-    pale.palette.setColor(QPalette::HighlightedText, palette().color(QPalette::Text));
-    QTreeWidget::drawRow(p, pale, index);
+    return viewPortSettings::instance().color(Colin::C_Selection);
 }
 
 void treeView::popupMenu(const QPoint &p)
@@ -438,53 +300,11 @@ void treeView::popupMenu(const QPoint &p)
         objectMenu::openLoad(tw, i, pos, this);
 }
 
-treeCell treeView::cell(const QModelIndex &index) const
+void treeView::clickColor(const QModelIndex &index)
 {
-    const treeRow *row = dynamic_cast<const treeRow *>(itemFromIndex(index)); // not the titles of the lists
-    return row ? row->cell(index.column()) : treeCell();
-}
-
-void treeView::popupEditor(const QModelIndex &index)
-{
-    if(QGuiApplication::keyboardModifiers()) // selects several rows
-        return;
-    if(index.column() == 2 && itemFromIndex(index)->parent() == loadSetParent && index.row() < tw->loadSet_n())
+    if(QGuiApplication::keyboardModifiers() == Qt::NoModifier && index.column() == 2 &&
+       itemFromIndex(index)->parent() == loadSetParent && index.row() < tw->loadSet_n())
         chooseColor(index.row());
-    else
-        editCell(index);
-}
-
-void treeView::editCell(const QModelIndex &index)
-{
-    if(!cell(index).editable)
-        return;
-    selectionModel()->setCurrentIndex(index, QItemSelectionModel::NoUpdate);
-    edit(index);
-}
-
-// Tab goes to the next cell of the row that can be edited, the last one is followed by the first
-QModelIndex treeView::moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers)
-{
-    if(!currentIndex().isValid() || (action != MoveNext && action != MovePrevious))
-        return QTreeWidget::moveCursor(action, modifiers);
-    const int step = action == MoveNext ? 1 : columnCount() - 1;
-    QModelIndex i = currentIndex();
-    do
-        i = i.siblingAtColumn((i.column() + step) % columnCount());
-    while(i != currentIndex() && !cell(i).editable);
-    return i;
-}
-
-void treeView::editSelection()
-{
-    if(selectedItems().isEmpty())
-        return;
-    setFocus(); // an open editor writes its value
-    const bool isSelected = selectedItems().contains(currentItem()) && cell(currentIndex()).editable;
-    if(!isSelected)
-        setCurrentItem(selectedItems().at(0), 0, QItemSelectionModel::NoUpdate);
-    scrollToItem(currentItem()); // also opens its list
-    editCell(isSelected ? currentIndex() : moveCursor(MoveNext, Qt::NoModifier));
 }
 
 // the selection of the drawing, and the load sets and combinations that are only selected here

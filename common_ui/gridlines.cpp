@@ -12,6 +12,13 @@ QColor faded(QColor color, int alpha)
     return color;
 }
 
+QColor paleColor(const QColor &color, const QColor &base)
+{
+    const auto mix = [](int a, int b)
+    { return (a + 3 * b) / 4; };
+    return QColor(mix(color.red(), base.red()), mix(color.green(), base.green()), mix(color.blue(), base.blue()));
+}
+
 QPen haloPen(const QColor &selection, double width)
 {
     return QPen(faded(selection, 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin); // round ends of long lines are slow

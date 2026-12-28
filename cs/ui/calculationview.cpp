@@ -49,11 +49,7 @@ void calculationView::refresh()
 {
     if(!isVisible())
         return;
-    const QColor highlight = palette().color(QPalette::Highlight), base = palette().color(QPalette::Base);
-    const auto mixed = [](int a, int b)
-    { return (a + 3 * b) / 4; };
-    const QColor selection(mixed(highlight.red(), base.red()), mixed(highlight.green(), base.green()), mixed(highlight.blue(), base.blue()));
-
+    const QColor selection = paleColor(colors::current().selection, palette().color(QPalette::Base));
     const int scrolled = verticalScrollBar()->value();
     const section &s = doc->current();
     partShown = qBound(0, partShown, qMax(0, int(s.parts.size()) - 1));

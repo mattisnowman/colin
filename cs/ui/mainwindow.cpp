@@ -217,7 +217,7 @@ void MainWindow::actualize()
         return;
     const section &current = page->doc()->current();
     const areaValues values = current.values();
-    for(const char *id : {"copy", "cut", "delete", "rotate", "switchholes", "editintree"})
+    for(const char *id : {"copy", "cut", "delete", "rotate", "switchholes"})
         action(id)->setEnabled(!page->doc()->selection().isEmpty());
     action("copyforcolin")->setEnabled(isPossible(values));
     action("print")->setEnabled(values.A > 0);

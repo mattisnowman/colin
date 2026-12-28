@@ -21,6 +21,8 @@ add_library(colin_common_ui STATIC
     gridlines.cpp
     gridlines.h
     newslabel.h
+    objecttree.cpp
+    objecttree.h
     opencell.h
     page.cpp
     page.h
@@ -47,6 +49,7 @@ add_library(colin_common_ui STATIC
     toolpanel.cpp
     toolpanel.h
     toolTipEater.h
+    treerow.h
     viewporttooltip.cpp
     viewporttooltip.h
 )

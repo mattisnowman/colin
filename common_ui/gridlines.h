@@ -7,7 +7,8 @@
 
 /* What the drawings and calculations of both programs have in common. All distances are in pixels */
 QColor faded(QColor color, int alpha);
-QPen haloPen(const QColor &selection, double width = 10); // the glow around a selected object, which keeps its own color
+QColor paleColor(const QColor &color, const QColor &base); // for selected rows, without transparency: their parts overlap
+QPen haloPen(const QColor &selection, double width = 10);  // the glow around a selected object, which keeps its own color
 
 namespace gridLines
 {

@@ -2,223 +2,192 @@
 
 #include "parttree.h"
 
-#include <QComboBox>
 #include <QContextMenuEvent>
-#include <QHeaderView>
-#include <QKeyEvent>
-#include <QLineEdit>
 #include <QMenu>
 #include <QSignalBlocker>
-#include <QStyledItemDelegate>
 #include <cmath>
 
+#include "colors.h"
 #include "svgicons.h"
 
-enum
+static const QList<part::Type> types = {part::Rectangle, part::Circle, part::Sector, part::Polygon};
+
+// The value on the screen. Turned corners have endless decimals
+static QString shownText(const dimension &d, const unit &lengthUnit)
 {
-    partRole = Qt::UserRole, // the number of the part in the rows of the parts
-    hintRole                 // what to enter in the rows to add something
+    return editText(d.kind == dimension::Angle ? std::round(d.value * 1e3) / 1e3 : std::round(d.value * 1e6) / 1e6 * lengthUnit.factor);
+}
+
+// NaN after a wrong input
+static double toValue(const dimension &d, const QString &text, const unit &lengthUnit)
+{
+    bool ok;
+    const double number = fromText(text, &ok);
+    if(!ok || (number <= 0 && d.kind == dimension::Size))
+        return qQNaN();
+    return d.kind == dimension::Angle ? number : number / lengthUnit.factor;
+}
+
+/* Each list has a row for every part, so that all have the same numbers, but only shows its shape.
+ * The rows below a polygon are its points, the last one adds a point */
+class partTree::partRow : public treeRow
+{
+public:
+    partRow(const partTree *tree, part::Type type) :
+        tree(tree), type(type) { clearDraft(); }
+    int partCount() const override { return type == part::Polygon && object() ? object()->points().size() + 1 : 0; }
+    bool isShown() const override { return object() ? object()->type() == type : type != part::Polygon; } // it is drawn
+    int mainColumn() const override { return object() ? 3 : 1; }                                          // the size
+
+protected:
+    int shownNumber() const override { return number() + 1; }
+
+    treeCell cell(int point, int column) const override
+    {
+        if(!isShown()) // Qt also searches in the hidden ones
+            return {};
+        const bool isPolygon = type == part::Polygon;
+        if(object() && point < 0 && column == 0)
+            return {.text = object()->isHole() ? tr("hole") : tr("area"), .icon = svgIcons::svgIcon(object()->isHole() ? "hole" : object()->name()), .editable = true, .choices = {tr("area"), tr("hole")}};
+        if(column == 0)
+        {
+            const bool exists = object() && point < object()->points().size();
+            return {.text = exists ? QString::number(point + 1) : QString(), .icon = svgIcons::svgIcon((isPolygon ? "point" : part::name(type)) + (exists ? "" : "_plus"))};
+        }
+        if((isPolygon && point < 0) || column > draft.size())
+            return {};
+        if(adds(point))
+        {
+            const dimension &d = draft[column - 1];
+            return {.text = qIsNaN(d.value) ? QString() : shownText(d, tree->lengthUnit), .hint = isUpright(d) ? "0" : d.name, .editable = true};
+        }
+        return {.text = shownText(object()->dimensions()[index(point, column)], tree->lengthUnit), .editable = true};
+    }
+
+    void enter(int point, int column, const QString &text) override
+    {
+        if(adds(point))
+        {
+            draft[column - 1].value = toValue(draft[column - 1], text, tree->lengthUnit);
+            addDraft();
+            return;
+        }
+        part p = *object();
+        if(column == 0)
+        {
+            p.setHole(text == tr("hole"));
+            tree->change(number(), p, tr("area or hole"));
+            return;
+        }
+        const int k = index(point, column);
+        const double value = toValue(p.dimensions()[k], text, tree->lengthUnit);
+        if(qIsNaN(value))
+            return;
+        p.setDimension(k, value);
+        tree->change(number(), p, tr("edit %1").arg(p.name()));
+    }
+
+private:
+    const part *object() const // nullptr in the row that adds one
+    {
+        const QList<part> &parts = tree->doc->current().parts;
+        return number() < parts.size() ? &parts[number()] : nullptr;
+    }
+    bool adds(int point) const { return !object() || point == object()->points().size(); }
+    static int index(int point, int column) { return 2 * qMax(0, point) + column - 1; }                        // of the dimension
+    bool isUpright(const dimension &d) const { return type == part::Rectangle && d.kind == dimension::Angle; } // if nothing else is entered
+
+    void clearDraft()
+    {
+        draft = part::standard(type).dimensions();
+        for(dimension &d : draft)
+            d.value = qQNaN();
+    }
+
+    // as soon as all its numbers are there
+    void addDraft()
+    {
+        QList<double> values;
+        for(const dimension &d : draft)
+        {
+            if(qIsNaN(d.value) && !isUpright(d))
+                return;
+            values.append(qIsNaN(d.value) ? 0 : d.value);
+        }
+        clearDraft();
+        part p = object() ? *object() : part::standard(type);
+        if(object())
+        {
+            p.insertPoint(p.points().size(), QPointF(values[0], values[1]));
+            tree->change(number(), p, tr("add a point"));
+            return;
+        }
+        for(int j = 0; j < values.size(); j++)
+            p.setDimension(j, values[j]);
+        if(p.isValid())
+            tree->doc->add({p}, tr("add %1").arg(p.name()));
+    }
+
+    const partTree *tree;
+    const part::Type type;
+    QList<dimension> draft; // of a new part or point
 };
 
-// a number, not an empty cell or a title
-static bool isNumber(const QModelIndex &i)
-{
-    return i.parent().isValid() && i.column() > 0 && !i.data().toString().isEmpty();
-}
-
-static bool isNew(const QTreeWidgetItem *item)
-{
-    return item->data(1, hintRole).isValid();
-}
-
-namespace
-{
-    class partDelegate : public QStyledItemDelegate
-    {
-    public:
-        using QStyledItemDelegate::QStyledItemDelegate;
-
-        QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const override
-        {
-            if(isNumber(index))
-                return QStyledItemDelegate::createEditor(parent, option, index);
-            if(index.column() > 0 || !index.data(partRole).isValid())
-                return nullptr;
-            QComboBox *combo = new QComboBox(parent);
-            combo->addItems({tr("area"), tr("hole")});
-            partDelegate *self = const_cast<partDelegate *>(this);
-            connect(combo, &QComboBox::activated, self, [=]
-                    {
-                        emit self->commitData(combo);
-                        emit self->closeEditor(combo); });
-            return combo;
-        }
-        void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
-        {
-            QStyledItemDelegate::initStyleOption(option, index);
-            if(index.data(hintRole).isValid())
-                option->state &= ~QStyle::State_Enabled; // gray
-        }
-        void setEditorData(QWidget *editor, const QModelIndex &index) const override
-        {
-            if(QComboBox *combo = qobject_cast<QComboBox *>(editor))
-                combo->setCurrentText(index.data().toString().section(' ', 1)); // without the number
-            else if(index.data() != index.data(hintRole))                       // the editor starts empty instead of with the hint
-                QStyledItemDelegate::setEditorData(editor, index);
-        }
-    };
-} // namespace
-
 partTree::partTree(document *doc, QWidget *parent) :
-    QTreeWidget(parent), doc(doc), lengthUnit(unit::all().first())
+    objectTree(parent), doc(doc), lengthUnit(unit::all().first())
 {
-    setColumnCount(6);
-    setHeaderHidden(true); // every list has its own titles
-    // the first column fits its texts, the others share the rest
-    header()->setStretchLastSection(false);
-    header()->setSectionResizeMode(QHeaderView::Stretch);
-    header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    setSelectionMode(ExtendedSelection);
-    setItemDelegate(new partDelegate(this));
-    setIconSize(svgIcons::iconSize());
-    setAllColumnsShowFocus(true);
-    setAlternatingRowColors(true);
-    setUniformRowHeights(true);
-    setExpandsOnDoubleClick(false);
-    setEditTriggers(DoubleClicked | EditKeyPressed | AnyKeyPressed);
-    setTabKeyNavigation(true);
-
-    for(const part::Type type : {part::Rectangle, part::Circle, part::Sector, part::Polygon})
-    {
-        QTreeWidgetItem *list = new QTreeWidgetItem(this);
-        list->setIcon(0, svgIcons::svgIcon(part::name(type)));
-        list->setText(0, part::name(type) + "s");
-        if(type != part::Polygon) // it is drawn
-            addNewRow(list, type, part::name(type) + "_plus");
-        list->setExpanded(true);
-    }
+    for(const part::Type type : types)
+        addList(svgIcons::svgIcon(part::name(type)), new partRow(this, type))->setText(0, part::name(type) + "s");
     setUnit(lengthUnit);
 
-    connect(doc, &document::changed, this, &partTree::fill);
+    connect(doc, &document::changed, this, &partTree::refresh);
     connect(doc, &document::selectionChanged, this, &partTree::showSelection);
     connect(this, &QTreeWidget::itemSelectionChanged, this, [this]
             { this->doc->select(selectedParts()); });
-    connect(this, &QTreeWidget::itemChanged, this, &partTree::write);
 }
 
-// the last row, it adds something
-void partTree::addNewRow(QTreeWidgetItem *list, part::Type type, const QString &icon)
+QColor partTree::selectionColor() const
 {
-    QTreeWidgetItem *row = new QTreeWidgetItem(list);
-    row->setIcon(0, svgIcons::svgIcon(icon));
-    row->setFlags(row->flags() | Qt::ItemIsEditable);
-    const QList<dimension> dimensions = part::standard(type).dimensions();
-    for(int j = 0; j < dimensions.size(); j++)
-    {
-        const bool upright = type == part::Rectangle && dimensions[j].kind == dimension::Angle; // if nothing else is entered
-        row->setData(j + 1, hintRole, upright ? "0" : dimensions[j].name);
-        row->setText(j + 1, row->data(j + 1, hintRole).toString());
-    }
+    return colors::current().selection;
 }
 
 void partTree::setUnit(const unit &u)
 {
     lengthUnit = u;
+    for(const part::Type type : types)
     {
-        const QSignalBlocker blocker(this);
-        for(const part::Type type : {part::Rectangle, part::Circle, part::Sector, part::Polygon})
-        {
-            const QList<dimension> dimensions = part::standard(type).dimensions();
-            for(int j = 0; j < dimensions.size(); j++)
-                topLevelItem(type)->setText(j + 1, dimensions[j].name + (dimensions[j].kind == dimension::Angle ? "[°]" : "[" + u.name + "]"));
-        }
+        const QList<dimension> dimensions = part::standard(type).dimensions();
+        for(int j = 0; j < dimensions.size(); j++)
+            topLevelItem(type)->setText(j + 1, dimensions[j].name + (dimensions[j].kind == dimension::Angle ? "[°]" : "[" + u.name + "]"));
     }
-    fill();
+    fitTitles();
+    refresh();
 }
 
-double partTree::toMeters(const dimension &d, double number) const
-{
-    return d.kind == dimension::Angle ? number : number / lengthUnit.factor;
-}
-
-void partTree::setValue(QTreeWidgetItem *item, int column, const dimension &d)
-{
-    // turned corners have endless decimals
-    item->setText(column, editText(d.kind == dimension::Angle ? std::round(d.value * 1e3) / 1e3
-                                                              : std::round(d.value * 1e6) / 1e6 * lengthUnit.factor));
-}
-
-// The rows before the last one, which adds something. Keeps the items, one of them might be edited
-static void setRowCount(QTreeWidgetItem *list, int count, bool hasNew)
-{
-    while(list->childCount() - hasNew > count)
-        delete list->child(list->childCount() - 1 - hasNew);
-    while(list->childCount() - hasNew < count)
-    {
-        QTreeWidgetItem *item = new QTreeWidgetItem;
-        item->setFlags(item->flags() | Qt::ItemIsEditable);
-        list->insertChild(list->childCount() - hasNew, item);
-    }
-}
-
-void partTree::fill()
+void partTree::refresh()
 {
     const QSignalBlocker blocker(this);
-    const QList<part> &parts = doc->current().parts;
-    for(int type = 0; type < topLevelItemCount(); type++)
+    const int count = doc->current().parts.size();
+    for(const part::Type type : types)
     {
         QTreeWidgetItem *list = topLevelItem(type);
-        QList<int> members;
-        for(int i = 0; i < parts.size(); i++)
-            if(parts[i].type() == type)
-                members.append(i);
-        setRowCount(list, members.size(), type != part::Polygon);
-
-        for(int row = 0; row < members.size(); row++)
-        {
-            const part &p = parts[members[row]];
-            QTreeWidgetItem *item = list->child(row);
-            item->setData(0, partRole, members[row]);
-            item->setIcon(0, svgIcons::svgIcon(p.isHole() ? "hole" : p.name()));
-            item->setText(0, QString("#%1 %2").arg(members[row] + 1).arg(p.isHole() ? tr("hole") : tr("area")));
-            if(type == part::Polygon)
-                fillPoints(item, p);
-            else
-            {
-                const QList<dimension> dimensions = p.dimensions();
-                for(int j = 0; j < dimensions.size(); j++)
-                    setValue(item, j + 1, dimensions[j]);
-            }
-        }
+        while(list->childCount() - 1 > count)
+            deleteRow(list->child(list->childCount() - 2)); // the last one adds a part
+        while(list->childCount() - 1 < count)
+            insertRow(list, list->childCount() - 1, new partRow(this, type));
+        for(int i = 0; i < count; i++)
+            updateRow(static_cast<partRow *>(list->child(i)));
     }
     showSelection();
 }
 
-void partTree::fillPoints(QTreeWidgetItem *item, const part &p)
+void partTree::change(int i, const part &p, const QString &text) const
 {
-    if(item->childCount() == 0)
-        addNewRow(item, part::Polygon, "point_plus");
-    const QList<dimension> dimensions = p.dimensions();
-    setRowCount(item, p.points().size(), true);
-    for(int k = 0; k < p.points().size(); k++)
-    {
-        QTreeWidgetItem *point = item->child(k);
-        point->setIcon(0, svgIcons::svgIcon("point"));
-        point->setText(0, QString::number(k + 1));
-        setValue(point, 1, dimensions[2 * k]);
-        setValue(point, 2, dimensions[2 * k + 1]);
-    }
-}
-
-// --------------------------------------------------------------- selection
-
-QTreeWidgetItem *partTree::partItem(int i) const
-{
-    QTreeWidgetItem *list = topLevelItem(doc->current().parts[i].type());
-    int row = 0;
-    while(list->child(row)->data(0, partRole).toInt() != i)
-        row++;
-    return list->child(row);
+    if(!p.isValid())
+        return;
+    section s = doc->current();
+    s.parts[i] = p;
+    doc->change(s, text, {i});
 }
 
 QList<int> partTree::selectedParts() const
@@ -228,9 +197,9 @@ QList<int> partTree::selectedParts() const
     {
         if(item->parent() && item->parent()->parent()) // a point
             item = item->parent();
-        const QVariant i = item->data(0, partRole);
-        if(i.isValid() && !parts.contains(i.toInt()))
-            parts.append(i.toInt());
+        const int i = item->parent() ? item->parent()->indexOfChild(item) : -1; // not the titles
+        if(i >= 0 && i < doc->current().parts.size() && !parts.contains(i))
+            parts.append(i);
     }
     std::sort(parts.begin(), parts.end());
     return parts;
@@ -243,152 +212,22 @@ void partTree::showSelection()
     const QSignalBlocker blocker(this);
     clearSelection();
     for(const int i : doc->selection())
-        partItem(i)->setSelected(true);
-    if(doc->selection().isEmpty() || state() == EditingState) // Tab continues from the current number
-        return;
-    QTreeWidgetItem *last = partItem(doc->selection().last());
-    if(!currentItem() || (currentItem() != last && currentItem()->parent() != last))
-        setCurrentItem(last, 0, QItemSelectionModel::NoUpdate);
-    scrollToItem(last);
-}
-
-// ----------------------------------------------------------------- editing
-
-bool partTree::change(int i, const part &p, const QString &text)
-{
-    if(!p.isValid())
-        return false;
-    section s = doc->current();
-    s.parts[i] = p;
-    doc->change(s, text, {i});
-    return true;
-}
-
-void partTree::write(QTreeWidgetItem *item, int column)
-{
-    if(isNew(item))
     {
-        writeNew(item, column);
-        return;
+        QTreeWidgetItem *row = topLevelItem(doc->current().parts[i].type())->child(i);
+        row->setSelected(true);
+        if(state() != EditingState)
+            scrollToItem(row);
     }
-    const bool isPoint = item->parent()->parent();
-    const int i = (isPoint ? item->parent() : item)->data(0, partRole).toInt();
-    part p = doc->current().parts[i];
-    if(column == 0)
-    {
-        p.setHole(item->text(0) == tr("hole"));
-        change(i, p, tr("area or hole"));
-    }
-    else
-    {
-        const int k = column - 1 + (isPoint ? 2 * item->parent()->indexOfChild(item) : 0);
-        const dimension d = p.dimensions()[k];
-        bool ok;
-        const double number = fromText(item->text(column), &ok);
-        if(ok && (number > 0 || d.kind != dimension::Size))
-        {
-            p.setDimension(k, toMeters(d, number));
-            change(i, p, tr("edit %1").arg(p.name()));
-        }
-    }
-    fill(); // shows the old value again if the new one is not possible
-}
-
-// Adds the part or the point as soon as all its numbers are there
-void partTree::writeNew(QTreeWidgetItem *row, int column)
-{
-    const bool isPoint = row->parent()->parent();
-    part p = part::standard(isPoint ? part::Polygon : part::Type(indexOfTopLevelItem(row->parent())));
-    const QList<dimension> dimensions = p.dimensions();
-    const auto numberIn = [&](int j, bool *ok)
-    { return toMeters(dimensions[j], fromText(row->text(j + 1), ok)); };
-
-    const QSignalBlocker blocker(this);
-    bool ok;
-    const double number = numberIn(column - 1, &ok);
-    if(!ok || (number <= 0 && dimensions[column - 1].kind == dimension::Size))
-        row->setText(column, row->data(column, hintRole).toString());
-
-    QList<double> numbers;
-    for(int j = 0; j < dimensions.size(); j++)
-    {
-        numbers.append(numberIn(j, &ok));
-        if(!ok)
-            return;
-    }
-    for(int j = 0; j < dimensions.size(); j++)
-        row->setText(j + 1, row->data(j + 1, hintRole).toString());
-
-    if(isPoint)
-    {
-        const int i = row->parent()->data(0, partRole).toInt();
-        p = doc->current().parts[i];
-        p.insertPoint(p.points().size(), QPointF(numbers[0], numbers[1]));
-        change(i, p, tr("add a point"));
-        return;
-    }
-    for(int j = 0; j < numbers.size(); j++)
-        p.setDimension(j, numbers[j]);
-    if(p.isValid())
-        doc->add({p}, tr("add %1").arg(p.name()));
-}
-
-void partTree::editSelection()
-{
-    if(hasFocus() && isNumber(currentIndex()))
-    {
-        edit(currentIndex());
-        return;
-    }
-    if(doc->selection().isEmpty())
-        return;
-    QTreeWidgetItem *item = partItem(doc->selection().first());
-    item->parent()->setExpanded(true);
-    int column = 3;            // the size is more interesting than the place
-    if(item->childCount() > 0) // the points of a polygon
-    {
-        item->setExpanded(true);
-        item = item->child(0);
-        column = 1;
-    }
-    setFocus();
-    setCurrentItem(item, column);
-    editItem(item, column);
-}
-
-void partTree::keyPressEvent(QKeyEvent *e)
-{
-    QTreeWidget::keyPressEvent(e);
-    if((e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab) && isNumber(currentIndex()))
-        edit(currentIndex());
-}
-
-QModelIndex partTree::moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers)
-{
-    if((action != MoveNext && action != MovePrevious) || !currentIndex().isValid())
-        return QTreeWidget::moveCursor(action, modifiers);
-    QModelIndex i = currentIndex();
-    do
-    {
-        const int column = i.column() + (action == MoveNext ? 1 : -1);
-        if(column > 0 && column < columnCount())
-            i = i.siblingAtColumn(column);
-        else
-        {
-            i = action == MoveNext ? indexBelow(i) : indexAbove(i);
-            i = i.siblingAtColumn(action == MoveNext ? 1 : columnCount() - 1);
-        }
-    } while(i.isValid() && !isNumber(i));
-    return i;
 }
 
 void partTree::contextMenuEvent(QContextMenuEvent *e)
 {
     QMenu menu(this);
     QTreeWidgetItem *item = itemAt(e->pos());
-    if(item && item->parent() && item->parent()->parent() && !isNew(item))
+    const bool isPoint = item && item->parent() && item->parent()->parent();
+    if(isPoint && item->parent()->indexOfChild(item) < item->parent()->childCount() - 1)
     {
-        const int i = item->parent()->data(0, partRole).toInt(), k = item->parent()->indexOfChild(item);
+        const int i = item->parent()->parent()->indexOfChild(item->parent()), k = item->parent()->indexOfChild(item);
         const part p = doc->current().parts[i];
         menu.addAction(tr("insert a point behind"), this, [=, this]
                        {
