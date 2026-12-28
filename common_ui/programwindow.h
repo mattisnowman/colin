@@ -35,7 +35,6 @@ protected:
         connect(a, &QAction::triggered, receiver, slot);
         return a;
     }
-    virtual QString description(const QAction *a) const { return a->whatsThis(); } // in the tooltip
 
     static void showActions(QWidget *w, const QStringList &ids); // in a menu or a toolbar, an empty id is a separator
     QMenu *newMenu(const QString &title, const QStringList &ids);

@@ -122,8 +122,8 @@ void MainWindow::initActions()
               { page->viewports()->showAll(); });
 
     // calculation
-    calcA = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
-    calcA->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
+    a = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
+    a->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), svgIcons::svgIcon("autocalc"), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
@@ -311,23 +311,6 @@ void MainWindow::saveSettings() const
     viewPortSettings::instance().saveSettings();
     catcher::instance().saveSettings();
     unitSettings::instance().saveSettings();
-}
-
-QString MainWindow::description(const QAction *a) const
-{
-    QString text = a->whatsThis();
-    if(a == calcA && currentFile() != 0)
-    {
-        const int indeterminacy = currentFile()->indeterminacy();
-        if(indeterminacy == 0)
-            text.append("\n\n" + tr("system is statically determinate."));
-        else if(indeterminacy > 0)
-            text.append("\n\n" + tr("structure is statically indeterminate."));
-        else
-            text.append("\n\n" + tr("structure is unstable, it can move."));
-        text.append(" (n = " + QString::number(indeterminacy) + ")");
-    }
-    return text;
 }
 
 void MainWindow::aboutMe()

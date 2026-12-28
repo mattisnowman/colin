@@ -31,7 +31,6 @@ protected:
     void prepare(filePage *file) override;
     void showsOther() override;
     void opened() override;
-    QString description(const QAction *a) const override;
 
 private:
     void init();
@@ -82,7 +81,7 @@ private:
     libWidget *libraryWidget; // library page
 
     QActionGroup *tools; // nodes, beams, ..., move and select
-    QAction *calcA, *autoCalcA;
+    QAction *autoCalcA;
 
     QTimer *calcPause;
     scalePanel *scales;

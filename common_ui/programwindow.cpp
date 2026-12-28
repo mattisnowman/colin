@@ -127,7 +127,7 @@ void programWindow::showToolTip(QAction *a)
     if(QApplication::activePopupWidget())
         return;
 
-    QString title = a->text(), text = description(a);
+    QString title = a->text(), text = a->whatsThis();
     QKeySequence shortcut = a->shortcut();
     if(a == action("undo"))
     {
