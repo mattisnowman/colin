@@ -64,6 +64,20 @@ private:
         trigger("move");
     }
 
+    void calculateCombinations() // the weight of a beam with the factors 1 and 2
+    {
+        drawBeamWithLoads();
+        Structure *tw = page()->doc()->structure();
+        for(const double &factor : {1., 2.})
+        {
+            Combination c(QString::number(factor));
+            c.addLoadSet(LoadSet::gravity, factor);
+            tw->addCombination(c); // the first one is active
+        }
+        trigger("calculate");
+        QTRY_VERIFY(structure().isCalculated());
+    }
+
     static bool isRound(double value) { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); }
 
     void drawBeamWithLoads()
@@ -812,22 +826,33 @@ private slots:
 
     void reactionsOfCombinations()
     {
-        drawBeamWithLoads();
-        Structure *tw = page()->doc()->structure();
-        for(const double &factor : {1., 2.})
-        {
-            Combination c(QString::number(factor));
-            c.addLoadSet(LoadSet::gravity, factor);
-            tw->addCombination(c); // the first one is active
-        }
-        trigger("calculate");
-        QTRY_VERIFY(structure().isCalculated());
+        calculateCombinations();
         const QImage none = picture({}), one = picture(Colin::support);
         QVERIFY(one != none);
-        tw->setActiveCombination(1, true);
+        page()->doc()->structure()->setActiveCombination(1, true);
         const QImage both = picture(Colin::support);
         QVERIFY(both != none);
         QVERIFY(both != one);
+    }
+
+    void copyResults()
+    {
+        QApplication::clipboard()->clear();
+        trigger("copyresults"); // there are none
+        QVERIFY(QApplication::clipboard()->text().isEmpty());
+
+        calculateCombinations();
+        page()->doc()->structure()->setActiveCombination(1, true);
+        trigger("copyresults");
+        const QMimeData *copied = QApplication::clipboard()->mimeData();
+        QCOMPARE(copied->html().count("<table"), 3);
+        QVERIFY(copied->html().contains("sdval='3.265' sdnum='1033;'")); // with every decimal point
+        const QStringList rows = copied->text().replace(QLocale().decimalPoint(), ".").split("\n");
+        // q = 0.0106 m2 * 7850 kg/m3 * 9.81 m/s2, l = 4 m
+        QVERIFY(rows.contains("#0\t1\t0\t-1.633\t0"));
+        QVERIFY(rows.contains("#1\t2\t0\t-3.265\t0"));
+        QVERIFY(rows.contains("#0\tmax Q\t0\t0\t3.265\t0\t2"));
+        QVERIFY(rows.contains("#0\tmax M\t2.000\t0\t0\t3.265\t2"));
     }
 
     void calculationPage()

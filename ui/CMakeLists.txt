@@ -32,6 +32,8 @@ add_library(colin_ui STATIC
     objectmenu.h
     resultpixmap.cpp
     resultpixmap.h
+    resulttables.cpp
+    resulttables.h
     scalepanel.cpp
     scalepanel.h
     scalewidget.cpp

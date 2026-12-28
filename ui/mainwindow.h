@@ -54,6 +54,7 @@ public slots:
     void calculate();
     void autoCalculate();
     void calculateQuietly();
+    void copyResults();
 
     void aboutMe();
 

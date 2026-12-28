@@ -1,6 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "mainwindow.h"
+#include "resulttables.h"
 #include "unitsettings.h"
 #include "xmlreader.h"
 #include "xmlwriter.h"
@@ -134,6 +135,8 @@ void MainWindow::initActions()
                 autoCalculate(); });
     autoCalcA->setWhatsThis(tr("Keep the results up to date while you change the structure. Each file has its own setting."));
 
+    newAction("copyresults", tr("copy results"), none, QKeySequence(), true, this, &MainWindow::copyResults);
+
     action("tree")->setWhatsThis(tr("Show or hide the list of all nodes, beams and loads, and the steps of the calculation."));
 }
 
@@ -143,7 +146,7 @@ void MainWindow::initMenu()
     newMenu(tr("&edit", "menu | editmenu, keep the \"&\""), {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
                                                              "selectall", "invert", "deselect", "", "delete", "", "library", "settings"});
     newMenu(tr("&view", "menu | viewmenu, keep the \"&\""), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
-    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate"});
+    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate", "", "copyresults"});
 
     QMenu *aboutm = newMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), {});
     aboutm->addAction("Colin", this, &MainWindow::aboutMe);
@@ -428,6 +431,17 @@ void MainWindow::calculateQuietly()
         w->run(); // without a thread, drawing the structure takes longer
         w->writeBack();
     }
+}
+
+void MainWindow::copyResults()
+{
+    if(currentFile()->activeResults().isEmpty())
+    {
+        page->news()->showNews(tr("there are no results to copy"), "error");
+        return;
+    }
+    QApplication::clipboard()->setMimeData(resultTables(*currentFile()));
+    page->news()->showNews(tr("results copied"));
 }
 
 static void copySelection(const Structure &tw, const std::optional<QPointF> &base = {})
