@@ -332,10 +332,7 @@ void MainWindow::aboutMe()
                           "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty "
                           "of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\n"
 
-                          "You should have received a copy of the GNU General Public License along with this program; if not, see http://www.gnu.org/licenses/.\n\n\n"
-
-                          "The icons are licensed under a Creative Commons Attribution-Noncommercial-Share Alike 3.0 License.\n\n"
-                          "See http://creativecommons.org/ for more information."));
+                          "You should have received a copy of the GNU General Public License along with this program; if not, see http://www.gnu.org/licenses/."));
 }
 
 void MainWindow::selectAll()

@@ -72,6 +72,5 @@ It is named after Colin, the robot from *Mostly Harmless* by Douglas Adams.
 
 ## License
 
-Copyright (C) 2011-2026 Matthias Rauter. The programs are free software under the
-[GPL](LICENSE), version 3 or later. The icons are licensed under
-[CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+Copyright (C) 2011-2026 Matthias Rauter. The programs and their icons are free under the
+[GPL](LICENSE), version 3 or later.
