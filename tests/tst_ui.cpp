@@ -796,10 +796,13 @@ private slots:
         QCOMPARE(marks.forces, QList<Dof>({{-1, 0, 1}}));
         QCOMPARE(marks.displacements, QList<Dof>({{-1, 0, 2}}));
         QCOMPARE(marks.dofs().size(), 2);
+        QVERIFY(marks.stiffness);
         emit k->entered(k->model()->index(1, 1));
         QCOMPARE(marks.forces, marks.displacements);
         QCOMPARE(marks.dofs().size(), 1); // one arrow with both names
         k->disconnect(this);
+        QVERIFY(std::none_of(matrices.begin(), matrices.end(), [](const matrixView *m)
+                             { return m->get().stiffness && !m->get().rows.first().force; })); // only stiffnesses
     }
 };
 

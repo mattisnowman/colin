@@ -18,6 +18,7 @@ const double thinWidth = 1;
 const double nodeRad = 4;
 const double hotSpotRad = 4;
 const double headLength = 11; // of an arrow
+const double dofLength = 50;  // of the arrow of a degree of freedom
 const double blockWidth = 11; // of the arrow of a load
 const double blockHead = 10.5;
 
@@ -235,6 +236,39 @@ void structPainter::drawStruct(const Structure &t, QPainter *painter, const QTra
     struct_ = 0;
 }
 
+void structPainter::drawMoved(const Structure &t, const Dof &d)
+{
+    p->setPen(roundPen(drawing::axisColor(d.direction % 3), lineWidth));
+    p->setBrush(Qt::NoBrush);
+    for(int i = 0; i < t.beam_n(); i++)
+    {
+        const Beam &b = t.beam(i);
+        const bool left = b.leftNodeI() == d.node;
+        if(d.beam != i && !left && b.rightNodeI() != d.node)
+            continue;
+
+        double v[6]; // of the ends of the beam
+        for(int j = 0; j < 6; j++)
+            v[j] = d.beam == i ? j == d.direction : t.steps().beams[i].A[j][(left ? 0 : 3) + d.direction];
+
+        // a displacement is as long as its arrow, a rotation is 1 rad
+        const double l = b.l() * trm.m11();
+        QPolygonF line;
+        for(int j = 0; j <= roundness; j++)
+        {
+            const double x = double(j) / roundness, y = 1 - x;
+            const double u = v[0] * y + v[3] * x,
+                         w = v[1] * y * y * (1 + 2 * x) + v[4] * x * x * (1 + 2 * y),
+                         turned = -v[2] * x * y * y + v[5] * x * x * y;
+            line.append({x * l + u * dofLength, w * dofLength + turned * l});
+        }
+        p->save();
+        toBeam(b);
+        p->drawPolyline(line);
+        p->restore();
+    }
+}
+
 // degrees of freedom are arrows in their positive direction
 void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
 {
@@ -249,6 +283,10 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
     for(const int &i : nodes)
         p->drawEllipse(trm.map(t.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
 
+    if(marks.stiffness)
+        for(const Dof &d : marks.displacements)
+            drawMoved(t, d);
+
     for(const Dof &d : dofs)
     {
         p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : drawing::axisColor(d.direction % 3), beamWidth));
@@ -258,7 +296,7 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
         if(marks.displacements.contains(d))
             names << notebook::symbol(d.symbol(), d.index());
         const QString name = names.join(", ");
-        const double length = 50, gap = 8;
+        const double gap = 8;
         p->save();
         if(d.beam < 0)
         {
@@ -276,14 +314,14 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
         }
         if(d.direction % 3 == 2)
         {
-            drawArcArrow(p, QPointF(0, 0), length / 2, -60, 120, headLength);
-            drawLabel(QPointF(length / 2 + 4, 0), QPointF(1, 0), name);
+            drawArcArrow(p, QPointF(0, 0), dofLength / 2, -60, 120, headLength);
+            drawLabel(QPointF(dofLength / 2 + 4, 0), QPointF(1, 0), name);
         }
         else
         {
             const QPointF axis = d.direction % 3 == 0 ? QPointF(1, 0) : QPointF(0, 1);
-            drawing::drawArrow(p, axis * gap, axis * length, headLength);
-            drawLabel(axis * (length + 4), axis, name);
+            drawing::drawArrow(p, axis * gap, axis * dofLength, headLength);
+            drawLabel(axis * (dofLength + 4), axis, name);
         }
         p->restore();
     }

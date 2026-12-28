@@ -17,7 +17,8 @@ struct calculationMarks
     QList<Dof> displacements = {};
     QList<Dof> forces = {}; // on the diagonal of K the same as the displacements
     QList<int> beams = {};
-    bool unstable = false; // nothing holds the displacements
+    bool unstable = false;  // nothing holds the displacements
+    bool stiffness = false; // the displacements are 1, all others are 0
 
     QList<Dof> dofs() const // each one only once
     {
@@ -40,6 +41,7 @@ public:
     structPainter();
     void drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
     void drawMarks(const Structure &t, const calculationMarks &marks); // on top of drawStruct()
+    void drawMoved(const Structure &t, const Dof &d);                  // the beams if only d is 1
     void drawNode(const Node &n, const int &i);
     void drawSupport(const Support &b, const QPointF &po, bool refconf = false);
     void drawBeam(const Beam &s, const int &i);

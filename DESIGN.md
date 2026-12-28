@@ -162,6 +162,9 @@ them: for light and dark, and with heavier lines in `small/`.
   everywhere were too much.
 - The page and the drawing are linked, each shows what is chosen in the other one, with
   the same names: the row of a stiffness is a force, the column a displacement.
+- Pointing at a stiffness shows the beams with only the DOF of the column moved, as a
+  thin line in its color. The real deformation is hidden meanwhile, there is only one
+  deformed shape.
 - Readers are bachelor students: technical and short, not childish. No "books do it
   like this" without a source.
 - Colin-cs has a formula for every shape and the parallel axis theorem, nothing

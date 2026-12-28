@@ -274,6 +274,7 @@ calculationMarks matrixView::marksOf(const QModelIndex &index) const
         for(const matrix::line &line : {m.rows.at(index.row()), m.columns.at(index.column())})
             (line.force ? marks.forces : marks.displacements) += line.dofs;
     }
+    marks.stiffness = m.stiffness;
     if(m.beams)
         marks.beams = m.beams(index.row(), index.column());
     return marks;

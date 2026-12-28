@@ -735,8 +735,9 @@ static QString takeOutFactor(matrix *m, const double &biggest)
     return exponent == 0 ? QString() : "× " + notebook::power(exponent);
 }
 
-static void showWithFactor(matrixView *view, QLabel *factor, matrix m, const double &biggest)
+static void showStiffnessMatrix(matrixView *view, QLabel *factor, matrix m, const double &biggest)
 {
+    m.stiffness = true;
     factor->setText(takeOutFactor(&m, biggest * forceUnit().factor));
     view->setMatrix(m);
     factor->setContentsMargins(0, view->horizontalHeader()->sizeHint().height(), 0, 0); // the middle of the brackets
@@ -889,10 +890,12 @@ void calculationView::showStiffness()
     m.textLines = 2;
     m.text = [](int i, int j)
     { return stiffnessSymbol(i, j); };
+    m.stiffness = true;
     kSymbols->setMatrix(m);
+    m.stiffness = false;
     m.textLines = 1;
     m.text = {};
-    showWithFactor(k, kFactor, m, qMax(b.k11(), qMax(b.k22(), b.k33())));
+    showStiffnessMatrix(k, kFactor, m, qMax(b.k11(), qMax(b.k22(), b.k33())));
 
     given->setText(QStringList({equation("<i>l</i>", b.l(), {"m"}),
                                 "<i>α</i> = " + notebook::number(b.angle() * ANGLEPREFIX) + "°",
@@ -955,7 +958,7 @@ void calculationView::showStiffness()
     double biggest = 0;
     for(const int &a : used)
         biggest = qMax(biggest, e.Ke[a][a]);
-    showWithFactor(Ke, KeFactor, m, biggest);
+    showStiffnessMatrix(Ke, KeFactor, m, biggest);
 
     noSprings->setVisible(springsAt.isEmpty());
     for(QWidget *w : springParts)
@@ -1027,7 +1030,7 @@ void calculationView::showSprings(const QList<int> &springsAt)
     { return withoutNoise(e.Ks[used.at(i)][used.at(j)], biggest) * forceUnit().factor; };
     m.explanation = [m](int i, int j)
     { return stiffnessText(m, i, j); };
-    showWithFactor(Ks, KsFactor, m, biggest);
+    showStiffnessMatrix(Ks, KsFactor, m, biggest);
 }
 
 // a displacement of the beam end from the ones of the node
@@ -1101,7 +1104,7 @@ void calculationView::showGlobal()
     KText->setText((hasSprings ? tr("The global stiffness matrix is the sum of the matrices of all beams and of the springs in their hinges.") : tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
                    (hasSupportSprings ? " " + tr("Springs of supports are added on the diagonal.") : QString()));
     KFormula->setText("<i>K</i> = ∑ <i>K<sub>e</sub></i>" + QString(hasSprings ? " + ∑ <i>K<sub>s</sub></i>" : ""));
-    showWithFactor(K, KFactor, m, biggest);
+    showStiffnessMatrix(K, KFactor, m, biggest);
 }
 
 struct vectorColumn

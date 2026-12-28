@@ -165,7 +165,10 @@ void viewport::paintEvent(QPaintEvent *)
 
 void viewport::drawStruct(QPainter *p)
 {
-    sPainter.drawStruct(*tw, p, globalMatrix(), viewPortSettings::instance().elements(id()));
+    Colin::Elements elements = viewPortSettings::instance().elements(id());
+    if(marks.stiffness)
+        elements.setFlag(Colin::u, false); // only one deformed shape
+    sPainter.drawStruct(*tw, p, globalMatrix(), elements);
     sPainter.drawMarks(*tw, marks);
 }
 

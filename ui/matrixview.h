@@ -24,14 +24,15 @@ struct matrix
     QList<line> columns;
     std::function<double(int, int)> value;
     std::function<QString(int, int)> explanation = {};
-    std::function<QList<int>(int, int)> beams = {}; // that the element comes from
-    std::function<const Dof *(int, int)> dof = {};  // of the element, instead of the ones of its row and column
-    std::function<QString(int, int)> text = {};     // instead of the value, a|b is a fraction
-    double factor = 1;                              // behind the matrix
+    std::function<QList<int>(int, int)> beams = {};   // that the element comes from
+    std::function<const Dof *(int, int)> dof = {};    // of the element, instead of the ones of its row and column
+    std::function<QString(int, int)> text = {};       // instead of the value, a|b is a fraction
+    double factor = 1;                                // behind the matrix
     std::function<bool(int, int)> lockedElement = {}; // if it is not the whole row or column
-    int textLines = 1;                              // fractions need 2
-    bool vectors = false;                           // every column has its own brackets
-    bool equation = false;                          // and the first one = the second one
+    int textLines = 1;                                // fractions need 2
+    bool vectors = false;                             // every column has its own brackets
+    bool equation = false;                            // and the first one = the second one
+    bool stiffness = false;                           // the forces if the displacement of the column is 1
 };
 
 class matrixModel : public QAbstractTableModel
