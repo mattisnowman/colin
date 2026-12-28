@@ -174,7 +174,7 @@ private:
                   { changeTab(1); });
         newAction("previoustab", tr("previous tab"), QIcon(), QKeySequence::PreviousChild, false, this, [this]
                   { changeTab(-1); });
-        newAction("settings", tr("settings"), svgIcons::svgIcon("settings"), QKeySequence(tr("Ctrl+Space", "(Ctrl+Space) action | Settings")), false, this, [this]
+        newAction("settings", tr("settings"), svgIcons::svgIcon("settings"), QKeySequence(tr("Ctrl+,", "action | settings")), false, this, [this]
                   { showPage(settingsTab); });
         newAction("quit", tr("quit"), svgIcons::svgIcon("close"), QKeySequence::Quit, false, this, &QWidget::close);
 

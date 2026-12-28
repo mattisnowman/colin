@@ -54,7 +54,7 @@ void MainWindow::initActions()
     const QIcon none;
     QAction *a;
 
-    newAction("library", tr("library"), svgIcons::svgIcon("prof"), QKeySequence(), false, this, [this]
+    newAction("library", tr("library"), svgIcons::svgIcon("prof"), QKeySequence(tr("Ctrl+Space", "action | library")), false, this, [this]
               { showPage(libraryWidget); });
 
     // clipboard

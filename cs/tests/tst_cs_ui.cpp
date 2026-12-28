@@ -80,7 +80,7 @@ private:
     // in the first list on the page with the settings
     void chooseSetting(const QString &name) const
     {
-        press(tr("Ctrl+Space"));
+        press(tr("Ctrl+,"));
         QWidget *settings = pages()->currentWidget();
         settings->findChild<QComboBox *>()->setCurrentText(name);
         press(tr("Ctrl+W")); // back to the file
