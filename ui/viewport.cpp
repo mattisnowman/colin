@@ -31,12 +31,12 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     view_(startView)
 {
     mouseIsOverChild = false;
-    linker = new selectorButton(colinIcons::instance().icon(Colin::Link), this);
+    linker = new selectorButton(svgIcons::svgIcon("link"), this);
     linker->setCheckable(true);
     linker->setChecked(isLinked());
-    maximizer = new selectorButton(colinIcons::instance().icon(Colin::Window), this);
-    hider = new selectorButton(colinIcons::instance().icon(Colin::Close), this);
-    allshower = new selectorButton(colinIcons::instance().icon(Colin::Windows), this);
+    maximizer = new selectorButton(svgIcons::svgIcon("window"), this);
+    hider = new selectorButton(svgIcons::svgIcon("close"), this);
+    allshower = new selectorButton(svgIcons::svgIcon("windows"), this);
 
     // in the top right corner
     const int margin = edge - selectorBox::offset / 2;
@@ -214,17 +214,17 @@ void viewport::drawCursorAxes(QPainter *p)
     const bool hasResults = canDrag && !tw->activeResults().isEmpty();
     if(toClip == Colin::copybasePointRequest)
     {
-        icon = icons.icon(Colin::Copy);
+        icon = svgIcons::svgIcon("copy");
         hint = tr("click on the base point to copy the selection");
     }
     else if(toClip == Colin::cutbasePointRequest)
     {
-        icon = icons.icon(Colin::Cut);
+        icon = svgIcons::svgIcon("cut");
         hint = tr("click on the base point to cut the selection");
     }
     else if(toClip != Colin::noRequest)
     {
-        icon = icons.icon(Colin::Paste);
+        icon = svgIcons::svgIcon("paste");
         hint = toClip == Colin::pasteRequest ? tr("click where the base point should be") : tr("click on the node or beam that gets the load");
     }
     else if(drawsLoad && cC == catcher::CatchedNothing)

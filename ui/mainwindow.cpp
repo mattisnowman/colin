@@ -55,17 +55,17 @@ void MainWindow::initActions()
     const QIcon none;
     QAction *a;
 
-    newAction("library", tr("library"), icons.icon(Colin::CrossSection), QKeySequence(), false, this, [this]
+    newAction("library", tr("library"), svgIcons::svgIcon("prof"), QKeySequence(), false, this, [this]
               { showPage(libraryWidget); });
 
     // clipboard
-    a = newAction("copy", tr("copy"), icons.icon(Colin::Copy), QKeySequence::Copy, true, this, &MainWindow::copy);
+    a = newAction("copy", tr("copy"), svgIcons::svgIcon("copy"), QKeySequence::Copy, true, this, &MainWindow::copy);
     a->setWhatsThis(tr("copy the selection to the clipboard."));
-    newAction("copybase", tr("copy with basepoint"), icons.icon(Colin::Copy), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true, this, qOverload<>(&MainWindow::copyBase));
-    a = newAction("cut", tr("cut"), icons.icon(Colin::Cut), QKeySequence::Cut, true, this, &MainWindow::cut);
+    newAction("copybase", tr("copy with basepoint"), svgIcons::svgIcon("copy"), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true, this, qOverload<>(&MainWindow::copyBase));
+    a = newAction("cut", tr("cut"), svgIcons::svgIcon("cut"), QKeySequence::Cut, true, this, &MainWindow::cut);
     a->setWhatsThis(tr("move the selection to the clipboard."));
-    newAction("cutbase", tr("cut with basepoint"), icons.icon(Colin::Cut), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true, this, &MainWindow::cutBase);
-    a = newAction("paste", tr("paste"), icons.icon(Colin::Paste), QKeySequence::Paste, true, this, &MainWindow::paste);
+    newAction("cutbase", tr("cut with basepoint"), svgIcons::svgIcon("cut"), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true, this, &MainWindow::cutBase);
+    a = newAction("paste", tr("paste"), svgIcons::svgIcon("paste"), QKeySequence::Paste, true, this, &MainWindow::paste);
     a->setWhatsThis(tr("paste from the clipboard."));
 
     // selection
@@ -105,26 +105,26 @@ void MainWindow::initActions()
     // view
     a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true, this, &MainWindow::zoomAll);
     a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
-    a = newAction("scaleforces", tr("scale forces"), icons.icon(Colin::ScaleForces), QKeySequence(), true);
+    a = newAction("scaleforces", tr("scale forces"), svgIcons::svgIcon("load_scale"), QKeySequence(), true);
     a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
                        "and of the arrows in the results at the mouse."));
     newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, &MainWindow::zoomIn);
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, &MainWindow::zoomOut);
-    a = newAction("snap", tr("snap"), icons.icon(Colin::Snap), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
+    a = newAction("snap", tr("snap"), svgIcons::svgIcon("magnet"), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
     a->setCheckable(true);
     a->setChecked(true);
     a->setWhatsThis(tr("snaps to objects, to the grid and to orthogonal directions. "
                        "Click on the arrow for more options."));
-    a = newAction("view", tr("viewports"), icons.icon(Colin::Windows), QKeySequence(), true);
+    a = newAction("view", tr("viewports"), svgIcons::svgIcon("windows"), QKeySequence(), true);
     a->setWhatsThis(tr("choose the visible viewports."));
     newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true, this, [this]
               { page->viewports()->showAll(); });
 
     // calculation
-    calcA = newAction("calculate", tr("calculate"), icons.icon(Colin::Calculate), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
+    calcA = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
     calcA->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
-    autoCalcA = newAction("autocalculate", tr("calculate after every change"), icons.icon(Colin::AutoCalculate), QKeySequence(), true);
+    autoCalcA = newAction("autocalculate", tr("calculate after every change"), svgIcons::svgIcon("autocalc"), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
             {

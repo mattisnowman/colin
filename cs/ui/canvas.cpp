@@ -134,7 +134,7 @@ QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::
 
 QString canvas::snapIcon(int to)
 {
-    return to == Grid ? "grid" : to == Points ? "node" : "ortho_g";
+    return to == Grid ? "grid" : to == Points ? "point" : "orthogonal";
 }
 
 // the smallest one, a large part would hide what is inside of it
@@ -684,7 +684,7 @@ void canvas::paintEvent(QPaintEvent *)
     if(drag == Frame)
     {
         gridLines::drawFrame(&p, pressed, mouse, selectsTouched() ? Qt::DashLine : Qt::SolidLine);
-        drawMouseTip(&p, "select", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
+        drawMouseTip(&p, "select_profile", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
     }
 
     if(roundTool)

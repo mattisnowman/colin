@@ -88,7 +88,7 @@ void MainWindow::initActions()
     newTool("move", tr("move"), "move", QKeySequence(), [this]
             { page->view()->setTool(std::nullopt); }, tr("Drag parts, their points or the view. Keep Ctrl pressed to add a part to the selection."))
         ->setChecked(true);
-    newTool("select", tr("select"), "select", QKeySequence(), [this]
+    newTool("select", tr("select"), "select_profile", QKeySequence(), [this]
             { page->view()->setSelecting(); }, tr("Click on a part or drag a frame: to the right it selects what is completely inside, to the left all it touches. Keep Ctrl pressed to add to the selection."));
 
     holeA = newAction("drawholes", tr("draw holes"), "subtract", QKeySequence(tr("Ctrl+D")), [this]

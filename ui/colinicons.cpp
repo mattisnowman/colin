@@ -40,29 +40,6 @@ QIcon colinIcons::icon(const Colin::Action &a) const
     return svgIcon(names.value(a, "placeholder"));
 }
 
-QIcon colinIcons::icon(const Colin::otherAction &a) const
-{
-    using namespace Colin;
-    static const QMap<Colin::otherAction, QString> names = {
-        {Close, "close"},
-        {Snap, "magnet"},
-        {New, "plus"},
-        {Copy, "copy"},
-        {Cut, "cut"},
-        {Paste, "paste"},
-        {Calculate, "calc"},
-        {AutoCalculate, "autocalc"},
-        {Window, "window"},
-        {Windows, "windows"},
-        {Link, "link"},
-        {Spring, "spring"},
-        {RightJoint, "joint_r"},
-        {Colin::Material, "mat"},
-        {Colin::CrossSection, "prof"},
-        {ScaleForces, "load_scale"}};
-    return svgIcon(names.value(a, "placeholder"));
-}
-
 QIcon colinIcons::icon(const catcher::CatchCases &c) const
 {
     static const QMap<int, QString> names = {

@@ -55,9 +55,16 @@ ICONS['cut_profile'] = (outline(PROFILE, []) +
                 '<path d="M10.1 8L15.75 9.65" stroke-linecap="round" stroke-width="1.4"/>'
                 '<path d="M14 8.69L16 8.25L18 7.5L20 6.8L22 6.2L24 5.7L26 5.5L28 5.6L29.3 6L29.75 6.35L29.3 6.5L28 6.75L26 7.15L24 7.7L22 8.4L20 9.1L18 9.55L16 9.7L14 9.59Z" fill="INK" stroke-linejoin="round" stroke-width="0.5"/>')
 
+# the same symbols as in Colin, with profiles and points instead of beams
+ICONS['select_profile'] = ('<rect x="2" y="4" width="28" height="24" rx="2" stroke-dasharray="2.5 0.5"/>'
+                           '<g transform="translate(16 16) scale(1.1) translate(-16 -20.25)">' + outline(PROFILE, []) + '</g>')
+ICONS['point'] = node(9, 23) + '<path d="M11.5 23L28 23M9 20.5L9 4"/>'
+ICONS['orthogonal'] = (node(5, 9) + node(27, 9) + '<path d="M7.5 9L24.5 9M5 11.5L5 28M5 23A14 14 0 0 0 19 9"/>'
+                       '<circle cx="11" cy="15" r="1.4" fill="INK" stroke="none"/>')
+
 # to add one, the plus is the one of Colin
 PLUS = ('<path d="M26.16 20.44A0.6 0.6 0 0 0 26.76 21.04L30 21.04A0.8 0.8 0 0 1 30.8 21.84L30.8 25.36A0.8 0.8 0 0 1 30 26.16L26.76 26.16A0.6 0.6 0 0 0 26.16 26.76L26.16 30A0.8 0.8 0 0 1 25.36 30.8L21.84 30.8A0.8 0.8 0 0 1 21.04 30L21.04 26.76A0.6 0.6 0 0 0 20.44 26.16L17.2 26.16A0.8 0.8 0 0 1 16.4 25.36L16.4 21.84A0.8 0.8 0 0 1 17.2 21.04L20.44 21.04A0.6 0.6 0 0 0 21.04 20.44L21.04 17.2A0.8 0.8 0 0 1 21.84 16.4L25.36 16.4A0.8 0.8 0 0 1 26.16 17.2Z" fill="GREEN" stroke="none"/>')
-for shape in ('rectangle', 'circle', 'sector'):
+for shape in ('rectangle', 'circle', 'sector', 'point'):
     ICONS[shape + '_plus'] = '<g transform="scale(0.62)">' + ICONS[shape] + '</g>' + PLUS
 
 

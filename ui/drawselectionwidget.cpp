@@ -109,7 +109,7 @@ void drawSelectionWidget::paintEvent(QPaintEvent *)
             icon = colinIcons::instance().icon(Colin::drawJoint);
             break;
         default:
-            icon = colinIcons::instance().icon(Colin::Close);
+            icon = svgIcons::svgIcon("close");
             break;
         }
         icon.paint(&p, c.rect.adjusted(offset, offset, -offset, -offset), Qt::AlignCenter, active ? QIcon::Normal : QIcon::Disabled);

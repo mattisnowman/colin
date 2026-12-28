@@ -10,7 +10,7 @@
 #include <QGridLayout>
 #include <QMenu>
 
-libTable::libTable(const Colin::otherAction &icon, QWidget *parent) :
+libTable::libTable(const QString &icon, QWidget *parent) :
     pageList(parent),
     icon(icon)
 {
@@ -59,7 +59,7 @@ void libTable::refresh()
                 cell->setFlags(cell->flags() | Qt::ItemIsEditable);
             cell->setForeground(isNew ? palette().brush(QPalette::Disabled, QPalette::Text) : QBrush());
         }
-        item(i, iconColumn)->setIcon(colinIcons::instance().icon(isNew ? Colin::New : icon));
+        item(i, iconColumn)->setIcon(svgIcons::svgIcon(isNew ? "plus" : icon));
         item(i, nameColumn)->setFont(i == current() ? bold : font());
     }
 }
@@ -127,7 +127,7 @@ class crossSectionTable : public libTable
 {
 public:
     explicit crossSectionTable(QWidget *parent) :
-        libTable(Colin::CrossSection, parent)
+        libTable("prof", parent)
     {
         connect(&LIB, &Library::crossSectionAdded, this, &libTable::refresh);
         connect(&LIB, &Library::crossSectionEdited, this, &libTable::refresh);
@@ -166,7 +166,7 @@ class materialTable : public libTable
 {
 public:
     explicit materialTable(QWidget *parent) :
-        libTable(Colin::Material, parent)
+        libTable("mat", parent)
     {
         connect(&LIB, &Library::materialAdded, this, &libTable::refresh);
         connect(&LIB, &Library::materialEdited, this, &libTable::refresh);

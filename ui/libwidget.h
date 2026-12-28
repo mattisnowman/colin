@@ -12,7 +12,7 @@ class libTable : public pageList
 {
     Q_OBJECT
 public:
-    libTable(const Colin::otherAction &icon, QWidget *parent);
+    libTable(const QString &icon, QWidget *parent);
     void setRemovable(bool on) { removable = on; }
 
 public slots:
@@ -44,7 +44,7 @@ private slots:
     void removeSelected();
 
 private:
-    Colin::otherAction icon;
+    QString icon; // its name
     bool removable = false;
 };
 

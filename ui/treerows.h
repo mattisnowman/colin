@@ -310,7 +310,7 @@ protected:
             const Colin::Action hinges[] = {Colin::drawJointN, Colin::drawJointQ, Colin::drawJointM};
             if(column == 0)
                 return {.text = tr("hinge") + " " + QString::number(part),
-                        .icon = b.hasSpring(part) ? icons.icon(Colin::Spring) : (b.joint(part) ? icons.icon(hinges[part % 3]) : QIcon())};
+                        .icon = b.hasSpring(part) ? svgIcons::svgIcon("spring") : (b.joint(part) ? icons.icon(hinges[part % 3]) : QIcon())};
             return column == 1 ? springCell(!b.joint(part), b.spring(part) * unitSettings::instance().springFactor(part)) : treeCell();
         }
         switch(column)

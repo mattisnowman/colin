@@ -23,7 +23,6 @@ public:
 
     QIcon icon(const Colin::Action &a) const;
     QIcon icon(const catcher::CatchCases &c) const;
-    QIcon icon(const Colin::otherAction &a) const;
     QIcon icon(const Load::form &f) const;
     QIcon icon(const Support::supports &b) const;
 

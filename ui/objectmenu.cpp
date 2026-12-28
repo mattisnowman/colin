@@ -22,8 +22,8 @@ static QString tr(const char *text)
 static void addCommands(QMenu *menu, const auto &copy, const auto &cut, const auto &remove)
 {
     menu->addSeparator();
-    menu->addAction(colinIcons::instance().icon(Colin::Copy), tr("copy"), menu, copy);
-    menu->addAction(colinIcons::instance().icon(Colin::Cut), tr("cut"), menu, cut);
+    menu->addAction(svgIcons::svgIcon("copy"), tr("copy"), menu, copy);
+    menu->addAction(svgIcons::svgIcon("cut"), tr("cut"), menu, cut);
     menu->addSeparator();
     menu->addAction(tr("delete"), menu, remove);
 }
@@ -248,7 +248,7 @@ void objectMenu::openLoad(Structure *tw, const int &load, const QPoint &pos, QWi
     else if(l.isDouble())
         form->addButtons(tr("end of beam"), menuForm::PickOne,
                          {{int(l.has(Load::Phi) ? Load::doubleMomentLeft : Load::doubleLoadLeft), icons.icon(Colin::drawJoint)},
-                          {int(l.has(Load::Phi) ? Load::doubleMomentRight : Load::doubleLoadRight), icons.icon(Colin::RightJoint)}},
+                          {int(l.has(Load::Phi) ? Load::doubleMomentRight : Load::doubleLoadRight), svgIcons::svgIcon("joint_r")}},
                          typ, setTyp);
     else if(l.isTemperature())
         form->addButtons(tr("type"), menuForm::PickOne,

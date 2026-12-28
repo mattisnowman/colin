@@ -197,13 +197,13 @@ void partTree::fill()
 void partTree::fillPoints(QTreeWidgetItem *item, const part &p)
 {
     if(item->childCount() == 0)
-        addNewRow(item, part::Polygon, "node_plus");
+        addNewRow(item, part::Polygon, "point_plus");
     const QList<dimension> dimensions = p.dimensions();
     setRowCount(item, p.points().size(), true);
     for(int k = 0; k < p.points().size(); k++)
     {
         QTreeWidgetItem *point = item->child(k);
-        point->setIcon(0, svgIcons::svgIcon("node"));
+        point->setIcon(0, svgIcons::svgIcon("point"));
         point->setText(0, QString::number(k + 1));
         setValue(point, 1, dimensions[2 * k]);
         setValue(point, 2, dimensions[2 * k + 1]);

@@ -154,28 +154,6 @@ namespace Colin
 
     Q_DECLARE_FLAGS(Actions, Action)
 
-    enum class otherAction
-    {
-        Close = 0x40013,
-        Snap = 0x40016,
-        New = 0x40019,
-        Copy = 0x4001A,
-        Cut = 0x4001B,
-        Paste = 0x4001C,
-        Calculate = 0x4001D,
-        Window = 0x4001E,
-        Windows = 0x4001F,
-        Spring = 0x40020,
-        RightJoint = 0x40021,
-        Material = 0x40022,
-        CrossSection = 0x40023,
-        Delete = 0x40024,
-        ScaleForces = 0x40026,
-        Link = 0x40027,
-        AutoCalculate = 0x40029
-    };
-    using enum otherAction;
-
     enum class clipboardAction
     {
         noRequest,
