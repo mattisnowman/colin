@@ -3,7 +3,7 @@
 #include "structpainter.h"
 
 #include "colinicons.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "notebook.h"
 
 #include <QGuiApplication>
@@ -28,24 +28,6 @@ QPen structPainter::roundPen(const QColor &color, const double &width)
     return QPen(color, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
 
-// the head of an arrow in the color of the pen, d is its direction with the length 1
-static void drawHead(QPainter *p, const QPointF &tip, const QPointF &d, const double &length)
-{
-    const QPointF base = tip - d * length;
-    const QPointF side = QPointF(-d.y(), d.x()) * length * 0.35;
-    p->setBrush(p->pen().color());
-    p->drawPolygon(QPolygonF({tip, base + side, base - side}));
-}
-
-void structPainter::drawArrow(QPainter *p, const QPointF &from, const QPointF &to, const double &head)
-{
-    if(from == to)
-        return;
-    const QPointF d = (to - from) / QLineF(from, to).length();
-    p->drawLine(from, to - d * head);
-    drawHead(p, to, d, head);
-}
-
 // a part of a circle with a head at its end, the angles are in degrees and counter-clockwise
 void structPainter::drawArcArrow(QPainter *p, const QPointF &center, const double &rad, const double &start, const double &span, const double &head)
 {
@@ -53,7 +35,7 @@ void structPainter::drawArcArrow(QPainter *p, const QPointF &center, const doubl
                qRound(start * 16), qRound(span * 16));
     const double end = (start + span) * M_PI / 180;
     const QPointF d = QPointF(-sin(end), -cos(end)) * (span > 0 ? 1 : -1);
-    drawHead(p, center + QPointF(cos(end), -sin(end)) * rad + d * head, d, head);
+    drawing::drawHead(p, center + QPointF(cos(end), -sin(end)) * rad + d * head, d, head);
 }
 
 // the line of a spring
@@ -268,7 +250,7 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
 
     for(const Dof &d : marks.dofs)
     {
-        p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : gridLines::axisColor(d.direction % 3), beamWidth));
+        p->setPen(roundPen(marks.unstable ? QColor(240, 140, 0) : drawing::axisColor(d.direction % 3), beamWidth));
         const double length = 50, gap = 8;
         p->save();
         if(d.beam < 0)
@@ -293,7 +275,7 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
         else
         {
             const QPointF axis = d.direction % 3 == 0 ? QPointF(1, 0) : QPointF(0, 1);
-            drawArrow(p, axis * gap, axis * length, headLength);
+            drawing::drawArrow(p, axis * gap, axis * length, headLength);
             drawLabel(axis * (length + 4), axis, notebook::symbol(d.symbol(), d.index()));
         }
         p->restore();
@@ -398,7 +380,7 @@ void structPainter::drawReactions(const NodeResult &r, const QPointF &po)
         const QPointF d = f.value > 0 ? f.axis : -f.axis;
         const QPointF tip = po - d * 30; // the support is in between
         const QPointF tail = tip - f.axis * f.value * scaleP * trm.m11();
-        drawArrow(p, tail, tip, headLength);
+        drawing::drawArrow(p, tail, tip, headLength);
         drawLabel(tail - d * 4, -d, f.name + " = " + notebook::typeset(units.force().text(f.value)));
     }
     if(!units.moment().isZero(r.am))
@@ -817,7 +799,7 @@ void structPainter::drawDisplacement(const Load &l, const QPointF &po)
         if(l.has(Load::Phi))
             drawArcArrow(p, po, momentRad, 90 - angle / 2, angle, head);
         else if(length > hotSpotRad)
-            drawArrow(p, po, tip - (tip - po) * hotSpotRad / length, qMin(head, length - hotSpotRad));
+            drawing::drawArrow(p, po, tip - (tip - po) * hotSpotRad / length, qMin(head, length - hotSpotRad));
     };
     if(setHalo(l.isSelected()))
         draw(0);

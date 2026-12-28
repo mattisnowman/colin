@@ -6,7 +6,7 @@
 #include <QTimer>
 
 #include "abstractcolintooltip.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "svgicons.h"
 
 /* News of the program in the lower right corner of the drawing, e.g. mistakes in the

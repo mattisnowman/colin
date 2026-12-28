@@ -1,7 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef GRIDLINES_H
-#define GRIDLINES_H
+#ifndef DRAWING_H
+#define DRAWING_H
 
 #include <QPainter>
 
@@ -10,7 +10,7 @@ QColor faded(QColor color, int alpha);
 QColor paleColor(const QColor &color, const QColor &base); // for selected rows, without transparency: their parts overlap
 QPen haloPen(const QColor &selection, double width = 10);  // the glow around a selected object, which keeps its own color
 
-namespace gridLines
+namespace drawing
 {
     QColor axisColor(int direction); // the first axis, the second one, rotation
     // The grid behind the drawing. t is from meters to pixels, the zoom has to be finite and more than 0
@@ -22,7 +22,10 @@ namespace gridLines
     void drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline = Qt::SolidLine);
     // lines through the mouse to draw a point, with its coordinates
     void drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette);
+    // thin ones, in the color of the pen
+    void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, double head = 11);
+    void drawHead(QPainter *p, const QPointF &tip, const QPointF &direction, double length);   // the direction has the length 1
     void drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color); // squared
-} // namespace gridLines
+} // namespace drawing
 
-#endif // GRIDLINES_H
+#endif // DRAWING_H

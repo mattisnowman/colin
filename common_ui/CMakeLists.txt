@@ -15,11 +15,11 @@ add_library(colin_common_ui STATIC
     colorsettingswidget.cpp
     colorsettingswidget.h
     ctoolbar.h
+    drawing.cpp
+    drawing.h
     dropdown.cpp
     dropdown.h
     fileswindow.h
-    gridlines.cpp
-    gridlines.h
     newslabel.h
     objecttree.cpp
     objecttree.h

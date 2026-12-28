@@ -10,7 +10,7 @@
 #include <QTextTable>
 
 #include "appearance.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "calculationpaper.h"
 #include "papersettings.h"
 #include "svgicons.h"
@@ -125,7 +125,7 @@ void calculationView::choosePart()
 void calculationView::paintEvent(QPaintEvent *e)
 {
     QPainter p(viewport());
-    gridLines::drawPaper(&p, -QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value()), viewport()->rect(), palette().color(QPalette::Highlight));
+    drawing::drawPaper(&p, -QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value()), viewport()->rect(), palette().color(QPalette::Highlight));
     p.end();
     QTextBrowser::paintEvent(e);
 

@@ -9,7 +9,7 @@
 #include <QKeyEvent>
 #include <QSignalBlocker>
 
-#include "gridlines.h"
+#include "drawing.h"
 #include "svgicons.h"
 
 // a combo box for the cells with choices, Up and Down go to the next row

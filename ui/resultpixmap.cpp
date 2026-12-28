@@ -8,7 +8,7 @@
 #include <QPainter>
 #include <QWidget>
 
-#include "gridlines.h"
+#include "drawing.h"
 #include "notebook.h"
 #include "structpainter.h"
 #include "unitsettings.h"
@@ -73,7 +73,7 @@ private:
 // an arrow from start to start + d, or the other way round if it is not forward
 static void drawForce(QPainter *p, const QPointF &start, const QPointF &d, const bool &forward)
 {
-    structPainter::drawArrow(p, forward ? start : start + d, forward ? start + d : start, headLength);
+    drawing::drawArrow(p, forward ? start : start + d, forward ? start + d : start, headLength);
 }
 
 // an arc around a center, the middle is at this angle in degrees
@@ -255,7 +255,7 @@ static void paintOn(QPixmap *pixmap, const QWidget *w, const auto &paint)
 }
 
 // a drawing with its center at 0, 0
-static QPixmap drawing(const QWidget *w, const int &height, const auto &paint)
+static QPixmap painted(const QWidget *w, const int &height, const auto &paint)
 {
     QPixmap pixmap = emptyPixmap(w, QSize(drawingSize, height));
     paintOn(&pixmap, w, [&](QPainter *p)
@@ -543,7 +543,7 @@ static void writeBeam(QPainter *p, const Structure *tw, const int &beam, const d
 QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node)
 {
     const QMap<int, double> beams = beamsAt(tw, node);
-    QPixmap picture = drawing(w, drawingSize, [&](QPainter *p)
+    QPixmap picture = painted(w, drawingSize, [&](QPainter *p)
                               { paintNode(p, tw, node, beams); });
     // without the empty space around it
     picture = picture.copy(QRegion(picture.mask()).boundingRect());
@@ -561,7 +561,7 @@ QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node)
 
 QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, const double &x)
 {
-    const QPixmap picture = drawing(w, beamDrawingHeight, [&](QPainter *p)
+    const QPixmap picture = painted(w, beamDrawingHeight, [&](QPainter *p)
                                     { paintBeam(p, tw, beam, x); });
     const int rows = 2 + 2 * valueRows(tw);
     return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', unitSettings::instance().precision()), picture, nameWidth(tw, ""), rows * rowHeight() + gap,

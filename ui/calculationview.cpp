@@ -1,7 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "calculationview.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "page.h"
 #include "papersettings.h"
 #include "unitsettings.h"
@@ -32,7 +32,7 @@ protected:
     void paintEvent(QPaintEvent *e) override
     {
         QPainter p(this);
-        gridLines::drawPaper(&p, QPoint(), e->rect(), palette().color(QPalette::Highlight));
+        drawing::drawPaper(&p, QPoint(), e->rect(), palette().color(QPalette::Highlight));
     }
 };
 
@@ -61,12 +61,12 @@ protected:
             const QString end = x == left ? "l" : "r";
             const QPointF o(x, y);
             const auto setColor = [&](const int &direction)
-            { p.setPen(structPainter::roundPen(gridLines::axisColor(direction), 2)); };
+            { p.setPen(structPainter::roundPen(drawing::axisColor(direction), 2)); };
             setColor(0);
-            structPainter::drawArrow(&p, o, o + QPointF(length, 0), head);
+            drawing::drawArrow(&p, o, o + QPointF(length, 0), head);
             notebook::draw(&p, QRect(x + length - 8, y - 26, 30, 20), notebook::symbol("u", end));
             setColor(1);
-            structPainter::drawArrow(&p, o, o + QPointF(0, length), head);
+            drawing::drawArrow(&p, o, o + QPointF(0, length), head);
             notebook::draw(&p, QRect(x + 4, y + length - 16, 30, 20), notebook::symbol("w", end));
             setColor(2);
             structPainter::drawArcArrow(&p, o, rad, 25, 130, head);

@@ -6,7 +6,7 @@
 #include <QtMath>
 #include <cmath>
 
-#include "gridlines.h"
+#include "drawing.h"
 #include "papersettings.h"
 #include "sectionpainter.h"
 
@@ -15,7 +15,7 @@ QString calculationPaper::styleSheet(const colors &c, const QFont &font)
     const int spacing = paperSettings::instance().spacing();
     return QString("a { text-decoration: none; color: %1; } .arrow { color: %2; } p { line-height: 105%; margin: %5px 0px; }"
                    "h2 { font-size: %3pt; margin-top: %6px; margin-bottom: 6px; } h3 { font-size: %4pt; margin-top: %7px; margin-bottom: 4px; }")
-        .arg(c.ink.name(), gridLines::axisColor(1).name())
+        .arg(c.ink.name(), drawing::axisColor(1).name())
         .arg(font.pointSizeF() * 1.4)
         .arg(font.pointSizeF())
         .arg(spacing - 2)
@@ -76,7 +76,7 @@ void sketch::size(const QPointF &from, const QPointF &to, const QString &text)
 void sketch::ray(const QPointF &from, const QPointF &to, const QString &text, const QPen &pen)
 {
     p->setPen(pen);
-    drawArrow(p, from, to);
+    drawing::drawArrow(p, from, to);
     name(to + 9 * (to - from) / length(to - from), text);
 }
 
@@ -149,8 +149,8 @@ void sketch::draw()
     }
     if(shape.type() != part::Circle) // the radius is there
     {
-        ray(centre, centre + QPointF(28, 0), "x", QPen(gridLines::axisColor(0), 1.5));
-        ray(centre, centre - QPointF(0, 28), "y", QPen(gridLines::axisColor(1), 1.5));
+        ray(centre, centre + QPointF(28, 0), "x", QPen(drawing::axisColor(0), 1.5));
+        ray(centre, centre - QPointF(0, 28), "y", QPen(drawing::axisColor(1), 1.5));
     }
     p->setPen(Qt::NoPen);
     p->setBrush(c.ink);

@@ -4,7 +4,7 @@
 #include <QStyleHints>
 #include "viewport.h"
 
-#include "gridlines.h"
+#include "drawing.h"
 #include "loadvalue.h"
 #include "objectmenu.h"
 #include "opencell.h"
@@ -103,7 +103,7 @@ void viewport::setFullyArea(bool doI)
 // an arrow around the origin
 static void drawRotation(QPainter *p, const QTransform &t)
 {
-    const QColor color = gridLines::axisColor(2);
+    const QColor color = drawing::axisColor(2);
     p->save();
     p->translate(t.dx(), t.dy());
     p->setPen(color);
@@ -130,17 +130,17 @@ void viewport::paintEvent(QPaintEvent *)
 
     // background and grid, its lines are sharp without antialiasing
 
-    gridLines::drawGrid(&p, globM, rect(), vS->color(Colin::C_Background), vS->color(Colin::C_Grid));
+    drawing::drawGrid(&p, globM, rect(), vS->color(Colin::C_Background), vS->color(Colin::C_Grid));
 
     // coordinate system in the origin
 
     p.setRenderHint(QPainter::Antialiasing, vS->antialiasing());
-    gridLines::drawAxes(&p, globM, false);
+    drawing::drawAxes(&p, globM, false);
     drawRotation(&p, globM);
 
     // scale of the grid
 
-    gridLines::drawScale(&p, globM.m11(), vS->ink());
+    drawing::drawScale(&p, globM.m11(), vS->ink());
 
     // draw the structure
     drawStruct(&p);
@@ -321,7 +321,7 @@ void viewport::drawCursorAxes(QPainter *p)
     if(toDraw == Colin::drawBeam || toDraw == Colin::drawNode)
     {
         const unitSettings &units = unitSettings::instance();
-        gridLines::drawCursor(p, rect(), cursorpos, units.shortText(globalpos.x()) + " m", units.shortText(globalpos.y()) + " m", vS->ink(), palette());
+        drawing::drawCursor(p, rect(), cursorpos, units.shortText(globalpos.x()) + " m", units.shortText(globalpos.y()) + " m", vS->ink(), palette());
     }
 }
 
@@ -364,7 +364,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawSelec:
     case Colin::drawZoomRect:
         if(this->lastMouseButtons == Qt::LeftButton)
-            gridLines::drawFrame(p, lastMousePosition, mapFromGlobal(QCursor::pos()));
+            drawing::drawFrame(p, lastMousePosition, mapFromGlobal(QCursor::pos()));
         return;
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:

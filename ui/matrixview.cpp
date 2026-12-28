@@ -3,7 +3,7 @@
 #include "matrixview.h"
 
 #include "papersettings.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "viewportsettings.h"
 
 #include <algorithm>
@@ -54,7 +54,7 @@ static QColor lineColor(const matrix::line &line)
     const int direction = d.direction % 3;
     if(line.force && (d.beam >= 0 || direction == 2))
         return viewPortSettings::instance().color(QList<Colin::Color>{Colin::C_Np, Colin::C_Qp, Colin::C_Mp}.at(direction));
-    return gridLines::axisColor(direction);
+    return drawing::axisColor(direction);
 }
 
 // the names of the rows and columns, the ones at the mouse have the color of their arrow in the structure

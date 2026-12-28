@@ -2,7 +2,7 @@
 
 #include "catcher.h"
 
-#include "gridlines.h"
+#include "drawing.h"
 #include "structpainter.h"
 #include "viewportsettings.h"
 
@@ -11,7 +11,7 @@ static bool gridCatch(double *length, double zoom, const int &range)
 {
     if(!(zoom > 0) || !qIsFinite(zoom)) // there is no grid with 0, inf and nan
         return false;
-    const double distance = std::remainder(*length, gridLines::cell(zoom) * zoom);
+    const double distance = std::remainder(*length, drawing::cell(zoom) * zoom);
     if(fabs(distance) >= range)
         return false;
     *length -= distance;

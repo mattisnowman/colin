@@ -12,7 +12,7 @@
 
 #include "appearance.h"
 #include "coverage.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "sectionpainter.h"
 #include "svgicons.h"
 
@@ -118,7 +118,7 @@ static bool catchLines(QPointF *q, const QPointF &p, const QPointF &target, doub
 
 QPointF canvas::snapped(const QPointF &p, const QList<part> &others, const std::optional<QPointF> &start)
 {
-    const double range = catchRange / t.m11(), cell = gridLines::cell(t.m11());
+    const double range = catchRange / t.m11(), cell = drawing::cell(t.m11());
     QPointF q = p;
     if(snap & Points)
         q = nearestCorner(others, p, range);
@@ -664,7 +664,7 @@ void canvas::drawMouse(QPainter *p, const section &shown, const colors &c)
     if(tool)
     {
         const QPointF q = drawn ? drawn->points()[nextPoint] : drawingPoint(mouse, doc->current().parts);
-        gridLines::drawCursor(p, rect(), t.map(q), lengthText(q.x()), lengthText(q.y()), c.ink, palette());
+        drawing::drawCursor(p, rect(), t.map(q), lengthText(q.x()), lengthText(q.y()), c.ink, palette());
         showTip(icon(part::name(*tool)), QStringList{hole ? tr("hole") : tr("area")} + (drawn ? dimensionLines(*drawn, nextPoint) : QStringList{coordinates(q)}));
     }
     else if(drag == Point)
@@ -697,11 +697,11 @@ void canvas::paintEvent(QPaintEvent *)
     const bool moving = drag == Parts || drag == Point;
     const section &shown = moving ? dragged : doc->current();
     QPainter p(this);
-    gridLines::drawGrid(&p, t, rect(), c.background, c.grid);
+    drawing::drawGrid(&p, t, rect(), c.background, c.grid);
     drawMirroredSide(&p, c);
     p.setRenderHint(QPainter::Antialiasing);
-    gridLines::drawAxes(&p, t, true);
-    gridLines::drawScale(&p, t.m11(), c.ink);
+    drawing::drawAxes(&p, t, true);
+    drawing::drawScale(&p, t.m11(), c.ink);
     drawSection(&p, t, shown, c, doc->selection(), triangles);
     if(doc->hovered() >= 0)
         p.fillPath(t.map(shown.parts[doc->hovered()].path()), faded(c.ink, 40));
@@ -717,7 +717,7 @@ void canvas::paintEvent(QPaintEvent *)
 
     if(drag == Frame)
     {
-        gridLines::drawFrame(&p, pressed, mouse, selectsTouched() ? Qt::DashLine : Qt::SolidLine);
+        drawing::drawFrame(&p, pressed, mouse, selectsTouched() ? Qt::DashLine : Qt::SolidLine);
         showTip("select_profile", {selectsTouched() ? tr("all it touches") : tr("completely inside")});
     }
 

@@ -1,6 +1,6 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "gridlines.h"
+#include "drawing.h"
 
 #include <cmath>
 
@@ -24,7 +24,7 @@ QPen haloPen(const QColor &selection, double width)
     return QPen(faded(selection, 90), width, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin); // round ends of long lines are slow
 }
 
-QColor gridLines::axisColor(int direction)
+QColor drawing::axisColor(int direction)
 {
     static const QColor colors[] = {QColor(47, 158, 91), QColor(43, 111, 232), QColor(224, 72, 62)};
     return colors[direction];
@@ -45,18 +45,18 @@ static int cellExponent(double zoom)
     return int(std::ceil(std::log10(smallest / zoom)));
 }
 
-double gridLines::cell(double zoom)
+double drawing::cell(double zoom)
 {
     return std::pow(10., cellExponent(zoom));
 }
 
-void gridLines::drawGrid(QPainter *p, const QTransform &t, const QRect &rect, const QColor &background, const QColor &color)
+void drawing::drawGrid(QPainter *p, const QTransform &t, const QRect &rect, const QColor &background, const QColor &color)
 {
     p->fillRect(rect, background);
     drawLines(p, QPointF(t.dx(), t.dy()), rect, cell(t.m11()) * t.m11(), color);
 }
 
-void gridLines::drawAxes(QPainter *p, const QTransform &t, bool upwards)
+void drawing::drawAxes(QPainter *p, const QTransform &t, bool upwards)
 {
     p->save();
     p->translate(t.dx(), t.dy());
@@ -85,7 +85,7 @@ static QString lengthText(int exponent)
     return QString("1e%1 m").arg(exponent);
 }
 
-void gridLines::drawScale(QPainter *p, double zoom, const QColor &ink)
+void drawing::drawScale(QPainter *p, double zoom, const QColor &ink)
 {
     const int x = 10;
     const int w = qRound(cell(zoom) * zoom);
@@ -109,7 +109,7 @@ static void drawCoordinate(QPainter *p, const QString &text, QPoint pos, bool ab
     p->drawText(box, Qt::AlignCenter, text);
 }
 
-void gridLines::drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette)
+void drawing::drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette)
 {
     p->setPen(ink);
     p->setBrush(Qt::NoBrush);
@@ -121,12 +121,31 @@ void gridLines::drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse,
     drawCoordinate(p, x, QPoint(mouse.x() + 4, 4), false, palette);
 }
 
-void gridLines::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color)
+void drawing::drawArrow(QPainter *p, const QPointF &from, const QPointF &to, double head)
+{
+    if(from == to)
+        return;
+    const QPointF d = (to - from) / QLineF(from, to).length();
+    p->drawLine(from, to - d * head);
+    drawHead(p, to, d, head);
+}
+
+void drawing::drawHead(QPainter *p, const QPointF &tip, const QPointF &direction, double length)
+{
+    const QPointF base = tip - direction * length, side = QPointF(-direction.y(), direction.x()) * length * 0.35;
+    QPen pen = p->pen();
+    pen.setStyle(Qt::SolidLine); // also of a dashed line
+    p->setPen(pen);
+    p->setBrush(pen.color());
+    p->drawPolygon(QPolygonF({tip, base + side, base - side}));
+}
+
+void drawing::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color)
 {
     drawLines(p, origin, rect, 20, faded(color, 30));
 }
 
-void gridLines::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)
+void drawing::drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline)
 {
     QLinearGradient gradient(from, to);
     gradient.setColorAt(0, QColor(255, 138, 0, 100));

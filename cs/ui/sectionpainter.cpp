@@ -8,24 +8,13 @@
 #include <cmath>
 
 #include "coverage.h"
-#include "gridlines.h"
+#include "drawing.h"
 #include "report.h"
 
 // all sizes in pixels
 static const double lineWidth = 1.5;
 static const double handleRadius = 4;
 static const int resultsWidth = 170;
-
-void drawArrow(QPainter *p, const QPointF &from, const QPointF &to)
-{
-    const double head = 11;
-    const QPointF d = (to - from) / length(to - from);
-    const QPointF base = to - d * head, side = QPointF(-d.y(), d.x()) * head * 0.35;
-    p->drawLine(from, base);
-    p->setPen(QPen(p->pen().color(), lineWidth));
-    p->setBrush(p->pen().color());
-    p->drawPolygon(QPolygonF({to, base + side, base - side}));
-}
 
 // In the color of the pen, po is the centre
 static void drawLabel(QPainter *p, const QPointF &po, const QString &text, const colors &c, double frameRadius)
@@ -143,7 +132,7 @@ static void drawCentre(QPainter *p, const QTransform &t, const section &s, const
     const auto drawAxis = [&](const QPointF &d, const QString &name, const QPen &pen)
     {
         p->setPen(pen);
-        drawArrow(p, S - l * d, S + l * d);
+        drawing::drawArrow(p, S - l * d, S + l * d);
         drawLabel(p, S + (l + 10) * d, name, c, 0);
     };
     if(isRotated(v))
@@ -153,8 +142,8 @@ static void drawCentre(QPainter *p, const QTransform &t, const section &s, const
         drawAxis(QPointF(std::cos(a), -std::sin(a)), "1", pen); // y goes down on the screen
         drawAxis(QPointF(-std::sin(a), -std::cos(a)), "2", pen);
     }
-    drawAxis(QPointF(1, 0), "x", QPen(gridLines::axisColor(0), 1));
-    drawAxis(QPointF(0, -1), "y", QPen(gridLines::axisColor(1), 1));
+    drawAxis(QPointF(1, 0), "x", QPen(drawing::axisColor(0), 1));
+    drawAxis(QPointF(0, -1), "y", QPen(drawing::axisColor(1), 1));
 
     p->setPen(QPen(c.background, lineWidth));
     p->setBrush(c.ink);
