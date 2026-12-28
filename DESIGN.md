@@ -177,8 +177,9 @@ them: for light and dark, and with heavier lines in `small/`.
 
 - English, in `tr()`. Actions, menus, columns, tabs and settings are lowercase
   (`zoom all`), titles on pages start with a capital letter (`Mouse wheel`).
-- Descriptions are one or two sentences that say what the user can do, with a capital
-  letter and a period (`Show or hide the list.`). No jokes, no names from the code.
+- Descriptions are up to three short sentences with a capital letter and a period. They
+  say what to do and where to click, also what can't be seen, like the second click of a
+  load. No jokes, no names from the code.
 - One word for one thing: *support*, *hinge*, *load set*, *combination*, *cross
   section*, *delete*, *quit*. American spelling: *color*, *center*. A quantity has a
   *value*, not a number. Objects are `#3`.

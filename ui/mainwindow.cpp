@@ -62,7 +62,7 @@ void MainWindow::initActions()
     a->setWhatsThis(tr("Move the selection to the clipboard."));
     newAction("cutbase", tr("cut with base point"), svgIcons::svgIcon("cut"), QKeySequence(tr("Ctrl+Shift+X", "action | cut with base point")), true, this, &MainWindow::cutBase);
     a = newAction("paste", tr("paste"), svgIcons::svgIcon("paste"), QKeySequence::Paste, true, this, &MainWindow::paste);
-    a->setWhatsThis(tr("Paste from the clipboard."));
+    a->setWhatsThis(tr("Paste from the clipboard. Click in the drawing to choose the position."));
 
     // selection
     newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, &MainWindow::selectAll);
@@ -75,26 +75,31 @@ void MainWindow::initActions()
     tools = new QActionGroup(this);
     newTool("nodes", tr("nodes"), Colin::drawNode, QKeySequence(tr("Ctrl+K", "Action | drawNode")),
             tr("Click where you want a new node. "
-               "On a beam it splits the beam, on a crossing it connects both beams."));
+               "On a beam it splits the beam, on a crossing it connects both beams. "
+               "Exact coordinates can be entered in the side bar."));
     newTool("beams", tr("beams"), Colin::drawBeam, QKeySequence(tr("Ctrl+F", "Action | drawBeam")),
-            tr("Draw beams between nodes. Where there is no node, a new one is added."));
+            tr("Click on the start and on the end, the next beam continues from there until you press Esc. "
+               "Where there is no node, a new one is added."));
     newTool("supports", tr("supports"), Colin::drawSupportHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
-            tr("Add supports to existing nodes. "
-               "Click on the arrow for more options."));
+            tr("Click on a node to support it. "
+               "Click on the arrow to choose which directions are locked. "
+               "The context menu of the node has the angle and the springs of the support."));
     newTool("hinges", tr("hinges"), Colin::drawJointM, QKeySequence(tr("Ctrl+J", "Action | drawHinge")),
-            tr("Add hinges to the ends of beams."));
+            tr("Click on a beam near its end. In the middle, the beam is split and gets a hinge there. "
+               "Click on the arrow to choose which force the hinge does not transfer."));
     newTool("loads", tr("loads"), Colin::drawNLoad, QKeySequence(tr("Ctrl+L", "Action | drawLoad")),
-            tr("Add loads to existing beams and nodes. "
-               "Click on the arrow for more options."));
+            tr("Click on a node or a beam, and then a second time to set the size and the direction. "
+               "Click on the arrow for moments, line loads, temperatures and forced displacements."));
     newTool("move", tr("move"), Colin::drawMove, QKeySequence(),
-            tr("Move nodes and loads, or the view."))
+            tr("Drag nodes and loads to move them, or the background to move the view. "
+               "The mouse wheel zooms."))
         ->setChecked(true);
     newTool("select", tr("select"), Colin::drawSelec, QKeySequence(tr("Ctrl+D", "action | select")),
             tr("Click on an object or drag a frame around several. "
-               "Keep Ctrl pressed to add to the selection."));
+               "Keep Ctrl pressed to add to the selection. Del deletes it."));
     newTool("zoom", tr("zoom"), Colin::drawZoomRect, QKeySequence(),
-            tr("Zoom in, zoom out or drag a frame around the area you want to see. "
-               "Click on the arrow for more options."));
+            tr("Drag a frame around the area you want to see. "
+               "Click on the arrow to zoom in or out with a click instead."));
 
     connect(tools, &QActionGroup::triggered, this, &MainWindow::actionSelected);
 
@@ -103,7 +108,7 @@ void MainWindow::initActions()
     a->setWhatsThis(tr("Show the entire structure in all viewports."));
     a = newAction("scaleforces", tr("scale forces"), svgIcons::svgIcon("load_scale"), QKeySequence(), true);
     a->setWhatsThis(tr("Change the size of forces, line loads, moments and deformations in the viewports "
-                       "and of the arrows in the results at the mouse."));
+                       "and of the arrows in the results at the mouse. The values stay the same."));
     newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, &MainWindow::zoomIn);
     newAction("zoomout", tr("zoom out"), icons.icon(Colin::drawZoomOut), QKeySequence::ZoomOut, true, this, &MainWindow::zoomOut);
@@ -111,15 +116,16 @@ void MainWindow::initActions()
     a->setCheckable(true);
     a->setChecked(true);
     a->setWhatsThis(tr("The mouse snaps to objects, to the grid and to orthogonal directions. "
-                       "Click on the arrow for more options."));
+                       "Click on the arrow to choose to what, and from how far away."));
     a = newAction("view", tr("viewports"), svgIcons::svgIcon("windows"), QKeySequence(), true);
-    a->setWhatsThis(tr("Choose the visible viewports."));
+    a->setWhatsThis(tr("Choose the visible viewports. Each one can show different loads and results."));
     newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true, this, [this]
               { page->viewports()->showAll(); });
 
     // calculation
     a = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
-    a->setWhatsThis(tr("Calculate the support reactions, the internal forces and the displacements."));
+    a->setWhatsThis(tr("Calculate the support reactions, the internal forces and the displacements. "
+                       "The side bar shows all steps of the calculation."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), svgIcons::svgIcon("autocalc"), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
