@@ -26,6 +26,8 @@ void MainWindow::init()
     libraryWidget = new libWidget(this);
     libraryWidget->setWindowTitle(tr("library"));
     stack->addWidget(libraryWidget);
+    connect(libraryWidget, &libWidget::deleteUnused, this, [this]
+            { LIB.keepOnly(recentFiles); });
 
     calcPause = new QTimer(this);
     calcPause->setSingleShot(true);

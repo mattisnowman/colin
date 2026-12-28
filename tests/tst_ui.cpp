@@ -177,6 +177,13 @@ private:
         LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
     }
 
+    // clicks the x at the end of the row
+    void deleteCrossSection(int row)
+    {
+        libTable *table = window->findChild<libWidget *>()->findChild<libTable *>();
+        click(table, row, table->columnCount() - 1);
+    }
+
     static void click(libTable *table, int row, int column)
     {
         const QRect cell = table->visualRect(table->model()->index(row, column));
@@ -205,6 +212,46 @@ private slots:
     }
 
     void texts() { uiTest::checkTexts(); }
+
+    void deleteUnused() // the first one, it needs a window without other files
+    {
+        const QTemporaryDir dir;
+        drawBeamWithLoads();
+        withFile("save", dir.filePath("beam.colin"));
+        const Beam beam = structure().beam(0);
+        const QString material = beam.material().name(), crossSection = beam.crossSection().name();
+
+        QPushButton *button = window->findChild<libWidget *>()->findChild<QPushButton *>();
+        trigger("library");
+        QVERIFY(!button->isEnabled()); // the beam is still open
+        const int count = LIB.crossSection_n();
+        deleteCrossSection(count - 1);
+        QCOMPARE(LIB.crossSection_n(), count);
+        trigger("closetab"); // the library
+        trigger("closetab");
+        QVERIFY(button->isEnabled());
+        QVERIFY(LIB.material_n() > 1 && LIB.crossSection_n() > 1);
+        button->click();
+        QCOMPARE(LIB.materialNames(), QStringList(material));
+        QCOMPARE(LIB.crossSectionNames(), QStringList(crossSection));
+        fillLibrary();
+    }
+
+    void deleteInLibrary()
+    {
+        const QStringList before = LIB.crossSectionNames();
+        const int a = before.size();
+        LIB.addCrossSection(CrossSection(1, 1, 1, "a"));
+        LIB.addCrossSection(CrossSection(1, 1, 1, "b"));
+        LIB.setCurrentCrossSection(a + 1);
+        trigger("library");
+        deleteCrossSection(a);
+        QCOMPARE(LIB.crossSectionNames(), before + QStringList{"b"});
+        QCOMPARE(LIB.currentCrossSection(), a); // still b
+        deleteCrossSection(a);
+        QCOMPARE(LIB.crossSectionNames(), before);
+        LIB.setCurrentCrossSection(0);
+    }
 
     void useForNewBeams()
     {

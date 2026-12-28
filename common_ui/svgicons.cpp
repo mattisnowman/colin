@@ -92,6 +92,11 @@ namespace
 
 } // namespace
 
+QIcon svgIcons::onIcon(const QString &name)
+{
+    return svgIcon(name).pixmap(32, QIcon::Normal, QIcon::On);
+}
+
 QString svgIcons::svg(const QString &name, bool darkArt)
 {
     return QString(":/icons/") + (darkArt ? "dark/" : "light/") + name + ".svg";

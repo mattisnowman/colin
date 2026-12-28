@@ -1,6 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "library.h"
+#include "document.h"
 
 Library::Library()
 {
@@ -74,6 +75,8 @@ void Library::removeCrossSection(const int &nr)
 {
     crossSections.removeAt(nr);
     setUp();
+    if(nr < currentP)
+        currentP--;
     currentP = qMin(currentP, crossSection_n() - 1);
     emit crossSectionRemoved(nr);
 }
@@ -92,8 +95,20 @@ void Library::removeMaterial(const int &nr)
 {
     materials.removeAt(nr);
     setUp();
+    if(nr < currentM)
+        currentM--;
     currentM = qMin(currentM, material_n() - 1);
     emit materialRemoved(nr);
+}
+
+void Library::keepOnly(const QStringList &files)
+{
+    materials.clear();
+    crossSections.clear();
+    currentM = currentP = 0;
+    for(const QString &file : files)
+        document().open(file); // adds the ones of its beams
+    setUp();
 }
 
 void Library::saveSettings() const

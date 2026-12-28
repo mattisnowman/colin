@@ -152,6 +152,7 @@ protected:
     QStackedWidget *stack;
     QList<FilePage *> files;  // there is always at least one
     FilePage *page = nullptr; // the current file, still there behind the other pages
+    QStringList recentFiles;
 
 private:
     void initActions()
@@ -304,7 +305,6 @@ private:
     settingsPage *settingsTab;
     QList<QWidget *> pages; // the other ones that are open
     int newFileCount = 0;
-    QStringList recentFiles;
 };
 
 #endif // FILESWINDOW_H

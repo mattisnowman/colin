@@ -19,6 +19,8 @@ public:
     //! follows the light and dark mode. Below 40 device pixels it is drawn
     //! from the heavier drawing in small/.
     static QIcon svgIcon(const QString &name);
+    //! Only its On state, like the red cross
+    static QIcon onIcon(const QString &name);
     //! The icon of the program for the panel of the desktop. It is on a light tile,
     //! because the color of the panel is not known.
     static QIcon windowIcon(const QString &name);

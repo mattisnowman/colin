@@ -16,7 +16,7 @@ class libTable : public pageList
     Q_OBJECT
 public:
     libTable(const QString &icon, QWidget *parent);
-    void setRemovable(bool on) { removable = on; }
+    void setRemovable(bool on);
 
 public slots:
     void refresh(); // shows what is in the library
@@ -48,9 +48,13 @@ private slots:
     void removeSelected();
 
 private:
+    int deleteColumn() const { return columnCount() - 1; }
+
     QString icon; // its name
     bool removable = false;
 };
+
+class QPushButton;
 
 /* The page with the library */
 class libWidget : public page
@@ -59,6 +63,12 @@ class libWidget : public page
 public:
     explicit libWidget(QWidget *parent = 0);
     void setRemovable(bool on); // the materials and cross sections
+
+signals:
+    void deleteUnused();
+
+private:
+    QPushButton *unused;
 };
 
 #endif // LIBWIDGET_H

@@ -8,7 +8,9 @@
 
 #include <QContextMenuEvent>
 #include <QGridLayout>
+#include <QHeaderView>
 #include <QMenu>
+#include <QPushButton>
 
 libTable::libTable(const QString &icon, QWidget *parent) :
     pageList(parent),
@@ -20,7 +22,12 @@ libTable::libTable(const QString &icon, QWidget *parent) :
                 if(cell->flags() & Qt::ItemIsEditable)
                     editItem(cell);
                 else if(cell->row() == names().size() && cell->column() == iconColumn)
-                    standard->popup(viewport()->mapToGlobal(visualItemRect(cell).bottomLeft())); });
+                    standard->popup(viewport()->mapToGlobal(visualItemRect(cell).bottomLeft()));
+                else if(cell->column() == deleteColumn() && cell->flags() & Qt::ItemIsEnabled)
+                {
+                    clearSelection();
+                    remove(cell->row());
+                } });
     connect(this, &libTable::cellChanged, this, &libTable::change);
     connect(&unitSettings::instance(), &unitSettings::settingschanged, this, &libTable::refresh);
 }
@@ -34,8 +41,10 @@ void libTable::refresh()
     QStringList titles;
     for(const number &n : all)
         titles.append(n.name + " [" + n.unit.name + "]");
-    setValues(titles);
+    setValues(titles + QStringList{""});
+    horizontalHeader()->setSectionResizeMode(deleteColumn(), QHeaderView::ResizeToContents);
 
+    const QIcon red = svgIcons::onIcon("close");
     QFont bold(font());
     bold.setBold(true);
     setRowCount(entries.size() + 1);
@@ -62,6 +71,9 @@ void libTable::refresh()
             cell->setForeground(isNew ? palette().brush(QPalette::Disabled, QPalette::Text) : QBrush());
         }
         item(i, iconColumn)->setIcon(svgIcons::svgIcon(isNew ? icon + "_plus" : icon));
+        item(i, deleteColumn())->setIcon(isNew ? QIcon() : red);
+        if(isNew || !removable)
+            item(i, deleteColumn())->setFlags(Qt::NoItemFlags);
         item(i, nameColumn)->setFont(i == current() ? bold : font());
     }
 }
@@ -101,6 +113,12 @@ void libTable::change(const int &row, const int &column)
 void libTable::choose(const int &row)
 {
     setCurrent(row);
+    refresh();
+}
+
+void libTable::setRemovable(bool on)
+{
+    removable = on;
     refresh();
 }
 
@@ -230,13 +248,24 @@ libWidget::libWidget(QWidget *parent) :
     addList(0, tr("Cross sections"), new crossSectionTable(this));
     addList(1, tr("Materials"), new materialTable(this));
 
-    QLabel *hint = new QLabel(tr("Press the green plus to add a standard cross section or write in the new row to add a custom one. New beams get the bold ones, right click a row to change that. Deleting is only possible while all open files are new and empty."), this);
+    QLabel *adding = new QLabel(tr("Press the green plus to add a standard cross section or write in the new row to add a custom one. New beams get the bold ones, right click a row to change that."), this);
+    adding->setWordWrap(true);
+    layout->addWidget(adding, 2, 0, 1, -1);
+
+    unused = new QPushButton(svgIcons::onIcon("close"), tr("delete unused"), this);
+    connect(unused, &QPushButton::clicked, this, &libWidget::deleteUnused);
+    QLabel *hint = new QLabel(tr("Keeps what recent files use. Deleting is only possible while all open files are new and empty."), this);
     hint->setWordWrap(true);
-    layout->addWidget(hint, 2, 0, 1, -1);
+    QHBoxLayout *line = new QHBoxLayout();
+    line->setSpacing(10);
+    line->addWidget(unused);
+    line->addWidget(hint, 1);
+    layout->addLayout(line, 3, 0, 1, -1);
 }
 
 void libWidget::setRemovable(bool on)
 {
     for(libTable *table : findChildren<libTable *>())
         table->setRemovable(on);
+    unused->setEnabled(on);
 }
