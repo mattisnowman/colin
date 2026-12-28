@@ -121,7 +121,7 @@ private:
     void drawDiagrams(const Beam &s, const int &i);
     void drawDeformed(const Beam &s, const int &i);
     double drawJoints(const Beam &s, const int &first, const QLineF &line, const QColor &c);
-    void drawReactions(const NodeResult &r, const QPointF &po);
+    void drawReactions(const int &node, const QPointF &po);
     void drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad = 0);
     void drawDot(const QPointF &po, const double &rad, const QColor &c);
     void drawHotSpot(const QPointF &po);

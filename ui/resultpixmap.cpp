@@ -180,12 +180,10 @@ static void writeValues(QPainter *p, const Structure *tw, const QString &name, c
     QStringList min, max;
     for(int i = 0; i < 3; i++)
     {
-        QList<double> all;
-        for(const Result *r : tw->activeResults())
-            all << values(*r)[i];
-        const auto range = std::minmax_element(all.cbegin(), all.cend());
-        min << notebook::typeset(units[i].number(*range.first, format));
-        max << notebook::typeset(units[i].number(*range.second, format));
+        const auto [smallest, biggest] = range(tw->activeResults(), [&](const Result &r)
+                                               { return values(r)[i]; });
+        min << notebook::typeset(units[i].number(smallest, format));
+        max << notebook::typeset(units[i].number(biggest, format));
     }
     if(valueRows(tw) == 1)
         writeRow(p, name, min);

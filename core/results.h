@@ -6,6 +6,7 @@
 #include <cmath>
 #include <vector>
 #include <QHash>
+#include <QList>
 #include <QMap>
 #include <QStringList>
 #include <QVector>
@@ -47,6 +48,18 @@ public:
     std::vector<double> p;
     std::vector<double> r; // reactions, 0 for the free DOFs
 };
+
+// the smallest and the biggest value of several combinations
+std::pair<double, double> range(const QList<const Result *> &results, const auto &value)
+{
+    double min = value(*results.first()), max = min;
+    for(const Result *r : results)
+    {
+        min = qMin(min, value(*r));
+        max = qMax(max, value(*r));
+    }
+    return {min, max};
+}
 
 /* what the solver calculates on the way, the same for all combinations */
 

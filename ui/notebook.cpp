@@ -49,6 +49,9 @@ static const QStaticText &staticText(const QString &html, const QFont &font)
     {
         t = new QStaticText(html);
         t->setTextFormat(Qt::RichText);
+        QTextOption option; // Qt would break long values into two lines
+        option.setWrapMode(QTextOption::NoWrap);
+        t->setTextOption(option);
         t->prepare(QTransform(), font);
         cache.insert(key, t);
     }

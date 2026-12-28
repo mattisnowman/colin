@@ -117,7 +117,8 @@ them: for light and dark, and with heavier lines in `small/`.
 - The numbers of nodes and beams can be hidden in each viewport, by default they are
   only in the first one.
 - What does not act in the active combination is faded, not hidden. All active
-  combinations are treated alike, never show the values of only the first one.
+  combinations are treated alike, never show the values of only the first one. The
+  reactions have the smallest and the biggest value, each on its own line.
 - The grid stays in the background, the frame between the viewports is stronger. The
   mouse snaps to the lines that are visible.
 - In Colin-cs mistakes are hatched in red, the mirrored side is gray.

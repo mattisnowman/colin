@@ -136,7 +136,7 @@ static QString explanation(const Colin::Element &e)
     case Colin::nload:
         return QObject::tr("The loads.<br>Those that do not act in the active combinations are faded.");
     case Colin::support:
-        return QObject::tr("The support reactions.<br>They are only shown for a single combination.");
+        return QObject::tr("The support reactions.<br>Several active combinations have a smallest and a biggest value.");
     case Colin::joint:
         return QObject::tr("The hinges at the ends of the beams.");
     default:

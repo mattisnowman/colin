@@ -76,6 +76,15 @@ private:
         QCOMPARE(structure().load_n(), 2);
     }
 
+    QImage picture(const Colin::Elements &elements) const
+    {
+        QImage image(view()->size(), QImage::Format_RGB32);
+        image.fill(Qt::white);
+        QPainter p(&image);
+        structPainter().drawStruct(structure(), &p, view()->globalMatrix(), elements);
+        return image;
+    }
+
     // one object of each kind with all its parts, load i has the type i
     void addEverything()
     {
@@ -793,20 +802,32 @@ private slots:
     void displacedStructure() // only a part of u
     {
         drawBeamWithLoads();
-        const auto picture = [&](const Colin::Elements &elements)
-        {
-            QImage image(view()->size(), QImage::Format_RGB32);
-            image.fill(Qt::white);
-            QPainter p(&image);
-            structPainter().drawStruct(structure(), &p, view()->globalMatrix(), elements);
-            return image;
-        };
         const Colin::Elements parts = Colin::numbers | Colin::joint; // calculating changes the scale of the loads
         const QImage before = picture(parts);
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());
         QCOMPARE(picture(parts), before);
         QVERIFY(picture(parts | Colin::u) != before);
+    }
+
+    void reactionsOfCombinations()
+    {
+        drawBeamWithLoads();
+        Structure *tw = page()->doc()->structure();
+        for(const double &factor : {1., 2.})
+        {
+            Combination c(QString::number(factor));
+            c.addLoadSet(LoadSet::gravity, factor);
+            tw->addCombination(c); // the first one is active
+        }
+        trigger("calculate");
+        QTRY_VERIFY(structure().isCalculated());
+        const QImage none = picture({}), one = picture(Colin::support);
+        QVERIFY(one != none);
+        tw->setActiveCombination(1, true);
+        const QImage both = picture(Colin::support);
+        QVERIFY(both != none);
+        QVERIFY(both != one);
     }
 
     void calculationPage()

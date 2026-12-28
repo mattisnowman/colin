@@ -403,38 +403,59 @@ void structPainter::drawNode(const Node &n, const int &i)
         }
     }
 
-    // the reactions of several combinations would cover each other
-    if(results.size() == 1 && toDraw.testFlag(Colin::support) && n.hasSupport())
-        drawReactions(results.first()->nodes.at(i), po);
+    if(drawResults && toDraw.testFlag(Colin::support) && n.hasSupport())
+        drawReactions(i, po);
 }
 
-void structPainter::drawReactions(const NodeResult &r, const QPointF &po)
+// One arrow for all active combinations, or two if they have opposite directions
+void structPainter::drawReactions(const int &node, const QPointF &po)
 {
-    const unitSettings &units = unitSettings::instance();
     p->setPen(roundPen(color(Colin::C_Reaction), lineWidth));
 
     const struct
     {
-        QString name;
-        double value;
-        QPointF axis;
-    } forces[] = {{notebook::symbol("A", "x"), r.ax, QPointF(1, 0)}, {notebook::symbol("A", "z"), r.az, QPointF(0, 1)}};
-    for(const auto &f : forces)
+        QString index;
+        double NodeResult::*value;
+        QPointF axis; // null for the moment
+        Unit unit;
+    } reactions[] = {{"x", &NodeResult::ax, QPointF(1, 0), unitSettings::instance().force()},
+                     {"z", &NodeResult::az, QPointF(0, 1), unitSettings::instance().force()},
+                     {QChar(0x03C6), &NodeResult::am, QPointF(), unitSettings::instance().moment()}};
+    for(const auto &r : reactions)
     {
-        if(units.force().isZero(f.value))
-            continue;
-        const QPointF d = f.value > 0 ? f.axis : -f.axis;
-        const QPointF tip = po - d * 30; // the support is in between
-        const QPointF tail = tip - f.axis * f.value * scaleP * trm.m11();
-        drawing::drawArrow(p, tail, tip, headLength);
-        drawLabel(tail - d * 4, -d, f.name + " = " + notebook::typeset(units.force().text(f.value)));
-    }
-    if(!units.moment().isZero(r.am))
-    {
-        const double angle = arcAngle(r.am * scaleM * trm.m11());
-        drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
-        drawLabel(po + QPointF(1, 1) * momentRad * M_SQRT1_2, QPointF(1, 1),
-                  notebook::symbol("A", QChar(0x03C6)) + " = " + notebook::typeset(units.moment().text(r.am)));
+        const auto [min, max] = range(results, [&](const Result &result)
+                                      { return result.nodes.at(node).*r.value; });
+        const auto text = [&](const QString &which, const double &value)
+        { return notebook::symbol("A", r.index + which) + " = " + notebook::typeset(r.unit.text(value)); };
+        const bool same = r.unit.number(min) == r.unit.number(max),
+                   opposite = min < 0 && max > 0 && !r.unit.isZero(min) && !r.unit.isZero(max);
+        for(const double &value : {qMin(min, 0.), qMax(max, 0.)})
+        {
+            if(r.unit.isZero(value))
+                continue;
+            QPointF end, side;
+            if(r.axis.isNull())
+            {
+                const double angle = arcAngle(value * scaleM * trm.m11());
+                drawArcArrow(p, po, momentRad, -90 - angle / 2, angle, headLength);
+                side = QPointF(value > 0 ? 1 : -1, 1); // at the head
+                end = po + side * momentRad * M_SQRT1_2;
+            }
+            else
+            {
+                side = value > 0 ? -r.axis : r.axis;
+                const QPointF tip = po + side * 30; // the support is in between
+                const double length = fabs(value) * scaleP * trm.m11();
+                drawing::drawArrow(p, tip + side * length, tip, headLength);
+                end = tip + side * (qMax(length, headLength) + 4);
+            }
+            if(same)
+                drawLabel(end, side, text("", value));
+            else if(opposite)
+                drawLabel(end, side, value > 0 ? text(",max", max) : text(",min", min));
+            else
+                drawLabel(end, side, text(",min", min) + "<br>" + text(",max", max));
+        }
     }
 }
 
