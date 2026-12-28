@@ -22,6 +22,7 @@
 #include "appearance.h"
 #include "svgicons.h"
 #include "calculationpaper.h"
+#include "closedialog.h"
 #include "report.h"
 #include "savedialog.h"
 #include "sectionpainter.h"
@@ -87,9 +88,9 @@ void MainWindow::initActions()
                           if(!path.isEmpty())
                               open(path); });
     saveA = newAction(tr("save"), "save", QKeySequence::Save, [this]
-                      { save(false); });
+                      { save(page->doc(), page->doc()->path()); });
     saveAsA = newAction(tr("save as"), "", QKeySequence::SaveAs, [this]
-                        { save(true); });
+                        { save(page->doc(), QString()); });
     printA = newAction(tr("print"), "", QKeySequence::Print, &MainWindow::print);
 #ifdef Q_OS_WASM
     printA->setVisible(false); // Qt can't print in the browser
@@ -354,7 +355,7 @@ void MainWindow::actualize()
 
     QList<tabBar::tab> all;
     for(filePage *p : pages)
-        all.append({p->doc()->name() + (p->doc()->undoStack()->isClean() ? "" : "*"), svgIcons::svgIcon("colin-cs")});
+        all.append({p->doc()->name() + (p->doc()->isChanged() ? "*" : ""), svgIcons::svgIcon("colin-cs")});
     tabs->setTabs(all, pages.indexOf(page));
 }
 
@@ -362,7 +363,7 @@ void MainWindow::actualize()
 
 void MainWindow::newFile()
 {
-    filePage *p = new filePage(this);
+    filePage *p = new filePage(tr("untitled") + QString("_%1").arg(newFileCount++) + suffix, this);
     pages.append(p);
     stack->addWidget(p);
     p->setUnit(unit::all()[unitIndex]);
@@ -397,7 +398,8 @@ void MainWindow::closeTab(int i)
 {
     writeOpenCell();
     filePage *closed = pages[i];
-    if(!mayClose(closed))
+    if(!mayClose(this, closed->doc(), [this](document *doc)
+                 { return save(doc, doc->path()); }))
         return;
     if(pages.size() == 1)
         newFile();
@@ -421,7 +423,7 @@ void MainWindow::open(const QString &path)
         }
     // the empty file of the program start is replaced
     filePage *before = page;
-    if(!page->doc()->path().isEmpty() || page->doc()->undoStack()->count() > 0)
+    if(!page->doc()->isNew())
         newFile();
     if(page->doc()->open(full))
     {
@@ -437,41 +439,32 @@ void MainWindow::open(const QString &path)
     QMessageBox::warning(this, tr("open file"), tr("The file \"%1\" can't be opened.").arg(path));
 }
 
-bool MainWindow::save(bool newName)
+bool MainWindow::save(document *doc, const QString &path)
 {
-    document *doc = page->doc();
-    const QString to = pathToSave(this, newName ? QString() : doc->path(), doc->name(), tr("cross sections"), suffix);
+    const QString to = pathToSave(this, path, doc->name(), tr("cross sections"), suffix);
     const bool ok = !to.isEmpty() && finishSaving(this, to, doc->save(to));
     actualize();
     return ok;
 }
 
-bool MainWindow::mayClose(filePage *p)
-{
-    if(p->doc()->undoStack()->isClean())
-        return true;
-    showFile(p);
-    const int answer = QMessageBox::question(this, tr("save changes?"),
-                                             tr("The file \"%1\" has been modified.").arg(p->doc()->name()) + "\n" + tr("Do you want to save your changes?"),
-                                             QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
-    return answer == QMessageBox::Discard || (answer == QMessageBox::Save && save(false));
-}
-
 bool MainWindow::hasUnsavedFiles() const
 {
     return std::any_of(pages.cbegin(), pages.cend(), [](filePage *p)
-                       { return !p->doc()->undoStack()->isClean(); });
+                       { return p->doc()->isChanged(); });
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
     writeOpenCell();
+    QList<document *> docs;
     for(filePage *p : pages)
-        if(!mayClose(p))
-        {
-            e->ignore();
-            return;
-        }
+        docs.append(p->doc());
+    if(!mayQuit(this, docs, [this](document *doc)
+                { return save(doc, doc->path()); }))
+    {
+        e->ignore();
+        return;
+    }
     saveSettings();
 }
 
@@ -540,7 +533,7 @@ void MainWindow::printTo(QPrinter *printer)
     calculationPaper::addSketches(&text, s, onPaper);
     text.addResource(QTextDocument::ImageResource, QUrl("section"), picture);
     text.setHtml(QString("<h2>%1</h2><p><img src=\"section\" width=\"%2\" height=\"%3\"></p>")
-                     .arg(page->doc()->name().toHtmlEscaped())
+                     .arg(QFileInfo(page->doc()->name()).completeBaseName().toHtmlEscaped())
                      .arg(size.width())
                      .arg(size.height()) +
                  report(s, u, ""));

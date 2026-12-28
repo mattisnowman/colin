@@ -16,7 +16,7 @@ class filePage : public QSplitter
 {
     Q_OBJECT
 public:
-    explicit filePage(QWidget *parent);
+    filePage(const QString &name, QWidget *parent);
     ~filePage();
 
     document *doc() { return &doc_; }

@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QToolButton>
 #include <QTreeView>
 #include <QtTest>
@@ -128,6 +129,17 @@ namespace uiTest
                                QVERIFY(dialog);
                                dialog->selectFile(path);
                                static_cast<QDialog *>(dialog)->accept(); });
+    }
+
+    // in the dialog that is opened next
+    inline void clickButton(const QString &text)
+    {
+        QTimer::singleShot(0, [text]
+                           {
+                               QVERIFY(QApplication::activeModalWidget());
+                               for(QPushButton *button : QApplication::activeModalWidget()->findChildren<QPushButton *>())
+                                   if(button->text() == text)
+                                       button->click(); });
     }
 
     // the question that is opened next

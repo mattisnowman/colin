@@ -6,8 +6,6 @@ add_library(colin_ui STATIC
     calculationview.h
     catcher.cpp
     catcher.h
-    closedialog.cpp
-    closedialog.h
     combinationselector.cpp
     combinationselector.h
     colinicons.cpp

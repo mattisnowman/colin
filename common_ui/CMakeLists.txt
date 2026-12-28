@@ -6,6 +6,8 @@ add_library(colin_common_ui STATIC
     appearance.cpp
     appearance.h
     browsertab.h
+    closedialog.cpp
+    closedialog.h
     colintooltip.cpp
     colintooltip.h
     ctoolbar.h

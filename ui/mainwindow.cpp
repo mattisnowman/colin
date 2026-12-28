@@ -500,18 +500,9 @@ void MainWindow::closeTab(QWidget *w)
 {
     writeOpenCell();
     filePage *file = qobject_cast<filePage *>(w);
-    if(file && file->doc()->isChanged())
-    {
-        QMessageBox question(this);
-        question.setText(tr("The file \"%1\" has been modified.").arg(file->doc()->name()));
-        question.setInformativeText(tr("Do you want to save your changes?"));
-        question.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-        question.setDefaultButton(QMessageBox::Save);
-        const int answer = question.exec();
-        if(answer == QMessageBox::Cancel || (answer == QMessageBox::Save && !save(file->doc(), file->doc()->path())))
-            return;
-    }
-    removeTab(w);
+    if(!file || mayClose(this, file->doc(), [this](document *doc)
+                         { return save(doc, doc->path()); }))
+        removeTab(w);
 }
 
 void MainWindow::removeTab(QWidget *w)
@@ -653,23 +644,14 @@ bool MainWindow::hasUnsavedFiles() const
 void MainWindow::closeEvent(QCloseEvent *e)
 {
     writeOpenCell();
-    if(hasUnsavedFiles())
+    QList<document *> docs;
+    for(filePage *p : files)
+        docs.append(p->doc());
+    if(!mayQuit(this, docs, [this](document *doc)
+                { return save(doc, doc->path()); }))
     {
-        QList<document *> docs;
-        for(filePage *p : files)
-            docs.append(p->doc());
-        QList<document *> selected = docs;
-        do
-        {
-            closeDialog dialog(docs, selected, this);
-            if(dialog.exec() == QDialog::Rejected)
-            {
-                e->ignore();
-                return;
-            }
-            selected = dialog.selected();
-        } while(!std::all_of(selected.begin(), selected.end(), [this](document *doc)
-                             { return save(doc, doc->path()); }));
+        e->ignore();
+        return;
     }
     fullScreenA->setChecked(false);
     saveSettings();

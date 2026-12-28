@@ -5,6 +5,7 @@
  * the cross section afterwards.
  */
 
+#include <QCheckBox>
 #include <QClipboard>
 #include <QInputDialog>
 #include <QPrinter>
@@ -483,9 +484,32 @@ private slots:
         trigger("close tab");
         QCOMPARE(width(), 0.4);
         uiTest::type(openCell({0, 0, 3}), "50");
-        uiTest::answer(QMessageBox::Cancel);
+        uiTest::clickButton("don't exit");
         window->close();
         QCOMPARE(width(), 0.5);
+    }
+
+    void quit()
+    {
+        const QTemporaryDir dir;
+        QList<document *> docs;
+        for(const char *name : {"saved.colin-cs", "discarded.colin-cs"})
+        {
+            trigger("new");
+            uiTest::chooseFile(dir.filePath(name));
+            trigger("save as");
+            addRectangle(0, 0, 0.2, 0.1);
+            docs.append(page()->doc());
+        }
+        QTimer::singleShot(0, []
+                           {
+                               for(QCheckBox *file : QApplication::activeModalWidget()->findChildren<QCheckBox *>())
+                                   file->setChecked(file->text() == "saved.colin-cs"); });
+        uiTest::clickButton("save selected");
+        QVERIFY(window->close());
+        window->show();
+        QVERIFY(!docs[0]->isChanged());
+        QVERIFY(docs[1]->isChanged());
     }
 
     void mistakes()

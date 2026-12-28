@@ -7,8 +7,8 @@
 #include "coverage.h"
 #include "newslabel.h"
 
-filePage::filePage(QWidget *parent) :
-    QSplitter(parent)
+filePage::filePage(const QString &name, QWidget *parent) :
+    QSplitter(parent), doc_(name)
 {
     sideBar_ = new QTabWidget(this);
     sideBar_->setDocumentMode(true);

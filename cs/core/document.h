@@ -13,6 +13,8 @@ class document : public QObject
 {
     Q_OBJECT
 public:
+    explicit document(const QString &name = QString()) :
+        name_(name) {}
     ~document() { undo_.disconnect(); } // it would send signals while it is destroyed
     const section &current() const { return section_; }
     void change(const section &s, const QString &text, QList<int> selection = {}); // can be undone
@@ -31,7 +33,9 @@ public:
     bool paste(const QByteArray &text); // next to what is there already
 
     const QString &path() const { return path_; } // empty if there is no file yet
-    QString name() const;                         // of the file
+    const QString &name() const { return name_; }
+    bool isChanged() const { return !undo_.isClean(); }                   // since it was saved
+    bool isNew() const { return path_.isEmpty() && undo_.count() == 0; } // nothing was opened, saved or drawn
     bool open(const QString &path);
     bool save(const QString &path);
 
@@ -46,12 +50,13 @@ signals:
 private:
     friend class changeCommand;
     void set(const section &s);
+    void setPath(const QString &path);
 
     section section_;
     QUndoStack undo_;
     QList<int> selection_;
     int hovered_ = -1;
-    QString path_;
+    QString name_, path_;
 };
 
 #endif // DOCUMENT_H

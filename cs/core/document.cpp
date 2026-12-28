@@ -166,9 +166,10 @@ bool document::paste(const QByteArray &text)
     return true;
 }
 
-QString document::name() const
+void document::setPath(const QString &path)
 {
-    return path_.isEmpty() ? tr("unnamed") : QFileInfo(path_).completeBaseName();
+    path_ = path;
+    name_ = QFileInfo(path).fileName();
 }
 
 bool document::open(const QString &path)
@@ -179,7 +180,7 @@ bool document::open(const QString &path)
     const std::optional<section> s = fromText(file.readAll());
     if(!s)
         return false;
-    path_ = path;
+    setPath(path);
     undo_.clear();
     set(*s);
     return true;
@@ -194,7 +195,7 @@ bool document::save(const QString &path)
     file.write(toText(section_));
     if(!file.commit())
         return false;
-    path_ = path;
+    setPath(path);
     undo_.setClean();
     return true;
 }
@@ -210,7 +211,7 @@ QString document::forColin() const
     xml.writeStartElement("ColinClipboard");
     xml.writeAttribute("version", "0.02");
     xml.writeEmptyElement("crossSection");
-    xml.writeAttribute("name", path_.isEmpty() ? "Colin-cs" : name());
+    xml.writeAttribute("name", path_.isEmpty() ? "Colin-cs" : QFileInfo(path_).completeBaseName());
     xml.writeAttribute("A", number(v.A));
     xml.writeAttribute("I", number(v.Ix));
     xml.writeAttribute("h", number(section_.bounds().height()));

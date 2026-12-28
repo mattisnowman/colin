@@ -67,8 +67,8 @@ private:
     void holdShift(bool on); // draws holes instead of areas and the other way round
     void actualize();        // tabs and actions
 
-    bool save(bool newName);
-    bool mayClose(filePage *p); // asks to save the changes
+    // asks for a name if the path is empty. false: it was canceled or the file can't be written
+    bool save(document *doc, const QString &path);
     void print();
     void aboutMe();
 
@@ -76,6 +76,7 @@ private:
     QStackedWidget *stack;
     QList<filePage *> pages;
     filePage *page = nullptr; // the current one
+    int newFileCount = 0;
     tabBar *tabs;
     colinToolTip *tip;
     int unitIndex;
