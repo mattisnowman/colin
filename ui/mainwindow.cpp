@@ -141,8 +141,9 @@ void MainWindow::initMenu()
 {
     newFileMenu({"", "save", "saveas", "", "closetab", "quit"});
     newMenu(tr("&edit", "menu | editmenu, keep the \"&\""), {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
-                                                             "selectall", "invert", "deselect", "", "delete", "", "calculate", "autocalculate", "", "library", "settings"});
+                                                             "selectall", "invert", "deselect", "", "delete", "", "library", "settings"});
     newMenu(tr("&view", "menu | viewmenu, keep the \"&\""), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
+    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate"});
 
     QMenu *aboutm = newMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), {});
     aboutm->addAction("Colin", this, &MainWindow::aboutMe);
