@@ -31,15 +31,15 @@ MainWindow::MainWindow() :
 void MainWindow::initActions()
 {
     newAction("copy", tr("copy"), "copy", QKeySequence::Copy, [this]
-              { QApplication::clipboard()->setText(QString::fromUtf8(page->doc()->selectionToText())); }, tr("copy the selected parts into the clipboard."));
+              { QApplication::clipboard()->setText(QString::fromUtf8(page->doc()->selectionToText())); }, tr("Copy the selected parts to the clipboard."));
     newAction("cut", tr("cut"), "cut_profile", QKeySequence::Cut, [this]
               {
                   action("copy")->trigger();
-                  page->doc()->deleteSelection(); }, tr("move the selected parts into the clipboard."));
+                  page->doc()->deleteSelection(); }, tr("Move the selected parts to the clipboard."));
     newAction("paste", tr("paste"), "paste", QKeySequence::Paste, [this]
               {
                   action("move")->trigger();
-                  page->doc()->paste(QApplication::clipboard()->text().toUtf8()); }, tr("add the parts from the clipboard on the right side."));
+                  page->doc()->paste(QApplication::clipboard()->text().toUtf8()); }, tr("Add the parts from the clipboard on the right side."));
     newAction("delete", tr("delete"), "", QKeySequence::Delete, [this]
               { page->doc()->deleteSelection(); });
     newAction("selectall", tr("select all"), "", QKeySequence::SelectAll, [this]
@@ -55,9 +55,9 @@ void MainWindow::initActions()
                   bool ok;
                   const double degrees = QInputDialog::getDouble(this, tr("rotate"), tr("Angle in degrees, counter-clockwise:"), 90, -360, 360, 2, &ok);
                   if(ok)
-                      page->doc()->rotateSelection(degrees); }, tr("turn the selected parts together about their centre."));
+                      page->doc()->rotateSelection(degrees); }, tr("Rotate the selected parts together about their centre."));
     newAction("copyforcolin", tr("copy for Colin"), "node", QKeySequence(tr("Ctrl+Shift+C")), [this]
-              { QApplication::clipboard()->setText(page->doc()->forColin()); }, tr("Copies A, Ix as I, and the height. Paste it in Colin to add the cross section to the library."));
+              { QApplication::clipboard()->setText(page->doc()->forColin()); }, tr("Copy A, Ix as I, and the height. Paste it in Colin to add the cross section to the library."));
 
     tools = new QActionGroup(this);
     const auto newDrawTool = [this](part::Type type, const QString &key, const QString &description)
@@ -84,7 +84,7 @@ void MainWindow::initActions()
                          "Click on the arrow for more options."));
     snapA->setCheckable(true);
     snapA->setChecked(true);
-    action("tree")->setWhatsThis(tr("show or hide the list of all parts and the steps of the calculation."));
+    action("tree")->setWhatsThis(tr("Show or hide the list of all parts and the steps of the calculation."));
 
     const auto newSymmetry = [this](const QString &id, const QString &name, bool section::*axis, const QString &description)
     {
@@ -100,7 +100,7 @@ void MainWindow::initActions()
     newSymmetry("symmetric_y", tr("symmetric about the y axis"), &section::symmetricY, tr("Draw only the right half, the left one is its mirror image."));
 
     newAction("zoomall", tr("zoom all"), "zoom_all", QKeySequence(tr("Ctrl+E")), [this]
-              { page->view()->zoomAll(); }, tr("Shows the entire cross section."));
+              { page->view()->zoomAll(); }, tr("Show the entire cross section."));
     newAction("zoomin", tr("zoom in"), "zoom_in", QKeySequence::ZoomIn, [this]
               { page->view()->zoomIn(); });
     newAction("zoomout", tr("zoom out"), "zoom_out", QKeySequence::ZoomOut, [this]

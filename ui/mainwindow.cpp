@@ -56,13 +56,13 @@ void MainWindow::initActions()
 
     // clipboard
     a = newAction("copy", tr("copy"), svgIcons::svgIcon("copy"), QKeySequence::Copy, true, this, &MainWindow::copy);
-    a->setWhatsThis(tr("copy the selection to the clipboard."));
+    a->setWhatsThis(tr("Copy the selection to the clipboard."));
     newAction("copybase", tr("copy with basepoint"), svgIcons::svgIcon("copy"), QKeySequence(tr("Ctrl+Shift+C", "action | copy with basepoint")), true, this, qOverload<>(&MainWindow::copyBase));
     a = newAction("cut", tr("cut"), svgIcons::svgIcon("cut"), QKeySequence::Cut, true, this, &MainWindow::cut);
-    a->setWhatsThis(tr("move the selection to the clipboard."));
+    a->setWhatsThis(tr("Move the selection to the clipboard."));
     newAction("cutbase", tr("cut with basepoint"), svgIcons::svgIcon("cut"), QKeySequence(tr("Ctrl+Shift+X", "action | cut with basepoint")), true, this, &MainWindow::cutBase);
     a = newAction("paste", tr("paste"), svgIcons::svgIcon("paste"), QKeySequence::Paste, true, this, &MainWindow::paste);
-    a->setWhatsThis(tr("paste from the clipboard."));
+    a->setWhatsThis(tr("Paste from the clipboard."));
 
     // selection
     newAction("selectall", tr("select all"), none, QKeySequence::SelectAll, true, this, &MainWindow::selectAll);
@@ -74,11 +74,10 @@ void MainWindow::initActions()
     // tools, one of them is always active
     tools = new QActionGroup(this);
     newTool("nodes", tr("nodes"), Colin::drawNode, QKeySequence(tr("Ctrl+K", "Action | drawNode")),
-            tr("Create new nodes by clicking on the designated position. "
-               "Furthermore you might use this action to split a beam "
-               "or to unite two crossing beams."));
+            tr("Click where you want a new node. "
+               "On a beam it splits the beam, on a crossing it connects both beams."));
     newTool("beams", tr("beams"), Colin::drawBeam, QKeySequence(tr("Ctrl+F", "Action | drawBeam")),
-            tr("Connect nodes with beams or simply create new beams."));
+            tr("Draw beams between nodes. Where there is no node, a new one is added."));
     newTool("supports", tr("supports"), Colin::drawSupportHV, QKeySequence(tr("Ctrl+B", "Action | drawBearing")),
             tr("Add supports to existing nodes. "
                "Click on the arrow for more options."));
@@ -88,21 +87,22 @@ void MainWindow::initActions()
             tr("Add loads to existing beams and nodes. "
                "Click on the arrow for more options."));
     newTool("move", tr("move"), Colin::drawMove, QKeySequence(),
-            tr("move nodes and loads, or the view."))
+            tr("Move nodes and loads, or the view."))
         ->setChecked(true);
     newTool("select", tr("select"), Colin::drawSelec, QKeySequence(tr("Ctrl+D", "action | select")),
-            tr("select single objects or create a selection area. "
-               "Keep Ctrl pressed to add an object to the selection."));
+            tr("Click on an object or drag a frame around several. "
+               "Keep Ctrl pressed to add to the selection."));
     newTool("zoom", tr("zoom"), Colin::drawZoomRect, QKeySequence(),
-            tr("Zoom in, zoom out, and specify visible area."));
+            tr("Zoom in, zoom out or drag a frame around the area you want to see. "
+               "Click on the arrow for more options."));
 
     connect(tools, &QActionGroup::triggered, this, &MainWindow::actionSelected);
 
     // view
     a = newAction("zoomall", tr("zoom all"), icons.icon(Colin::drawZoomAll), QKeySequence(tr("Ctrl+E", "action | zoom all")), true, this, &MainWindow::zoomAll);
-    a->setWhatsThis(tr("Adjusts the scaling of all viewports so you can see the entire structure."));
+    a->setWhatsThis(tr("Show the entire structure in all viewports."));
     a = newAction("scaleforces", tr("scale forces"), svgIcons::svgIcon("load_scale"), QKeySequence(), true);
-    a->setWhatsThis(tr("The size of forces, line loads, moments and deformations in the viewports "
+    a->setWhatsThis(tr("Change the size of forces, line loads, moments and deformations in the viewports "
                        "and of the arrows in the results at the mouse."));
     newAction("fitscales", tr("fit all scales"), icons.icon(Colin::drawZoomAll), QKeySequence(), true);
     newAction("zoomin", tr("zoom in"), icons.icon(Colin::drawZoomIn), QKeySequence::ZoomIn, true, this, &MainWindow::zoomIn);
@@ -110,25 +110,25 @@ void MainWindow::initActions()
     a = newAction("snap", tr("snap"), svgIcons::svgIcon("magnet"), QKeySequence(tr("Ctrl+U", "action | snap on-off")), true);
     a->setCheckable(true);
     a->setChecked(true);
-    a->setWhatsThis(tr("snaps to objects, to the grid and to orthogonal directions. "
+    a->setWhatsThis(tr("The mouse snaps to objects, to the grid and to orthogonal directions. "
                        "Click on the arrow for more options."));
     a = newAction("view", tr("viewports"), svgIcons::svgIcon("windows"), QKeySequence(), true);
-    a->setWhatsThis(tr("choose the visible viewports."));
+    a->setWhatsThis(tr("Choose the visible viewports."));
     newAction("allviews", tr("show all viewports"), icons.icon(Colin::drawZoomAll), QKeySequence(), true, this, [this]
               { page->viewports()->showAll(); });
 
     // calculation
     a = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
-    a->setWhatsThis(tr("calculates the support reactions, the internal forces and the displacements."));
+    a->setWhatsThis(tr("Calculate the support reactions, the internal forces and the displacements."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), svgIcons::svgIcon("autocalc"), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
             {
                 page->autoCalculate = on;
                 autoCalculate(); });
-    autoCalcA->setWhatsThis(tr("keeps the results up to date while you change the structure. Each file has its own setting."));
+    autoCalcA->setWhatsThis(tr("Keep the results up to date while you change the structure. Each file has its own setting."));
 
-    action("tree")->setWhatsThis(tr("show or hide the list of all nodes, beams and loads, and the steps of the calculation."));
+    action("tree")->setWhatsThis(tr("Show or hide the list of all nodes, beams and loads, and the steps of the calculation."));
 }
 
 void MainWindow::initMenu()

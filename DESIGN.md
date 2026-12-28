@@ -177,8 +177,8 @@ them: for light and dark, and with heavier lines in `small/`.
 
 - English, in `tr()`. Actions, menus, columns, tabs and settings are lowercase
   (`zoom all`), titles on pages start with a capital letter (`Mouse wheel`).
-- Descriptions are one or two sentences that say what the user can do. No jokes, no
-  names from the code.
+- Descriptions are one or two sentences that say what the user can do, with a capital
+  letter and a period (`Show or hide the list.`). No jokes, no names from the code.
 - One word for one thing: *support*, *hinge*, *load set*, *combination*, *cross
   section*. A quantity has a *value*, not a number. Objects are `#3`.
 - Never write a unit into a text. Colin takes a `Unit` from `unitSettings`, its

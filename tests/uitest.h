@@ -69,8 +69,9 @@ namespace uiTest
     {
         for(const act &a : shortcutSettings::instance().actions())
         {
-            const QString name = a.a->text();
+            const QString name = a.a->text(), description = a.a->whatsThis();
             QVERIFY2(name.at(0).isLower(), qPrintable(name));
+            QVERIFY2(description.isEmpty() || (description.at(0).isUpper() && description.endsWith('.')), qPrintable(description));
         }
     }
 
