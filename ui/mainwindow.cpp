@@ -376,12 +376,6 @@ void MainWindow::calculate()
 {
     Structure *tw = currentFile();
     newsLabel *news = page->news();
-    if(tw->indeterminacy() < 0)
-    {
-        news->showNews(tr("calculation failed"), "error");
-        return;
-    }
-
     Solver *w = new Solver(tw);
     connect(w, &Solver::calcFinished, news, [=, this]
             {
@@ -400,7 +394,7 @@ void MainWindow::autoCalculate()
 {
     calcPause->stop();
     Structure *tw = currentFile();
-    if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation() || tw->indeterminacy() < 0)
+    if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation())
         return;
     if(tw->node_n() > maxNodes)
         calcPause->start(); // wait for a pause

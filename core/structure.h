@@ -29,7 +29,8 @@ public:
     Structure();
 
     bool isCalculated() const;
-    bool needsCalculation() const { return calculationThread == 0; } // it was not tried since the last change
+    bool hasSteps() const { return hasSteps_; }                      // steps() is up to date, also if the structure is unstable
+    bool needsCalculation() const { return calculationThread == 0; } // none was started since the last change
 
     // nodes
 
@@ -220,6 +221,7 @@ public slots:
     void resetCals()
     {
         isCalc = false;
+        hasSteps_ = false;
         calculationThread = 0;
         steps_.movable = -1;
         emit outdated();
@@ -261,6 +263,7 @@ private:
     QList<Combination> combinations;
 
     QList<Result> results;
+    bool hasSteps_ = false;
     Steps steps_;
     QList<bool> activeCombinations; // one for every combined load set
     int currentSet;

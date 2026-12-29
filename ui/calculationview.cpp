@@ -250,18 +250,23 @@ void calculationView::build()
     balance = addFormula(QString());
     stability = addText(QString());
 
+    stepsPart = new QWidget(steps->widget());
+    section->addWidget(stepsPart);
     hint = addText(QString());
     hint->setContentsMargins(0, 24, 0, 0);
-
     resultPart = new QWidget(steps->widget());
     section->addWidget(resultPart);
     section->addStretch();
-    section = new QVBoxLayout(resultPart);
-    section->setContentsMargins(0, 0, 0, 0);
-    section->setSpacing(spacing);
 
+    const auto fill = [&](QWidget *part)
+    {
+        section = new QVBoxLayout(part);
+        section->setContentsMargins(0, 0, 0, 0);
+        section->setSpacing(spacing);
+    };
+    fill(stepsPart);
     addBeamTitle(tr("3&emsp;Stiffness of beam %1"));
-    section->addWidget(new beamSketch(resultPart));
+    section->addWidget(new beamSketch(stepsPart));
     addText(tr("The stiffness of a beam depends on its length <i>l</i>, its axial stiffness <i>EA</i> and its bending stiffness <i>EI</i>. "
                "<i>α</i> is its angle in the structure:"));
     given = addText(QString());
@@ -324,6 +329,7 @@ void calculationView::build()
     K = addMatrix(KFactor);
     K->follow(Ke);
     Ke->follow(K);
+    determinant = addText(QString());
 
     loadBox = addTitle(tr("8&emsp;Load vector of %1"), loadNames);
     connect(loadBox, &QComboBox::activated, this, &calculationView::selectLoad);
@@ -345,6 +351,7 @@ void calculationView::build()
     knownSums = addFormula(QString());
     known = addMatrix();
 
+    fill(resultPart);
     addTitle(tr("10&emsp;Solution"), nullptr, true);
     addFormula("<i>K</i> · <i>u</i> = <i>p</i> + <i>r</i>");
     splitText = addText(QString());
@@ -513,9 +520,9 @@ void calculationView::refresh()
     showDofs();
     showStability();
 
-    const bool calculated = tw->result(combination) && tw->beam_n() > 0;
+    const bool hasSteps = tw->hasSteps() && tw->beam_n() > 0, calculated = hasSteps && tw->result(combination);
     hint->setVisible(!calculated);
-    if(calculated)
+    if(hasSteps)
     {
         QStringList numbers, names, combinations;
         bool hasWeight = false;
@@ -544,12 +551,17 @@ void calculationView::refresh()
         showGlobal();
         showLoad();
         showLoadVector();
+    }
+    if(calculated)
+    {
         showVectors();
         integrals->setText(integralFormulas());
         polynoms->setText(functions());
     }
+    stepsPart->setVisible(hasSteps);
     resultPart->setVisible(calculated);
     // the parts would move to their places one after the other
+    stepsPart->layout()->activate();
     resultPart->layout()->activate();
     steps->widget()->layout()->activate();
 }
@@ -861,7 +873,7 @@ void calculationView::showStability()
         result = tr("<b>Unstable:</b> the determinant is 0. For example %1 (row %2) can move, see the arrow in the structure.").arg(globalLine(i, false).name).arg(i + 1);
     else if(tw->result(combination))
         result = tr("<b>Stable:</b> the determinant is not 0.");
-    stability->setText(n < 0 ? text : text + "<br>" + proof + (result.isEmpty() ? QString() : "<br>" + result));
+    stability->setText(text + (n < 0 ? QString() : "<br>" + proof) + (result.isEmpty() ? QString() : "<br>" + result));
 
     hint->setText(n < 0 || i >= 0 ? tr("The next steps need a stable structure.") : tr("Calculate the structure to see the next steps."));
 }
@@ -1098,6 +1110,9 @@ void calculationView::showGlobal()
                    (hasSupportSprings ? " " + tr("Springs of supports are added on the diagonal.") : QString()));
     KFormula->setText("<i>K</i> = ∑ <i>K<sub>e</sub></i>" + QString(hasSprings ? " + ∑ <i>K<sub>s</sub></i>" : ""));
     showStiffnessMatrix(K, KFactor, m, biggest);
+
+    const QString sign = tw->indeterminacy() < 0 || s.movable >= 0 ? tr("= 0: the structure is unstable") : tr("&gt; 0: the structure is stable");
+    determinant->setText(tr("Without the locked rows and columns: %1").arg("<b>det <i>K<sub>ff</sub></i> " + sign + ".</b>"));
 }
 
 struct vectorColumn
@@ -1312,23 +1327,24 @@ bool calculationView::supportsMove() const
 void calculationView::showLoadVector()
 {
     sumText->setText(tw->combination_n() == 0 ? tr("The load vector of the structure is the sum of the vectors of all loads:") : tr("The load vector of the structure is the sum of the vectors of all loads, multiplied by their factors in the combination:"));
-    sums->setText(showSum(loadVector, "p", tw->steps().loads, 0, &Result::p));
+    sums->setText(showSum(loadVector, "p", tw->steps().loads, 0));
 
     const bool move = supportsMove();
     for(QWidget *w : QList<QWidget *>{knownText, knownSums, known})
         w->setVisible(move);
     if(move)
-        knownSums->setText(showSum(known, "u", tw->steps().displacements, free_n, &Result::u));
+        knownSums->setText(showSum(known, "u", tw->steps().displacements, free_n));
 }
 
 QString calculationView::showSum(matrixView *view, const QString &symbol, const std::vector<QMap<int, double>> &ofLoads,
-                                 const int &firstRow, std::vector<double> Result::*sum) const
+                                 const int &firstRow) const
 {
     const QList<Load> loads = tw->loadsAndWeight();
     const bool force = symbol == "p";
 
     QList<vectorColumn> columns;
     QMap<int, QStringList> ofSet; // they have the same factor
+    std::vector<double> sum(dofs.size() - firstRow, 0);
     for(const int &i : actingLoads())
     {
         if(ofLoads[i].isEmpty() || ofLoads[i].lastKey() < firstRow)
@@ -1340,8 +1356,12 @@ QString calculationView::showSum(matrixView *view, const QString &symbol, const 
             ofSet[loads.at(i).set()] << name;
         }
         for(const auto &[row, value] : ofLoads[i].asKeyValueRange())
-            if(row >= firstRow)
-                columns.last().values[row - firstRow] += value;
+        {
+            if(row < firstRow)
+                continue;
+            columns.last().values[row - firstRow] += value;
+            sum[row - firstRow] += factorOf(loads.at(i).set()) * value;
+        }
     }
 
     QStringList parts;
@@ -1353,8 +1373,7 @@ QString calculationView::showSum(matrixView *view, const QString &symbol, const 
             parts << notebook::number(factorOf(set)) + " · " + (vectors.size() > 1 ? "(" + vectors.join(" + ") + ")" : vectors.first());
     }
     const QString name = notebook::symbol(symbol, force ? QString() : "s");
-    const std::vector<double> &all = tw->result(combination)->*sum;
-    columns << vectorColumn{name, force, {all.begin() + firstRow, all.end()}};
+    columns << vectorColumn{name, force, sum};
     view->setMatrix(vectors(columns, globalLines(force).mid(firstRow)));
     return name + " = " + (parts.isEmpty() ? "0" : parts.join(" + "));
 }

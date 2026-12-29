@@ -138,7 +138,8 @@ void Solver::writeBack()
         deleteLater();
         return;
     }
-    if(!success)
+    tw->hasSteps_ = true;
+    if(!success || tw->indeterminacy() < 0) // a rounding error can hide that it is unstable
     {
         tw->steps_ = std::move(steps);
         tw->emitSelectionChanged();

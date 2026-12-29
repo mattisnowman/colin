@@ -69,7 +69,7 @@ private:
     void showLoadVector();
     // adds the vectors of all loads from this row on. Returns the equation
     QString showSum(matrixView *view, const QString &symbol, const std::vector<QMap<int, double>> &ofLoads,
-                    const int &firstRow, std::vector<double> Result::*sum) const;
+                    const int &firstRow) const;
     void showGlobal();
     void showVectors();
     QString integralFormulas() const;
@@ -90,8 +90,9 @@ private:
     QLabel *dofCount;
     matrixView *dofNumbers, *beamEnds;
     QLabel *balance, *stability;
-    QLabel *hint;        // instead of the results
-    QWidget *resultPart; // everything that needs a calculation
+    QWidget *stepsPart;  // up to the equations, also of an unstable structure
+    QLabel *hint;        // instead of the parts that are missing
+    QWidget *resultPart; // the solution
     QStringListModel *beamNumbers, *loadNames, *combinationNames;
     QList<QComboBox *> beamBoxes, combinationBoxes; // in the titles
     QList<QLabel *> dashes;                         // in front of the combinations
@@ -100,7 +101,7 @@ private:
     QList<QWidget *> springParts; // only if the beam has springs
     QLabel *given;
     QLabel *movement, *transformed;
-    QLabel *noSprings, *springValues, *KText, *KFormula;
+    QLabel *noSprings, *springValues, *KText, *KFormula, *determinant;
     QLabel *kFactor, *KeFactor, *KsFactor, *KFactor; // behind the matrix
     matrixView *kSymbols, *k, *A, *Ke, *ks, *As, *Ks, *K, *endLoads, *moved, *nodeLoads, *loadVector, *known, *freeRows, *supportRows, *forces;
     QLabel *integrals, *polynoms;

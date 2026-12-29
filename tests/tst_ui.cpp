@@ -190,6 +190,14 @@ private:
         QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, cell.center());
     }
 
+    // the calculation page
+    bool shows(const QString &text) const
+    {
+        const auto labels = page()->sideBar()->widget(1)->findChildren<QLabel *>();
+        return std::any_of(labels.begin(), labels.end(), [&](const QLabel *label)
+                           { return label->isVisible() && label->text().contains(text); });
+    }
+
 private slots:
     void initTestCase()
     {
@@ -915,6 +923,17 @@ private slots:
         const QImage both = picture(Colin::support);
         QVERIFY(both != none);
         QVERIFY(both != one);
+    }
+
+    void stepsOfAnUnstableStructure()
+    {
+        draw("beams", {{0, 2}, {4, 2}});
+        Structure *tw = page()->doc()->structure();
+        page()->sideBar()->setCurrentIndex(1);
+        tw->setSupport(0, Support(Colin::drawSupportHV));
+        QTRY_VERIFY(shows("Global stiffness matrix") && !shows("Solution"));
+        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        QTRY_VERIFY(shows("Global stiffness matrix") && shows("Solution"));
     }
 
     void copyResults()
