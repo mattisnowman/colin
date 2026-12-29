@@ -24,6 +24,11 @@ public:
         setCursor(Qt::ArrowCursor);
         hide();
         drawing->installEventFilter(this);
+        pause.setSingleShot(true);
+        connect(&pause, &QTimer::timeout, this, [this]
+                {
+                    if(news.isEmpty())
+                        hide(); });
     }
 
     void setNews(const QStringList &n)
@@ -45,10 +50,7 @@ public:
         setText((QStringList("<b>" + title + "</b>") + news).join("<br>"));
         place();
         show();
-        QTimer::singleShot(4000, this, [this]
-                           {
-                               if(news.isEmpty())
-                                   hide(); });
+        pause.start(4000);
     }
 
 protected:
@@ -89,6 +91,7 @@ private:
 
     QStringList news;
     QString icon;
+    QTimer pause; // until the title disappears
 };
 
 #endif // NEWSLABEL_H
