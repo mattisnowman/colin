@@ -925,6 +925,33 @@ private slots:
         QVERIFY(both != one);
     }
 
+    void secondOrderTheory()
+    {
+        draw("beams", {{0, 2}, {4, 2}});
+        Structure *tw = page()->doc()->structure();
+        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        tw->addLoad(Load(Load::nodeLoad, 1, -1e6, 1e3, 0, -1));
+        QTRY_VERIFY(tw->isCalculated());
+        const double first = tw->mMax();
+
+        trigger("autocalculate"); // off, the switch calculates anyway
+        panelButton("calculate", "second-order theory")->click();
+        QTRY_VERIFY(tw->isCalculated());
+        QVERIFY(tw->mMax() > first);
+        QVERIFY(page()->news()->isVisible() && page()->news()->text().contains("<sub>cr</sub>"));
+
+        trigger("undo"); // it belongs to the file
+        QTRY_VERIFY(tw->isCalculated());
+        QCOMPARE(tw->mMax(), first);
+        QVERIFY(!shortcutSettings::instance().action("secondorder")->isChecked());
+        trigger("redo");
+        trigger("autocalculate");
+
+        page()->sideBar()->setCurrentIndex(1);
+        tw->setLoadValue(0, Load::X, -1e7); // it buckles
+        QTRY_VERIFY(!tw->isCalculated() && shows("≤ 1") && !shows("Solution"));
+    }
+
     void stepsOfAnUnstableStructure()
     {
         draw("beams", {{0, 2}, {4, 2}});
