@@ -4,6 +4,7 @@
 #define RESULTS_H
 
 #include <cmath>
+#include <memory>
 #include <vector>
 #include <QHash>
 #include <QList>
@@ -21,27 +22,67 @@ public:
     double ax, az, am; // support reactions
 };
 
-class BeamResult
+// both ends of a beam in its own coordinate system: s = k * v + s0
+struct BeamEnds
 {
-public:
-    polynom<2> N;
-    polynom<2> Q;
-    polynom<3> M;
-    polynom<3> u;
-    polynom<4> phi;
-    polynom<5> w;
-
-    // at both ends in the beam's coordinate system: s = k * v + s0
     double v[6];
     double s0[6];
     double s[6];
+};
+
+/* The internal forces and displacements along a beam */
+class BeamResult
+{
+public:
+    explicit BeamResult(const BeamEnds &ends) :
+        ends(ends) {}
+    virtual ~BeamResult() = default;
+
+    virtual double N(const double &x) const = 0;
+    virtual double Q(const double &x) const = 0;
+    virtual double M(const double &x) const = 0;
+    virtual double u(const double &x) const = 0;
+    virtual double phi(const double &x) const = 0;
+    virtual double w(const double &x) const = 0;
+
+    using function = double (BeamResult::*)(const double &x) const;
+    // the biggest absolute value of N, Q or M between 0 and l
+    double maxAbs(function f, const QList<double> &extremes, const double &l) const
+    {
+        double m = qMax(fabs((this->*f)(0)), fabs((this->*f)(l)));
+        for(const double &x : extremes)
+            if(x > 0 && x < l)
+                m = qMax(m, fabs((this->*f)(x)));
+        return m;
+    }
+
+    BeamEnds ends;
+    QList<double> extremesN, extremesQ, extremesM; // where there is a maximum or a minimum, also outside of the beam
+};
+
+class FirstOrderResult : public BeamResult
+{
+public:
+    using BeamResult::BeamResult;
+
+    double N(const double &x) const override { return N_(x); }
+    double Q(const double &x) const override { return Q_(x); }
+    double M(const double &x) const override { return M_(x); }
+    double u(const double &x) const override { return u_(x); }
+    double phi(const double &x) const override { return phi_(x); }
+    double w(const double &x) const override { return w_(x); }
+
+    polynom<2> N_, Q_;
+    polynom<3> M_, u_;
+    polynom<4> phi_;
+    polynom<5> w_;
 };
 
 class Result
 {
 public:
     QVector<NodeResult> nodes;
-    QVector<BeamResult> beams;
+    QVector<std::shared_ptr<const BeamResult>> beams;
 
     // in the order of Steps::dofs: K * u = p + r
     std::vector<double> u;

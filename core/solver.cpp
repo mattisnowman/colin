@@ -192,14 +192,13 @@ void Solver::writeResultsNodes(Result *result)
 
 void Solver::writeResultsBeams(Result *r)
 {
-    r->beams.resize(beam_n);
+    r->beams.clear();
     for(int n = 0; n < beam_n; n++)
     {
         const BeamSteps &e = steps.beams[n];
-        const Beam &b = beams[n];
-        BeamResult &br = r->beams[n];
-        double *v = br.v;
-        double *s = br.s;
+        BeamEnds ends;
+        double *v = ends.v;
+        double *s = ends.s;
 
         // end displacements v = A * d, d are the element DOFs, see make_k()
         for(int j = 0; j < 6; j++)
@@ -213,46 +212,59 @@ void Solver::writeResultsBeams(Result *r)
         // end forces s = k * v + s0
         for(int i = 0; i < 6; i++)
         {
-            br.s0[i] = s[i] = s0[6 * n + i];
+            ends.s0[i] = s[i] = s0[6 * n + i];
             for(int j = 0; j < 6; j++)
                 s[i] += e.k[i][j] * v[j];
         }
 
-        // section forces at the left end
-        const double N0 = -s[0];
-        const double Q0 = -s[1];
-        const double M0 = -s[2];
+        const std::shared_ptr<const BeamResult> br = beamResult(n, ends);
+        r->beams.append(br);
 
-        const double u0 = v[0];
-        const double w0 = v[1];
-        const double p0 = v[2];
+        const double l = beams[n].l();
+        globalMMax = qMax(globalMMax, br->maxAbs(&BeamResult::M, br->extremesM, l));
+        globalPMax = qMax(globalPMax, br->maxAbs(&BeamResult::N, br->extremesN, l));
+        globalPMax = qMax(globalPMax, br->maxAbs(&BeamResult::Q, br->extremesQ, l));
 
-        br.N = px[n] * DiffOp::dx * (-1) + N0;
-
-        br.u = (br.N * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, dT[n] * b.aT(), 0);
-
-        br.Q = pz[n] * DiffOp::dx * (-1) + Q0;
-
-        br.M = br.Q * DiffOp::dx + M0;
-
-        br.phi = (br.M * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -dTz[n] * b.aT(), 0);
-
-        br.w = br.phi * DiffOp::dx + w0;
-
-        br.N.calcMax();
-        br.Q.calcMax();
-        br.M.calcMax();
-
-        const double l = b.l();
-        globalMMax = qMax(globalMMax, br.M.maxAbs(l));
-        globalPMax = qMax(globalPMax, br.N.maxAbs(l));
-        globalPMax = qMax(globalPMax, br.Q.maxAbs(l));
-
-        globalUMax = qMax(globalUMax, fabs(br.w(l / 4.)));
-        globalUMax = qMax(globalUMax, fabs(br.w(l / 2.)));
-        globalUMax = qMax(globalUMax, fabs(br.w(l * 3. / 4.)));
-        globalUMax = qMax(globalUMax, fabs(br.w(l)));
+        globalUMax = qMax(globalUMax, fabs(br->w(l / 4.)));
+        globalUMax = qMax(globalUMax, fabs(br->w(l / 2.)));
+        globalUMax = qMax(globalUMax, fabs(br->w(l * 3. / 4.)));
+        globalUMax = qMax(globalUMax, fabs(br->w(l)));
     }
+}
+
+std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends) const
+{
+    const Beam &b = beams[n];
+    const auto br = std::make_shared<FirstOrderResult>(ends);
+
+    // section forces at the left end
+    const double N0 = -ends.s[0];
+    const double Q0 = -ends.s[1];
+    const double M0 = -ends.s[2];
+
+    const double u0 = ends.v[0];
+    const double w0 = ends.v[1];
+    const double p0 = ends.v[2];
+
+    br->N_ = px[n] * DiffOp::dx * (-1) + N0;
+
+    br->u_ = (br->N_ * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, dT[n] * b.aT(), 0);
+
+    br->Q_ = pz[n] * DiffOp::dx * (-1) + Q0;
+
+    br->M_ = br->Q_ * DiffOp::dx + M0;
+
+    br->phi_ = (br->M_ * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -dTz[n] * b.aT(), 0);
+
+    br->w_ = br->phi_ * DiffOp::dx + w0;
+
+    br->N_.calcMax();
+    br->Q_.calcMax();
+    br->M_.calcMax();
+    br->extremesN = {br->N_.max(0)};
+    br->extremesQ = {br->Q_.max(0)};
+    br->extremesM = {br->M_.max(0), br->M_.max(1)};
+    return br;
 }
 
 void Solver::u_formal()

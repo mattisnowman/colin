@@ -83,8 +83,8 @@ static table beamTable(const Structure &tw)
         QList<section> sections;
         for(int k = 0; k < results.size(); k++)
         {
-            const BeamResult &b = results.at(k)->beams.at(i);
-            for(const double &x : {0., l, b.N.max(0), b.Q.max(0), b.M.max(0), b.M.max(1)})
+            const BeamResult &b = *results.at(k)->beams.at(i);
+            for(const double &x : QList<double>{0, l} + b.extremesN + b.extremesQ + b.extremesM)
                 if(x >= 0 && x <= l)
                     sections.append({x, {b.N(x), b.Q(x), b.M(x)}, combinationNames(tw).at(k)});
         }

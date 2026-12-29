@@ -113,8 +113,7 @@ private:
     QList<const Result *> results;
 
     // the N, Q or M lines of a beam, one for every active combination
-    template <class P>
-    void drawDiagram(const QList<P> &f, const int &max_n, const QColor &cp, const QColor &cm,
+    void drawDiagram(const int &i, BeamResult::function f, QList<double> BeamResult::*extremes, const QColor &cp, const QColor &cm,
                      const double &l, const double &scale, const Unit &unit);
 
     void toBeam(const Beam &s);

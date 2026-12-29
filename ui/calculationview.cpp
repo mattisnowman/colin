@@ -1394,23 +1394,23 @@ void calculationView::showVectors()
     supportRows->setMatrix(vectors(locked, globalLines(false).mid(free_n)));
     supportRows->setVisible(free_n < int(dofs.size())); // there can be only springs
 
-    const BeamResult &b = r.beams.at(beam);
-    const bool isLoaded = std::any_of(b.s0, b.s0 + 6, [](double force)
+    const BeamResult &b = *r.beams.at(beam);
+    const bool isLoaded = std::any_of(b.ends.s0, b.ends.s0 + 6, [](double force)
                                       { return force != 0; });
     endText->setText(tr("The stiffness matrix <i>k</i> from section 3 gives the forces at the ends") +
                      (isLoaded ? ". " + tr("The loads between the nodes were replaced by the forces <i>f</i> (see section 8). "
                                            "These do not really act at the ends, so they are subtracted:")
                                : ":"));
     endFormula->setText("<i>s</i> = <i>k</i> · <i>v</i>" + QString(isLoaded ? " − <i>f</i>" : ""));
-    QList<vectorColumn> ends = {{notebook::symbol("v"), false, {b.v, b.v + 6}}};
+    QList<vectorColumn> ends = {{notebook::symbol("v"), false, {b.ends.v, b.ends.v + 6}}};
     if(isLoaded)
     {
         std::vector<double> f(6);
         for(int j = 0; j < 6; j++)
-            f[j] = -b.s0[j];
+            f[j] = -b.ends.s0[j];
         ends << vectorColumn{notebook::symbol("f"), true, f};
     }
-    ends << vectorColumn{notebook::symbol("s"), true, {b.s, b.s + 6}};
+    ends << vectorColumn{notebook::symbol("s"), true, {b.ends.s, b.ends.s + 6}};
     forces->setMatrix(vectors(ends, beamLines(false, beam)));
 }
 
@@ -1436,7 +1436,7 @@ static QString polynomText(const polynom<T> &f, const double &l, const Unit &uni
     return (s.isEmpty() ? "0" : s) + " " + unit.name;
 }
 
-// as in Solver::writeResultsBeams()
+// as in Solver::beamResult()
 QString calculationView::integralFormulas() const
 {
     bool warmer = false, bent = false;
@@ -1466,13 +1466,13 @@ QString calculationView::integralFormulas() const
 
 QString calculationView::functions() const
 {
-    const BeamResult &b = tw->result(combination)->beams.at(beam);
+    const FirstOrderResult &b = dynamic_cast<const FirstOrderResult &>(*tw->result(combination)->beams.at(beam));
     const double l = tw->beam(beam).l();
-    return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N, l, forceUnit()),
-                        "<i>u</i>(<i>x</i>) = " + polynomText(b.u, l, {"m"}),
-                        "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q, l, forceUnit()),
-                        "<i>M</i>(<i>x</i>) = " + polynomText(b.M, l, forceUnit().with("m")),
-                        "<i>φ</i>(<i>x</i>) = " + polynomText(b.phi, l, {"rad", -1}), // the solver has the slope of w
-                        "<i>w</i>(<i>x</i>) = " + polynomText(b.w, l, {"m"})})
+    return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N_, l, forceUnit()),
+                        "<i>u</i>(<i>x</i>) = " + polynomText(b.u_, l, {"m"}),
+                        "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q_, l, forceUnit()),
+                        "<i>M</i>(<i>x</i>) = " + polynomText(b.M_, l, forceUnit().with("m")),
+                        "<i>φ</i>(<i>x</i>) = " + polynomText(b.phi_, l, {"rad", -1}), // the solver has the slope of w
+                        "<i>w</i>(<i>x</i>) = " + polynomText(b.w_, l, {"m"})})
         .join("<br>");
 }

@@ -125,16 +125,6 @@ public:
 
     void inline calcMax() {}
 
-    // the biggest absolute value between 0 and l, needs calcMax()
-    double maxAbs(const double &l) const
-    {
-        double m = qMax(fabs((*this)(0)), fabs((*this)(l)));
-        for(const double &x : max_)
-            if(x > 0 && x < l)
-                m = qMax(m, fabs((*this)(x)));
-        return m;
-    }
-
     double a[T + 1];
     double max_[T < 2 ? 0 : T - 1];
 };

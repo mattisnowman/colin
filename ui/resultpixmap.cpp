@@ -210,7 +210,7 @@ static void writeForces(QPainter *p, const Structure *tw, const QString &where, 
 {
     writeValues(p, tw, where, forceUnits(), 'f', [=](const Result &r) -> std::array<double, 3>
                 {
-                    const BeamResult &b = r.beams.at(beam);
+                    const BeamResult &b = *r.beams.at(beam);
                     return {b.N(x), b.Q(x), b.M(x)}; });
 }
 
@@ -399,7 +399,7 @@ static void paintNode(QPainter *p, const Structure *tw, const int &node, const Q
     {
         foreach(int nr, beams.keys())
         {
-            const BeamResult &b = r->beams.at(nr);
+            const BeamResult &b = *r->beams.at(nr);
             const double x = endAt(tw, nr, node);
             s.addForce(b.N(x));
             s.addForce(b.Q(x));
@@ -430,7 +430,7 @@ static void paintNode(QPainter *p, const Structure *tw, const int &node, const Q
         p->rotate(beams.value(nr) * 180 / M_PI);
         for(const Result *r : tw->activeResults())
         {
-            const BeamResult &b = r->beams.at(nr);
+            const BeamResult &b = *r->beams.at(nr);
             drawForces(p, s, b.N(x), b.Q(x), b.M(x) * (isLeft ? 1 : -1), NStart, QStart, 0, MRad);
         }
         p->restore();
@@ -502,11 +502,11 @@ static void paintBeam(QPainter *p, const Structure *tw, const int &beam, const d
     arrowScale s(tw->scaleResults());
     for(const Result *r : tw->activeResults())
     {
-        const BeamResult &b = r->beams.at(beam);
+        const BeamResult &b = *r->beams.at(beam);
         const double l = tw->beam(beam).l();
-        s.addForce(b.N.maxAbs(l));
-        s.addForce(b.Q.maxAbs(l));
-        s.addMoment(b.M.maxAbs(l));
+        s.addForce(b.maxAbs(&BeamResult::N, b.extremesN, l));
+        s.addForce(b.maxAbs(&BeamResult::Q, b.extremesQ, l));
+        s.addMoment(b.maxAbs(&BeamResult::M, b.extremesM, l));
     }
 
     // both sides of the cut
@@ -521,7 +521,7 @@ static void paintBeam(QPainter *p, const Structure *tw, const int &beam, const d
         p->drawPath(cut);
         for(const Result *r : tw->activeResults())
         {
-            const BeamResult &b = r->beams.at(beam);
+            const BeamResult &b = *r->beams.at(beam);
             drawForces(p, s, b.N(x), b.Q(x), b.M(x) * (i == 0 ? 1 : -1), NStart, QStart, MStart, MRad);
         }
         p->restore();
@@ -534,7 +534,7 @@ static void writeBeam(QPainter *p, const Structure *tw, const int &beam, const d
     writeForces(p, tw, "", beam, x);
     writeDeformation(p, tw, [=](const Result &r) -> std::array<double, 3>
                      {
-                         const BeamResult &b = r.beams.at(beam);
+                         const BeamResult &b = *r.beams.at(beam);
                          return {b.u(x), b.w(x), b.phi(x)}; });
 }
 

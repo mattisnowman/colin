@@ -29,6 +29,8 @@ public slots:
     void writeBack();
 
 private:
+    std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends) const;
+
     const inline Node &node(const int &i) const { return nodes[i]; }
     const inline Beam &beam(const int &i) const { return beams[i]; }
     const inline Load &load(const int &i) const { return loads[i]; }

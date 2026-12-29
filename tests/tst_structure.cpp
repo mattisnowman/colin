@@ -142,7 +142,7 @@ public:
 
     // of the first active combination
     const NodeResult &nodeResult(int n) const { return tw.activeResults().first()->nodes.at(n); }
-    const BeamResult &beamResult(int n) const { return tw.activeResults().first()->beams.at(n); }
+    const BeamResult &beamResult(int n) const { return *tw.activeResults().first()->beams.at(n); }
     vec displacement(int n) const { return vec(nodeResult(n).u, nodeResult(n).w, nodeResult(n).phi).to(rot); }
     vec reaction(int n) const { return vec(nodeResult(n).ax, nodeResult(n).az, nodeResult(n).am).to(rot); }
     QVector<double> functions(int beam) const { return ::functions(beamResult(beam), tw.beam(beam).l()); }
@@ -795,7 +795,7 @@ void tst_structure::compareJointsAndSupports(Load::form typ, vec load, int joint
     if(mechanism)
         return;
 
-    const BeamResult &b = withJoints.beamResult(0);
+    const FirstOrderResult &b = dynamic_cast<const FirstOrderResult &>(withJoints.beamResult(0));
     QVERIFY(difference(withJoints.functions(0), withSupports.functions(0)) < 1e-8);
 
     // Both could be wrong in the same way. The results are the exact solution if
@@ -818,12 +818,12 @@ void tst_structure::compareJointsAndSupports(Load::form typ, vec load, int joint
     const Load shape(typ, 0, 0, 0, 0);
     for(const double x : {0., l / 2, l})
     {
-        NEAR((b.N / DiffOp::dx)(x), -load.x * shape.p(x / l), FORCE);
-        NEAR((b.Q / DiffOp::dx)(x), -load.z * shape.p(x / l), FORCE);
-        NEAR((b.M / DiffOp::dx)(x), b.Q(x), FORCE);
-        NEAR((b.u / DiffOp::dx)(x), b.N(x) / EA + eps, LENGTH);
-        NEAR((b.phi / DiffOp::dx)(x), -b.M(x) / EI - kappa, LENGTH);
-        NEAR((b.w / DiffOp::dx)(x), b.phi(x), LENGTH);
+        NEAR((b.N_ / DiffOp::dx)(x), -load.x * shape.p(x / l), FORCE);
+        NEAR((b.Q_ / DiffOp::dx)(x), -load.z * shape.p(x / l), FORCE);
+        NEAR((b.M_ / DiffOp::dx)(x), b.Q(x), FORCE);
+        NEAR((b.u_ / DiffOp::dx)(x), b.N(x) / EA + eps, LENGTH);
+        NEAR((b.phi_ / DiffOp::dx)(x), -b.M(x) / EI - kappa, LENGTH);
+        NEAR((b.w_ / DiffOp::dx)(x), b.phi(x), LENGTH);
     }
 }
 
@@ -1261,7 +1261,7 @@ void tst_structure::checkResults(const Structure &tw)
     for(int i = 0; i < tw.beam_n(); i++)
     {
         const Beam &b = tw.beam(i);
-        const BeamResult &res = results.beams.at(i);
+        const BeamResult &res = *results.beams.at(i);
         for(const bool right : {false, true})
         {
             const double x = right ? b.l() : 0, side = right ? -1 : 1;
@@ -1524,7 +1524,7 @@ void tst_structure::steps()
         for(int n = 0; n < s.tw.beam_n(); n++)
             for(int a = 0; a < 12; a++)
                 for(int j = 0; j < 6 && steps.beams[n].dof[a] >= 0; j++)
-                    onBeams[steps.beams[n].dof[a]] += steps.beams[n].A[j][a] * res.beams.at(n).s0[j];
+                    onBeams[steps.beams[n].dof[a]] += steps.beams[n].A[j][a] * res.beams.at(n)->ends.s0[j];
         for(int i = 0; i < size; i++)
             NEAR(onBeams[i], 0, FORCE);
         for(int i = 0; i < size; i++)
@@ -1534,17 +1534,17 @@ void tst_structure::steps()
         for(int n = 0; n < s.tw.beam_n(); n++)
         {
             const Beam &b = s.tw.beam(n);
-            const BeamResult &r = res.beams.at(n);
+            const BeamResult &r = *res.beams.at(n);
             const double ends[] = {-r.N(0), -r.Q(0), -r.M(0), r.N(b.l()), r.Q(b.l()), r.M(b.l())};
             const double displacements[] = {r.u(0), r.w(0), -r.phi(0), r.u(b.l()), r.w(b.l()), -r.phi(b.l())}; // it is the slope of w
             for(int i = 0; i < 6; i++)
             {
-                NEAR(r.s[i], ends[i], FORCE);
-                NEAR(r.v[i], displacements[i], LENGTH);
-                double sum = r.s0[i];
+                NEAR(r.ends.s[i], ends[i], FORCE);
+                NEAR(r.ends.v[i], displacements[i], LENGTH);
+                double sum = r.ends.s0[i];
                 for(int j = 0; j < 6; j++)
-                    sum += steps.beams[n].k[i][j] * r.v[j];
-                NEAR(sum, r.s[i], FORCE);
+                    sum += steps.beams[n].k[i][j] * r.ends.v[j];
+                NEAR(sum, r.ends.s[i], FORCE);
             }
 
             // the loads one by one
@@ -1553,7 +1553,7 @@ void tst_structure::steps()
                 if(ld.isOnBeam() && ld.at() == n)
                     addClampedForces(b, ld, sum);
             for(int i = 0; i < 6; i++)
-                NEAR(sum[i], r.s0[i], FORCE);
+                NEAR(sum[i], r.ends.s0[i], FORCE);
         }
     }
 }
@@ -1578,7 +1578,7 @@ void tst_structure::springMatrix()
 
     const Beam &beam = s.tw.beam(0);
     const BeamSteps &e = s.tw.steps().beams[0];
-    const BeamResult &r = s.tw.activeResults().at(0)->beams.at(0);
+    const BeamResult &r = *s.tw.activeResults().at(0)->beams.at(0);
     double Ks[12][12] = {};
     for(int j = 0; j < 6; j++)
     {
@@ -1600,8 +1600,8 @@ void tst_structure::springMatrix()
         const double sn = sin(beam.angle()), cs = cos(beam.angle());
         const NodeResult &d = s.nodeResult(j < 3 ? a : b);
         const double ofNode[] = {cs * d.u + sn * d.w, -sn * d.u + cs * d.w, d.phi};
-        NEAR(r.s[j], c * (ofNode[j % 3] - r.v[j]), FORCE);
-        QVERIFY(fabs(r.s[j]) > 1);
+        NEAR(r.ends.s[j], c * (ofNode[j % 3] - r.ends.v[j]), FORCE);
+        QVERIFY(fabs(r.ends.s[j]) > 1);
     }
     for(int x = 0; x < 12; x++)
         for(int y = 0; y < 12; y++)
