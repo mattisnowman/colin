@@ -35,10 +35,12 @@ namespace uiTest
         QVERIFY(QTest::qWaitForWindowActive(window));
     }
 
-    inline void drag(QWidget *widget, const QPoint &start, const QPoint &end)
+    inline void drag(QWidget *widget, const QPoint &start, const QPoint &end, bool escape = false)
     {
         QTest::mousePress(widget, Qt::LeftButton, {}, start);
         QTest::mouseMove(widget, (start + end) / 2);
+        if(escape)
+            QTest::keyClick(widget->window()->windowHandle(), Qt::Key_Escape);
         QTest::mouseMove(widget, end);
         QTest::mouseRelease(widget, Qt::LeftButton, {}, end);
     }

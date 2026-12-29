@@ -25,6 +25,8 @@ protected:
     void prepare(filePage *file) override;
     void showsOther() override;
     void opened() override;
+    bool cancelStarted() override { return page->view()->escape(); }
+    void deselectAll() override { page->doc()->select({}); }
 
 private:
     template <typename Slot>
@@ -51,7 +53,6 @@ private:
     void applySwitches();    // to the current file
     void holdShift(bool on); // draws holes instead of areas and the other way round
     void actualize();        // the actions
-    void cancel();
     void aboutMe();
 
     sWidget *settings;

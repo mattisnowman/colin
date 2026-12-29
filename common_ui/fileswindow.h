@@ -109,6 +109,21 @@ protected:
     virtual void prepare(FilePage *) = 0; // a new one
     virtual void showsOther() = 0;        // file or page
     virtual void opened() = 0;            // the current file, shows all of it
+    virtual bool cancelStarted() = 0;     // e.g. a shape with only one point, false if there is nothing
+    virtual void deselectAll() = 0;
+
+    // Esc cancels what was started, then ends the tool, then removes the selection
+    void keyPressEvent(QKeyEvent *e) override
+    {
+        if(e->key() != Qt::Key_Escape || !showsFile())
+            programWindow::keyPressEvent(e);
+        else if(cancelStarted())
+            return;
+        else if(action("move")->isChecked())
+            deselectAll();
+        else
+            action("move")->trigger();
+    }
 
     QMenu *newFileMenu(const QStringList &others)
     {

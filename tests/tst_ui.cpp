@@ -50,10 +50,10 @@ private:
     const QStringList snaps = {"grid", "nodes", "crossings", "middle of beams", "beams", "orthogonal", "orthogonal to beams"};
     void setSnap(const QString &to, bool on) const { uiTest::setSnap(window, shortcutSettings::instance().action("snap"), to, on); }
 
-    void drag(const QPointF &from, const QPointF &to) // meters
+    void drag(const QPointF &from, const QPointF &to, bool escape = false) // meters
     {
         const QTransform toPixels = view()->globalMatrix();
-        uiTest::drag(view(), toPixels.map(from).toPoint(), toPixels.map(to).toPoint());
+        uiTest::drag(view(), toPixels.map(from).toPoint(), toPixels.map(to).toPoint(), escape);
     }
 
     void draw(const QString &tool, const QList<QPointF> &clicks)
@@ -660,6 +660,13 @@ private slots:
         uiTest::pressKey(Qt::Key_Escape);
         QCOMPARE(structure().load(0).Pz(), 10000.);
         QCOMPARE(structure().load(1).Pz(), 20000.);
+    }
+
+    void escapeWhileDragging()
+    {
+        draw("beams", {{0, 2}, {4, 2}});
+        drag({4, 2}, {5, 3}, true);
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));
     }
 
     void useTree()

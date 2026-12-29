@@ -24,13 +24,14 @@ class MainWindow : public filesWindow<document, filePage>
 public:
     MainWindow(QWidget *parent = 0);
 
-    void keyPressEvent(QKeyEvent *e) override;
     void saveSettings() const override;
 
 protected:
     void prepare(filePage *file) override;
     void showsOther() override;
     void opened() override;
+    bool cancelStarted() override;
+    void deselectAll() override;
 
 private:
     void init();
@@ -60,7 +61,6 @@ public slots:
 
     void selectAll();
     void invertSelection();
-    void deselectAll();
 
     void zoomAll();
 

@@ -128,9 +128,6 @@ void termoValueWidget::keyPressEvent(QKeyEvent *e)
     case Qt::Key_Return:
         finish();
         break;
-    case Qt::Key_Escape:
-        deleteLater();
-        break;
     default:
         e->ignore();
     }

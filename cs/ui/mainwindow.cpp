@@ -107,17 +107,6 @@ void MainWindow::initActions()
               { page->view()->zoomOut(); });
 }
 
-// the last thing the user started, the tool, and the selection
-void MainWindow::cancel()
-{
-    if(page->view()->escape())
-        return;
-    if(action("move")->isChecked())
-        page->doc()->select({});
-    else
-        action("move")->trigger();
-}
-
 void MainWindow::initMenu()
 {
     newFileMenu({"", "save", "saveas", "", "closetab", "quit"});
@@ -163,9 +152,7 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
 {
     if(e->key() == Qt::Key_Shift)
         holdShift(true);
-    else if(e->key() == Qt::Key_Escape && showsFile())
-        cancel();
-    QMainWindow::keyPressEvent(e);
+    filesWindow::keyPressEvent(e);
 }
 
 void MainWindow::keyReleaseEvent(QKeyEvent *e)

@@ -245,27 +245,19 @@ void MainWindow::initToolBar()
     addPanel("view", views, QToolButton::InstantPopup);
 }
 
-void MainWindow::keyPressEvent(QKeyEvent *e)
+bool MainWindow::cancelStarted()
 {
-    if(!currentFile() || e->key() != Qt::Key_Escape)
-    {
-        QMainWindow::keyPressEvent(e);
-        return;
-    }
-
-    Structure *tw = currentFile();
+    const Structure *tw = currentFile();
+    const bool isMoving = tw->isMoving();
     if(viewPortSettings::instance().toClip() != Colin::noRequest)
         viewport::removeToPaste();
-    else if(viewPortSettings::instance().toDraw() == Colin::drawMove)
-        tw->deselectAll();
-    else if(tw->lastObjectNode() != -1 || tw->lastObjectBeam() != -1) // the first of two clicks
-    {
-        tw->setlastObjectNode(-1);
-        tw->setlastObjectBeam(-1);
-        page->viewports()->repaintyourChildren();
-    }
+    else if(tw->lastObjectNode() != -1 || tw->lastObjectBeam() != -1 || QApplication::mouseButtons() != Qt::NoButton)
+        tools->checkedAction()->trigger(); // starts again
     else
-        action("move")->trigger();
+        return false;
+    if(isMoving)
+        undo.undo(); // the object goes back
+    return true;
 }
 
 Structure *MainWindow::currentFile() const

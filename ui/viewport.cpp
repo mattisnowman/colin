@@ -892,6 +892,10 @@ void viewport::translate(const QPoint &p)
 
 void viewport::setDrawCursor(Colin::Action a)
 {
+    if(lastMouseButtons == Qt::LeftButton && movingObject != catcher::CatchedNothing)
+        endMove();
+    lastMouseButtons = Qt::NoButton;
+
     if(a == Colin::drawMove)
     {
         setCursor(QCursor(Qt::OpenHandCursor));
