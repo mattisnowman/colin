@@ -3,6 +3,7 @@
 #ifndef RESULTS_H
 #define RESULTS_H
 
+#include <array>
 #include <cmath>
 #include <memory>
 #include <vector>
@@ -157,6 +158,7 @@ public:
     double roundingError = 0;                     // of the elements of K
     std::vector<QMap<int, double>> loads;         // the rows of p of every load, in the order of Structure::loadsAndWeight()
     std::vector<QMap<int, double>> displacements; // the same for the forced ones of the supports, also behind their springs
+    std::vector<std::array<double, 6>> clamped;   // the forces of every load at the ends of its beam, if they are clamped: N, Q and M
 };
 
 // 0 if only a rounding error is left of numbers of this size

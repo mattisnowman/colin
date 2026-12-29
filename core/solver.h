@@ -10,8 +10,6 @@
 
 // a distributed load in the beam's coordinate system
 QPointF loadAlongBeam(const Beam &b, const Load &ld);
-// adds the forces at both ends of the clamped beam: N, Q and M
-void addClampedForces(const Beam &b, const Load &ld, double s[6]);
 
 // of one combination
 struct LoadVector
@@ -66,8 +64,9 @@ private:
     void u_formal();
     quadmatrix<double> make_k(Steps &steps) const;
     void make_loads(Steps &steps) const;
+    std::array<double, 6> clampedForces(const Load &ld) const; // see Steps::clamped
     LoadVector make_p(const Steps &steps, const std::vector<double> &combination) const;
-    std::vector<BeamLoad> make_s0(const std::vector<double> &combination) const;
+    std::vector<BeamLoad> make_s0(const Steps &steps, const std::vector<double> &combination) const;
 
     void writeResultsNodes(Result *result, const std::vector<double> &forcedU);
     void writeResultsBeams(Result *r, const Steps &steps, const std::vector<BeamLoad> &beamLoads);

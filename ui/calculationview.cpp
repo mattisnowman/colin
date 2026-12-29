@@ -1149,7 +1149,7 @@ static matrix vectors(const QList<vectorColumn> &columns, const QList<matrix::li
     return m;
 }
 
-// the opposite of addClampedForces()
+// the opposite of Solver::clampedForces()
 static QString loadSymbol(const int &row, const int &column)
 {
     static const char *const rows[6][5] = {
@@ -1297,12 +1297,10 @@ void calculationView::showLoad()
                                                            "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
                                                            "With fixed ends the curvature is restrained, which results in the moments <i>f</i> on the nodes:"));
 
-    double f[6] = {};
-    addClampedForces(tw->beam(l.at()), l, f);
-    for(double &x : f)
-        x = -x; // from the beam on the nodes
+    std::vector<double> values;
+    for(const double &s : steps.clamped[load])
+        values.push_back(-s); // from the beam on the nodes
     const QList<matrix::line> ends = beamLines(true, l.at());
-    const std::vector<double> values(f, f + 6);
     matrix m = vectors({{notebook::symbol("f"), true, values}, {loadVectorName(load, "f"), true, values}}, ends);
     m.equation = true;
     m.textLines = 2;

@@ -124,7 +124,7 @@ Solution Solver::calculate()
         }
 
         writeResultsNodes(&r, forcedU);
-        writeResultsBeams(&r, steps, make_s0(factors.at(c)));
+        writeResultsBeams(&r, steps, make_s0(steps, factors.at(c)));
         results.append(r);
     }
     return solution;
@@ -453,8 +453,9 @@ QPointF loadAlongBeam(const Beam &b, const Load &ld)
     return QPointF(q[0], q[1]);
 }
 
-void addClampedForces(const Beam &b, const Load &ld, double s[6])
+std::array<double, 6> Solver::clampedForces(const Load &ld) const
 {
+    const Beam &b = beam(ld.at());
     if(ld.isDistributed())
     {
         // N*q*l along the beam, Q*q*l across it, M*q*l^2
@@ -471,28 +472,19 @@ void addClampedForces(const Beam &b, const Load &ld, double s[6])
 
         const double l = b.l();
         const QPointF q = loadAlongBeam(b, ld);
-        s[0] += -q.x() * l * f.Nl;
-        s[1] += -q.y() * l * f.Ql;
-        s[2] += q.y() * l * l * f.Ml;
-        s[3] += -q.x() * l * f.Nr;
-        s[4] += -q.y() * l * f.Qr;
-        s[5] += -q.y() * l * l * f.Mr;
+        return {-q.x() * l * f.Nl, -q.y() * l * f.Ql, q.y() * l * l * f.Ml,
+                -q.x() * l * f.Nr, -q.y() * l * f.Qr, -q.y() * l * l * f.Mr};
     }
-    else if(ld.typ() == Load::tempChange)
+    if(ld.typ() == Load::tempChange)
     {
         const double N = b.E() * b.A() * b.aT() * ld.Px();
-        s[0] += N;
-        s[3] += -N;
+        return {N, 0, 0, -N, 0, 0};
     }
-    else if(ld.typ() == Load::tempDiffrence)
-    {
-        const double M = b.E() * b.I() * b.aT() * ld.Pz();
-        s[2] += M;
-        s[5] += -M;
-    }
+    const double M = b.E() * b.I() * b.aT() * ld.Pz(); // of a temperature difference
+    return {0, 0, M, 0, 0, -M};
 }
 
-std::vector<BeamLoad> Solver::make_s0(const std::vector<double> &combination) const
+std::vector<BeamLoad> Solver::make_s0(const Steps &steps, const std::vector<double> &combination) const
 {
     std::vector<BeamLoad> beamLoads(beams.size());
     for(size_t n = 0; n < loads.size(); n++)
@@ -507,7 +499,8 @@ std::vector<BeamLoad> Solver::make_s0(const std::vector<double> &combination) co
         auto &[s0, px, pz, dT, dTz] = beamLoads[b];
         const double l = beam(b).l();
         const QPointF q = loadAlongBeam(beam(b), ld);
-        addClampedForces(beam(b), ld, s0);
+        for(int i = 0; i < 6; i++)
+            s0[i] += combination.at(n) * steps.clamped[n][i];
 
         if(ld.typ() == Load::uniformlyDistibutedLoad)
         {
@@ -540,6 +533,7 @@ void Solver::make_loads(Steps &steps) const
     {
         QMap<int, double> &rows = steps.loads.emplace_back();
         QMap<int, double> &displacements = steps.displacements.emplace_back();
+        std::array<double, 6> &s0 = steps.clamped.emplace_back();
         const int at = ld.at();
 
         if(!ld.isOnBeam())
@@ -591,15 +585,14 @@ void Solver::make_loads(Steps &steps) const
         }
 
         // equivalent node loads of the fixed-end forces: -A^T * s0
-        double s[6] = {};
-        addClampedForces(beam(at), ld, s);
+        s0 = clampedForces(ld);
         for(int a = 0; a < 12; a++)
         {
             if(dof[a] < 0)
                 continue;
             double &row = rows[dof[a]];
             for(int j = 0; j < 6; j++)
-                row -= A[j][a] * s[j];
+                row -= A[j][a] * s0[j];
         }
     }
 }

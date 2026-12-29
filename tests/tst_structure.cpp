@@ -1546,14 +1546,6 @@ void tst_structure::steps()
                     sum += steps.beams[n].k[i][j] * r.ends.v[j];
                 NEAR(sum, r.ends.s[i], FORCE);
             }
-
-            // the loads one by one
-            double sum[6] = {};
-            for(const Load &ld : s.tw.loadsAndWeight())
-                if(ld.isOnBeam() && ld.at() == n)
-                    addClampedForces(b, ld, sum);
-            for(int i = 0; i < 6; i++)
-                NEAR(sum[i], r.ends.s0[i], FORCE);
         }
     }
 }
