@@ -47,7 +47,10 @@ bool XmlReader::read(QIODevice *device)
     if(readNextStartElement())
     {
         if(isRoot("ColinStruct"))
+        {
+            tw->commandSecondOrder(number("secondOrder") == 1);
             readTw();
+        }
         else
             raiseError(QObject::tr("can't read file!"));
     }

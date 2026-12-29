@@ -63,4 +63,19 @@ private:
     bool add;
 };
 
+class secondOrderCommand : public QUndoCommand
+{
+public:
+    secondOrderCommand(Structure *tw, const bool &on, const QString &text) :
+        QUndoCommand(text), tw(tw), on(on)
+    {
+    }
+    void undo() { tw->commandSecondOrder(!on); }
+    void redo() { tw->commandSecondOrder(on); }
+
+private:
+    Structure *tw;
+    bool on;
+};
+
 #endif // UNDO_COMMANDS_H

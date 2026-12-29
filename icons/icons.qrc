@@ -68,6 +68,7 @@
         <file>dark/redo.svg</file>
         <file>dark/rotation.svg</file>
         <file>dark/save.svg</file>
+        <file>dark/second_order.svg</file>
         <file>dark/select.svg</file>
         <file>dark/settings.svg</file>
         <file>dark/sidebar.svg</file>
@@ -157,6 +158,7 @@
         <file>dark/small/redo.svg</file>
         <file>dark/small/rotation.svg</file>
         <file>dark/small/save.svg</file>
+        <file>dark/small/second_order.svg</file>
         <file>dark/small/select.svg</file>
         <file>dark/small/settings.svg</file>
         <file>dark/small/sidebar.svg</file>
@@ -246,6 +248,7 @@
         <file>light/redo.svg</file>
         <file>light/rotation.svg</file>
         <file>light/save.svg</file>
+        <file>light/second_order.svg</file>
         <file>light/select.svg</file>
         <file>light/settings.svg</file>
         <file>light/sidebar.svg</file>
@@ -335,6 +338,7 @@
         <file>light/small/redo.svg</file>
         <file>light/small/rotation.svg</file>
         <file>light/small/save.svg</file>
+        <file>light/small/second_order.svg</file>
         <file>light/small/select.svg</file>
         <file>light/small/settings.svg</file>
         <file>light/small/sidebar.svg</file>

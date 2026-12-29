@@ -32,13 +32,19 @@ struct Solution
     QList<Result> results; // empty if it is not solved
 };
 
+// the elements of the stiffness matrix of a beam
+struct BeamStiffness
+{
+    double k11, k22, k23, k33, k36;
+};
+
 class Solver : public QThread
 {
     Q_OBJECT
 public:
     explicit Solver(Structure *parent);
     ~Solver();
-    void run();
+    void run() override; // calculateAll() and measure the time
 
     Structure *file() const { return tw; }
 
@@ -47,16 +53,23 @@ signals:
 public slots:
     void writeBack();
 
-private:
-    Solution calculate();
-    std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load) const;
+protected:
+    virtual void calculateAll();
+    void stop();
+    // the combinations are given by the factors of the loads
+    Solution calculate(const std::vector<std::vector<double>> &combinations, const Steps &start = {});
+
+    // what is different in second-order theory
+    virtual BeamStiffness beamStiffness(const int &n, const Steps &steps) const;
+    virtual std::array<double, 6> clampedForces(const Load &ld, const Steps &steps) const; // see Steps::clamped
+    virtual std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load, const Steps &steps) const;
 
     const inline Node &node(const int &i) const { return nodes[i]; }
     const inline Beam &beam(const int &i) const { return beams[i]; }
     const inline Load &load(const int &i) const { return loads[i]; }
 
     /* Element helpers, see make_k() for the meaning of the 12 element DOFs. */
-    void localStiffness(const int &n, double k[6][6]) const;
+    void localStiffness(const int &n, const Steps &steps, double k[6][6]) const;
     void nodeToBeam(const int &n, const int &j, double row[12]) const;
     void elementTransform(const int &n, double A[6][12]) const;
     void elementDofs(const int &n, int dof[12]) const;
@@ -64,7 +77,6 @@ private:
     void u_formal();
     quadmatrix<double> make_k(Steps &steps) const;
     void make_loads(Steps &steps) const;
-    std::array<double, 6> clampedForces(const Load &ld) const; // see Steps::clamped
     LoadVector make_p(const Steps &steps, const std::vector<double> &combination) const;
     std::vector<BeamLoad> make_s0(const Steps &steps, const std::vector<double> &combination) const;
 
@@ -82,7 +94,7 @@ private:
     std::vector<Beam> beams;
     std::vector<Load> loads;                  // without the factors of the combinations
     std::vector<std::vector<double>> factors; // load factors of every combination
-    Solution solution;
+    QList<Solution> solutions;                // one for all combinations or one for each
 
     double duration; // ms
 };

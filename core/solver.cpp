@@ -46,7 +46,12 @@ Solver::Solver(Structure *parent) :
 
 Solver::~Solver()
 {
-    requestInterruption(); // the file can be closed while it is calculated
+    stop(); // the file can be closed while it is calculated
+}
+
+void Solver::stop()
+{
+    requestInterruption();
     wait();
 }
 
@@ -54,8 +59,13 @@ void Solver::run()
 {
     QElapsedTimer timer;
     timer.start();
-    solution = calculate();
+    calculateAll();
     duration = timer.elapsed();
+}
+
+void Solver::calculateAll()
+{
+    solutions.append(calculate(factors));
 }
 
 static std::vector<QHash<int, double>> withoutZeros(quadmatrix<double> &K)
@@ -65,7 +75,7 @@ static std::vector<QHash<int, double>> withoutZeros(quadmatrix<double> &K)
     {
         for(int j = 0; j < K.size(); j++)
         {
-            const double value = withoutNoise(K[i][j], sqrt(K[i][i] * K[j][j])); // no element is bigger
+            const double value = withoutNoise(K[i][j], sqrt(K[i][i] * K[j][j])); // no element of a stable structure is bigger
             if(value != 0)
                 rows[i].insert(j, value);
         }
@@ -73,9 +83,9 @@ static std::vector<QHash<int, double>> withoutZeros(quadmatrix<double> &K)
     return rows;
 }
 
-Solution Solver::calculate()
+Solution Solver::calculate(const std::vector<std::vector<double>> &combinations, const Steps &start)
 {
-    Solution solution;
+    Solution solution{start, {}};
     auto &[steps, results] = solution;
     steps.dofs = dofs;
     steps.free_n = free_n;
@@ -87,7 +97,7 @@ Solution Solver::calculate()
     // one load vector for each combination, solved all at once
     std::vector<LoadVector> loadVectors;
     std::vector<std::vector<double>> P, U;
-    for(const std::vector<double> &combination : factors)
+    for(const std::vector<double> &combination : combinations)
     {
         loadVectors.push_back(make_p(steps, combination));
         const auto &[p, forcedU] = loadVectors.back();
@@ -108,7 +118,7 @@ Solution Solver::calculate()
         return solution;
     }
 
-    for(size_t c = 0; c < factors.size(); c++)
+    for(size_t c = 0; c < combinations.size(); c++)
     {
         const auto &[p, forcedU] = loadVectors[c];
         Result r;
@@ -124,7 +134,7 @@ Solution Solver::calculate()
         }
 
         writeResultsNodes(&r, forcedU);
-        writeResultsBeams(&r, steps, make_s0(steps, factors.at(c)));
+        writeResultsBeams(&r, steps, make_s0(steps, combinations.at(c)));
         results.append(r);
     }
     return solution;
@@ -138,13 +148,21 @@ void Solver::writeBack()
         return;
     }
     tw->calculationTime = duration;
-    tw->hasSteps_ = true;
-    if(solution.steps.solved && tw->indeterminacy() >= 0) // a rounding error can hide that it is unstable
+    tw->steps_.clear();
+    bool isStable = tw->indeterminacy() >= 0; // a rounding error can hide that it is not
+    for(Solution &s : solutions)
     {
-        tw->results = solution.results;
+        isStable = isStable && s.steps.solved && !s.steps.buckles();
+        tw->steps_.append(std::move(s.steps));
+    }
+    tw->hasSteps_ = true;
+    if(isStable)
+    {
+        tw->results.clear();
+        for(const Solution &s : solutions)
+            tw->results.append(s.results);
         tw->isCalc = true;
     }
-    tw->steps_ = std::move(solution.steps);
     tw->emitSelectionChanged();
     emit calcFinished();
     deleteLater();
@@ -201,7 +219,7 @@ void Solver::writeResultsBeams(Result *r, const Steps &steps, const std::vector<
                 s[i] += e.k[i][j] * v[j];
         }
 
-        const std::shared_ptr<const BeamResult> br = beamResult(n, ends, beamLoads[n]);
+        const std::shared_ptr<const BeamResult> br = beamResult(n, ends, beamLoads[n], steps);
         r->beams.append(br);
 
         const double l = beams[n].l();
@@ -214,7 +232,7 @@ void Solver::writeResultsBeams(Result *r, const Steps &steps, const std::vector<
     }
 }
 
-std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load) const
+std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load, const Steps &) const
 {
     const Beam &b = beams[n];
     const auto br = std::make_shared<FirstOrderResult>(ends);
@@ -296,13 +314,15 @@ void Solver::u_formal()
  * DOFs the beam does not have).
  */
 
-void Solver::localStiffness(const int &n, double k[6][6]) const
+BeamStiffness Solver::beamStiffness(const int &n, const Steps &) const
 {
-    const double k11 = beam(n).k11();
-    const double k22 = beam(n).k22();
-    const double k23 = beam(n).k23();
-    const double k33 = beam(n).k33();
-    const double k36 = beam(n).k36();
+    const Beam &b = beam(n);
+    return {b.k11(), b.k22(), b.k23(), b.k33(), b.k36()};
+}
+
+void Solver::localStiffness(const int &n, const Steps &steps, double k[6][6]) const
+{
+    const auto [k11, k22, k23, k33, k36] = beamStiffness(n, steps);
 
     const double kl[6][6] = {
         {k11, 0, 0, -k11, 0, 0},
@@ -383,7 +403,7 @@ quadmatrix<double> Solver::make_k(Steps &steps) const
     for(size_t n = 0; n < beams.size(); n++)
     {
         auto &[k, A, Ke, Ks, dof] = steps.beams[n];
-        localStiffness(n, k);
+        localStiffness(n, steps, k);
         elementTransform(n, A);
         elementDofs(n, dof);
 
@@ -453,7 +473,7 @@ QPointF loadAlongBeam(const Beam &b, const Load &ld)
     return QPointF(q[0], q[1]);
 }
 
-std::array<double, 6> Solver::clampedForces(const Load &ld) const
+std::array<double, 6> Solver::clampedForces(const Load &ld, const Steps &) const
 {
     const Beam &b = beam(ld.at());
     if(ld.isDistributed())
@@ -585,7 +605,7 @@ void Solver::make_loads(Steps &steps) const
         }
 
         // equivalent node loads of the fixed-end forces: -A^T * s0
-        s0 = clampedForces(ld);
+        s0 = clampedForces(ld, steps);
         for(int a = 0; a < 12; a++)
         {
             if(dof[a] < 0)

@@ -47,6 +47,14 @@ static void followInsert(int *last, const int &inserted)
         (*last)++;
 }
 
+void Structure::commandSecondOrder(const bool &on)
+{
+    secondOrder = on;
+    calculationTime = INFINITY;
+    resetCals();
+    emit changedSecondOrder();
+}
+
 void Structure::commandEdit(const int &k, const Node &n)
 {
     resetCals();
@@ -767,6 +775,13 @@ const Result *Structure::result(const int &i) const
     return &results.at(i);
 }
 
+int Structure::criticalCombination() const
+{
+    return std::min_element(steps_.begin(), steps_.end(), [](const Steps &a, const Steps &b)
+                            { return a.alphaCr < b.alphaCr; }) -
+           steps_.begin();
+}
+
 QList<const Result *> Structure::activeResults() const
 {
     QList<const Result *> active;
@@ -915,12 +930,21 @@ QStringList Structure::warnings() const
     QStringList all;
     if(indeterminacy() < 0)
         all << tr("The structure is unstable: there are not enough supports or beams, or too many hinges.");
-    else if(steps_.movable >= 0)
+    else if(steps().movable >= 0)
     {
-        const Dof &d = steps_.dofs[steps_.movable];
+        const Dof &d = steps().dofs[steps().movable];
         const QString what = d.beam < 0 ? tr("node #%1").arg(d.node) : d.direction < 3 ? tr("the left end of beam #%1").arg(d.beam)
                                                                                        : tr("the right end of beam #%1").arg(d.beam);
         all << tr("The structure is unstable: for example %1 can %2.").arg(what, d.direction % 3 == 2 ? tr("rotate") : tr("move"));
+    }
+
+    if(alphaCr() < 3)
+    {
+        const QString where = combination_n() > 0 ? " " + tr("in the combination \"%1\"").arg(combination(criticalCombination()).name().toHtmlEscaped()) : "";
+        if(buckles())
+            all << tr("The structure buckles%1, the critical load factor is %2.").arg(where, QString::number(alphaCr(), 'g', 3));
+        else
+            all << tr("The structure is close to buckling%1. With a critical load factor below 3, the single step of second-order theory can be inaccurate.").arg(where);
     }
 
     QStringList unused;

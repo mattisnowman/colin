@@ -33,6 +33,8 @@ UndoCommander::UndoCommander(Structure *tw, QUndoStack *us, QObject *parent) :
     listen(&Structure::loads);
     listen(&Structure::loadSets);
     listen(&Structure::combinations);
+    connect(t, &Structure::editedSecondOrder, this, [this](const bool &on)
+            { stack->push(new secondOrderCommand(t, on, on ? tr("second-order theory") : tr("first-order theory"))); });
 }
 
 template <typename T>

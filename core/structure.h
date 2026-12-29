@@ -21,6 +21,7 @@ class Structure : public QObject
     friend class UndoCommander;
 
     friend class Solver;
+    friend class secondOrderCommand;
 
     friend class XmlReader;
 
@@ -118,8 +119,14 @@ public:
     int result_n() const { return results.size(); }
     const Result *result(const int &i) const; // of combination i, 0 if it is not calculated
     QList<const Result *> activeResults() const;
-    const Steps &steps() const { return steps_; }        // only valid with results
+    // of combination i, only valid with hasSteps()
+    const Steps &steps(const int &i = 0) const { return steps_.at(qMin(i, int(steps_.size()) - 1)); }
+    int criticalCombination() const; // the one that buckles first
+    double alphaCr() const { return steps(criticalCombination()).alphaCr; }
+    bool buckles() const { return steps(criticalCombination()).buckles(); }
+    bool isSecondOrder() const { return secondOrder; }
     bool isSlow() const { return calculationTime > 10; } // the window does not wait for its calculation
+    void setSecondOrder(const bool &on) { emit editedSecondOrder(on); }
     bool actsInActiveCombination(const Load &l) const;
     QList<Load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
@@ -129,7 +136,7 @@ public:
     int reaction_n() const; // of the supports, also with springs
     int hinge_n() const;    // without springs
     int indeterminacy() const { return reaction_n() + 3 * beam_n() - 3 * node_n() - hinge_n(); }
-    QStringList warnings() const; // why it can't be calculated
+    QStringList warnings() const; // why it can't be calculated or the results are not what is expected
 
     inline int node_n() const { return (nodes.size()); }
     inline int beam_n() const { return (beams.size()); }
@@ -224,7 +231,11 @@ public slots:
         isCalc = false;
         hasSteps_ = false;
         calculationThread = 0;
-        steps_.movable = -1;
+        for(Steps &s : steps_)
+        {
+            s.movable = -1;
+            s.alphaCr = INFINITY;
+        }
         emit outdated();
     }
 
@@ -251,6 +262,7 @@ private:
     void commandEdit(const int &o, const Combination &n);
     void commandRemove(const int &o, const Combination &);
     void commandInsert(const int &o, const Combination &n);
+    void commandSecondOrder(const bool &on);
 
     void splitLoads(const int &left, const int &right, const double &at);
     QString uniqueName(const QString &name, bool combination) const;
@@ -265,7 +277,8 @@ private:
 
     QList<Result> results;
     bool hasSteps_ = false;
-    Steps steps_;
+    // one, or one for every combination in second-order theory
+    QList<Steps> steps_ = {Steps()};
     QList<bool> activeCombinations; // one for every combined load set
     int currentSet;
 
@@ -284,6 +297,7 @@ private:
     double calculationTime = INFINITY; // of the last calculation in ms, infinite if it is unknown
 
     bool isCalc;
+    bool secondOrder = false;
 
 signals:
     void selectionChanged();
@@ -310,6 +324,8 @@ signals:
     void appended(const Combination &);
     void removed(const int &, const Combination &);
 
+    void editedSecondOrder(const bool &on);
+
     void beginS(const QString &s);
     void endS();
 
@@ -335,6 +351,7 @@ signals:
 
     void changedActiveCombination();
     void changedCurrentLoadSet();
+    void changedSecondOrder();
 
     // signals for viewport and scalePanel
     void changedScale();

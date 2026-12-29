@@ -31,7 +31,8 @@ struct BeamEnds
     double s[6];
 };
 
-/* The internal forces and displacements along a beam */
+/* The internal forces and displacements along a beam, see FirstOrderResult and
+ * SecondOrderResult */
 class BeamResult
 {
 public:
@@ -108,7 +109,7 @@ std::pair<double, double> range(const QList<const Result *> &results, const auto
     return {min, max};
 }
 
-/* what the solver calculates on the way, the same for all combinations */
+/* what the solver calculates on the way, in first-order theory the same for all combinations */
 
 // a degree of freedom of a node, or of the end of a beam in the beam's coordinate system
 class Dof
@@ -154,11 +155,17 @@ public:
     bool solved = false; // there are no results without it
     int movable = -1;    // the first one without any resistance, if it is not solved
     std::vector<BeamSteps> beams;
+    std::vector<double> axial;                    // the normal force of each beam in second-order theory, taken from first-order theory
+    static constexpr int maxAlphaCr = 100;        // the search ends there
+    double alphaCr = INFINITY;                    // the structure buckles with the loads times this factor, infinite above the maximum and if another combination buckles first
     std::vector<QHash<int, double>> K;            // the rows without their zeros
     double roundingError = 0;                     // of the elements of K
     std::vector<QMap<int, double>> loads;         // the rows of p of every load, in the order of Structure::loadsAndWeight()
     std::vector<QMap<int, double>> displacements; // the same for the forced ones of the supports, also behind their springs
     std::vector<std::array<double, 6>> clamped;   // the forces of every load at the ends of its beam, if they are clamped: N, Q and M
+
+    bool buckles() const { return alphaCr <= 1; }
+    double normalForce(const int &beam) const { return axial.empty() ? 0 : axial[beam]; } // that changes its stiffness
 };
 
 // 0 if only a rounding error is left of numbers of this size

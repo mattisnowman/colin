@@ -1,6 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "mainwindow.h"
+#include "notebook.h"
 #include "resulttables.h"
 #include "unitsettings.h"
 #include "xmlreader.h"
@@ -33,7 +34,8 @@ void MainWindow::init()
     calcPause->setSingleShot(true);
     calcPause->setInterval(300);
 
-    connect(calcPause, &QTimer::timeout, this, &MainWindow::calculateQuietly);
+    connect(calcPause, &QTimer::timeout, this, [this]
+            { recalculate(currentFile()->isSecondOrder()); });
 }
 
 QAction *MainWindow::newTool(const QString &id, const QString &name, const Colin::Action &tool, const QKeySequence &shortcut,
@@ -128,7 +130,8 @@ void MainWindow::initActions()
     // calculation
     a = newAction("calculate", tr("calculate"), svgIcons::svgIcon("calc"), QKeySequence(tr("Ctrl+R", "action | calculate")), true, this, &MainWindow::calculate);
     a->setWhatsThis(tr("Calculate the support reactions, the internal forces and the displacements. "
-                       "The side bar shows all steps of the calculation."));
+                       "The side bar shows all steps of the calculation. "
+                       "Second-order theory, below the arrow, is a single step with the normal forces of first-order theory and without imperfections."));
     autoCalcA = newAction("autocalculate", tr("calculate after every change"), svgIcons::svgIcon("autocalc"), QKeySequence(), true);
     autoCalcA->setCheckable(true);
     connect(autoCalcA, &QAction::triggered, this, [this](bool on)
@@ -136,6 +139,11 @@ void MainWindow::initActions()
                 page->autoCalculate = on;
                 autoCalculate(); });
     autoCalcA->setWhatsThis(tr("Keep the results up to date while you change the structure. Each file has its own setting."));
+
+    secondOrderA = newAction("secondorder", tr("second-order theory"), svgIcons::svgIcon("second_order"), QKeySequence(), true);
+    secondOrderA->setCheckable(true);
+    connect(secondOrderA, &QAction::triggered, this, [this](bool on)
+            { page->doc()->structure()->setSecondOrder(on); });
 
     newAction("copyresults", tr("copy results"), none, QKeySequence(), true, this, &MainWindow::copyResults);
 
@@ -148,7 +156,7 @@ void MainWindow::initMenu()
     newMenu(tr("&edit", "menu | editmenu, keep the \"&\""), {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
                                                              "selectall", "invert", "deselect", "", "delete", "", "library", "settings"});
     newMenu(tr("&view", "menu | viewmenu, keep the \"&\""), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
-    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate", "", "copyresults"});
+    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate", "secondorder", "", "copyresults"});
 
     QMenu *aboutm = newMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), {});
     aboutm->addAction("Colin", this, &MainWindow::aboutMe);
@@ -243,6 +251,9 @@ void MainWindow::initToolBar()
     addPanel("scaleforces", scales, QToolButton::InstantPopup);
     views = new viewPanel({action("allviews"), action("fullscreen")}, this);
     addPanel("view", views, QToolButton::InstantPopup);
+    dropDown *theory = new dropDown(this);
+    theory->addButton(secondOrderA);
+    addPanel("calculate", theory, QToolButton::MenuButtonPopup);
 }
 
 bool MainWindow::cancelStarted()
@@ -270,11 +281,16 @@ void MainWindow::prepare(filePage *file)
     connect(file->viewports(), &cWidget::basePoint, this, qOverload<const QPointF &>(&MainWindow::copyBase));
     // queued: after the change, but before it is drawn
     connect(file->doc()->structure(), &Structure::outdated, this, &MainWindow::autoCalculate, Qt::QueuedConnection);
+    connect(file->doc()->structure(), &Structure::changedSecondOrder, this, [this] // also by undo
+            {
+                secondOrderA->setChecked(currentFile()->isSecondOrder());
+                recalculate(true); });
 }
 
 void MainWindow::showsOther()
 {
     autoCalcA->setChecked(page->autoCalculate);
+    secondOrderA->setChecked(page->doc()->structure()->isSecondOrder());
     views->setViewports(page->viewports());
     scales->setTw(currentFile());
     libraryWidget->setRemovable(std::all_of(files.begin(), files.end(), [](filePage *p)
@@ -374,19 +390,26 @@ static void startThread(Solver *w, const bool &isShort)
 #endif
 }
 
+static void showFinished(newsLabel *news, const Structure &tw)
+{
+    if(!tw.isCalculated())
+        news->showNews(MainWindow::tr("calculation failed"), "error");
+    else if(tw.isSecondOrder())
+        news->showNews(MainWindow::tr("calculation finished, critical load factor %1").arg("<i>α</i><sub>cr</sub> " + (std::isfinite(tw.alphaCr()) ? "= " + notebook::number(tw.alphaCr()) : QString("> %1").arg(Steps::maxAlphaCr))));
+    else
+        news->showNews(MainWindow::tr("calculation finished"));
+}
+
 void MainWindow::calculate()
 {
     Structure *tw = currentFile();
     newsLabel *news = page->news();
-    Solver *w = new Solver(tw);
+    Solver *w = newSolver(tw);
     connect(w, &Solver::calcFinished, news, [=, this]
             {
                 if(tw->isCalculated() && tw == currentFile())
                     scales->autoScale();
-                if(tw->isCalculated())
-                    news->showNews(tr("calculation finished"));
-                else
-                    news->showNews(tr("calculation failed"), "error"); });
+                showFinished(news, *tw); });
     startThread(w, false);
 }
 
@@ -399,19 +422,22 @@ void MainWindow::autoCalculate()
     if(tw->isSlow())
         calcPause->start(); // wait for a pause
     else
-        calculateQuietly();
+        recalculate(tw->isSecondOrder());
 }
 
-// without a message, and the scales only change if there were no results to see before
-void MainWindow::calculateQuietly()
+// the scales only change if there were no results to see before
+void MainWindow::recalculate(const bool &withMessage)
 {
     Structure *tw = currentFile();
+    newsLabel *news = page->news();
     const bool nothingShown = !tw->hasDeformation(); // e.g. without loads
-    Solver *w = new Solver(tw);
-    connect(w, &Solver::calcFinished, this, [=, this]
+    Solver *w = newSolver(tw);
+    connect(w, &Solver::calcFinished, news, [=, this]
             {
                 if(nothingShown && tw == currentFile() && tw->hasDeformation())
-                    scales->autoScale(); });
+                    scales->autoScale();
+                if(withMessage && tw->beam_n() > 0 && tw->indeterminacy() >= 0) // not after every click while it is drawn
+                    showFinished(news, *tw); });
     startThread(w, !tw->isSlow());
 }
 

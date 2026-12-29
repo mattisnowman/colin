@@ -15,7 +15,7 @@
 #include "viewpanel.h"  // visible viewports
 #include "filepage.h"
 #include "fileswindow.h"
-#include "solver.h"
+#include "secondordersolver.h"
 
 class MainWindow : public filesWindow<document, filePage>
 {
@@ -54,7 +54,7 @@ public slots:
 
     void calculate();
     void autoCalculate();
-    void calculateQuietly();
+    void recalculate(const bool &withMessage);
     void copyResults();
 
     void aboutMe();
@@ -83,6 +83,7 @@ private:
 
     QActionGroup *tools; // nodes, beams, ..., move and select
     QAction *autoCalcA;
+    QAction *secondOrderA;
 
     QTimer *calcPause;
     scalePanel *scales;

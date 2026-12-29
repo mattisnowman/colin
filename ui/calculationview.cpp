@@ -1,6 +1,8 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "calculationview.h"
+
+#include "secondorderbeam.h"
 #include "drawing.h"
 #include "page.h"
 #include "papersettings.h"
@@ -225,6 +227,7 @@ void calculationView::build()
     beamBoxes.clear();
     combinationBoxes.clear();
     dashes.clear();
+    dependences.clear();
     steps->setWidget(new paper(steps));
     section = new QVBoxLayout(steps->widget());
     section->setContentsMargins(20, 0, 20, 20);
@@ -265,7 +268,7 @@ void calculationView::build()
         section->setSpacing(spacing);
     };
     fill(stepsPart);
-    addBeamTitle(tr("3&emsp;Stiffness of beam %1"));
+    addBeamTitle(tr("3&emsp;Stiffness of beam %1"), inSecondOrder);
     section->addWidget(new beamSketch(stepsPart));
     addText(tr("The stiffness of a beam depends on its length <i>l</i>, its axial stiffness <i>EA</i> and its bending stiffness <i>EI</i>. "
                "<i>α</i> is its angle in the structure:"));
@@ -275,6 +278,8 @@ void calculationView::build()
     addText(tr("<i>v</i> are the displacements of the left and the right end: <i>u</i> along the beam, <i>w</i> across it, and the rotation <i>φ</i>. "
                "<i>s</i> are the forces at both ends: <i>N</i> along the beam, <i>Q</i> across it, and the moment <i>M</i>. "
                "The stiffness matrix <i>k</i> connects them: each element is the force of its row for a displacement of 1 in its column."));
+    normalForce = addText(QString());
+    stiffnessFactors = addFormula(QString());
     kSymbols = addMatrix();
     addText(tr("<i>k</i> with the values of this beam:"));
     kFactor = newText(QString());
@@ -297,7 +302,7 @@ void calculationView::build()
     addFormula("<i>v</i> = <i>A</i> · <i>u</i>");
     A = addMatrix();
 
-    addBeamTitle(tr("5&emsp;Stiffness of beam %1 in global coordinates"));
+    addBeamTitle(tr("5&emsp;Stiffness of beam %1 in global coordinates"), inSecondOrder);
     transformed = addText(QString());
     addFormula("<i>K<sub>e</sub></i> = <i>A</i><sup>T</sup> · <i>k</i> · <i>A</i>");
     KeFactor = newText(QString());
@@ -322,7 +327,7 @@ void calculationView::build()
     Ks = addMatrix(KsFactor);
     springParts << KsFactor << Ks;
 
-    addTitle(tr("7&emsp;Global stiffness matrix"));
+    addTitle(tr("7&emsp;Global stiffness matrix"), nullptr, inSecondOrder);
     KText = addText(QString());
     KFormula = addFormula(QString());
     KFactor = newText(QString());
@@ -331,10 +336,11 @@ void calculationView::build()
     Ke->follow(K);
     determinant = addText(QString());
 
-    loadBox = addTitle(tr("8&emsp;Load vector of %1"), loadNames);
+    loadBox = addTitle(tr("8&emsp;Load vector of %1"), loadNames, inSecondOrder);
     connect(loadBox, &QComboBox::activated, this, &calculationView::selectLoad);
     givenLoad = addText(QString());
     transfer = addText(QString());
+    loadFactors = addFormula(QString());
     endLoads = addMatrix();
     turned = addText(tr("The forces are transformed into global coordinates with the matrix <i>A</i> from section 4:"));
     peFormula = addFormula("<i>p</i> = <i>A</i><sup>T</sup> · <i>f</i>");
@@ -343,7 +349,7 @@ void calculationView::build()
     nodeLoads = addMatrix();
     otherRows = addText(tr("The vector has one row for every degree of freedom of the structure, the ones that are 0 are left out."));
 
-    addTitle(tr("9&emsp;Global load vector"), nullptr, true);
+    addTitle(tr("9&emsp;Global load vector"), nullptr, always);
     sumText = addText(QString());
     sums = addFormula(QString());
     loadVector = addMatrix();
@@ -352,7 +358,7 @@ void calculationView::build()
     known = addMatrix();
 
     fill(resultPart);
-    addTitle(tr("10&emsp;Solution"), nullptr, true);
+    addTitle(tr("10&emsp;Solution"), nullptr, always);
     addFormula("<i>K</i> · <i>u</i> = <i>p</i> + <i>r</i>");
     splitText = addText(QString());
     section->addWidget(new splitSketch(section->parentWidget()));
@@ -363,17 +369,15 @@ void calculationView::build()
     supportFormula = addFormula(QString());
     supportRows = addMatrix();
 
-    addBeamTitle(tr("11&emsp;End displacements and forces of beam %1"), true);
+    addBeamTitle(tr("11&emsp;End displacements and forces of beam %1"), always);
     addText(tr("The displacements of the beam ends follow from the solution <i>u</i>, with the matrix <i>A</i> from section 4:"));
     addFormula("<i>v</i> = <i>A</i> · <i>u</i>");
     endText = addText(QString());
     endFormula = addFormula(QString());
     forces = addMatrix();
 
-    addBeamTitle(tr("12&emsp;Internal forces and deformation of beam %1"), true);
-    addText(tr("The end forces and displacements from section 11 are the values at the left end. "
-               "The sign of the forces changes, because an internal force at the left end is positive in the opposite direction. "
-               "From there, the loads and the internal forces are integrated along the beam, from 0 to <i>x</i>:"));
+    addBeamTitle(tr("12&emsp;Internal forces and deformation of beam %1"), always);
+    integralText = addText(QString());
     integrals = addFormula(QString());
     addText(tr("With the values of this beam:"));
     polynoms = addFormula(QString());
@@ -395,13 +399,13 @@ QLabel *calculationView::addText(const QString &html)
     return t;
 }
 
-void calculationView::addBeamTitle(const QString &text, const bool &ofCombination)
+void calculationView::addBeamTitle(const QString &text, const dependence &onCombination)
 {
-    beamBoxes.append(addTitle(text, beamNumbers, ofCombination));
+    beamBoxes.append(addTitle(text, beamNumbers, onCombination));
     connect(beamBoxes.last(), &QComboBox::activated, this, &calculationView::selectBeam);
 }
 
-QComboBox *calculationView::addTitle(const QString &text, QStringListModel *choices, const bool &ofCombination)
+QComboBox *calculationView::addTitle(const QString &text, QStringListModel *choices, const dependence &onCombination)
 {
     QComboBox *box = nullptr;
     QHBoxLayout *row = new QHBoxLayout();
@@ -432,10 +436,11 @@ QComboBox *calculationView::addTitle(const QString &text, QStringListModel *choi
             box = addBox(choices);
         addPart(parts.at(i).trimmed());
     }
-    if(ofCombination)
+    if(onCombination != never)
     {
         dashes.append(addPart("–"));
         combinationBoxes.append(addBox(combinationNames));
+        dependences.append(onCombination);
         connect(combinationBoxes.last(), &QComboBox::activated, this, &calculationView::selectCombination);
     }
     row->addStretch();
@@ -544,8 +549,12 @@ void calculationView::refresh()
         showChoice(loadBox, loadNames, names, load);
         for(QComboBox *box : combinationBoxes)
             showChoice(box, combinationNames, combinations, combination);
-        for(QWidget *w : QList<QWidget *>(combinationBoxes.begin(), combinationBoxes.end()) + QList<QWidget *>(dashes.begin(), dashes.end()))
-            w->setVisible(tw->combination_n() > 0);
+        for(int i = 0; i < dependences.size(); i++)
+        {
+            const bool depends = tw->combination_n() > 0 && (dependences.at(i) == always || tw->isSecondOrder());
+            combinationBoxes.at(i)->setVisible(depends);
+            dashes.at(i)->setVisible(depends);
+        }
 
         showStiffness();
         showGlobal();
@@ -555,6 +564,12 @@ void calculationView::refresh()
     if(calculated)
     {
         showVectors();
+        integralText->setText(tw->steps(combination).normalForce(beam) == 0 ? tr("The end forces and displacements from section 11 are the values at the left end. "
+                                                                                 "The sign of the forces changes, because an internal force at the left end is positive in the opposite direction. "
+                                                                                 "From there, the loads and the internal forces are integrated along the beam, from 0 to <i>x</i>:")
+                                                                            : tr("The normal force <i>N</i><sub>I</sub> from section 3 acts on the displaced beam, so the moment depends on the deflection. "
+                                                                                 "That gives a differential equation for <i>M</i>. The end forces and displacements from section 11 are known. "
+                                                                                 "<i>Q</i> is perpendicular to the displaced beam, but the forces from section 11 to the undisplaced one, so they differ by <i>N</i><sub>I</sub> · <i>φ</i>:"));
         integrals->setText(integralFormulas());
         polynoms->setText(functions());
     }
@@ -703,7 +718,14 @@ QList<matrix::line> calculationView::globalLines(const bool &force) const
 
 static QString symbols(QString s)
 {
-    const QPair<QString, QString> letters[] = {{"EA", notebook::symbol("EA")},
+    const QPair<QString, QString> letters[] = {{"a·", notebook::symbol("a") + "·"},
+                                               {"b·", notebook::symbol("b") + "·"},
+                                               {"c·", notebook::symbol("c") + "·"},
+                                               {"d·", notebook::symbol("d") + "·"},
+                                               {"2c", "2" + notebook::symbol("c")},
+                                               {"m1", notebook::symbol("m", "1")},
+                                               {"m2", notebook::symbol("m", "2")},
+                                               {"EA", notebook::symbol("EA")},
                                                {"EI", notebook::symbol("EI")},
                                                {"αT", notebook::symbol("α", "T")},
                                                {"ΔT", "Δ" + notebook::symbol("T")},
@@ -718,7 +740,7 @@ static QString symbols(QString s)
 }
 
 // as in Solver::localStiffness()
-static QString stiffnessSymbol(const int &row, const int &column)
+static QString stiffnessSymbol(const int &row, const int &column, const bool &withNormalForce)
 {
     static const char *const rows[6][6] = {
         {"EA|l", "0", "0", "−EA|l", "0", "0"},
@@ -727,7 +749,10 @@ static QString stiffnessSymbol(const int &row, const int &column)
         {"−EA|l", "0", "0", "EA|l", "0", "0"},
         {"0", "−12EI|l³", "6EI|l²", "0", "12EI|l³", "6EI|l²"},
         {"0", "−6EI|l²", "2EI|l", "0", "6EI|l²", "4EI|l"}};
-    return symbols(rows[row][column]);
+    QString s = rows[row][column];
+    if(withNormalForce) // see factorFormulas()
+        s.replace("12EI", "d·EI").replace("6EI", "c·EI").replace("4EI", "a·EI").replace("2EI", "b·EI");
+    return symbols(s);
 }
 
 // a power of 1000, so that the biggest element has at least two digits. Returns the text behind the matrix
@@ -854,7 +879,7 @@ void calculationView::showStability()
                          .arg(tw->hinge_n())
                          .arg(QString::number(n).replace("-", "−")));
 
-    const int i = tw->steps().movable;
+    const int i = tw->steps(combination).movable;
     movable = {};
     if(i >= 0)
         movable = {.displacements = {dofs[i]}, .unstable = true};
@@ -873,15 +898,71 @@ void calculationView::showStability()
         result = tr("<b>Unstable:</b> the determinant is 0. For example %1 (row %2) can move, see the arrow in the structure.").arg(globalLine(i, false).name).arg(i + 1);
     else if(tw->result(combination))
         result = tr("<b>Stable:</b> the determinant is not 0.");
+    if(n >= 0 && i < 0 && tw->isSecondOrder())
+        result += (result.isEmpty() ? "" : "<br>") + bucklingText();
     stability->setText(text + (n < 0 ? QString() : "<br>" + proof) + (result.isEmpty() ? QString() : "<br>" + result));
 
-    hint->setText(n < 0 || i >= 0 ? tr("The next steps need a stable structure.") : tr("Calculate the structure to see the next steps."));
+    hint->setText(n < 0 || i >= 0 || tw->buckles() ? tr("The next steps need a stable structure.")
+                                                   : tr("Calculate the structure to see the next steps."));
+}
+
+QString calculationView::bucklingText() const
+{
+    if(!tw->buckles() && !tw->result(combination))
+        return QString();
+    if(!std::isfinite(tw->alphaCr()))
+        return tr("Compression makes the beams softer. The structure does not even buckle with %1 times the loads.").arg(Steps::maxAlphaCr);
+    const QString text = tr("Compression makes the beams softer. ") +
+                         tr("With <i>α</i><sub>cr</sub> = %1 times the loads the structure buckles, this is the critical load factor").arg(notebook::number(tw->alphaCr())) +
+                         (tw->combination_n() > 0 ? " " + tr("(combination \"%1\").").arg(tw->combination(tw->criticalCombination()).name().toHtmlEscaped()) : ".");
+    return tw->buckles() ? text + " " + tr("<b><i>α</i><sub>cr</sub> ≤ 1: unstable.</b>") : text;
+}
+
+// with a small ε, terms divided by this power of it almost cancel out
+static int lostDigits(const double &epsilon, const int &power)
+{
+    return qMax(0, int(ceil(2 - power * log10(epsilon))));
+}
+
+// the normal force of first-order theory
+static QString normalForceText(const Beam &b, const double &N)
+{
+    const double epsilon = b.l() * sqrt(fabs(N) / (b.E() * b.I()));
+    const QString used = notebook::number(SecondOrderBeam(b, N).eps);
+    return equation(notebook::symbol("N", "I"), N, forceUnit()) + ", &nbsp; <i>ε</i> = <i>l</i> · √(|" + notebook::symbol("N", "I") + "|/<i>EI</i>) = " +
+           (notebook::number(epsilon) == used ? notebook::number(epsilon, lostDigits(epsilon, 4)) // for w in section 12
+                                              : notebook::number(epsilon) + ", " + calculationView::tr("calculated with %1 to avoid numerical errors").arg(used));
+}
+
+// the factors in the stiffness matrix, 4, 2, 6 and 12 without a normal force
+static QString factorFormulas(const Beam &b, const double &N)
+{
+    const SecondOrderBeam bending(b, N);
+    const auto line = [](const QString &name, const QString &formula, const double &value, const int &moreDigits = 0)
+    { return "<i>" + name + "</i> = " + formula + " = " + notebook::number(value, moreDigits); };
+    const int moreDigits = lostDigits(bending.eps, 2); // for a - 2b in section 8
+    const QString sine = N < 0 ? "sin <i>ε</i>" : "sinh <i>ε</i>", cosine = N < 0 ? "cos <i>ε</i>" : "cosh <i>ε</i>";
+    return QStringList({normalForceText(b, N),
+                        "<i>D</i> = 2 · (1 − " + cosine + ") " + (N < 0 ? "−" : "+") + " <i>ε</i> · " + sine,
+                        line("a", "<i>ε</i> · (" + (N < 0 ? sine + " − <i>ε</i> · " + cosine : "<i>ε</i> · " + cosine + " − " + sine) + ") / <i>D</i>", bending.factor33, moreDigits),
+                        line("b", "<i>ε</i> · (" + (N < 0 ? "<i>ε</i> − " + sine : sine + " − <i>ε</i>") + ") / <i>D</i>", bending.factor36, moreDigits),
+                        line("c", "<i>a</i> + <i>b</i>", bending.factor23),
+                        line("d", QString("2<i>c</i> ") + (N < 0 ? "−" : "+") + " <i>ε</i><sup>2</sup>", bending.factor22)})
+        .join("<br>");
 }
 
 void calculationView::showStiffness()
 {
-    const BeamSteps e = tw->steps().beams[beam];
+    const BeamSteps e = tw->steps(combination).beams[beam];
     const Beam &b = tw->beam(beam);
+    const double N = tw->steps(combination).normalForce(beam);
+    normalForce->setVisible(!tw->steps(combination).axial.empty());
+    normalForce->setText(tr("In second-order theory the equilibrium is the one of the displaced structure. There the normal force also acts across the beam: "
+                            "compression makes the beam softer, tension makes it stiffer. The normal forces have to be known for that. "
+                            "They are taken from a calculation with first-order theory, as the mean value of each beam.") +
+                         " " + (N != 0 ? tr("This changes the factors 4, 2, 6 and 12 of the stiffness matrix to <i>a</i>, <i>b</i>, <i>c</i> and <i>d</i>:") : tr("This beam has none, so its stiffness stays the same.")));
+    stiffnessFactors->setVisible(N != 0);
+    stiffnessFactors->setText(N != 0 ? factorFormulas(b, N) : QString());
 
     matrix m;
     m.beams = [beam = beam](int, int)
@@ -893,14 +974,14 @@ void calculationView::showStiffness()
     m.explanation = [m](int i, int j)
     { return stiffnessText(m, i, j); };
     m.textLines = 2;
-    m.text = [](int i, int j)
-    { return stiffnessSymbol(i, j); };
+    m.text = [N](int i, int j)
+    { return stiffnessSymbol(i, j, N != 0); };
     m.stiffness = true;
     kSymbols->setMatrix(m);
     m.stiffness = false;
     m.textLines = 1;
     m.text = {};
-    showStiffnessMatrix(k, kFactor, m, qMax(b.k11(), qMax(b.k22(), b.k33())));
+    showStiffnessMatrix(k, kFactor, m, qMax(e.k[0][0], qMax(e.k[1][1], e.k[2][2])));
 
     given->setText(QStringList({equation("<i>l</i>", b.l(), {"m"}),
                                 "<i>α</i> = " + notebook::number(b.angle() * ANGLEPREFIX) + "°",
@@ -975,7 +1056,7 @@ void calculationView::showStiffness()
 // both sides of every spring: the node and the end of the beam
 void calculationView::showSprings(const QList<int> &springsAt)
 {
-    const BeamSteps &e = tw->steps().beams[beam];
+    const BeamSteps &e = tw->steps(combination).beams[beam];
     const Beam &b = tw->beam(beam);
     matrix m;
     m.beams = [beam = beam](int, int)
@@ -1068,7 +1149,7 @@ QList<int> calculationView::beamsAt(const int &row, const int &column) const
     QList<int> found;
     for(int i = 0; i < tw->beam_n(); i++)
     {
-        const auto &dof = tw->steps().beams[i].dof;
+        const auto &dof = tw->steps(combination).beams[i].dof;
         if(std::count(dof, dof + 12, row) && std::count(dof, dof + 12, column))
             found.append(i);
     }
@@ -1077,12 +1158,12 @@ QList<int> calculationView::beamsAt(const int &row, const int &column) const
 
 void calculationView::showGlobal()
 {
-    const Steps &s = tw->steps();
+    const Steps &s = tw->steps(combination);
     matrix m;
     m.rows = globalLines(true);
     m.columns = globalLines(false);
     m.value = [this](int i, int j)
-    { return tw->steps().K[i].value(j) * forceUnit().factor; };
+    { return tw->steps(combination).K[i].value(j) * forceUnit().factor; };
     m.beams = [this](int i, int j)
     { return beamsAt(i, j); };
     m.explanation = [this, m](int i, int j)
@@ -1090,7 +1171,7 @@ void calculationView::showGlobal()
         QStringList parts;
         for(const int &b : beamsAt(i, j))
             parts << tr("beam #%1").arg(b);
-        const Dof &d = tw->steps().dofs[i];
+        const Dof &d = tw->steps(combination).dofs[i];
         if(i == j && d.node >= 0 && tw->node(d.node).hasSupport() && tw->node(d.node).support().c(d.direction) != 0)
             parts << tr("the spring of support #%1").arg(d.node);
         return stiffnessText(m, i, j) + "<br>" +
@@ -1113,6 +1194,7 @@ void calculationView::showGlobal()
 
     const QString sign = tw->indeterminacy() < 0 || s.movable >= 0 ? tr("= 0: the structure is unstable") : tr("&gt; 0: the structure is stable");
     determinant->setText(tr("Without the locked rows and columns: %1").arg("<b>det <i>K<sub>ff</sub></i> " + sign + ".</b>"));
+    determinant->setVisible(!tw->buckles());
 }
 
 struct vectorColumn
@@ -1150,7 +1232,7 @@ static matrix vectors(const QList<vectorColumn> &columns, const QList<matrix::li
 }
 
 // the opposite of Solver::clampedForces()
-static QString loadSymbol(const int &row, const int &column)
+static QString loadSymbol(const int &row, const int &column, const bool &withNormalForce)
 {
     static const char *const rows[6][5] = {
         {"qxl|2", "qxl|6", "qxl|3", "−EA·αT·ΔT", "0"},
@@ -1159,7 +1241,15 @@ static QString loadSymbol(const int &row, const int &column)
         {"qxl|2", "qxl|3", "qxl|6", "EA·αT·ΔT", "0"},
         {"qzl|2", "7qzl|20", "3qzl|20", "0", "0"},
         {"qzl²|12", "qzl²|20", "qzl²|30", "0", "EI·αT·dT|dz"}};
-    return symbols(rows[row][column]);
+    // of the loads across the beam, m1 and m2 are in showLoad()
+    static const char *const changed[6][3] = {
+        {},
+        {"qzl|2", "(1/6 + m1 − m2) · qzl", "(1/3 − m1 + m2) · qzl"},
+        {"−qzl²|2c", "−m1 · qzl²", "−m2 · qzl²"},
+        {},
+        {"qzl|2", "(1/3 − m1 + m2) · qzl", "(1/6 + m1 − m2) · qzl"},
+        {"qzl²|2c", "m2 · qzl²", "m1 · qzl²"}};
+    return symbols(withNormalForce && column < 3 && row % 3 != 0 ? changed[row][column] : rows[row][column]);
 }
 
 // as in Solver::Solver()
@@ -1186,16 +1276,32 @@ QString calculationView::loadVectorName(const int &i, const QString &vector) con
     return notebook::symbol(vector, i < tw->load_n() ? QString("#%1").arg(i) : tr("weight"));
 }
 
+// the moments m * q * l² at the ends of a clamped beam
+static QString loadFactorFormulas(const Beam &b, const double &N, const bool &isUniform)
+{
+    const SecondOrderBeam bending(b, N);
+    QStringList lines = {normalForceText(b, N), "<i>c</i> = " + notebook::number(bending.factor23)};
+    if(!isUniform)
+    {
+        const QString m1 = notebook::symbol("m", "1"), m2 = notebook::symbol("m", "2");
+        lines << m1 + " = " + (N < 0 ? "(2<i>b</i> − <i>a</i>)" : "(<i>a</i> − 2<i>b</i>)") + " / (6<i>ε</i><sup>2</sup>) = " + notebook::number(bending.momentAtZero)
+              << m2 + " = 1 / (2<i>c</i>) − " + m1 + " = " + notebook::number(bending.momentAtLoad);
+    }
+    return lines.join("<br>");
+}
+
 void calculationView::showLoad()
 {
     const bool exists = loadNames->rowCount() > 0;
     const Load l = exists ? tw->loadsAndWeight().at(load) : Load(Load::nodeLoad, 0, 0, 0, 0);
     const bool betweenNodes = l.isOnBeam() && !l.isDouble();
-    const bool isLoad = exists && !tw->steps().loads[load].isEmpty();
+    const bool isLoad = exists && !tw->steps(combination).loads[load].isEmpty();
     for(QWidget *w : QList<QWidget *>{loadBox, otherRows})
         w->setVisible(exists);
     for(QWidget *w : QList<QWidget *>{transfer, endLoads, turned, peFormula})
         w->setVisible(betweenNodes);
+    const double N = betweenNodes ? tw->steps(combination).normalForce(l.at()) : 0;
+    loadFactors->setVisible(N != 0 && l.isDistributed());
     nodeLoads->setVisible(isLoad);
     pushed->setVisible(isLoad && l.isDisplacement());
     moved->setVisible(exists && movesSupport(load));
@@ -1261,7 +1367,7 @@ void calculationView::showLoad()
     }
     givenLoad->setText(text);
 
-    const Steps &steps = tw->steps();
+    const Steps &steps = tw->steps(combination);
     const auto showRows = [&](matrixView *view, const QString &symbol, const bool &force, const QMap<int, double> &values, const int &firstRow)
     {
         double size = 0;
@@ -1285,12 +1391,24 @@ void calculationView::showLoad()
         return;
 
     if(l.isDistributed())
-        transfer->setText(tr("The load acts between the nodes, but the equations only have forces at the degrees of freedom. So it is replaced by forces <i>f</i> at the ends of the beam.") + " " +
-                          (l.typ() == Load::uniformlyDistibutedLoad ? tr("Half of the load goes to each end.") : tr("Along the beam, 1/3 of the load goes to the end where it is 0 and 2/3 to the other one. "
-                                                                                                                    "Across the beam it is 3/10 and 7/10, because the ends cannot rotate freely.")) +
-                          " " + tr("The part across the beam also gives a moment at both ends:"));
+    {
+        const bool isUniform = l.typ() == Load::uniformlyDistibutedLoad;
+        QStringList text = {tr("The load acts between the nodes, but the equations only have forces at the degrees of freedom. So it is replaced by forces <i>f</i> at the ends of the beam."),
+                            isUniform ? tr("Half of the load goes to each end.") : tr("Along the beam, 1/3 of the load goes to the end where it is 0 and 2/3 to the other one.")};
+        if(!isUniform && N == 0)
+            text << tr("Across the beam it is 3/10 and 7/10, because the ends cannot rotate freely.");
+        if(N == 0)
+            text << tr("The part across the beam also gives a moment at both ends:");
+        else
+            text << tr("The part across the beam also gives a moment at both ends.")
+                 << (isUniform ? QString() : tr("<i>m</i><sub>1</sub> belongs to the end where the load is 0, <i>m</i><sub>2</sub> to the other one, and their difference changes the forces."))
+                 << tr("The normal force of beam #%1 changes the moments, <i>a</i>, <i>b</i> and <i>c</i> are its factors as in section 3:").arg(l.at());
+        transfer->setText(text.join(" "));
+        if(N != 0)
+            loadFactors->setText(loadFactorFormulas(tw->beam(l.at()), N, isUniform));
+    }
     else
-        transfer->setText(l.typ() == Load::tempChange ? tr("A warmer beam expands and a colder one contracts, with the strain <i>ε</i> = <i>α</i><sub>T</sub> · Δ<i>T</i> "
+        transfer->setText(l.typ() == Load::tempChange ? tr("A warmer beam expands and a colder one contracts, with the strain <i>α</i><sub>T</sub> · Δ<i>T</i> "
                                                            "(<i>α</i><sub>T</sub> is the coefficient of thermal expansion). "
                                                            "With fixed ends the strain is restrained, which results in the axial forces <i>f</i> on the nodes:")
                                                       : tr("The warmer side expands more than the colder one, which gives the beam the curvature <i>κ</i> = <i>α</i><sub>T</sub> · d<i>T</i>/d<i>z</i> "
@@ -1304,14 +1422,14 @@ void calculationView::showLoad()
     matrix m = vectors({{notebook::symbol("f"), true, values}, {loadVectorName(load, "f"), true, values}}, ends);
     m.equation = true;
     m.textLines = 2;
-    m.text = [value = m.value, kind = int(l.typ()) - int(Load::uniformlyDistibutedLoad)](int i, int j)
-    { return j == 0 ? loadSymbol(i, kind) : notebook::number(value(i, j)); };
+    m.text = [N, value = m.value, kind = int(l.typ()) - int(Load::uniformlyDistibutedLoad)](int i, int j)
+    { return j == 0 ? loadSymbol(i, kind, N != 0) : notebook::number(value(i, j)); };
     endLoads->setMatrix(m);
 }
 
 bool calculationView::movesSupport(const int &i) const
 {
-    const QMap<int, double> &rows = tw->steps().displacements[i];
+    const QMap<int, double> &rows = tw->steps(combination).displacements[i];
     return !rows.isEmpty() && rows.lastKey() >= free_n;
 }
 
@@ -1325,13 +1443,13 @@ bool calculationView::supportsMove() const
 void calculationView::showLoadVector()
 {
     sumText->setText(tw->combination_n() == 0 ? tr("The load vector of the structure is the sum of the vectors of all loads:") : tr("The load vector of the structure is the sum of the vectors of all loads, multiplied by their factors in the combination:"));
-    sums->setText(showSum(loadVector, "p", tw->steps().loads, 0));
+    sums->setText(showSum(loadVector, "p", tw->steps(combination).loads, 0));
 
     const bool move = supportsMove();
     for(QWidget *w : QList<QWidget *>{knownText, knownSums, known})
         w->setVisible(move);
     if(move)
-        knownSums->setText(showSum(known, "u", tw->steps().displacements, free_n));
+        knownSums->setText(showSum(known, "u", tw->steps(combination).displacements, free_n));
 }
 
 QString calculationView::showSum(matrixView *view, const QString &symbol, const std::vector<QMap<int, double>> &ofLoads,
@@ -1398,7 +1516,7 @@ void calculationView::showVectors()
     {
         std::vector<double> ofSupports(free_n, 0);
         for(int row = 0; row < free_n; row++)
-            for(const auto &[column, value] : tw->steps().K[row].asKeyValueRange())
+            for(const auto &[column, value] : tw->steps(combination).K[row].asKeyValueRange())
                 if(column >= free_n)
                     ofSupports[row] += value * r.u[column];
         free << vectorColumn{notebook::symbol("K", "fs") + " · " + notebook::symbol("u", "s"), true, ofSupports};
@@ -1431,26 +1549,58 @@ void calculationView::showVectors()
     forces->setMatrix(vectors(ends, beamLines(false, beam)));
 }
 
+// a part of a function: its factor, the biggest value of the rest and how it is written
+struct term
+{
+    double factor;
+    double size;
+    QString function;
+};
+
 template <int T>
-static QString polynomText(const polynom<T> &f, const double &l, const Unit &unit)
+static QList<term> terms(const polynom<T> &p, const double &l)
+{
+    QList<term> all;
+    for(int i = T; i >= 0; i--)
+        all << term{p.a[i], pow(l, i), i == 0 ? "" : " <i>x</i>" + (i > 1 ? QString("<sup>%1</sup>").arg(i) : QString())};
+    return all;
+}
+
+// the parts can be much bigger than their sum, then they need more digits
+static QString functionText(const QList<term> &terms, const Unit &unit, const double &biggestSum = 0)
 {
     double size = 0;
-    for(int i = 0; i <= T; i++)
-        size = qMax(size, fabs(f.a[i]) * pow(l, i));
+    for(const term &t : terms)
+        size = qMax(size, fabs(t.factor) * t.size);
+    const int moreDigits = biggestSum > 0 ? qMax(0, int(ceil(log10(size / biggestSum)))) : 0;
+
     QString s;
-    for(int i = T; i >= 0; i--)
+    for(const term &t : terms)
     {
-        const double a = withoutNoise(f.a[i], size / pow(l, i)) * unit.factor;
+        const double a = withoutNoise(t.factor, size / t.size) * unit.factor;
         if(a == 0)
             continue;
         if(s.isEmpty())
-            s = notebook::number(a);
+            s = notebook::number(a, moreDigits);
         else
-            s += (a < 0 ? " − " : " + ") + notebook::number(fabs(a));
-        if(i > 0)
-            s += " <i>x</i>" + (i > 1 ? QString("<sup>%1</sup>").arg(i) : QString());
+            s += (a < 0 ? " − " : " + ") + notebook::number(fabs(a), moreDigits);
+        s += t.function;
     }
     return (s.isEmpty() ? "0" : s) + " " + unit.name;
+}
+
+template <int T>
+static QString functionText(const PolynomAndSine<T> &w, const Unit &unit)
+{
+    const QString name = QString(w.isCosine ? " cos" : " sin") + (w.factor > 0 ? "h" : "");
+    double biggest = 0;
+    for(int i = 0; i <= 8; i++)
+        biggest = qMax(biggest, fabs(w(w.l * i / 8)));
+    const double atEnd = qMax(1., fabs(w.wave(w.l))); // the biggest value of the wave
+    return functionText(QList<term>{{w.amplitudeLeft, atEnd, name + "(<i>ε</i> · (1 − <i>x</i>/<i>l</i>))"},
+                                    {w.amplitudeRight, atEnd, name + "(<i>ε</i> · <i>x</i>/<i>l</i>)"}} +
+                            terms(w.p, w.l),
+                        unit, biggest);
 }
 
 // as in Solver::beamResult()
@@ -1464,6 +1614,7 @@ QString calculationView::integralFormulas() const
         bent |= loads.at(i).typ() == Load::tempDiffrence && loads.at(i).at() == beam;
     }
     const QString alpha = " + <i>α</i><sub>T</sub> · ";
+    const bool withNormalForce = tw->steps(combination).normalForce(beam) != 0;
     // the function, what is added to its value at the left end, and this value
     const QStringList rows[] = {{"N", " − ∫ <i>q</i><sub>x</sub> d<i>x</i>", "−"},
                                 {"u", " + 1/<i>EA</i> · ∫ <i>N</i> d<i>x</i>" + (warmer ? alpha + "Δ<i>T</i> · <i>x</i>" : QString()), ""},
@@ -1472,24 +1623,46 @@ QString calculationView::integralFormulas() const
                                 {"φ", " + 1/<i>EI</i> · ∫ <i>M</i> d<i>x</i>" + (bent ? alpha + "d<i>T</i>/d<i>z</i> · <i>x</i>" : QString()), ""},
                                 {"w", " − ∫ <i>φ</i> d<i>x</i>", ""}};
     QString table;
+    const auto addRow = [&table](const QString &equation, const QString &known)
+    { table += "<tr><td>" + equation + "</td><td style='padding-left: 24px'>" + (known.isEmpty() ? "" : "| &nbsp; " + known) + "</td></tr>"; };
     for(const QStringList &row : rows)
     {
+        if(withNormalForce && row.at(0) == "Q")
+            break;
         const QString name = notebook::symbol(row.at(0));
-        table += "<tr><td>" + name + "(<i>x</i>) = " + name + "(0)" + row.at(1) + "</td>" +
-                 "<td style='padding-left: 24px'>| &nbsp; " + name + "(0) = " + row.at(2) + notebook::symbol(row.at(0), "l") + "</td></tr>";
+        addRow(name + "(<i>x</i>) = " + name + "(0)" + row.at(1), name + "(0) = " + row.at(2) + notebook::symbol(row.at(0), "l"));
+    }
+    if(withNormalForce)
+    {
+        const QString N = notebook::symbol("N", "I"), curvature = "d<i>T</i>/d<i>z</i>";
+        addRow("d²<i>M</i>/d<i>x</i>² = " + N + "/<i>EI</i> · <i>M</i> − <i>q</i><sub>z</sub>" + (bent ? " + " + N + " · <i>α</i><sub>T</sub> · " + curvature : QString()),
+               "<i>M</i>(0) = −" + notebook::symbol("M", "l") + ", &nbsp; <i>M</i>(<i>l</i>) = " + notebook::symbol("M", "r"));
+        addRow("<i>Q</i> = d<i>M</i>/d<i>x</i>", "<i>Q</i>(0) = −" + notebook::symbol("Q", "l") + " + " + N + " · " + notebook::symbol("φ", "l"));
+        addRow("d<i>φ</i>/d<i>x</i> = <i>M</i>/<i>EI</i>" + (bent ? alpha + curvature : QString()), "");
+        addRow("d<i>w</i>/d<i>x</i> = −<i>φ</i>", "<i>w</i>(0) = " + notebook::symbol("w", "l") + ", &nbsp; <i>w</i>(<i>l</i>) = " + notebook::symbol("w", "r"));
     }
     return "<table cellspacing='0' cellpadding='0'>" + table + "</table>";
 }
 
 QString calculationView::functions() const
 {
-    const FirstOrderResult &b = dynamic_cast<const FirstOrderResult &>(*tw->result(combination)->beams.at(beam));
+    const BeamResult &b = *tw->result(combination)->beams.at(beam);
     const double l = tw->beam(beam).l();
-    return QStringList({"<i>N</i>(<i>x</i>) = " + polynomText(b.N_, l, forceUnit()),
-                        "<i>u</i>(<i>x</i>) = " + polynomText(b.u_, l, {"m"}),
-                        "<i>Q</i>(<i>x</i>) = " + polynomText(b.Q_, l, forceUnit()),
-                        "<i>M</i>(<i>x</i>) = " + polynomText(b.M_, l, forceUnit().with("m")),
-                        "<i>φ</i>(<i>x</i>) = " + polynomText(b.phi_, l, {"rad", -1}), // the solver has the slope of w
-                        "<i>w</i>(<i>x</i>) = " + polynomText(b.w_, l, {"m"})})
-        .join("<br>");
+    const Unit force = forceUnit(), moment = force.with("m"), length = {"m"}, angle = {"rad", -1}; // the solver has the slope of w
+    QStringList texts;
+    QString epsilon;
+    if(const auto *f = dynamic_cast<const FirstOrderResult *>(&b))
+        texts = {functionText(terms(f->N_, l), force), functionText(terms(f->u_, l), length),
+                 functionText(terms(f->Q_, l), force), functionText(terms(f->M_, l), moment),
+                 functionText(terms(f->phi_, l), angle), functionText(terms(f->w_, l), length)};
+    else if(const auto *s = dynamic_cast<const SecondOrderResult *>(&b))
+    {
+        texts = {functionText(terms(s->N_, l), force), functionText(terms(s->u_, l), length),
+                 functionText(s->Q_, force), functionText(s->M_, moment), functionText(s->phi_, angle), functionText(s->w_, length)};
+        epsilon = normalForceText(tw->beam(beam), tw->steps(combination).normalForce(beam)) + "<br>";
+    }
+    const char *const names[] = {"N", "u", "Q", "M", "φ", "w"};
+    for(int i = 0; i < texts.size(); i++)
+        texts[i].prepend(QString("<i>%1</i>(<i>x</i>) = ").arg(names[i]));
+    return epsilon + texts.join("<br>");
 }

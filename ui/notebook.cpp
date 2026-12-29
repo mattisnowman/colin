@@ -26,9 +26,9 @@ QString notebook::typeset(QString s)
 }
 
 // large numbers without decimals, and powers of 10 only if there are too many digits
-QString notebook::number(const double &value)
+QString notebook::number(const double &value, const int &moreDigits)
 {
-    const int digits = unitSettings::instance().precision() + 1;
+    const int digits = unitSettings::instance().precision() + 1 + moreDigits;
     const double size = fabs(value);
     const QString s = size >= pow(10, digits) - 0.5 && size < 1e7 ? QString::number(value, 'f', 0) : QString::number(value, 'g', digits); // 9999.6 is rounded up
     return typeset(s);

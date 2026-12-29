@@ -2587,6 +2587,16 @@ def _autocalc(c=(12.6, 19.3), r=6.6, w=2.6, start=-40.0, end=235.0, head=6.4, ha
         arrowhead(add(polar(c, r, end), mul(unit(end + 100), head)), end + 100, head + 0.3, half)]
 
 
+@icon('second_order')
+def _second_order(foot=(9.0, 28.6), head=(20.0, 14.6), top=1.2):
+    """The equilibrium of the displaced structure: a column that leans to the
+    side with its load, and dashed where it stood before."""
+    x, y = head
+    return [Layer(dline((foot[0], foot[1] - 6.5), (foot[0], y - 2.6), width=LINE_W, dash=(2.5, 1.2), cap='butt')),
+            Layer(load_arrow(hw=2.2, top=top, shoulder=6.0, head=4.6, tip=y - 3.6, x=x)),
+            Layer(beam(foot, head, w=0.45), node(foot, 1.75), node(head, 1.75))]
+
+
 @icon('mat')
 def _mat(cx=16.0, rx=12.5, yc=7.5, ry=5.0, g=1.2, yb=23.7, ryb=4.55):
     """Material: a solid cylinder.  The top face is an ellipse; the body's

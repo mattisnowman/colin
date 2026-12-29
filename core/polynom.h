@@ -4,7 +4,7 @@
 #define POLYNOM_H
 
 #include <cmath>
-#include <QtGlobal>
+#include <QList>
 
 namespace DiffOp
 {
@@ -55,10 +55,11 @@ public:
         return p;
     }
 
-    polynom<T - 1> operator/(DiffOp::Operator op) const
+    polynom<(T < 1 ? 0 : T - 1)> operator/(DiffOp::Operator op) const
     {
         (void)op;
-        polynom<T - 1> differentiation;
+        polynom<(T < 1 ? 0 : T - 1)> differentiation;
+        differentiation.a[0] = 0;
         for(int i = 0; i < T; i++)
             differentiation.a[i] = a[i + 1] * (i + 1);
         return differentiation;
@@ -149,5 +150,62 @@ inline void polynom<3>::calcMax()
     max_[0] = a[1] / r;
     max_[1] = r / 3 / a[3];
 }
+
+/* p(x) + amplitudeLeft * wave(l - x) + amplitudeRight * wave(x)
+ *
+ * A wave is sin(k*x) or cos(k*x), and sinh(k*x) or cosh(k*x) for factor > 0, with
+ * k = sqrt(|factor|). These are the solutions of f'' = factor * f + polynom. One wave starts
+ * at each end: a large sinh and cosh from the same end would cancel out.
+ *
+ * For factor = 0 the solution is a polynom<T>, the waves replace its two highest powers. */
+template <int T>
+struct PolynomAndSine
+{
+    double operator()(const double &x) const { return p(x) + amplitudeLeft * wave(l - x) + amplitudeRight * wave(x); }
+
+    double wave(const double &x) const
+    {
+        const double kx = sqrt(fabs(factor)) * x;
+        if(factor < 0)
+            return isCosine ? cos(kx) : sin(kx);
+        return isCosine ? cosh(kx) : sinh(kx);
+    }
+
+    PolynomAndSine<T - 1> operator/(DiffOp::Operator op) const
+    {
+        const double k = sqrt(fabs(factor)) * (isCosine && factor < 0 ? -1 : 1);
+        return {p / op, -k * amplitudeLeft, k * amplitudeRight, factor, l, !isCosine};
+    }
+
+    // between 0 and l. Two that are closer than l / 32 can be missed, f is almost 0 between them
+    QList<double> zeros() const
+    {
+        const PolynomAndSine &f = *this;
+        QList<double> found;
+        const int parts = 32;
+        // not at the ends, a rounding error would move a zero there into the inside
+        const auto position = [&](const int &i)
+        { return l * qBound(1e-6, double(i) / parts, 1 - 1e-6); };
+        for(int i = 0; i < parts; i++)
+        {
+            double left = position(i), right = position(i + 1);
+            const bool sign = f(left) > 0;
+            if(sign == (f(right) > 0))
+                continue;
+            for(int j = 0; j < 40; j++)
+            {
+                const double middle = (left + right) / 2;
+                (sign == (f(middle) > 0) ? left : right) = middle;
+            }
+            found.append(left);
+        }
+        return found;
+    }
+
+    polynom<(T < 2 ? 0 : T - 2)> p;
+    double amplitudeLeft, amplitudeRight;
+    double factor, l;
+    bool isCosine = false;
+};
 
 #endif // POLYNOM_H

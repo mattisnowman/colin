@@ -27,9 +27,11 @@ forces. Point at a value and the drawing shows what it means.
 - all results as tables, to paste them into a spreadsheet or a document
 - a library of materials and cross sections, with IPE, HEA and HEB
 - the degree of static indeterminacy, and what moves if the structure is unstable
+- second-order theory, with the critical load factor
 
-Colin uses the linear theory of slender beams: small displacements, elastic material, no
-shear deformation. It does not check a design against any standard. The tests compare
+Colin uses the theory of slender beams: small displacements, elastic material, no shear
+deformation. Second-order theory is one step with the normal forces of first-order theory.
+It does not check a design against any standard. The tests compare
 its results with exact solutions, but there is no warranty: check what you build.
 
 ## Colin-cs

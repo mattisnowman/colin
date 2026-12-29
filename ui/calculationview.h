@@ -38,9 +38,15 @@ private slots:
 private:
     void build(); // the whole page, again after a change of its look
     // the parts of the page, from top to bottom
+    enum dependence // of a section on the combination
+    {
+        never,
+        inSecondOrder,
+        always
+    };
     // with a box to choose at the %1, and one for the combination at the end
-    QComboBox *addTitle(const QString &text, QStringListModel *choices = nullptr, const bool &ofCombination = false);
-    void addBeamTitle(const QString &text, const bool &ofCombination = false);
+    QComboBox *addTitle(const QString &text, QStringListModel *choices = nullptr, const dependence &onCombination = never);
+    void addBeamTitle(const QString &text, const dependence &onCombination = never);
     QLabel *addFormula(const QString &html);
     QLabel *newText(const QString &html);
     QLabel *addText(const QString &html);
@@ -57,6 +63,7 @@ private:
     matrix dofTable(const QList<std::vector<int>> &elements) const;
     void showDofs();
     void showStability();
+    QString bucklingText() const;
     void showStiffness();
     void showSprings(const QList<int> &springsAt); // these ends of the beam
     QString ofNode(const int &direction, const bool &withAngle) const;
@@ -96,6 +103,7 @@ private:
     QStringListModel *beamNumbers, *loadNames, *combinationNames;
     QList<QComboBox *> beamBoxes, combinationBoxes; // in the titles
     QList<QLabel *> dashes;                         // in front of the combinations
+    QList<dependence> dependences;
     QComboBox *loadBox;
     QLabel *givenLoad, *transfer, *turned, *peFormula, *pushed, *otherRows, *sumText, *sums, *knownText, *knownSums, *splitText, *freeFormula, *supportFormula, *endText, *endFormula;
     QList<QWidget *> springParts; // only if the beam has springs
@@ -104,7 +112,8 @@ private:
     QLabel *noSprings, *springValues, *KText, *KFormula, *determinant;
     QLabel *kFactor, *KeFactor, *KsFactor, *KFactor; // behind the matrix
     matrixView *kSymbols, *k, *A, *Ke, *ks, *As, *Ks, *K, *endLoads, *moved, *nodeLoads, *loadVector, *known, *freeRows, *supportRows, *forces;
-    QLabel *integrals, *polynoms;
+    QLabel *normalForce, *stiffnessFactors, *loadFactors; // of second-order theory
+    QLabel *integralText, *integrals, *polynoms;
     textToolTip *tooltip; // of the element at the mouse
 };
 

@@ -114,6 +114,8 @@ void XmlWriter::writeTw(const Structure &tw)
 
     writeStartElement("ColinStruct");
     writeAttribute("version", "0.02");
+    if(tw.isSecondOrder())
+        writeNumber("secondOrder", 1);
     writeRequredLibEntries(tw);
 
     for(int i = 0; i < tw.node_n(); i++)

@@ -19,8 +19,12 @@ add_library(colin_core STATIC
     unitsettings.h
     solver.cpp
     solver.h
+    secondordersolver.cpp
+    secondordersolver.h
     beam.cpp
     beam.h
+    secondorderbeam.cpp
+    secondorderbeam.h
     support.cpp
     support.h
     loadset.h

@@ -8,7 +8,7 @@
 /* The look of a calculation written by hand. The texts are HTML */
 namespace notebook
 {
-    QString number(const double &value);
+    QString number(const double &value, const int &moreDigits = 0);
     QString typeset(QString number);    // with a real minus and powers of 10
     QString power(const int &exponent); // of 10
     QString symbol(const QString &name, const QString &index = QString());
