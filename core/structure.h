@@ -118,7 +118,8 @@ public:
     int result_n() const { return results.size(); }
     const Result *result(const int &i) const; // of combination i, 0 if it is not calculated
     QList<const Result *> activeResults() const;
-    const Steps &steps() const { return steps_; } // only valid with results
+    const Steps &steps() const { return steps_; }        // only valid with results
+    bool isSlow() const { return calculationTime > 10; } // the window does not wait for its calculation
     bool actsInActiveCombination(const Load &l) const;
     QList<Load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
@@ -280,6 +281,7 @@ private:
     bool moving = false;
 
     QObject *calculationThread;
+    double calculationTime = INFINITY; // of the last calculation in ms, infinite if it is unknown
 
     bool isCalc;
 

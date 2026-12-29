@@ -1,6 +1,7 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "solver.h"
+#include <QElapsedTimer>
 
 Solver::Solver(Structure *parent) :
     QThread(parent)
@@ -51,7 +52,10 @@ Solver::~Solver()
 
 void Solver::run()
 {
+    QElapsedTimer timer;
+    timer.start();
     solution = calculate();
+    duration = timer.elapsed();
 }
 
 static std::vector<QHash<int, double>> withoutZeros(quadmatrix<double> &K)
@@ -133,6 +137,7 @@ void Solver::writeBack()
         deleteLater();
         return;
     }
+    tw->calculationTime = duration;
     tw->hasSteps_ = true;
     if(solution.steps.solved && tw->indeterminacy() >= 0) // a rounding error can hide that it is unstable
     {

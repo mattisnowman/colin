@@ -84,6 +84,8 @@ private:
     std::vector<Load> loads;                  // without the factors of the combinations
     std::vector<std::vector<double>> factors; // load factors of every combination
     Solution solution;
+
+    double duration; // ms
 };
 
 #endif // SOLVER_H

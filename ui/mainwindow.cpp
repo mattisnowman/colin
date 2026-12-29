@@ -361,11 +361,13 @@ void MainWindow::deleteSelection()
     currentFile()->deleteSelection();
 }
 
-// the results are written back when the thread is finished
-static void startThread(Solver *w)
+// the results are written back when the thread is finished, a short one before the window is drawn again
+static void startThread(Solver *w, const bool &isShort)
 {
 #if QT_CONFIG(thread)
     w->start();
+    if(isShort && w->wait(10))                                   // ms, it can take longer than expected
+        QCoreApplication::sendPostedEvents(w, QEvent::MetaCall); // writeBack()
 #else
     w->run();
     w->writeBack();
@@ -385,10 +387,8 @@ void MainWindow::calculate()
                     news->showNews(tr("calculation finished"));
                 else
                     news->showNews(tr("calculation failed"), "error"); });
-    startThread(w);
+    startThread(w, false);
 }
-
-static const int maxNodes = 150; // more would block the window, they need a thread
 
 void MainWindow::autoCalculate()
 {
@@ -396,7 +396,7 @@ void MainWindow::autoCalculate()
     Structure *tw = currentFile();
     if(!autoCalcA->isChecked() || !tw || !tw->needsCalculation())
         return;
-    if(tw->node_n() > maxNodes)
+    if(tw->isSlow())
         calcPause->start(); // wait for a pause
     else
         calculateQuietly();
@@ -412,13 +412,7 @@ void MainWindow::calculateQuietly()
             {
                 if(nothingShown && tw == currentFile() && tw->hasDeformation())
                     scales->autoScale(); });
-    if(tw->node_n() > maxNodes)
-        startThread(w);
-    else
-    {
-        w->run(); // without a thread, drawing the structure takes longer
-        w->writeBack();
-    }
+    startThread(w, !tw->isSlow());
 }
 
 void MainWindow::copyResults()
