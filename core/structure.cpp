@@ -1020,6 +1020,12 @@ QRectF Structure::boundingRect(const bool &alsoLoads) const
     return points.boundingRect();
 }
 
+bool Structure::hasDeformation() const
+{
+    return std::any_of(results.begin(), results.end(), [](const Result &r)
+                       { return r.uMax > 0; });
+}
+
 double Structure::mMax() const
 {
     double m = 0;
@@ -1029,7 +1035,8 @@ double Structure::mMax() const
             m = qMax(m, fabs(l.M()));
     }
     if(isCalculated())
-        m = qMax(m, globalMMax);
+        for(const Result &r : results)
+            m = qMax(m, r.mMax);
     return m;
 }
 
@@ -1047,8 +1054,11 @@ static double biggestLoad(const QList<Load> &loads, bool lineLoads)
 
 double Structure::pMax() const
 {
-    const double p = biggestLoad(loads, false);
-    return isCalculated() ? qMax(p, globalPMax) : p;
+    double p = biggestLoad(loads, false);
+    if(isCalculated())
+        for(const Result &r : results)
+            p = qMax(p, r.pMax);
+    return p;
 }
 
 double Structure::lineLoadMax() const
@@ -1058,7 +1068,9 @@ double Structure::lineLoadMax() const
 
 double Structure::uMax() const
 {
-    double u = globalUMax;
+    double u = 0;
+    for(const Result &r : results)
+        u = qMax(u, r.uMax);
     for(const Load &l : loads)
         if(l.typ() == Load::forcedDisplacement)
             u = qMax(u, std::hypot(l.Px(), l.Pz()));

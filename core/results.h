@@ -88,6 +88,11 @@ public:
     std::vector<double> u;
     std::vector<double> p;
     std::vector<double> r; // reactions, 0 for the free DOFs
+
+    // the biggest absolute values
+    double mMax = 0;
+    double pMax = 0;
+    double uMax = 0;
 };
 
 // the smallest and the biggest value of several combinations
@@ -145,9 +150,11 @@ class Steps
 public:
     std::vector<Dof> dofs; // in the order of K, first the free ones
     int free_n = 0;
-    int movable = -1; // the first one without any resistance, there are no results then
+    bool solved = false; // there are no results without it
+    int movable = -1;    // the first one without any resistance, if it is not solved
     std::vector<BeamSteps> beams;
     std::vector<QHash<int, double>> K;            // the rows without their zeros
+    double roundingError = 0;                     // of the elements of K
     std::vector<QMap<int, double>> loads;         // the rows of p of every load, in the order of Structure::loadsAndWeight()
     std::vector<QMap<int, double>> displacements; // the same for the forced ones of the supports, also behind their springs
 };

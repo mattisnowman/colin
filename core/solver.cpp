@@ -9,50 +9,38 @@ Solver::Solver(Structure *parent) :
 
     tw = parent;
 
-    node_n = tw->node_n();
-    beam_n = tw->beam_n();
-
-    for(int i = 0; i < tw->node_n(); i++)
-        nodes.push_back(tw->node(i));
-
-    for(int i = 0; i < tw->beam_n(); i++)
+    for(const Node &n : tw->nodes)
+        nodes.push_back(n);
+    for(const Beam &original : tw->beams)
     {
-        beams.push_back(tw->beam(i));
-        beams[i].l(); // also the angle, it can't calculate them without a parent
-        beams[i].setParent(0);
+        Beam &b = beams.emplace_back(original);
+        b.l(); // also the angle, it can't calculate them without a parent
+        b.setParent(0);
     }
     for(const Load &l : tw->loadsAndWeight())
-        givenLoads.push_back(l);
-    load_n = givenLoads.size();
+        loads.push_back(l);
 
-    // load factors of every combination, see setCombination()
+    // load factors of every combination
     if(tw->combination_n() == 0)
     {
         // no combinations given: one with all loads
-        factors.append(QVector<double>(load_n, 1));
+        factors.push_back(std::vector<double>(loads.size(), 1));
     }
-    for(int c = 0; c < tw->combination_n(); c++)
+    for(const Combination &c : tw->combinations)
     {
-        QVector<double> f(load_n, 0);
-        for(int i = 0; i < load_n; i++)
-            if(givenLoads[i].set() != -1)
-                f[i] = tw->combination(c).facOfLoadSet(givenLoads[i].set());
-        factors.append(f);
+        std::vector<double> f;
+        for(const Load &l : loads)
+            f.push_back(l.set() == -1 ? 0 : c.facOfLoadSet(l.set()));
+        factors.push_back(f);
     }
 
-    steps.dofs = tw->dofs(&steps.free_n);
+    u_formal(); // number the degrees of freedom
 
     for(Solver *older : tw->findChildren<Solver *>())
         older->requestInterruption();
     tw->calculationThread = this;
 
     connect(this, &Solver::finished, this, &Solver::writeBack);
-
-    globalMMax = 0;
-    globalPMax = 0;
-    globalUMax = 0;
-
-    success = true;
 }
 
 Solver::~Solver()
@@ -63,72 +51,79 @@ Solver::~Solver()
 
 void Solver::run()
 {
-    u_formal(); // number the degrees of freedom
-    make_k();   // the stiffness matrix is the same for all combinations
-    keepK();
-    K.cutAt(f_n - a_n);
-    make_loads();
+    solution = calculate();
+}
+
+static std::vector<QHash<int, double>> withoutZeros(quadmatrix<double> &K)
+{
+    std::vector<QHash<int, double>> rows(K.size());
+    for(int i = 0; i < K.size(); i++)
+    {
+        for(int j = 0; j < K.size(); j++)
+        {
+            const double value = withoutNoise(K[i][j], sqrt(K[i][i] * K[j][j])); // no element is bigger
+            if(value != 0)
+                rows[i].insert(j, value);
+        }
+    }
+    return rows;
+}
+
+Solution Solver::calculate()
+{
+    Solution solution;
+    auto &[steps, results] = solution;
+    steps.dofs = dofs;
+    steps.free_n = free_n;
+    quadmatrix<double> K = make_k(steps); // the same for all combinations
+    steps.K = withoutZeros(K);            // solve() overwrites K
+    K.cutAt(free_n);
+    make_loads(steps);
 
     // one load vector for each combination, solved all at once
-    const int comb_n = factors.size();
-    std::vector<std::vector<double>> P(comb_n), U;
-    for(int c = 0; c < comb_n; c++)
+    std::vector<LoadVector> loadVectors;
+    std::vector<std::vector<double>> P, U;
+    for(const std::vector<double> &combination : factors)
     {
-        make_p(c);
+        loadVectors.push_back(make_p(steps, combination));
+        const auto &[p, forcedU] = loadVectors.back();
         // K_ff * u_f = p_f - K_fs * u_s
-        P[c].assign(p.begin(), p.end() - a_n);
-        for(int i = 0; i < f_n - a_n; i++)
-            for(int j = 0; j < a_n; j++)
-                P[c][i] -= K[i][f_n - a_n + j] * ua[j];
+        std::vector<double> &pf = P.emplace_back(p.begin(), p.begin() + free_n);
+        for(int i = 0; i < free_n; i++)
+            for(int j = free_n; j < f_n; j++)
+                pf[i] -= K[i][j] * forcedU[j];
     }
 
-    success = solve(K, P, U, roundingError);
-    if(!success)
+    steps.solved = solve(K, P, U, steps.roundingError);
+    if(!steps.solved)
     {
         // it stopped at this pivot
         for(int i = 0; i < K.size() && steps.movable < 0; i++)
-            if(fabs(K[i][i]) <= roundingError)
+            if(fabs(K[i][i]) <= steps.roundingError)
                 steps.movable = i;
-        return;
+        return solution;
     }
 
-    for(int c = 0; c < comb_n; c++)
+    for(size_t c = 0; c < factors.size(); c++)
     {
-        setCombination(c);
-        make_s0();
-        make_p(c);
-        u = U[c];
-
+        const auto &[p, forcedU] = loadVectors[c];
         Result r;
-        r.u = u;
-        r.u.insert(r.u.end(), ua.begin(), ua.end());
-        // the locked rows of K are not touched by solve()
-        pa.assign(a_n, 0);
-        for(int i = 0; i < a_n; i++)
-            for(int j = 0; j < f_n; j++)
-                pa[i] += K[f_n - a_n + i][j] * r.u[j];
+        r.u = U[c];
+        r.u.insert(r.u.end(), forcedU.begin() + free_n, forcedU.end());
         r.p = p;
         r.r.assign(f_n, 0);
-        for(int i = 0; i < a_n; i++)
-            r.r[f_n - a_n + i] = pa[i] - p[f_n - a_n + i];
+        for(int i = free_n; i < f_n; i++) // solve() does not touch these rows of K
+        {
+            for(int j = 0; j < f_n; j++)
+                r.r[i] += K[i][j] * r.u[j];
+            r.r[i] -= p[i];
+        }
 
-        writeResultsNodes(&r);
-        writeResultsBeams(&r);
+        writeResultsNodes(&r, forcedU);
+        writeResultsBeams(&r, steps, make_s0(factors.at(c)));
         results.append(r);
     }
-}
-
-void Solver::setCombination(const int &c)
-{
-    // the loads of combination c: every load times its factor
-    loads = givenLoads;
-    for(int i = 0; i < load_n; i++)
-    {
-        const double f = factors.at(c).at(i);
-        loads[i].setPx(f * givenLoads[i].Px());
-        loads[i].setPz(f * givenLoads[i].Pz());
-        loads[i].setM(f * givenLoads[i].M());
-    }
+    return solution;
 }
 
 void Solver::writeBack()
@@ -139,30 +134,21 @@ void Solver::writeBack()
         return;
     }
     tw->hasSteps_ = true;
-    if(!success || tw->indeterminacy() < 0) // a rounding error can hide that it is unstable
+    if(solution.steps.solved && tw->indeterminacy() >= 0) // a rounding error can hide that it is unstable
     {
-        tw->steps_ = std::move(steps);
-        tw->emitSelectionChanged();
-        emit calcFinished();
-        deleteLater();
-        return;
+        tw->results = solution.results;
+        tw->isCalc = true;
     }
-    tw->results = results;
-    tw->steps_ = std::move(steps);
-    tw->isCalc = true;
-    tw->globalMMax = globalMMax;
-    tw->globalPMax = globalPMax;
-    tw->globalUMax = globalUMax;
+    tw->steps_ = std::move(solution.steps);
     tw->emitSelectionChanged();
     emit calcFinished();
     deleteLater();
 }
 
-void Solver::writeResultsNodes(Result *result)
+void Solver::writeResultsNodes(Result *result, const std::vector<double> &forcedU)
 {
-    result->nodes.resize(node_n);
-    int free = 0, locked = 0;
-    for(int i = 0; i < node_n; i++)
+    result->nodes.resize(nodes.size());
+    for(size_t i = 0; i < nodes.size(); i++)
     {
         const Node &n = nodes[i];
         const Support b = n.hasSupport() ? n.support() : Support();
@@ -170,31 +156,23 @@ void Solver::writeResultsNodes(Result *result)
         double v[3], r[3]; // in the coordinate system of the support
         for(int d = 0; d < 3; d++)
         {
-            if(b.fixed(d))
-            {
-                v[d] = ua[locked];
-                r[d] = pa[locked] - p[f_n - a_n + locked];
-                locked++;
-            }
-            else
-            {
-                v[d] = u[free++];
-                r[d] = (forcedU[k_index[3 * i + d]] - v[d]) * b.c(d); // of a spring
-            }
+            const int row = k_index[3 * i + d];
+            v[d] = result->u[row];
+            r[d] = b.fixed(d) ? result->r[row] : (forcedU[row] - v[d]) * b.c(d); // or of a spring
         }
         NodeResult &nr = result->nodes[i];
         nr = {v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2],
               r[0] * c - r[1] * s, r[0] * s + r[1] * c, r[2]};
-        globalPMax = qMax(globalPMax, qMax(fabs(nr.ax), fabs(nr.az)));
-        globalMMax = qMax(globalMMax, fabs(nr.am));
-        globalUMax = qMax(globalUMax, qMax(fabs(nr.u), fabs(nr.w)));
+        result->pMax = qMax(result->pMax, qMax(fabs(nr.ax), fabs(nr.az)));
+        result->mMax = qMax(result->mMax, fabs(nr.am));
+        result->uMax = qMax(result->uMax, qMax(fabs(nr.u), fabs(nr.w)));
     }
 }
 
-void Solver::writeResultsBeams(Result *r)
+void Solver::writeResultsBeams(Result *r, const Steps &steps, const std::vector<BeamLoad> &beamLoads)
 {
     r->beams.clear();
-    for(int n = 0; n < beam_n; n++)
+    for(size_t n = 0; n < beams.size(); n++)
     {
         const BeamSteps &e = steps.beams[n];
         BeamEnds ends;
@@ -213,27 +191,25 @@ void Solver::writeResultsBeams(Result *r)
         // end forces s = k * v + s0
         for(int i = 0; i < 6; i++)
         {
-            ends.s0[i] = s[i] = s0[6 * n + i];
+            ends.s0[i] = s[i] = beamLoads[n].s0[i];
             for(int j = 0; j < 6; j++)
                 s[i] += e.k[i][j] * v[j];
         }
 
-        const std::shared_ptr<const BeamResult> br = beamResult(n, ends);
+        const std::shared_ptr<const BeamResult> br = beamResult(n, ends, beamLoads[n]);
         r->beams.append(br);
 
         const double l = beams[n].l();
-        globalMMax = qMax(globalMMax, br->maxAbs(&BeamResult::M, br->extremesM, l));
-        globalPMax = qMax(globalPMax, br->maxAbs(&BeamResult::N, br->extremesN, l));
-        globalPMax = qMax(globalPMax, br->maxAbs(&BeamResult::Q, br->extremesQ, l));
+        r->mMax = qMax(r->mMax, br->maxAbs(&BeamResult::M, br->extremesM, l));
+        r->pMax = qMax(r->pMax, br->maxAbs(&BeamResult::N, br->extremesN, l));
+        r->pMax = qMax(r->pMax, br->maxAbs(&BeamResult::Q, br->extremesQ, l));
 
-        globalUMax = qMax(globalUMax, fabs(br->w(l / 4.)));
-        globalUMax = qMax(globalUMax, fabs(br->w(l / 2.)));
-        globalUMax = qMax(globalUMax, fabs(br->w(l * 3. / 4.)));
-        globalUMax = qMax(globalUMax, fabs(br->w(l)));
+        for(const double &x : {l / 4, l / 2, l * 3 / 4, l})
+            r->uMax = qMax(r->uMax, fabs(br->w(x)));
     }
 }
 
-std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends) const
+std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load) const
 {
     const Beam &b = beams[n];
     const auto br = std::make_shared<FirstOrderResult>(ends);
@@ -247,15 +223,15 @@ std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnd
     const double w0 = ends.v[1];
     const double p0 = ends.v[2];
 
-    br->N_ = px[n] * DiffOp::dx * (-1) + N0;
+    br->N_ = load.px * DiffOp::dx * (-1) + N0;
 
-    br->u_ = (br->N_ * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, dT[n] * b.aT(), 0);
+    br->u_ = (br->N_ * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, load.dT * b.aT(), 0);
 
-    br->Q_ = pz[n] * DiffOp::dx * (-1) + Q0;
+    br->Q_ = load.pz * DiffOp::dx * (-1) + Q0;
 
     br->M_ = br->Q_ * DiffOp::dx + M0;
 
-    br->phi_ = (br->M_ * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -dTz[n] * b.aT(), 0);
+    br->phi_ = (br->M_ * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -load.dTz * b.aT(), 0);
 
     br->w_ = br->phi_ * DiffOp::dx + w0;
 
@@ -270,14 +246,14 @@ std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnd
 
 void Solver::u_formal()
 {
-    f_n = steps.dofs.size();  // size of the K-matrix
-    a_n = f_n - steps.free_n; // number of locked DOFs, they are at the end
+    dofs = tw->dofs(&free_n);
+    f_n = dofs.size();
 
-    k_index.resize(3 * node_n);
-    joint_index.assign(6 * beam_n, -1);
+    k_index.resize(3 * nodes.size());
+    joint_index.assign(6 * beams.size(), -1);
     for(int i = 0; i < f_n; i++)
     {
-        const Dof &d = steps.dofs[i];
+        const Dof &d = dofs[i];
         if(d.beam < 0)
             k_index[3 * d.node + d.direction] = i;
         else
@@ -393,14 +369,13 @@ void Solver::elementDofs(const int &n, int dof[12]) const
         dof[6 + j] = joint_index[6 * n + j];
 }
 
-void Solver::make_k()
+quadmatrix<double> Solver::make_k(Steps &steps) const
 {
-    K.setSize(f_n); // init matrix. size calculated in u_formal()
-                    // call only after u_formal()!
-    steps.beams.resize(beam_n);
+    quadmatrix<double> K(f_n);
+    steps.beams.resize(beams.size());
 
     double stiffest = 0;
-    for(int n = 0; n < beam_n; n++)
+    for(size_t n = 0; n < beams.size(); n++)
     {
         auto &[k, A, Ke, Ks, dof] = steps.beams[n];
         localStiffness(n, k);
@@ -458,27 +433,13 @@ void Solver::make_k()
     }
 
     // that of a single element is 1e-16, they add up in large structures
-    roundingError = 1e-13 * stiffest;
+    steps.roundingError = 1e-13 * stiffest;
 
     // springs in the supports
-    for(int n = 0; n < node_n; n++)
+    for(size_t n = 0; n < nodes.size(); n++)
         for(int i = 0; i < 3 && node(n).hasSupport(); i++)
             K[k_index[3 * n + i]][k_index[3 * n + i]] += node(n).support().c(i);
-}
-
-void Solver::keepK()
-{
-    // solve() overwrites K
-    steps.K.resize(f_n);
-    for(int i = 0; i < f_n; i++)
-    {
-        for(int j = 0; j < f_n; j++)
-        {
-            const double value = withoutNoise(K[i][j], sqrt(K[i][i] * K[j][j])); // no element is bigger
-            if(value != 0)
-                steps.K[i].insert(j, value);
-        }
-    }
+    return K;
 }
 
 QPointF loadAlongBeam(const Beam &b, const Load &ld)
@@ -526,61 +487,54 @@ void addClampedForces(const Beam &b, const Load &ld, double s[6])
     }
 }
 
-void Solver::make_s0()
+std::vector<BeamLoad> Solver::make_s0(const std::vector<double> &combination) const
 {
-    // fixed-end forces s0 of every beam in its own coordinate system
-    // mapping to the global system in make_p()
-
-    s0.assign(beam_n * 6, 0);
-
-    px.assign(beam_n, polynom<1>(0, 0));
-    pz.assign(beam_n, polynom<1>(0, 0));
-    dT.assign(beam_n, 0);
-    dTz.assign(beam_n, 0);
-
-    for(int n = 0; n < load_n; n++)
+    std::vector<BeamLoad> beamLoads(beams.size());
+    for(size_t n = 0; n < loads.size(); n++)
     {
-        const Load &ld = load(n);
+        Load ld = load(n);
         if(!ld.isOnBeam())
             continue;
+        ld.setPx(combination.at(n) * ld.Px());
+        ld.setPz(combination.at(n) * ld.Pz());
 
         const int b = ld.at();
+        auto &[s0, px, pz, dT, dTz] = beamLoads[b];
         const double l = beam(b).l();
         const QPointF q = loadAlongBeam(beam(b), ld);
-        addClampedForces(beam(b), ld, &s0[6 * b]);
+        addClampedForces(beam(b), ld, s0);
 
         if(ld.typ() == Load::uniformlyDistibutedLoad)
         {
-            px[b] += polynom<1>(0, q.x());
-            pz[b] += polynom<1>(0, q.y());
+            px += polynom<1>(0, q.x());
+            pz += polynom<1>(0, q.y());
         }
         else if(ld.typ() == Load::increasingLinearLoad)
         {
-            px[b] += polynom<1>(q.x() / l, 0);
-            pz[b] += polynom<1>(q.y() / l, 0);
+            px += polynom<1>(q.x() / l, 0);
+            pz += polynom<1>(q.y() / l, 0);
         }
         else if(ld.typ() == Load::decreasingLinearLoad)
         {
-            px[b] += polynom<1>(-q.x() / l, q.x());
-            pz[b] += polynom<1>(-q.y() / l, q.y());
+            px += polynom<1>(-q.x() / l, q.x());
+            pz += polynom<1>(-q.y() / l, q.y());
         }
         else if(ld.typ() == Load::tempChange)
-            dT[b] += ld.Px();
+            dT += ld.Px();
         else if(ld.typ() == Load::tempDiffrence)
-            dTz[b] += ld.Pz();
+            dTz += ld.Pz();
         // double loads act on the joints, see make_loads()
     }
+    return beamLoads;
 }
 
 // the load vector of every load, without the factors of the combinations
-void Solver::make_loads()
+void Solver::make_loads(Steps &steps) const
 {
-    steps.loads.resize(load_n);
-    steps.displacements.resize(load_n);
-    for(int n = 0; n < load_n; n++)
+    for(const Load &ld : loads)
     {
-        const Load &ld = givenLoads[n];
-        QMap<int, double> &rows = steps.loads[n];
+        QMap<int, double> &rows = steps.loads.emplace_back();
+        QMap<int, double> &displacements = steps.displacements.emplace_back();
         const int at = ld.at();
 
         if(!ld.isOnBeam())
@@ -597,7 +551,7 @@ void Solver::make_loads()
                 }
                 if(v[i] == 0 || !node(at).hasSupport() || !node(at).support().holds(i))
                     continue;
-                steps.displacements[n][row] = v[i];
+                displacements[row] = v[i];
                 if(!node(at).support().fixed(i)) // the other end of the spring moves
                     rows[row] = node(at).support().c(i) * v[i];
             }
@@ -645,16 +599,15 @@ void Solver::make_loads()
     }
 }
 
-void Solver::make_p(const int &c)
+LoadVector Solver::make_p(const Steps &steps, const std::vector<double> &combination) const
 {
-    p.assign(f_n, 0);
-    forcedU.assign(f_n, 0);
-    for(int n = 0; n < load_n; n++)
+    LoadVector load{std::vector<double>(f_n), std::vector<double>(f_n)};
+    for(size_t n = 0; n < loads.size(); n++)
     {
         for(const auto &[row, value] : steps.loads[n].asKeyValueRange())
-            p[row] += factors.at(c).at(n) * value;
+            load.p[row] += combination.at(n) * value;
         for(const auto &[row, value] : steps.displacements[n].asKeyValueRange())
-            forcedU[row] += factors.at(c).at(n) * value;
+            load.forcedU[row] += combination.at(n) * value;
     }
-    ua.assign(forcedU.end() - a_n, forcedU.end());
+    return load;
 }

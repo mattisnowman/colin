@@ -13,6 +13,27 @@ QPointF loadAlongBeam(const Beam &b, const Load &ld);
 // adds the forces at both ends of the clamped beam: N, Q and M
 void addClampedForces(const Beam &b, const Load &ld, double s[6]);
 
+// of one combination
+struct LoadVector
+{
+    std::vector<double> p;
+    std::vector<double> forcedU; // the displacements of the supports, also behind their springs
+};
+
+// all loads of a combination on one beam, in its own coordinate system
+struct BeamLoad
+{
+    double s0[6] = {}; // the forces at the ends if they are clamped
+    polynom<1> px{0, 0}, pz{0, 0};
+    double dT = 0, dTz = 0;
+};
+
+struct Solution
+{
+    Steps steps;
+    QList<Result> results; // empty if it is not solved
+};
+
 class Solver : public QThread
 {
     Q_OBJECT
@@ -29,7 +50,8 @@ public slots:
     void writeBack();
 
 private:
-    std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends) const;
+    Solution calculate();
+    std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load) const;
 
     const inline Node &node(const int &i) const { return nodes[i]; }
     const inline Beam &beam(const int &i) const { return beams[i]; }
@@ -42,56 +64,26 @@ private:
     void elementDofs(const int &n, int dof[12]) const;
 
     void u_formal();
-    void make_k();
-    void keepK();
+    quadmatrix<double> make_k(Steps &steps) const;
+    void make_loads(Steps &steps) const;
+    LoadVector make_p(const Steps &steps, const std::vector<double> &combination) const;
+    std::vector<BeamLoad> make_s0(const std::vector<double> &combination) const;
 
-    void make_loads();
-    void make_p(const int &c);
-    void make_s0();
+    void writeResultsNodes(Result *result, const std::vector<double> &forcedU);
+    void writeResultsBeams(Result *r, const Steps &steps, const std::vector<BeamLoad> &beamLoads);
 
-    void writeResultsNodes(Result *result);
-    void writeResultsBeams(Result *r);
-
-    void setCombination(const int &c);
-
-    int f_n;
-    int a_n;
-
-    std::vector<double> s0;
-    std::vector<double> p;
-    std::vector<double> u;
-    std::vector<double> ua;
-    std::vector<double> forcedU; // the displacements of the supports, also behind their springs
-    std::vector<double> pa;
-
+    int f_n;    // the size of K
+    int free_n; // DOFs that are not locked, they are the first ones
+    std::vector<Dof> dofs;
     std::vector<int> k_index;     // position in K of 3 DOFs for each node
     std::vector<int> joint_index; // and of 6 joints for each beam, -1 if there is none
-
-    quadmatrix<double> K;
-    double roundingError; // of the elements of K
 
     Structure *tw;
     std::vector<Node> nodes;
     std::vector<Beam> beams;
-    std::vector<Load> loads;        // the loads of the current combination
-    std::vector<Load> givenLoads;   // the loads as given by the user
-    QList<QVector<double>> factors; // load factors of every combination
-    QList<Result> results;          // results of every combination
-    Steps steps;
-    std::vector<polynom<1>> px;
-    std::vector<polynom<1>> pz;
-    std::vector<double> dT;
-    std::vector<double> dTz;
-
-    double globalMMax;
-    double globalPMax;
-    double globalUMax;
-
-    int node_n;
-    int beam_n;
-    int load_n;
-
-    bool success;
+    std::vector<Load> loads;                  // without the factors of the combinations
+    std::vector<std::vector<double>> factors; // load factors of every combination
+    Solution solution;
 };
 
 #endif // SOLVER_H

@@ -145,7 +145,7 @@ public:
     double pMax() const;
     double lineLoadMax() const; // N/m
     double uMax() const;
-    bool hasDeformation() const { return globalUMax > 0; } // in the last results
+    bool hasDeformation() const; // in the last results
 
     void deleteSelection();
     bool isSelectionEmpty() const;
@@ -280,10 +280,6 @@ private:
     bool moving = false;
 
     QObject *calculationThread;
-
-    double globalMMax;
-    double globalPMax;
-    double globalUMax = 0;
 
     bool isCalc;
 
