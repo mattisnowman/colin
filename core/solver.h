@@ -61,6 +61,7 @@ protected:
 
     // what is different in second-order theory
     virtual BeamStiffness beamStiffness(const int &n, const Steps &steps) const;
+    virtual void addHinges(const int &n, const Steps &steps, double Ks[12][12]) const;     // between the nodes and the ends of the beam
     virtual std::array<double, 6> clampedForces(const Load &ld, const Steps &steps) const; // see Steps::clamped
     virtual std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load, const Steps &steps) const;
 

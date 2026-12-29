@@ -394,6 +394,22 @@ void Solver::elementDofs(const int &n, int dof[12]) const
         dof[6 + j] = joint_index[6 * n + j];
 }
 
+// springs in the joints
+void Solver::addHinges(const int &n, const Steps &, double Ks[12][12]) const
+{
+    for(int j = 0; j < 6; j++)
+    {
+        if(!beam(n).joint(j) || beam(n).spring(j) == 0)
+            continue;
+        double B[12];
+        nodeToBeam(n, j, B);
+        B[6 + j] = -1;
+        for(int a = 0; a < 12; a++)
+            for(int b = 0; b < 12; b++)
+                Ks[a][b] += beam(n).spring(j) * B[a] * B[b];
+    }
+}
+
 quadmatrix<double> Solver::make_k(Steps &steps) const
 {
     quadmatrix<double> K(f_n);
@@ -430,18 +446,7 @@ quadmatrix<double> Solver::make_k(Steps &steps) const
             }
         }
 
-        // springs in the joints
-        for(int j = 0; j < 6; j++)
-        {
-            if(!beam(n).joint(j) || beam(n).spring(j) == 0)
-                continue;
-            double B[12];
-            nodeToBeam(n, j, B);
-            B[6 + j] = -1;
-            for(int a = 0; a < 12; a++)
-                for(int b = 0; b < 12; b++)
-                    Ks[a][b] += beam(n).spring(j) * B[a] * B[b];
-        }
+        addHinges(n, steps, Ks);
 
         for(int a = 0; a < 12; a++)
         {

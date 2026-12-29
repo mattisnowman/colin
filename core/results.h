@@ -143,7 +143,7 @@ public:
     double k[6][6];    // stiffness in the beam's coordinate system
     double A[6][12];   // v = A * (DOFs of the beam)
     double Ke[12][12]; // A^T * k * A
-    double Ks[12][12]; // the springs of the joints
+    double Ks[12][12]; // the springs of the joints and what N does in a shear hinge
     int dof[12];       // position in K: left node, right node, joints. -1 if there is no joint
 };
 

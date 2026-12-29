@@ -19,6 +19,7 @@ public:
 private:
     void calculateAll() override;
     BeamStiffness beamStiffness(const int &n, const Steps &steps) const override;
+    void addHinges(const int &n, const Steps &steps, double Ks[12][12]) const override;
     std::array<double, 6> clampedForces(const Load &ld, const Steps &steps) const override;
     std::shared_ptr<const BeamResult> beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load, const Steps &steps) const override;
 

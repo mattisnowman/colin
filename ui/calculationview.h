@@ -64,8 +64,9 @@ private:
     void showDofs();
     void showStability();
     QString bucklingText() const;
+    bool hingeMoves(const int &beam) const;
     void showStiffness();
-    void showSprings(const QList<int> &springsAt); // these ends of the beam
+    void showHinges(const QList<int> &springsAt); // these ends of the beam have a spring
     QString ofNode(const int &direction, const bool &withAngle) const;
     double factorOf(const int &set) const; // in the combination
     QList<int> actingLoads() const;
@@ -107,6 +108,7 @@ private:
     QComboBox *loadBox;
     QLabel *givenLoad, *transfer, *turned, *peFormula, *pushed, *otherRows, *sumText, *sums, *knownText, *knownSums, *splitText, *freeFormula, *supportFormula, *endText, *endFormula;
     QList<QWidget *> springParts; // only if the beam has springs
+    QList<QWidget *> movedHinge;  // only if a normal force acts in a shear hinge
     QLabel *given;
     QLabel *movement, *transformed;
     QLabel *noSprings, *springValues, *KText, *KFormula, *determinant;

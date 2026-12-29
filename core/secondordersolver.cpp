@@ -80,6 +80,28 @@ BeamStiffness SecondOrderSolver::beamStiffness(const int &n, const Steps &steps)
     return {beam(n).k11(), b.factor22 * EI / l / l / l, b.factor23 * EI / l / l, b.factor33 * EI / l, b.factor36 * EI / l};
 }
 
+/* A shear hinge moves the end of the beam away from its node, so the normal
+ * force causes the moment N * offset. The hinge turns with the node, so a part
+ * of the normal force pushes across the beam. */
+void SecondOrderSolver::addHinges(const int &n, const Steps &steps, double Ks[12][12]) const
+{
+    Solver::addHinges(n, steps, Ks);
+    const double N = steps.normalForce(n);
+    for(int j : {Beam::Ql, Beam::Qr})
+    {
+        if(!beam(n).joint(j))
+            continue;
+        double offset[12], rotation[12];
+        nodeToBeam(n, j, offset);
+        offset[6 + j] = -1;
+        nodeToBeam(n, j + 1, rotation);
+        const double force = j == Beam::Ql ? N : -N;
+        for(int a = 0; a < 12; a++)
+            for(int b = 0; b < 12; b++)
+                Ks[a][b] += force * (offset[a] * rotation[b] + rotation[a] * offset[b]);
+    }
+}
+
 std::array<double, 6> SecondOrderSolver::clampedForces(const Load &ld, const Steps &steps) const
 {
     const std::array<double, 6> s = Solver::clampedForces(ld, steps);

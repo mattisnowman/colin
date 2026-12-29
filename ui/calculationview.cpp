@@ -308,7 +308,7 @@ void calculationView::build()
     KeFactor = newText(QString());
     Ke = addMatrix(KeFactor);
 
-    addBeamTitle(tr("6&emsp;Springs in the hinges of beam %1"));
+    addBeamTitle(tr("6&emsp;Hinges of beam %1"), inSecondOrder);
     noSprings = addText(tr("This beam has no springs in its hinges."));
     springParts.clear();
     springParts << addText(tr("A spring in a hinge connects the node with the end of the beam. Its force depends on the difference of their displacements <i>v<sub>s</sub></i> "
@@ -323,9 +323,14 @@ void calculationView::build()
     springParts << As
                 << addText(tr("This gives the stiffness matrix of the spring in global coordinates:"))
                 << addFormula("<i>K<sub>s</sub></i> = <i>A<sub>s</sub></i><sup>T</sup> · <i>k<sub>s</sub></i> · <i>A<sub>s</sub></i>");
+    const QString N = notebook::symbol("N", "I");
+    movedHinge = {addText(tr("The shear hinge moves the end of the beam by Δ<i>w</i> away from the node. In second-order theory the normal force %1 therefore causes a moment, "
+                             "and the bending moment <i>M</i> jumps by it. The hinge turns with the node, so a part of %1 also pushes across the beam:")
+                              .arg(N)),
+                  addFormula("Δ<i>M</i> = " + N + " · Δ<i>w</i>, &nbsp; Δ<i>Q</i> = " + N + " · <i>φ</i>"),
+                  addText(tr("This adds the elements with %1 to the matrix of the hinges <i>K<sub>s</sub></i>:").arg(N))};
     KsFactor = newText(QString());
     Ks = addMatrix(KsFactor);
-    springParts << KsFactor << Ks;
 
     addTitle(tr("7&emsp;Global stiffness matrix"), nullptr, inSecondOrder);
     KText = addText(QString());
@@ -1046,15 +1051,20 @@ void calculationView::showStiffness()
         biggest = qMax(biggest, e.Ke[a][a]);
     showStiffnessMatrix(Ke, KeFactor, m, biggest);
 
-    noSprings->setVisible(springsAt.isEmpty());
+    const bool moves = hingeMoves(beam), show = moves || !springsAt.isEmpty();
+    noSprings->setVisible(!show);
     for(QWidget *w : springParts)
         w->setVisible(!springsAt.isEmpty());
-    if(!springsAt.isEmpty())
-        showSprings(springsAt);
+    for(QWidget *w : movedHinge)
+        w->setVisible(moves);
+    KsFactor->setVisible(show);
+    Ks->setVisible(show);
+    if(show)
+        showHinges(springsAt);
 }
 
 // both sides of every spring: the node and the end of the beam
-void calculationView::showSprings(const QList<int> &springsAt)
+void calculationView::showHinges(const QList<int> &springsAt)
 {
     const BeamSteps &e = tw->steps(combination).beams[beam];
     const Beam &b = tw->beam(beam);
@@ -1084,17 +1094,19 @@ void calculationView::showSprings(const QList<int> &springsAt)
     ks->setMatrix(m);
     m.text = {};
 
-    // only the DOFs that the springs connect
+    // only the DOFs that the hinges connect
     double biggest = 0;
-    for(int a = 0; a < 12; a++)
-        biggest = qMax(biggest, e.Ks[a][a]);
+    for(const auto &row : e.Ks)
+        for(const double &value : row)
+            biggest = qMax(biggest, fabs(value));
     QList<int> used;
     QList<matrix::line> forces;
     m.rows = m.columns;
     m.columns.clear();
     for(int a = 0; a < 12; a++)
     {
-        if(withoutNoise(e.Ks[a][a], biggest) == 0)
+        if(std::all_of(e.Ks[a], e.Ks[a] + 12, [biggest](double value)
+                       { return withoutNoise(value, biggest) == 0; }))
             continue;
         used.append(a);
         forces.append(globalLine(e.dof[a], true));
@@ -1105,7 +1117,9 @@ void calculationView::showSprings(const QList<int> &springsAt)
         const int end = springsAt.at(i / 2), a = used.at(j);
         if(i % 2 == 1)
             return a == 6 + end ? 1. : 0.;
-        return a >= 6 ? 0. : withoutNoise(-e.Ks[6 + end][a] / b.spring(end), 1); // Ks has the factors of the node
+        if(a >= 6 || (a % 3 == 2) != (end % 3 == 2)) // a rotation does not move the node
+            return 0.;
+        return withoutNoise(-e.Ks[6 + end][a] / b.spring(end), 1); // Ks has the factors of the node
     };
     m.explanation = [m](int i, int j)
     { return partText(m, i, j); };
@@ -1180,16 +1194,19 @@ void calculationView::showGlobal()
     double biggest = 0;
     for(int i = 0; i < int(s.K.size()); i++)
         biggest = qMax(biggest, s.K[i].value(i));
-    bool hasSprings = false, hasSupportSprings = false;
+    bool hinges = false, hasSupportSprings = false;
     for(int i = 0; i < tw->beam_n(); i++)
+    {
+        hinges |= hingeMoves(i);
         for(int j = 0; j < 6; j++)
-            hasSprings |= tw->beam(i).joint(j) && tw->beam(i).spring(j) != 0;
+            hinges |= tw->beam(i).joint(j) && tw->beam(i).spring(j) != 0;
+    }
     for(int i = 0; i < tw->node_n(); i++)
         for(int j = 0; j < 3; j++)
             hasSupportSprings |= tw->node(i).hasSupport() && tw->node(i).support().c(j) != 0;
-    KText->setText((hasSprings ? tr("The global stiffness matrix is the sum of the matrices of all beams and of the springs in their hinges.") : tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
+    KText->setText((hinges ? tr("The global stiffness matrix is the sum of the matrices of all beams and of their hinges.") : tr("The global stiffness matrix is the sum of the matrices of all beams.")) +
                    (hasSupportSprings ? " " + tr("Springs of supports are added on the diagonal.") : QString()));
-    KFormula->setText("<i>K</i> = ∑ <i>K<sub>e</sub></i>" + QString(hasSprings ? " + ∑ <i>K<sub>s</sub></i>" : ""));
+    KFormula->setText("<i>K</i> = ∑ <i>K<sub>e</sub></i>" + QString(hinges ? " + ∑ <i>K<sub>s</sub></i>" : ""));
     showStiffnessMatrix(K, KFactor, m, biggest);
 
     const QString sign = tw->indeterminacy() < 0 || s.movable >= 0 ? tr("= 0: the structure is unstable") : tr("&gt; 0: the structure is stable");
@@ -1250,6 +1267,13 @@ static QString loadSymbol(const int &row, const int &column, const bool &withNor
         {"qzl|2", "(1/3 − m1 + m2) · qzl", "(1/6 + m1 − m2) · qzl"},
         {"qzl²|2c", "m2 · qzl²", "m1 · qzl²"}};
     return symbols(withNormalForce && column < 3 && row % 3 != 0 ? changed[row][column] : rows[row][column]);
+}
+
+// a normal force in a shear hinge causes a moment in second-order theory
+bool calculationView::hingeMoves(const int &beam) const
+{
+    const Beam &b = tw->beam(beam);
+    return tw->steps(combination).normalForce(beam) != 0 && (b.joint(Beam::Ql) || b.joint(Beam::Qr));
 }
 
 // as in Solver::Solver()
