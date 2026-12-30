@@ -1832,15 +1832,13 @@ void tst_structure::removeWhileDrawing()
     for(int i = 0; i < 3; i++)
         s.beam(i, i + 1);
 
-    s.tw.setlastObjectNode(3);
+    s.tw.setlastObjectNode(2);
     s.tw.setlastObjectBeam(1);
     s.tw.removeNode(0); // with beam 0
-    QCOMPARE(s.tw.lastObjectNode(), 2);
+    QCOMPARE(s.tw.lastObjectNode(), 1);
     QCOMPARE(s.tw.lastObjectBeam(), 0);
-    s.tw.removeNode(2); // with beam 1
+    s.tw.removeBeam(0); // its node stays
     QCOMPARE(s.tw.lastObjectNode(), -1);
-    QCOMPARE(s.tw.lastObjectBeam(), 0);
-    s.tw.removeBeam(0);
     QCOMPARE(s.tw.lastObjectBeam(), -1);
 
     s.tw.addLoad(Load(Load::nodeLoad, 0, 0, 1, 0));

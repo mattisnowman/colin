@@ -154,6 +154,8 @@ void Structure::commandRemove(const int &o, const Beam &)
     }
 
     beams.removeAt(o);
+    if(lOBeam == o)
+        lONode = -1; // a double load starts at both
     followRemove(&lOBeam, o);
     emit erasedBeam(o);
 }
