@@ -94,6 +94,7 @@ private:
     QList<int> marked; // rows of K
     calculationMarks movable; // of an unstable structure
     bool isRefreshing; // soon
+    int position;      // of the scroll bar, while the page is too short for it
 
     QScrollArea *steps;
     QVBoxLayout *section; // where the next part is added

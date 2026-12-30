@@ -953,6 +953,31 @@ private slots:
         QTRY_VERIFY(!tw->isCalculated() && shows("≤ 1") && !shows("Solution"));
     }
 
+    void calculationPageKeepsItsPosition()
+    {
+        drawBeamWithLoads();
+        trigger("autocalculate"); // off, the switch calculates anyway
+        page()->sideBar()->setCurrentIndex(1);
+        trigger("calculate");
+        QScrollBar *bar = page()->sideBar()->widget(1)->findChild<QScrollArea *>()->verticalScrollBar();
+        QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
+        const int position = bar->maximum() - 200;
+        for(const bool scrolled : {false, true})
+        {
+            bar->setValue(position);
+            drag({4, 2}, {4, 3});
+            QTRY_VERIFY(!shows("Solution") && bar->maximum() < 1000);
+            if(scrolled)
+                bar->triggerAction(QScrollBar::SliderToMinimum);
+            trigger("calculate");
+            QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
+            QCOMPARE(bar->value(), scrolled ? 0 : position);
+            trigger("undo");
+            trigger("calculate");
+            QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
+        }
+    }
+
     void stepsOfAnUnstableStructure()
     {
         draw("beams", {{0, 2}, {4, 2}});

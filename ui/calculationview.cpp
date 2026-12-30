@@ -11,6 +11,7 @@
 #include "solver.h"
 
 #include <algorithm>
+#include <utility>
 #include <QAbstractItemView>
 #include <QHeaderView>
 #include <QPainter>
@@ -231,7 +232,8 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     beam(0),
     load(0),
     combination(0),
-    isRefreshing(false)
+    isRefreshing(false),
+    position(0)
 {
     beamNumbers = new QStringListModel(this);
     loadNames = new QStringListModel(this);
@@ -240,6 +242,14 @@ calculationView::calculationView(Structure *tw, QWidget *parent) :
     steps->setFrameShape(QFrame::NoFrame);
     steps->setWidgetResizable(true);
     steps->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn); // the heights depend on the width
+    QScrollBar *bar = steps->verticalScrollBar();
+    connect(bar, &QScrollBar::rangeChanged, this, [this, bar](int, int maximum) // the bar still has its old value
+            {
+                position = qMax(position, bar->value());
+                if(position <= maximum)
+                    bar->setValue(std::exchange(position, 0)); });
+    connect(bar, &QScrollBar::actionTriggered, this, [this]()
+            { position = 0; });
     tooltip = new textToolTip(this);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
