@@ -14,6 +14,7 @@
 #include <QAbstractItemView>
 #include <QHeaderView>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPaintEvent>
 #include <QScrollBar>
 
@@ -47,6 +48,11 @@ public:
     {
         setFixedSize(280, 155);
     }
+    void setDeformed(const bool &on)
+    {
+        isDeformed = on;
+        update();
+    }
 
 protected:
     void paintEvent(QPaintEvent *) override
@@ -55,8 +61,15 @@ protected:
         const QColor ink = palette().color(QPalette::Text);
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
+        QPainterPath line(QPointF(left, y));
+        line.quadTo((left + right) / 2, isDeformed ? y + 27 : y, right, y);
         p.setPen(structPainter::roundPen(ink, 3));
-        p.drawLine(QPointF(left, y), QPointF(right, y));
+        p.drawPath(line);
+        if(isDeformed)
+        {
+            p.setPen(faded(ink, 110));
+            p.drawLine(QPointF(left, y), QPointF(right, y));
+        }
 
         for(const double &x : {left, right})
         {
@@ -85,6 +98,9 @@ protected:
             p.drawLine(QPointF(x - 4, dimension + 4), QPointF(x + 4, dimension - 4));
         notebook::draw(&p, QRect(left, dimension, right - left, 24), notebook::symbol("l"));
     }
+
+private:
+    bool isDeformed = false; // the equilibrium is the one of the deformed beam
 };
 
 // K * u = p + r, divided into the free parts and the ones locked by the supports
@@ -269,7 +285,8 @@ void calculationView::build()
     };
     fill(stepsPart);
     addBeamTitle(tr("3&emsp;Stiffness of beam %1"), inSecondOrder);
-    section->addWidget(new beamSketch(stepsPart));
+    sketch = new beamSketch(stepsPart);
+    section->addWidget(sketch);
     addText(tr("The stiffness of a beam depends on its length <i>l</i>, its axial stiffness <i>EA</i> and its bending stiffness <i>EI</i>. "
                "<i>α</i> is its angle in the structure:"));
     given = addText(QString());
@@ -961,7 +978,9 @@ void calculationView::showStiffness()
     const BeamSteps e = tw->steps(combination).beams[beam];
     const Beam &b = tw->beam(beam);
     const double N = tw->steps(combination).normalForce(beam);
-    normalForce->setVisible(!tw->steps(combination).axial.empty());
+    const bool isSecondOrder = !tw->steps(combination).axial.empty();
+    sketch->setDeformed(isSecondOrder);
+    normalForce->setVisible(isSecondOrder);
     normalForce->setText(tr("In second-order theory the equilibrium is the one of the displaced structure. There the normal force also acts across the beam: "
                             "compression makes the beam softer, tension makes it stiffer. The normal forces have to be known for that. "
                             "They are taken from a calculation with first-order theory, as the mean value of each beam.") +

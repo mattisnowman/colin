@@ -12,6 +12,8 @@
 #include "matrixview.h"
 #include "texttooltip.h"
 
+class beamSketch;
+
 /* All steps of the calculation with their numbers, for students. The elements of the
  * matrices are linked with the viewports: pointing at one shows where it is in the
  * structure, a click selects it there, and the selection chooses what is shown here */
@@ -110,6 +112,7 @@ private:
     QList<QWidget *> springParts; // only if the beam has springs
     QList<QWidget *> movedHinge;  // only if a normal force acts in a shear hinge
     QLabel *given;
+    beamSketch *sketch; // of section 3
     QLabel *movement, *transformed;
     QLabel *noSprings, *springValues, *KText, *KFormula, *determinant;
     QLabel *kFactor, *KeFactor, *KsFactor, *KFactor; // behind the matrix
