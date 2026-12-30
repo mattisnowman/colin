@@ -140,10 +140,16 @@ void MainWindow::initActions()
                 autoCalculate(); });
     autoCalcA->setWhatsThis(tr("Keep the results up to date while you change the structure. Each file has its own setting."));
 
+    firstOrderA = newAction("firstorder", tr("first-order theory"), svgIcons::svgIcon("first_order"), QKeySequence(), true);
     secondOrderA = newAction("secondorder", tr("second-order theory"), svgIcons::svgIcon("second_order"), QKeySequence(), true);
-    secondOrderA->setCheckable(true);
-    connect(secondOrderA, &QAction::triggered, this, [this](bool on)
-            { page->doc()->structure()->setSecondOrder(on); });
+    QActionGroup *theories = new QActionGroup(this);
+    for(QAction *theory : {firstOrderA, secondOrderA})
+    {
+        theory->setCheckable(true);
+        theories->addAction(theory);
+    }
+    connect(theories, &QActionGroup::triggered, this, [this](QAction *theory)
+            { page->doc()->structure()->setSecondOrder(theory == secondOrderA); });
 
     newAction("copyresults", tr("copy results"), none, QKeySequence(), true, this, &MainWindow::copyResults);
 
@@ -156,7 +162,7 @@ void MainWindow::initMenu()
     newMenu(tr("&edit", "menu | editmenu, keep the \"&\""), {"undo", "redo", "", "copy", "copybase", "cut", "cutbase", "paste", "",
                                                              "selectall", "invert", "deselect", "", "delete", "", "library", "settings"});
     newMenu(tr("&view", "menu | viewmenu, keep the \"&\""), {"zoomall", "zoomin", "zoomout", "", "snap", "", "tree", "allviews", "fullscreen"});
-    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate", "secondorder", "", "copyresults"});
+    newMenu(tr("&calculation", "menu | calculationmenu, keep the \"&\""), {"calculate", "autocalculate", "", "firstorder", "secondorder", "", "copyresults"});
 
     QMenu *aboutm = newMenu(tr("&about", "menu | aboutmenu, keep the \"&\""), {});
     aboutm->addAction("Colin", this, &MainWindow::aboutMe);
@@ -252,6 +258,7 @@ void MainWindow::initToolBar()
     views = new viewPanel({action("allviews"), action("fullscreen")}, this);
     addPanel("view", views, QToolButton::InstantPopup);
     dropDown *theory = new dropDown(this);
+    theory->addButton(firstOrderA);
     theory->addButton(secondOrderA);
     addPanel("calculate", theory, QToolButton::MenuButtonPopup);
 }
@@ -282,14 +289,19 @@ void MainWindow::prepare(filePage *file)
     connect(file->doc()->structure(), &Structure::outdated, this, &MainWindow::autoCalculate, Qt::QueuedConnection);
     connect(file->doc()->structure(), &Structure::changedSecondOrder, this, [this] // also by undo
             {
-                secondOrderA->setChecked(currentFile()->isSecondOrder());
+                showTheory();
                 recalculate(true); });
+}
+
+void MainWindow::showTheory()
+{
+    (page->doc()->structure()->isSecondOrder() ? secondOrderA : firstOrderA)->setChecked(true);
 }
 
 void MainWindow::showsOther()
 {
     autoCalcA->setChecked(page->autoCalculate);
-    secondOrderA->setChecked(page->doc()->structure()->isSecondOrder());
+    showTheory();
     views->setViewports(page->viewports());
     scales->setTw(currentFile());
     libraryWidget->setRemovable(std::all_of(files.begin(), files.end(), [](filePage *p)

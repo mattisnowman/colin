@@ -936,7 +936,10 @@ private slots:
         const double first = tw->mMax();
 
         trigger("autocalculate"); // off, the switch calculates anyway
-        panelButton("calculate", "second-order theory")->click();
+        QAbstractButton *second = panelButton("calculate", "second-order theory");
+        second->click();
+        second->click(); // stays on, and is no second step for undo
+        QVERIFY(second->isChecked());
         QTRY_VERIFY(tw->isCalculated());
         QVERIFY(tw->mMax() > first);
         QVERIFY(page()->news()->isVisible() && page()->news()->text().contains("<sub>cr</sub>"));

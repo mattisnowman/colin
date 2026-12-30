@@ -69,6 +69,7 @@ void dropDown::addButton(QAction *a)
     panelButton *b = new panelButton(a->icon(), a->text(), this);
     b->setIconSize(QSize(16, 16));
     b->setCheckable(a->isCheckable());
+    b->setAutoExclusive(a->actionGroup());
     b->setChecked(a->isChecked());
     box->addWidget(b);
     connect(a, &QAction::toggled, b, &panelButton::setChecked);

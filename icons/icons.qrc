@@ -30,6 +30,7 @@
         <file>dark/dstload.svg</file>
         <file>dark/dstload_plus.svg</file>
         <file>dark/error.svg</file>
+        <file>dark/first_order.svg</file>
         <file>dark/grid.svg</file>
         <file>dark/istload.svg</file>
         <file>dark/istload_plus.svg</file>
@@ -120,6 +121,7 @@
         <file>dark/small/dstload.svg</file>
         <file>dark/small/dstload_plus.svg</file>
         <file>dark/small/error.svg</file>
+        <file>dark/small/first_order.svg</file>
         <file>dark/small/grid.svg</file>
         <file>dark/small/istload.svg</file>
         <file>dark/small/istload_plus.svg</file>
@@ -210,6 +212,7 @@
         <file>light/dstload.svg</file>
         <file>light/dstload_plus.svg</file>
         <file>light/error.svg</file>
+        <file>light/first_order.svg</file>
         <file>light/grid.svg</file>
         <file>light/istload.svg</file>
         <file>light/istload_plus.svg</file>
@@ -300,6 +303,7 @@
         <file>light/small/dstload.svg</file>
         <file>light/small/dstload_plus.svg</file>
         <file>light/small/error.svg</file>
+        <file>light/small/first_order.svg</file>
         <file>light/small/grid.svg</file>
         <file>light/small/istload.svg</file>
         <file>light/small/istload_plus.svg</file>

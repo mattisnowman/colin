@@ -79,11 +79,13 @@ public slots:
     void zoomOut();
 
 private:
+    void showTheory();
+
     libWidget *libraryWidget; // library page
 
     QActionGroup *tools; // nodes, beams, ..., move and select
     QAction *autoCalcA;
-    QAction *secondOrderA;
+    QAction *firstOrderA, *secondOrderA;
 
     QTimer *calcPause;
     scalePanel *scales;

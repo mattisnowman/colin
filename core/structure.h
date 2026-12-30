@@ -126,7 +126,11 @@ public:
     bool buckles() const { return steps(criticalCombination()).buckles(); }
     bool isSecondOrder() const { return secondOrder; }
     bool isSlow() const { return calculationTime > 10; } // the window does not wait for its calculation
-    void setSecondOrder(const bool &on) { emit editedSecondOrder(on); }
+    void setSecondOrder(const bool &on)
+    {
+        if(on != secondOrder)
+            emit editedSecondOrder(on);
+    }
     bool actsInActiveCombination(const Load &l) const;
     QList<Load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
