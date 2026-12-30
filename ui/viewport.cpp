@@ -30,7 +30,6 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     id_(id),
     view_(startView)
 {
-    mouseIsOverChild = false;
     linker = new selectorButton(svgIcons::svgIcon("link"), this);
     linker->setCheckable(true);
     linker->setChecked(isLinked());
@@ -161,8 +160,7 @@ void viewport::paintEvent(QPaintEvent *)
                        Qt::AlignRight | Qt::AlignVCenter, tr("split the view →"));
     }
 
-    // cursor
-    drawCursorAxes(&p);
+    drawMouse(&p);
 
     // frame
     p.setPen(Qt::darkGray); // seen on light and dark backgrounds
@@ -188,32 +186,13 @@ void viewport::drawStruct(QPainter *p)
     sPainter.drawMarks(*tw, marks);
 }
 
-static QString coordinates(const QPointF &p)
+// What the active tool finds at the mouse, or where it draws
+catcher::Catch viewport::catchFor(const QPointF &mouse) const
 {
-    return unitSettings::instance().text(p.x()) + ", " + unitSettings::instance().text(p.y());
-}
-
-void viewport::drawCursorAxes(QPainter *p)
-{
-    if(mouseIsOverChild)
-        return;
-    QPointF cursorpos = mapFromGlobal(QCursor::pos());
-
-    if(cursorpos.x() < 0 || cursorpos.y() < 0 ||
-       cursorpos.x() > width() - 1 || cursorpos.y() > height() - 1)
-        return;
-
-    if(childAt(cursorpos.toPoint())) // mouse is over a button or the selection widget
-        return;
-
     const Colin::Action toDraw = vS->toDraw();
     const Colin::clipboardAction toClip = vS->toClip();
-    const bool hasFirst = tw->lastObjectNode() > -1 || tw->lastObjectBeam() > -1; // of two clicks
-    const bool drawsLoad = hasFirst && Colin::testForLoad(toDraw);
-
-    // snap the cursor
     catcher::CatchCases cC = catcher::instance().CasesForAction(toDraw);
-    bool always = toDraw != Colin::drawNode && toDraw != Colin::drawBeam && !hasFirst; // the others need an object
+    bool always = toDraw != Colin::drawNode && toDraw != Colin::drawBeam && !hasFirstClick(); // the others need an object
     if(toClip == Colin::pasteLoadRequestBeam || toClip == Colin::pasteLoadRequestNode)
     {
         cC = toClip == Colin::pasteLoadRequestBeam ? catcher::CatchedBeam : catcher::CatchedNode;
@@ -229,118 +208,127 @@ void viewport::drawCursorAxes(QPainter *p)
         cC = moveSnap();
         always = false;
     }
-    else if(drawsLoad)
+    else if(drawsLoad())
         cC = drawnLoadSnap();
-    cC = visibleOnly(cC);
-    const catcher::Catch found = catcher::instance().catchAt(*tw, cursorpos, cC, globalMatrix(), always);
-    cursorpos = found.at;
-    QPointF globalpos = globalMatrix().inverted().map(cursorpos);
+    return catcher::instance().catchAt(*tw, mouse, visibleOnly(cC), globalMatrix(), always);
+}
 
-    // set the tooltip
+viewport::tip viewport::tipFor(const catcher::Catch &found) const
+{
+    const QPointF pos = globalMatrix().inverted().map(found.at);
+    const QString coordinates = unitSettings::instance().text(pos.x()) + ", " + unitSettings::instance().text(pos.y());
+    switch(vS->toClip())
+    {
+    case Colin::noRequest:
+        break;
+    case Colin::copybasePointRequest:
+        return {svgIcons::svgIcon("copy"), coordinates, tr("click on the base point to copy the selection"), {}};
+    case Colin::cutbasePointRequest:
+        return {svgIcons::svgIcon("cut"), coordinates, tr("click on the base point to cut the selection"), {}};
+    case Colin::pasteRequest:
+        return {svgIcons::svgIcon("paste"), coordinates, tr("click where the base point should be"), {}};
+    default:
+        return {svgIcons::svgIcon("paste"), coordinates, tr("click on the node or beam that gets the load"), {}};
+    }
+
     const colinIcons &icons = colinIcons::instance();
-    QIcon icon = found.what == catcher::CatchedNothing ? QIcon() : icons.icon(found.what);
-    QString text = coordinates(globalpos), hint;
-    QPixmap results;
-    const bool canDrag = toDraw == Colin::drawMove && movingObject == catcher::CatchedNothing;
-    const bool hasResults = canDrag && !tw->activeResults().isEmpty();
-    if(toClip == Colin::copybasePointRequest)
-    {
-        icon = svgIcons::svgIcon("copy");
-        hint = tr("click on the base point to copy the selection");
-    }
-    else if(toClip == Colin::cutbasePointRequest)
-    {
-        icon = svgIcons::svgIcon("cut");
-        hint = tr("click on the base point to cut the selection");
-    }
-    else if(toClip != Colin::noRequest)
-    {
-        icon = svgIcons::svgIcon("paste");
-        hint = toClip == Colin::pasteRequest ? tr("click where the base point should be") : tr("click on the node or beam that gets the load");
-    }
-    else if(drawsLoad && found.what == catcher::CatchedNothing)
-    {
-        icon = icons.icon(toDraw);
-        text = loadText(drawnLoad(globalpos));
-    }
-    else if(toDraw == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && found.what != catcher::CatchedOrthoLokal)
+    const Colin::Action toDraw = vS->toDraw();
+    if(drawsLoad() && found.what == catcher::CatchedNothing)
+        return {icons.icon(toDraw), loadText(drawnLoad(pos)), {}, {}};
+    if(toDraw == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && found.what != catcher::CatchedOrthoLokal)
     {
         Load l = tw->load(tw->lastObjectLoad());
-        l.setP((tw->lastObjectClick() - globalpos) / catcher::instance().loadScale(*tw));
-        icon = icons.icon(l.typ());
-        text = loadText(l);
+        l.setP((tw->lastObjectClick() - pos) / catcher::instance().loadScale(*tw));
+        return {icons.icon(l.typ()), loadText(l), {}, {}};
     }
-    else
-        switch(found.what)
+
+    const bool canDrag = toDraw == Colin::drawMove && movingObject == catcher::CatchedNothing;
+    const bool hasResults = canDrag && !tw->activeResults().isEmpty();
+    const QString number = QString::number(found.object);
+    tip t = {found.what == catcher::CatchedNothing ? QIcon() : icons.icon(found.what), coordinates, {}, {}};
+    switch(found.what)
+    {
+    case catcher::CatchedNode:
+        t.text = tr("node #") + number;
+        t.hint = tr("drag to move the node");
+        if(hasResults)
+            t.results = nodeResults(this, tw, found.object);
+        break;
+    case catcher::CatchedBeam:
+    case catcher::CatchedMiddle:
+        t.text = tr("beam #") + number;
+        if(hasResults)
+            t.results = beamResults(this, tw, found.object, tw->beam(found.object).transform().inverted().map(pos).x());
+        break;
+    case catcher::CatchedCrossing:
+        t.text = tr("beam #") + number + "\n" + tr("beam #") + QString::number(found.secondBeam);
+        break;
+    case catcher::CatchedLoadHotSpot:
+    case catcher::CatchedLoad:
+        t.icon = icons.icon(tw->load(found.object).typ());
+        t.text = tr("load #") + number;
+        t.hint = found.what == catcher::CatchedLoad ? tr("drag to move the load") : tr("drag to change the load");
+        break;
+    case catcher::CatchedTemp:
+        t.text = tr("temperature #") + number;
+        t.hint = tr("drag to move the temperature");
+        break;
+    case catcher::CatchedOrthoGlob:
+    case catcher::CatchedOrthoLokal:
+        t.text = tr("orthogonal: ");
+        if(toDraw == Colin::drawBeam)
+            t.text += Unit{"m"}.text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), pos).length());
+        else
         {
-        case catcher::CatchedNode:
-            text = tr("node #") + QString::number(found.object);
-            hint = tr("drag to move the node");
-            if(hasResults)
-                results = nodeResults(this, tw, found.object);
-            break;
-        case catcher::CatchedBeam:
-        case catcher::CatchedMiddle:
-            text = tr("beam #") + QString::number(found.object);
-            if(hasResults)
-                results = beamResults(this, tw, found.object, tw->beam(found.object).transform().inverted().map(globalpos).x());
-            break;
-        case catcher::CatchedCrossing:
-            text = tr("beam #") + QString::number(found.object) + "\n" + tr("beam #") + QString::number(found.secondBeam);
-            break;
-        case catcher::CatchedLoadHotSpot:
-        case catcher::CatchedLoad:
-            icon = icons.icon(tw->load(found.object).typ());
-            text = tr("load #") + QString::number(found.object);
-            hint = found.what == catcher::CatchedLoad ? tr("drag to move the load") : tr("drag to change the load");
-            break;
-        case catcher::CatchedTemp:
-            text = tr("temperature #") + QString::number(found.object);
-            hint = tr("drag to move the temperature");
-            break;
-        case catcher::CatchedOrthoGlob:
-        case catcher::CatchedOrthoLokal:
-            text = tr("orthogonal: ");
-            if(toDraw == Colin::drawBeam)
-                text += Unit{"m"}.text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), globalpos).length());
-            else
-            {
-                const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(globalpos), Load::X);
-                text += v.unit.text(QLineF(tw->lastObjectClick(), globalpos).length() / fabs(catcher::instance().loadScale(*tw)));
-            }
-            break;
-        case catcher::CatchedBeamEnd:
-            icon = icons.icon(toDraw);
-            text = tr("%1 at the %2 end of beam #%3")
-                       .arg((toDraw & Colin::drawJoint) == Colin::drawJoint ? tr("add hinge") : tr("add double force or moment"),
-                            found.isRight ? tr("right") : tr("left"),
-                            QString::number(found.object));
-            break;
-        case catcher::CatchedGrid:
-            if(drawsLoad)
-                text = loadText(drawnLoad(globalpos));
-            break;
-        default:
-            break;
+            const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(pos), Load::X);
+            t.text += v.unit.text(QLineF(tw->lastObjectClick(), pos).length() / fabs(catcher::instance().loadScale(*tw)));
         }
-    if(toClip == Colin::noRequest && !canDrag)
-        hint.clear();
-    if(toClip == Colin::noRequest && toDraw == Colin::drawTemp && termoValueWidget::hasInstance())
+        break;
+    case catcher::CatchedBeamEnd:
+        t.icon = icons.icon(toDraw);
+        t.text = tr("%1 at the %2 end of beam #%3")
+                     .arg((toDraw & Colin::drawJoint) == Colin::drawJoint ? tr("add hinge") : tr("add double force or moment"),
+                          found.isRight ? tr("right") : tr("left"),
+                          number);
+        break;
+    case catcher::CatchedGrid:
+        if(drawsLoad())
+            t.text = loadText(drawnLoad(pos));
+        break;
+    default:
+        break;
+    }
+    if(!canDrag)
+        t.hint.clear();
+    return t;
+}
+
+void viewport::drawMouse(QPainter *p)
+{
+    const QPointF mouse = mapFromGlobal(QCursor::pos());
+    if(mouse.x() < 0 || mouse.y() < 0 || mouse.x() > width() - 1 || mouse.y() > height() - 1)
+        return;
+    if(childAt(mouse.toPoint())) // a button or the selection widget
+        return;
+
+    const catcher::Catch found = catchFor(mouse);
+    if(vS->toClip() == Colin::noRequest && vS->toDraw() == Colin::drawTemp && termoValueWidget::hasInstance())
         tooltip->hide();
     else
-        tooltip->set(icon, text, hint, results);
-
-    // show 0.00 instead of x.xxe-10
-    if(found.what == catcher::CatchedGrid)
-        fuzzyNull(&globalpos);
-
-    // the object that is being drawn at the moment
-    drawCurrentObject(p, cursorpos);
-
-    if(toDraw == Colin::drawBeam || toDraw == Colin::drawNode)
     {
+        const tip t = tipFor(found);
+        tooltip->set(t.icon, t.text, t.hint, t.results);
+    }
+
+    drawCurrentObject(p, found.at);
+
+    if(vS->toDraw() == Colin::drawBeam || vS->toDraw() == Colin::drawNode)
+    {
+        QPointF pos = globalMatrix().inverted().map(found.at);
+        if(found.what == catcher::CatchedGrid)
+            fuzzyNull(&pos); // 0.00 instead of x.xxe-10
         const unitSettings &units = unitSettings::instance();
-        drawing::drawCursor(p, rect(), cursorpos, units.shortText(globalpos.x()) + " m", units.shortText(globalpos.y()) + " m", vS->ink(), palette());
+        drawing::drawCursor(p, rect(), found.at, units.shortText(pos.x()) + " m", units.shortText(pos.y()) + " m", vS->ink(), palette());
     }
 }
 

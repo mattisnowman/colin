@@ -88,6 +88,18 @@ private:
     void addJoint(const QPointF &p);
     void addDoubleLoad(const QPointF &p);
 
+    // in the tooltip
+    struct tip
+    {
+        QIcon icon;
+        QString text, hint;
+        QPixmap results;
+    };
+    bool hasFirstClick() const { return tw->lastObjectNode() > -1 || tw->lastObjectBeam() > -1; } // of two
+    bool drawsLoad() const { return hasFirstClick() && Colin::testForLoad(vS->toDraw()); }
+    catcher::Catch catchFor(const QPointF &mouse) const;
+    tip tipFor(const catcher::Catch &found) const;
+
     Load drawnLoad(const QPointF &pos) const;
     catcher::CatchCases drawnLoadSnap() const;
     void addDrawnLoad(const QPointF &p);
@@ -99,7 +111,7 @@ private:
     void openMenu(const QPoint &at);
 
     void drawStruct(QPainter *p);
-    void drawCursorAxes(QPainter *p);
+    void drawMouse(QPainter *p);
     void drawCurrentObject(QPainter *p, const QPointF &cursorpos);
     void translate(const QPoint &p);
     void selectRect(const QRect &r);
@@ -120,8 +132,6 @@ private:
     bool isTopLeft() const;
 
     viewPortToolTip *tooltip;
-
-    bool mouseIsOverChild;
 
     static catcher::CatchCases movingObject;
     static Structure *toPaste_;
