@@ -938,7 +938,7 @@ QStringList Structure::warnings() const
                                           { return l.set() == i; });
         if(hasLoads && std::none_of(combinations.begin(), combinations.end(), [=](const Combination &c)
                                     { return c.contains(i); }))
-            all << tr("The load set \"%1\" is in no combination, so its loads have no effect.").arg(loadSet(i).name());
+            all << tr("The load set \"%1\" is in no combination, so its loads have no effect.").arg(loadSet(i).name().toHtmlEscaped());
     }
     return all;
 }
