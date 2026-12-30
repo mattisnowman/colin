@@ -4,12 +4,12 @@
 
 #include <algorithm>
 
-cWidget::cWidget(Structure *tw, QWidget *parent) :
+cWidget::cWidget(document *doc, QWidget *parent) :
     QWidget(parent)
 {
     for(int i = 0; i < 4; i++)
     {
-        viewport *v = new viewport(tw, i, this);
+        viewport *v = new viewport(doc, i, this);
         views.append(v);
 
         connect(v, &viewport::maximizeMe, this, &cWidget::maximizeView);

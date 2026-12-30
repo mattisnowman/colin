@@ -5,9 +5,10 @@
 
 #include <QUndoStack>
 
+#include "startedobject.h"
 #include "structure.h"
 
-/* An open file: the structure, its undo stack and where it is saved */
+/* An open file: the structure, its undo stack, what is just drawn and where it is saved */
 class document
 {
 public:
@@ -16,6 +17,7 @@ public:
 
     Structure *structure() { return &structure_; }
     QUndoStack *undoStack() { return &undo; }
+    startedObject *started() { return &started_; }
     const QString &name() const { return name_; }
     const QString &path() const { return path_; } // empty if there is no file yet
     bool isChanged() const { return !undo.isClean(); } // since it was saved
@@ -30,6 +32,7 @@ private:
 
     Structure structure_;
     QUndoStack undo;
+    startedObject started_{&structure_};
     QString name_, path_;
 };
 

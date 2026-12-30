@@ -12,8 +12,6 @@
 #include "selectorbox.h"
 #include "unitsettings.h"
 
-catcher::CatchCases viewport::movingObject = catcher::CatchedNothing;
-
 Structure *viewport::toPaste_ = 0;
 
 const double zoomfactor = 1.2;
@@ -24,9 +22,10 @@ const QTransform startView(0.08, 0, 0, 0.08, -0.3, -0.3); // the origin is in th
 
 const int edge = 10; // the space around the controls, as for the scale of the grid
 
-viewport::viewport(Structure *tw, int id, QWidget *parent) :
+viewport::viewport(document *doc, int id, QWidget *parent) :
     QWidget(parent),
-    tw(tw),
+    tw(doc->structure()),
+    started(doc->started()),
     id_(id),
     view_(startView)
 {
@@ -71,8 +70,8 @@ viewport::viewport(Structure *tw, int id, QWidget *parent) :
     combinations->installEventFilter(tooltip);
 
     connect(tw, &Structure::selectionChanged, this, qOverload<>(&viewport::update));
-    connect(tw, &Structure::erasedNode, this, &viewport::endMoveOfErased);
-    connect(tw, &Structure::erasedLoad, this, &viewport::endMoveOfErased);
+    connect(started, &startedObject::erased, this, [this]
+            { setDrawCursor(vS->toDraw()); });
     connect(tw, &Structure::changedScale, this, qOverload<>(&viewport::update));
 
     connect(linker, &selectorButton::clicked, this, [this](bool on)
@@ -192,7 +191,7 @@ catcher::Catch viewport::catchFor(const QPointF &mouse) const
     const Colin::Action toDraw = vS->toDraw();
     const Colin::clipboardAction toClip = vS->toClip();
     catcher::CatchCases cC = catcher::instance().CasesForAction(toDraw);
-    bool always = toDraw != Colin::drawNode && toDraw != Colin::drawBeam && !hasFirstClick(); // the others need an object
+    bool always = toDraw != Colin::drawNode && toDraw != Colin::drawBeam && !started->isStarted(); // the others need an object
     if(toClip == Colin::pasteLoadRequestBeam || toClip == Colin::pasteLoadRequestNode)
     {
         cC = toClip == Colin::pasteLoadRequestBeam ? catcher::CatchedBeam : catcher::CatchedNode;
@@ -210,7 +209,7 @@ catcher::Catch viewport::catchFor(const QPointF &mouse) const
     }
     else if(drawsLoad())
         cC = drawnLoadSnap();
-    return catcher::instance().catchAt(*tw, mouse, visibleOnly(cC), globalMatrix(), always);
+    return catchAt(mouse, visibleOnly(cC), always);
 }
 
 viewport::tip viewport::tipFor(const catcher::Catch &found) const
@@ -235,14 +234,14 @@ viewport::tip viewport::tipFor(const catcher::Catch &found) const
     const Colin::Action toDraw = vS->toDraw();
     if(drawsLoad() && found.what == catcher::CatchedNothing)
         return {icons.icon(toDraw), loadText(drawnLoad(pos)), {}, {}};
-    if(toDraw == Colin::drawMove && movingObject == catcher::CatchedLoadHotSpot && found.what != catcher::CatchedOrthoLokal)
+    if(toDraw == Colin::drawMove && started->dragged() == startedObject::LoadValue && found.what != catcher::CatchedOrthoLokal)
     {
-        Load l = tw->load(tw->lastObjectLoad());
-        l.setP((tw->lastObjectClick() - pos) / catcher::instance().loadScale(*tw));
+        Load l = tw->load(started->load());
+        l.setP((started->start() - pos) / catcher::loadScale(*tw, *started));
         return {icons.icon(l.typ()), loadText(l), {}, {}};
     }
 
-    const bool canDrag = toDraw == Colin::drawMove && movingObject == catcher::CatchedNothing;
+    const bool canDrag = toDraw == Colin::drawMove && started->dragged() == startedObject::Nothing;
     const bool hasResults = canDrag && !tw->activeResults().isEmpty();
     const QString number = QString::number(found.object);
     tip t = {found.what == catcher::CatchedNothing ? QIcon() : icons.icon(found.what), coordinates, {}, {}};
@@ -277,11 +276,11 @@ viewport::tip viewport::tipFor(const catcher::Catch &found) const
     case catcher::CatchedOrthoLokal:
         t.text = tr("orthogonal: ");
         if(toDraw == Colin::drawBeam)
-            t.text += Unit{"m"}.text(QLineF(tw->node(tw->lastObjectNode()).toQPointF(), pos).length());
+            t.text += Unit{"m"}.text(QLineF(tw->node(started->node()).toQPointF(), pos).length());
         else
         {
-            const loadValue v(toDraw == Colin::drawMove ? tw->load(tw->lastObjectLoad()) : drawnLoad(pos), Load::X);
-            t.text += v.unit.text(QLineF(tw->lastObjectClick(), pos).length() / fabs(catcher::instance().loadScale(*tw)));
+            const loadValue v(toDraw == Colin::drawMove ? tw->load(started->load()) : drawnLoad(pos), Load::X);
+            t.text += v.unit.text(QLineF(started->start(), pos).length() / fabs(catcher::loadScale(*tw, *started)));
         }
         break;
     case catcher::CatchedBeamEnd:
@@ -361,9 +360,9 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     switch(vS->toDraw())
     {
     case Colin::drawBeam:
-        if(tw->lastObjectNode() > -1)
+        if(started->node() > -1)
         {
-            QPointF oldpos = globalMatrix().map(tw->node(tw->lastObjectNode()).toQPointF());
+            QPointF oldpos = globalMatrix().map(tw->node(started->node()).toQPointF());
             p->setPen(QPen(vS->ink(), 1, Qt::DashLine));
             p->drawLine(oldpos, cursorpos);
         }
@@ -375,9 +374,9 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         return;
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:
-        if(tw->lastObjectBeam() > -1)
+        if(started->beam() > -1)
         {
-            sPainter.drawDoubleLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->beam(tw->lastObjectBeam()).toQLineF()));
+            sPainter.drawDoubleLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->beam(started->beam()).toQLineF()));
             p->setPen(vS->ink());
         }
         return;
@@ -385,16 +384,16 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawMoment:
     case Colin::drawDisplacement:
     case Colin::drawRotation:
-        if(tw->lastObjectNode() > -1)
+        if(started->node() > -1)
         {
-            sPainter.drawNodeLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->lastObjectClick()));
+            sPainter.drawNodeLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(started->start()));
             p->setPen(vS->ink());
         }
         return;
     case Colin::drawILoad:
     case Colin::drawDLoad:
     case Colin::drawULoad:
-        if(tw->lastObjectBeam() > -1)
+        if(started->beam() > -1)
         {
             Load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
             l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleLineLoad()));
@@ -409,7 +408,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 // The load that is drawn with the mouse, from the last click to pos
 Load viewport::drawnLoad(const QPointF &pos) const
 {
-    QPointF d = tw->lastObjectClick() - pos;
+    QPointF d = started->start() - pos;
     fuzzyNull(&d);
     // the arc is as long as the way of the mouse, a rotation ends when it is full
     const bool isRotation = vS->toDraw() == Colin::drawRotation;
@@ -421,27 +420,27 @@ Load viewport::drawnLoad(const QPointF &pos) const
 
     Load l;
     l.setSet(tw->currentLoadSet());
-    l.setBeam(tw->lastObjectBeam());
-    l.setP(d / catcher::instance().loadScale(*tw));
+    l.setBeam(started->beam());
+    l.setP(d / catcher::loadScale(*tw, *started));
     switch(vS->toDraw())
     {
     case Colin::drawNLoad:
         l.setTyp(Load::nodeLoad);
-        l.setBeam(tw->lastObjectNode());
+        l.setBeam(started->node());
         break;
     case Colin::drawMoment:
         l.setTyp(Load::moment);
-        l.setBeam(tw->lastObjectNode());
+        l.setBeam(started->node());
         l.setP(QPointF());
         l.setM(M);
         break;
     case Colin::drawDisplacement:
         l.setTyp(Load::forcedDisplacement);
-        l.setBeam(tw->lastObjectNode());
+        l.setBeam(started->node());
         break;
     case Colin::drawRotation:
         l.setTyp(Load::forcedRotation);
-        l.setBeam(tw->lastObjectNode());
+        l.setBeam(started->node());
         l.setP(QPointF());
         l.setM(M);
         break;
@@ -454,8 +453,8 @@ Load viewport::drawnLoad(const QPointF &pos) const
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:
     {
-        const Beam &b = tw->beam(tw->lastObjectBeam());
-        const bool left = b.leftNodeI() == tw->lastObjectNode();
+        const Beam &b = tw->beam(started->beam());
+        const bool left = b.leftNodeI() == started->node();
         if(vS->toDraw() == Colin::drawDoubleMoment)
         {
             l.setTyp(left ? Load::doubleMomentLeft : Load::doubleMomentRight);
@@ -484,14 +483,13 @@ catcher::CatchCases viewport::drawnLoadSnap() const
 
 void viewport::addDrawnLoad(const QPointF &p)
 {
-    const QPointF end = catcher::instance().catchAt(*tw, p, drawnLoadSnap(), globalMatrix()).at;
+    const QPointF end = catchAt(p, drawnLoadSnap()).at;
     const Load l = drawnLoad(globalMatrix().inverted().map(end));
     tw->beginScript(tr("add load"));
     tw->addLoad(l);
     tw->prepareFor(l);
     tw->endScript();
-    tw->setlastObjectBeam(-1);
-    tw->setlastObjectNode(-1);
+    started->finish();
 }
 
 void viewport::zoomClick(const QPointF &p)
@@ -584,7 +582,7 @@ void viewport::resizeEvent(QResizeEvent *)
 // for copy and paste: a node, a point of the grid or just where the mouse is
 QPointF viewport::basePointAt(QPointF p) const
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchedNode | catcher::CatchedGrid, globalMatrix());
+    const catcher::Catch found = catchAt(p, catcher::CatchedNode | catcher::CatchedGrid);
     if(found.what == catcher::CatchedNode)
         return tw->node(found.object).toQPointF();
     p = globalMatrix().inverted().map(found.at);
@@ -621,7 +619,7 @@ void viewport::mousePressEvent(QMouseEvent *e)
             vS->toClip() == Colin::pasteLoadRequestNode)
     {
         const catcher::CatchCase target = vS->toClip() == Colin::pasteLoadRequestBeam ? catcher::CatchedBeam : catcher::CatchedNode;
-        const catcher::Catch found = catcher::instance().catchAt(*tw, p, target, globalMatrix(), true);
+        const catcher::Catch found = catchAt(p, target, true);
 
         if(found.what != catcher::CatchedNothing)
         {
@@ -736,7 +734,7 @@ void viewport::timerEvent(QTimerEvent *)
 
 void viewport::openMenu(const QPoint &at)
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, at, visibleOnly(catcher::CatchStdSelect), globalMatrix(), true);
+    const catcher::Catch found = catchAt(at, visibleOnly(catcher::CatchStdSelect), true);
     const QPoint pos = mapToGlobal(at);
     switch(found.what)
     {
@@ -758,25 +756,8 @@ void viewport::openMenu(const QPoint &at)
 
 void viewport::endMove()
 {
-    if(tw->lastObjectLoad() >= 0)
-        tw->prepareFor(tw->load(tw->lastObjectLoad()));
-    tw->endMove();
-    tw->setlastObjectBeam(-1);
-    tw->setlastObjectNode(-1);
-    tw->setlastObjectLoad(-1);
-    movingObject = catcher::CatchedNothing;
+    started->finish();
     setCursor(Qt::OpenHandCursor);
-}
-
-// the moved object can be deleted or undone while the mouse button is pressed
-void viewport::endMoveOfErased()
-{
-    if(movingObject == catcher::CatchedNothing || lastMouseButtons != Qt::LeftButton)
-        return;
-    if((movingObject == catcher::CatchedNode ? tw->lastObjectNode() : tw->lastObjectLoad()) >= 0)
-        return;
-    lastMouseButtons = Qt::NoButton;
-    endMove();
 }
 
 void viewport::mouseReleaseEvent(QMouseEvent *e)
@@ -821,36 +802,35 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
     {
         if(vS->toDraw() == Colin::drawMove)
         {
-            const bool movesToObject = movingObject == catcher::CatchedLoad || movingObject == catcher::CatchedTemp;
-            const catcher::Catch found = catcher::instance().catchAt(*tw, e->position(), moveSnap(), globalMatrix(), movesToObject);
+            const bool movesToObject = started->dragged() == startedObject::LoadPlace;
+            const catcher::Catch found = catchAt(e->position(), moveSnap(), movesToObject);
             QPointF p = globalMatrix().inverted().map(found.at);
-            switch(movingObject)
+            switch(started->dragged())
             {
-            case catcher::CatchedNothing:
+            case startedObject::Nothing:
                 translate(e->pos() - lastMousePosition);
                 break;
-            case catcher::CatchedNode:
+            case startedObject::NodePlace:
                 fuzzyNull(&p);
                 tw->beginMove();
-                tw->moveNode(tw->lastObjectNode(), p);
+                tw->moveNode(started->node(), p);
                 break;
-            case catcher::CatchedLoad:
-            case catcher::CatchedTemp:
-                if(found.what != catcher::CatchedNothing && tw->load(tw->lastObjectLoad()).at() != found.object)
+            case startedObject::LoadPlace:
+                if(found.what != catcher::CatchedNothing && tw->load(started->load()).at() != found.object)
                 {
                     tw->beginMove();
-                    tw->setPos(tw->lastObjectLoad(), found.object);
+                    tw->setPos(started->load(), found.object);
                 }
                 break;
-            case catcher::CatchedLoadHotSpot:
+            case startedObject::LoadValue:
             {
-                Load l = tw->load(tw->lastObjectLoad());
-                l.setP((tw->lastObjectClick() - p) / catcher::instance().loadScale(*tw));
+                Load l = tw->load(started->load());
+                l.setP((started->start() - p) / catcher::loadScale(*tw, *started));
                 tw->beginMove();
-                tw->editLoad(tw->lastObjectLoad(), l);
+                tw->editLoad(started->load(), l);
                 break;
             }
-            default:
+            case startedObject::Fixed:
                 break;
             }
         }
@@ -868,8 +848,6 @@ void viewport::translate(const QPoint &p)
 
 void viewport::setDrawCursor(Colin::Action a)
 {
-    if(lastMouseButtons == Qt::LeftButton && movingObject != catcher::CatchedNothing)
-        endMove();
     lastMouseButtons = Qt::NoButton;
 
     if(a == Colin::drawMove)
@@ -946,15 +924,14 @@ catcher::CatchCases viewport::visibleOnly(const catcher::CatchCases &c) const
 // What the moved object snaps to, nothing if the view is moved
 catcher::CatchCases viewport::moveSnap() const
 {
-    switch(movingObject)
+    switch(started->dragged())
     {
-    case catcher::CatchedNode:
+    case startedObject::NodePlace:
         return catcher::CatchedGrid;
-    case catcher::CatchedLoad:
-    case catcher::CatchedTemp:
-        return tw->load(tw->lastObjectLoad()).isOnBeam() ? catcher::CatchedBeam : catcher::CatchedNode;
-    case catcher::CatchedLoadHotSpot:
-        if(tw->load(tw->lastObjectLoad()).isDistributed())
+    case startedObject::LoadPlace:
+        return tw->load(started->load()).isOnBeam() ? catcher::CatchedBeam : catcher::CatchedNode;
+    case startedObject::LoadValue:
+        if(tw->load(started->load()).isDistributed())
             return catcher::CatchedOrthoGlob | catcher::CatchedOrthoLokal | catcher::CatchedGrid;
         return catcher::CatchedOrthoGlob | catcher::CatchedGrid;
     default:
@@ -964,10 +941,7 @@ catcher::CatchCases viewport::moveSnap() const
 
 void viewport::findMoveObject(const QPointF &p)
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, visibleOnly(catcher::CatchStdMove), globalMatrix(), true);
-    if(found.what != catcher::CatchedNothing)
-        tw->setlastObjectClick(globalMatrix().inverted().map(found.at));
-    movingObject = found.what;
+    const catcher::Catch found = catchAt(p, visibleOnly(catcher::CatchStdMove), true);
     QPixmap movingPix(QSize(3 * 32, 32));
     movingPix.fill(QColor(0, 0, 0, 0));
     QPainter painter(&movingPix);
@@ -975,23 +949,25 @@ void viewport::findMoveObject(const QPointF &p)
     switch(found.what)
     {
     case catcher::CatchedNode:
-        tw->setlastObjectNode(found.object);
+        started->hold(startedObject::NodePlace, found.object);
         colinIcons::instance().icon(Colin::drawNode).paint(&painter, 64, 0, 32, 32);
         break;
     case catcher::CatchedLoad:
     case catcher::CatchedTemp:
-        tw->setlastObjectLoad(found.object);
+        started->hold(startedObject::LoadPlace, found.object);
         colinIcons::instance().icon(tw->load(found.object).typ()).paint(&painter, 64, 0, 32, 32);
         break;
     case catcher::CatchedLoadHotSpot:
-        tw->setlastObjectLoad(found.object);
-        if(tw->load(found.object).isOnBeam())
-            tw->setlastObjectBeam(tw->load(found.object).at());
-        else
-            tw->setlastObjectNode(tw->load(found.object).at());
+    {
+        const Load &l = tw->load(found.object);
+        started->hold(startedObject::LoadValue, found.object);
         // where the load touches the beam or node
-        tw->setlastObjectClick(tw->load(found.object).hotSpot() + QPointF(tw->load(found.object).Px(), tw->load(found.object).Pz()) * catcher::instance().loadScale(*tw));
-        colinIcons::instance().icon(tw->load(found.object).typ()).paint(&painter, 64, 0, 32, 32);
+        started->setStart(l.hotSpot() + QPointF(l.Px(), l.Pz()) * catcher::loadScale(*tw, *started));
+        colinIcons::instance().icon(l.typ()).paint(&painter, 64, 0, 32, 32);
+        break;
+    }
+    case catcher::CatchedBeam:
+        started->hold(startedObject::Fixed, found.object);
         break;
     default:
         break;
@@ -1026,16 +1002,16 @@ int viewport::nodeAt(const catcher::Catch &found)
 
 void viewport::addNode(const QPointF &p)
 {
-    nodeAt(catcher::instance().catchAt(*tw, p, catcher::CatchStdNode, globalMatrix()));
+    nodeAt(catchAt(p, catcher::CatchStdNode));
 }
 
 void viewport::addBeam(const QPointF &p)
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdBeam, globalMatrix());
-    const int first = tw->lastObjectNode();
+    const catcher::Catch found = catchAt(p, catcher::CatchStdBeam);
+    const int first = started->node();
     if(first == -1)
     {
-        tw->setlastObjectNode(nodeAt(found));
+        started->startAtNode(nodeAt(found));
         return;
     }
     if(found.what == catcher::CatchedNode && found.object == first)
@@ -1045,25 +1021,24 @@ void viewport::addBeam(const QPointF &p)
     const int second = nodeAt(found);
     tw->addBeam(Beam(tw, first, second, LIB.currentMaterial(), LIB.currentCrossSection()));
     tw->endScript();
-    tw->setlastObjectNode(second);
+    started->startAtNode(second);
 }
 
 void viewport::addSupport(const QPointF &p)
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdSupport, globalMatrix(), true);
+    const catcher::Catch found = catchAt(p, catcher::CatchStdSupport, true);
     if(found.what == catcher::CatchedNode)
         tw->setSupport(found.object, Support(vS->toDraw()));
 }
 
 void viewport::addNLoad(const QPointF &p)
 {
-    if(tw->lastObjectNode() < 0)
+    if(started->node() < 0)
     {
-        const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdLoad, globalMatrix(), true);
+        const catcher::Catch found = catchAt(p, catcher::CatchStdLoad, true);
         if(found.what == catcher::CatchedNode || found.what == catcher::CatchedBeam || found.what == catcher::CatchedMiddle)
         {
-            tw->setlastObjectNode(nodeAt(found));
-            tw->setlastObjectClick(tw->node(tw->lastObjectNode()).toQPointF());
+            started->startAtNode(nodeAt(found));
         }
     }
     else
@@ -1072,11 +1047,11 @@ void viewport::addNLoad(const QPointF &p)
 
 void viewport::addSLoad(const QPointF &p)
 {
-    if(tw->lastObjectBeam() < 0)
+    if(started->beam() < 0)
     {
-        const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchedBeam, globalMatrix(), true);
-        tw->setlastObjectBeam(found.object);
-        tw->setlastObjectClick(globalMatrix().inverted().map(found.at));
+        const catcher::Catch found = catchAt(p, catcher::CatchedBeam, true);
+        if(found.what == catcher::CatchedBeam)
+            started->startAtBeam(found.object, globalMatrix().inverted().map(found.at));
     }
     else
         addDrawnLoad(p);
@@ -1085,10 +1060,10 @@ void viewport::addSLoad(const QPointF &p)
 void viewport::addTemp(const QPointF &p)
 {
     termoValueWidget::finish(); // the one of the beam before
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdSLoad, globalMatrix(), true);
+    const catcher::Catch found = catchAt(p, catcher::CatchStdSLoad, true);
     if(found.what == catcher::CatchedBeam)
     {
-        tw->setlastObjectBeam(found.object);
+        started->startAtBeam(found.object, globalMatrix().inverted().map(found.at));
         termoValueWidget *termo = new termoValueWidget(this);
         termo->show();
         termo->move(globalMatrix().map(tw->beam(found.object).middleP()).toPoint() - QPoint(25, 120));
@@ -1104,7 +1079,7 @@ void viewport::addJoint(const QPointF &p)
     if(vS->toDraw() == Colin::drawJointM)
         joint = Beam::Ml;
 
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdJoint, globalMatrix(), true);
+    const catcher::Catch found = catchAt(p, catcher::CatchStdJoint, true);
     if(found.what == catcher::CatchedBeamEnd)
     {
         tw->setJoint(found.object, joint + (found.isRight ? 3 : 0), true);
@@ -1120,15 +1095,12 @@ void viewport::addJoint(const QPointF &p)
 
 void viewport::addDoubleLoad(const QPointF &p)
 {
-    if(tw->lastObjectBeam() < 0)
+    if(started->beam() < 0)
     {
-        const catcher::Catch found = catcher::instance().catchAt(*tw, p, catcher::CatchStdDLoad, globalMatrix(), true);
+        const catcher::Catch found = catchAt(p, catcher::CatchStdDLoad, true);
         if(found.what == catcher::CatchedBeamEnd)
         {
-            const Beam &b = tw->beam(found.object);
-            tw->setlastObjectBeam(found.object);
-            tw->setlastObjectNode(found.isRight ? b.rightNodeI() : b.leftNodeI());
-            tw->setlastObjectClick(tw->node(tw->lastObjectNode()).toQPointF());
+            started->startAtBeamEnd(found.object, found.isRight);
         }
     }
     else
@@ -1143,7 +1115,7 @@ static bool keepsSelection()
 
 void viewport::selectNearest(const QPointF &p)
 {
-    const catcher::Catch found = catcher::instance().catchAt(*tw, p, visibleOnly(catcher::CatchStdSelect), globalMatrix(), true);
+    const catcher::Catch found = catchAt(p, visibleOnly(catcher::CatchStdSelect), true);
     if(!keepsSelection())
     {
         blockSignals(true);
@@ -1188,10 +1160,10 @@ void viewport::zoomRect(const QRectF &r, const QSizeF &size, bool keepSpace)
 
 void viewport::newTemp(double val, Load::form typ)
 {
-    if(tw->lastObjectBeam() < 0) // undo has removed the beam
+    if(started->beam() < 0) // undo has removed the beam
         return;
 
     const bool change = typ == Load::tempChange;
-    tw->addLoad(Load(typ, tw->lastObjectBeam(), change ? val : 0, change ? 0 : val, 0, tw->currentLoadSet()));
-    tw->setlastObjectBeam(-1);
+    tw->addLoad(Load(typ, started->beam(), change ? val : 0, change ? 0 : val, 0, tw->currentLoadSet()));
+    started->finish();
 }

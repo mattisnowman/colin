@@ -10,10 +10,6 @@ Structure::Structure() :
     isCalc = false;
     currentSet = -1;
 
-    lOBeam = -1;
-    lONode = -1;
-    lOLoad = -1;
-
     // a force of 50 kN is 1 m long
     scale_m = 1. / 50e3;
     scale_p = 1. / 50e3;
@@ -30,21 +26,6 @@ Structure::Structure() :
 bool Structure::isCalculated() const
 {
     return isCalc;
-}
-
-// the object that is drawn or moved keeps its number when another one is removed or inserted
-static void followRemove(int *last, const int &removed)
-{
-    if(*last == removed)
-        *last = -1;
-    else if(*last > removed)
-        (*last)--;
-}
-
-static void followInsert(int *last, const int &inserted)
-{
-    if(*last >= inserted)
-        (*last)++;
 }
 
 void Structure::commandSecondOrder(const bool &on)
@@ -99,7 +80,6 @@ void Structure::commandRemove(const int &k, const Node &)
         i++;
     }
     nodes.removeAt(k);
-    followRemove(&lONode, k);
     emit erasedNode(k);
 }
 
@@ -107,7 +87,6 @@ void Structure::commandInsert(const int &o, const Node &n)
 {
     resetCals();
     nodes.insert(o, n);
-    followInsert(&lONode, o);
     if(o != node_n() - 1)
     {
         for(int i = beam_n() - 1; i >= 0; i--)
@@ -154,9 +133,6 @@ void Structure::commandRemove(const int &o, const Beam &)
     }
 
     beams.removeAt(o);
-    if(lOBeam == o)
-        lONode = -1; // a double load starts at both
-    followRemove(&lOBeam, o);
     emit erasedBeam(o);
 }
 
@@ -175,7 +151,6 @@ void Structure::commandInsert(const int &o, const Beam &n)
         i++;
     }
     beams.insert(o, n);
-    followInsert(&lOBeam, o);
     emit addedBeam(o);
 }
 
@@ -190,7 +165,6 @@ void Structure::commandRemove(const int &o, const Load &)
 {
     resetCals();
     loads.removeAt(o);
-    followRemove(&lOLoad, o);
     emit erasedLoad(o);
 }
 
@@ -198,7 +172,6 @@ void Structure::commandInsert(const int &o, const Load &n)
 {
     resetCals();
     loads.insert(o, n);
-    followInsert(&lOLoad, o);
     emit addedLoad(o);
 }
 

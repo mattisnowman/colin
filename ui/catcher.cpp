@@ -85,8 +85,8 @@ namespace
     public:
         using Catch = catcher::Catch;
 
-        search(const Structure &tw, const QPointF &mouse, const catcher::CatchCases &cases, const QTransform &t, const int &range) :
-            tw(tw), mouse(mouse), cases(cases), t(t), range(range), pos(t.inverted().map(mouse)), distance(range / t.m11())
+        search(const Structure &tw, const startedObject &started, const QPointF &mouse, const catcher::CatchCases &cases, const QTransform &t, const int &range) :
+            tw(tw), started(started), mouse(mouse), cases(cases), t(t), range(range), pos(t.inverted().map(mouse)), distance(range / t.m11())
         {
         }
 
@@ -232,11 +232,11 @@ namespace
                 return {};
             if(tool != Colin::drawBeam)
             {
-                if(tw.lastObjectBeam() < 0)
+                if(started.beam() < 0)
                     return {};
-                return orthogonalTo(tw.beam(tw.lastObjectBeam()));
+                return orthogonalTo(tw.beam(started.beam()));
             }
-            const int node = tw.lastObjectNode();
+            const int node = started.node();
             for(int i = 0; i < tw.beam_n(); i++)
             {
                 if(tw.beam(i).leftNodeI() != node && tw.beam(i).rightNodeI() != node)
@@ -253,7 +253,7 @@ namespace
         {
             if(!hasStart() || tool == Colin::drawBeam)
                 return {};
-            const double angle = tool == Colin::drawDoubleLoad ? tw.beam(tw.lastObjectBeam()).angle() : 0;
+            const double angle = tool == Colin::drawDoubleLoad ? tw.beam(started.beam()).angle() : 0;
             const QTransform axes = QTransform::fromTranslate(start().x(), start().y()).rotateRadians(angle);
             QPointF p = axes.inverted().map(mouse);
             if(!gridCatch(&p, QTransform::fromScale(scale(), scale()), range))
@@ -265,9 +265,9 @@ namespace
         Catch momentGrid() const
         {
             const bool isRotation = tool == Colin::drawRotation;
-            if((tool != Colin::drawMoment && tool != Colin::drawDoubleMoment && !isRotation) || tw.lastObjectNode() < 0)
+            if((tool != Colin::drawMoment && tool != Colin::drawDoubleMoment && !isRotation) || started.node() < 0)
                 return {};
-            QLineF way(t.map(tw.lastObjectClick()), mouse);
+            QLineF way(t.map(started.start()), mouse);
             double length = way.length();
             if(!gridCatch(&length, catcher::arcScale(tw, isRotation, t.m11()) * (isRotation ? 1 / unitSettings::instance().rotation().factor : 1), range))
                 return {};
@@ -276,21 +276,21 @@ namespace
         }
 
     private:
-        bool movesLoad() const { return tool == Colin::drawMove && tw.lastObjectLoad() > -1; }
+        bool movesLoad() const { return tool == Colin::drawMove && started.load() > -1; }
 
         // of a beam or a force, there is one after the first click
         bool startsAtNode() const
         {
-            return tw.lastObjectNode() > -1 && (tool == Colin::drawBeam || tool == Colin::drawNLoad || tool == Colin::drawDisplacement);
+            return started.node() > -1 && (tool == Colin::drawBeam || tool == Colin::drawNLoad || tool == Colin::drawDisplacement);
         }
         bool hasStart() const
         {
             return startsAtNode() || movesLoad() ||
-                   (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(tool) || tool == Colin::drawDoubleLoad));
+                   (started.beam() > -1 && (Colin::testForBLoad(tool) || tool == Colin::drawDoubleLoad));
         }
-        QPointF start() const { return t.map(startsAtNode() ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()); }
+        QPointF start() const { return t.map(startsAtNode() ? tw.node(started.node()).toQPointF() : started.start()); }
         // pixels for 1 m of a beam or for 1 N
-        double scale() const { return tool == Colin::drawBeam ? t.m11() : t.m11() * fabs(catcher::instance().loadScale(tw)); }
+        double scale() const { return tool == Colin::drawBeam ? t.m11() : t.m11() * fabs(catcher::loadScale(tw, started)); }
 
         double onGrid(double length) const
         {
@@ -312,6 +312,7 @@ namespace
         }
 
         const Structure &tw;
+        const startedObject &started;
         const QPointF mouse;
         const catcher::CatchCases cases;
         const QTransform &t;
@@ -322,7 +323,7 @@ namespace
     };
 } // namespace
 
-catcher::Catch catcher::catchAt(const Structure &tw, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff) const
+catcher::Catch catcher::catchAt(const Structure &tw, const startedObject &started, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff) const
 {
     // the first one that finds something counts
     static const struct
@@ -345,7 +346,7 @@ catcher::Catch catcher::catchAt(const Structure &tw, const QPointF &mouse, Catch
 
     if(!ignoreOff)
         cases = allOff ? CatchCases() : cases & isOn;
-    const search nearMouse(tw, mouse, cases, t, catchRange_);
+    const search nearMouse(tw, started, mouse, cases, t, catchRange_);
     for(const auto &[what, find] : order)
     {
         if(!cases.testFlag(what))
@@ -362,13 +363,13 @@ double catcher::arcScale(const Structure &tw, bool isRotation, const double &zoo
     return isRotation ? structPainter::rotationScale(tw.scaleU()) : tw.scaleM() * zoom;
 }
 
-double catcher::loadScale(const Structure &tw) const
+double catcher::loadScale(const Structure &tw, const startedObject &started)
 {
     const Colin::Action a = viewPortSettings::instance().toDraw();
     const bool moved = a == Colin::drawMove;
-    if(moved ? tw.load(tw.lastObjectLoad()).isDisplacement() : a == Colin::drawDisplacement)
+    if(moved ? tw.load(started.load()).isDisplacement() : a == Colin::drawDisplacement)
         return -tw.scaleU();
-    if(moved ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a))
+    if(moved ? tw.load(started.load()).isDistributed() : Colin::testForBLoad(a))
         return tw.scaleLineLoad();
     return tw.scaleP();
 }

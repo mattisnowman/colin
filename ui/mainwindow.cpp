@@ -258,11 +258,10 @@ void MainWindow::initToolBar()
 
 bool MainWindow::cancelStarted()
 {
-    const Structure *tw = currentFile();
-    const bool isMoving = tw->isMoving();
+    const bool isMoving = currentFile()->isMoving();
     if(viewPortSettings::instance().toClip() != Colin::noRequest)
         viewport::removeToPaste();
-    else if(tw->lastObjectNode() != -1 || tw->lastObjectBeam() != -1 || QApplication::mouseButtons() != Qt::NoButton)
+    else if(page->doc()->started()->isStarted() || QApplication::mouseButtons() != Qt::NoButton)
         tools->checkedAction()->trigger(); // starts again
     else
         return false;
@@ -303,10 +302,7 @@ void MainWindow::actionSelected(QAction *a)
 {
     bool hasEnum;
     for(filePage *p : files)
-    {
-        p->doc()->structure()->setlastObjectBeam(-1);
-        p->doc()->structure()->setlastObjectNode(-1);
-    }
+        p->doc()->started()->finish();
     const Colin::Action cA = static_cast<Colin::Action>(a->data().toInt(&hasEnum));
     if(hasEnum)
     {

@@ -39,6 +39,8 @@ add_library(colin_core STATIC
     crosssection.h
     results.h
     standardcrosssections.h
+    startedobject.cpp
+    startedobject.h
     structure.cpp
     structure.h
     xmlreader.cpp

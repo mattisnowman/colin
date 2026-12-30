@@ -1832,22 +1832,21 @@ void tst_structure::removeWhileDrawing()
     for(int i = 0; i < 3; i++)
         s.beam(i, i + 1);
 
-    s.tw.setlastObjectNode(2);
-    s.tw.setlastObjectBeam(1);
+    startedObject started(&s.tw);
+    started.startAtBeamEnd(1, true);
     s.tw.removeNode(0); // with beam 0
-    QCOMPARE(s.tw.lastObjectNode(), 1);
-    QCOMPARE(s.tw.lastObjectBeam(), 0);
+    QCOMPARE(started.node(), 1);
+    QCOMPARE(started.beam(), 0);
     s.tw.removeBeam(0); // its node stays
-    QCOMPARE(s.tw.lastObjectNode(), -1);
-    QCOMPARE(s.tw.lastObjectBeam(), -1);
+    QVERIFY(!started.isStarted());
 
     s.tw.addLoad(Load(Load::nodeLoad, 0, 0, 1, 0));
     s.tw.addLoad(Load(Load::nodeLoad, 0, 0, 2, 0));
-    s.tw.setlastObjectLoad(1);
+    started.hold(startedObject::LoadPlace, 1);
     s.tw.removeLoad(0);
-    QCOMPARE(s.tw.lastObjectLoad(), 0);
+    QCOMPARE(started.load(), 0);
     s.tw.removeLoad(0);
-    QCOMPARE(s.tw.lastObjectLoad(), -1);
+    QCOMPARE(started.dragged(), startedObject::Nothing);
 }
 
 void tst_structure::undoWhileDrawing()
@@ -1862,16 +1861,16 @@ void tst_structure::undoWhileDrawing()
     s.tw.addLoad(Load(Load::nodeLoad, 3, 0, 1, 0));
 
     s.tw.removeNode(0); // with beam 0 and load 0
-    s.tw.setlastObjectNode(1);
-    s.tw.setlastObjectBeam(0);
-    s.tw.setlastObjectLoad(0);
+    startedObject doubleLoad(&s.tw), dragged(&s.tw);
+    doubleLoad.startAtBeamEnd(0, true);
+    dragged.hold(startedObject::LoadPlace, 0);
     while(s.tw.load_n() < 2) // the node, the beam and the load
         s.stack.undo();
-    QCOMPARE(s.tw.lastObjectNode(), 2);
-    QCOMPARE(s.tw.lastObjectBeam(), 1);
-    QCOMPARE(s.tw.lastObjectLoad(), 1);
+    QCOMPARE(doubleLoad.node(), 2);
+    QCOMPARE(doubleLoad.beam(), 1);
+    QCOMPARE(dragged.load(), 1);
     s.tw.addNode(Node(9, 0)); // behind it
-    QCOMPARE(s.tw.lastObjectNode(), 2);
+    QCOMPARE(doubleLoad.node(), 2);
 }
 
 void tst_structure::loadWithoutLoadSet()

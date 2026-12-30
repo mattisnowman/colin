@@ -193,18 +193,6 @@ public:
     const double &scaleResults() const { return scale_results; }
     void setScaleResults(const double &s) { setScale(&scale_results, 1, s); }
 
-    const int &lastObjectBeam() const { return lOBeam; }
-    void setlastObjectBeam(const int &i) { lOBeam = i; }
-
-    const int &lastObjectNode() const { return lONode; }
-    void setlastObjectNode(const int &i) { lONode = i; }
-
-    const int &lastObjectLoad() const { return lOLoad; }
-    void setlastObjectLoad(const int &i) { lOLoad = i; }
-
-    const QPointF &lastObjectClick() const { return lOClick; }
-    void setlastObjectClick(const QPointF &p) { lOClick = p; }
-
     // Everything that is changed while an object is moved with the mouse is one undo step.
     // beginMove() is called before every change, without one there is no step
     void beginMove();
@@ -287,10 +275,6 @@ private:
     double scale_m;
     double scale_u;
     double scale_results;
-    int lOBeam;
-    int lONode;
-    int lOLoad;
-    QPointF lOClick;
     bool moving = false;
 
     QObject *calculationThread;

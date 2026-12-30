@@ -10,6 +10,7 @@
 #include "structpainter.h"
 #include "catcher.h"
 #include "colinicons.h"
+#include "document.h"
 #include "termovaluewidget.h"
 #include "combinationselector.h"
 #include "drawselectionwidget.h"
@@ -20,7 +21,7 @@ class viewport : public QWidget
 {
     Q_OBJECT
 public:
-    viewport(Structure *tw, int id, QWidget *parent = 0);
+    viewport(document *doc, int id, QWidget *parent = 0);
     void paintEvent(QPaintEvent *);
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
@@ -65,19 +66,21 @@ public slots:
     void renewCursor(); // its icon follows the light and dark mode
     void newTemp(double val, Load::form typ);
 
-private slots:
-    void endMoveOfErased();
-
 private:
     const int &id() const { return id_; }
 
     Structure *tw;
+    startedObject *started;
     int id_;
     QTransform view_;
     QTransform viewToPixels() const;
     void setGlobalMatrix(const QTransform &m);
 
     QPointF basePointAt(QPointF p) const;
+    catcher::Catch catchAt(const QPointF &mouse, const catcher::CatchCases &cases, bool ignoreOff = false) const
+    {
+        return catcher::instance().catchAt(*tw, *started, mouse, cases, globalMatrix(), ignoreOff);
+    }
     int nodeAt(const catcher::Catch &found);
     void addNode(const QPointF &p);
     void addBeam(const QPointF &p);
@@ -95,8 +98,7 @@ private:
         QString text, hint;
         QPixmap results;
     };
-    bool hasFirstClick() const { return tw->lastObjectNode() > -1 || tw->lastObjectBeam() > -1; } // of two
-    bool drawsLoad() const { return hasFirstClick() && Colin::testForLoad(vS->toDraw()); }
+    bool drawsLoad() const { return started->isStarted() && Colin::testForLoad(vS->toDraw()); }
     catcher::Catch catchFor(const QPointF &mouse) const;
     tip tipFor(const catcher::Catch &found) const;
 
@@ -133,7 +135,6 @@ private:
 
     viewPortToolTip *tooltip;
 
-    static catcher::CatchCases movingObject;
     static Structure *toPaste_;
 
     // not static: they read the settings, which the browser only has once main() runs

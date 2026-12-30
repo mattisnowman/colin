@@ -13,7 +13,7 @@ class cWidget : public QWidget
 {
     Q_OBJECT
 public:
-    explicit cWidget(Structure *tw, QWidget *parent = 0);
+    explicit cWidget(document *doc, QWidget *parent = 0);
     void repaintyourChildren();
     void zoomAll(const QRectF &r);
     void zoom(const double &factor);

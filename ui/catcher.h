@@ -6,6 +6,7 @@
 #include <QSettings>
 #include <cmath>
 
+#include "startedobject.h"
 #include "structure.h"
 #include "colin_namespace.h"
 
@@ -118,9 +119,9 @@ public:
     catcher::CatchCases CasesForAction(const Colin::Action &a) const;
 
     // ignoreOff: also what the user has switched off
-    Catch catchAt(const Structure &tw, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff = false) const;
+    Catch catchAt(const Structure &tw, const startedObject &started, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff = false) const;
 
-    double loadScale(const Structure &tw) const; // of the drawn or moved load. Negative for displacements, their arrows start at the node
+    static double loadScale(const Structure &tw, const startedObject &started); // of the drawn or moved load. Negative for displacements, their arrows start at the node
     static double arcScale(const Structure &tw, bool isRotation, const double &zoom); // pixels of the arc for 1 Nm or 1 rad
 
     void readSettings();
