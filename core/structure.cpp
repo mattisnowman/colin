@@ -1058,9 +1058,10 @@ double Structure::mMax() const
         if(l.isDouble() || l.typ() == Load::moment)
             m = qMax(m, fabs(l.M()));
     }
+    const QSizeF size = boundingNodeRect().size();
     if(isCalculated())
         for(const Result &r : results)
-            m = qMax(m, r.mMax);
+            m = qMax(m, withoutNoise(r.mMax, r.pMax * (size.width() + size.height()) / 100));
     return m;
 }
 
