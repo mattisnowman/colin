@@ -78,23 +78,23 @@ private:
     void setGlobalMatrix(const QTransform &m);
 
     QPointF basePointAt(QPointF p) const;
-    int nodeAt(const QPointF &p, const catcher::CatchCases &cC, const int &catched, const int &aditional = -1);
-    void addNode(QPointF p);
-    void addBeam(QPointF p);
-    void addSupport(QPointF p);
-    void addNLoad(QPointF p);
-    void addSLoad(QPointF p);
-    void addTemp(QPointF p);
-    void addJoint(QPointF p);
-    void addDoubleLoad(QPointF p);
+    int nodeAt(const catcher::Catch &found);
+    void addNode(const QPointF &p);
+    void addBeam(const QPointF &p);
+    void addSupport(const QPointF &p);
+    void addNLoad(const QPointF &p);
+    void addSLoad(const QPointF &p);
+    void addTemp(const QPointF &p);
+    void addJoint(const QPointF &p);
+    void addDoubleLoad(const QPointF &p);
 
     Load drawnLoad(const QPointF &pos) const;
     catcher::CatchCases drawnLoadSnap() const;
-    void addDrawnLoad(QPointF p);
+    void addDrawnLoad(const QPointF &p);
 
     catcher::CatchCases visibleOnly(const catcher::CatchCases &c) const;
     catcher::CatchCases moveSnap() const;
-    void findMoveObject(QPointF p);
+    void findMoveObject(const QPointF &p);
     void endMove();
     void openMenu(const QPoint &at);
 
@@ -103,7 +103,7 @@ private:
     void drawCurrentObject(QPainter *p, const QPointF &cursorpos);
     void translate(const QPoint &p);
     void selectRect(const QRect &r);
-    void selectNearest(QPointF p);
+    void selectNearest(const QPointF &p);
     void zoomClick(const QPointF &p);
 
     QBasicTimer hold; // runs until the touch is a long press

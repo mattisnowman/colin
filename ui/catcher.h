@@ -16,24 +16,24 @@ public:
     {
         CatchedNothing = 0x0,
 
-        CatchedNode = 0x2, // prio 0, tested first in doYourWork()
+        CatchedNode = 0x2,
 
-        CatchedGrid = 0x4, // prio 6
+        CatchedGrid = 0x4,
 
-        CatchedCrossing = 0x8, // prio 1
-        CatchedMiddle = 0x10,  // prio 4
-        CatchedBeam = 0x20,    // prio 5
-        CatchedBeamEnd = 0x40, // prio 3, only for joints
+        CatchedCrossing = 0x8,
+        CatchedMiddle = 0x10,
+        CatchedBeam = 0x20,
+        CatchedBeamEnd = 0x40, // only for joints
 
-        CatchedOrthoGlob = 0x80, // prio 9
+        CatchedOrthoGlob = 0x80,
 
-        CatchedOrthoLokal = 0x100, // prio 10
+        CatchedOrthoLokal = 0x100,
 
-        CatchedLoad = 0x200, // prio 8
+        CatchedLoad = 0x200,
 
-        CatchedLoadHotSpot = 0x400, // prio 2, handle to edit a load with the mouse
+        CatchedLoadHotSpot = 0x400, // handle to edit a load with the mouse
 
-        CatchedTemp = 0x800, // prio 7
+        CatchedTemp = 0x800,
 
         CatchStdMove = CatchedNode +
                        CatchedBeam +
@@ -91,6 +91,16 @@ public:
     };
     Q_DECLARE_FLAGS(CatchCases, CatchCase);
 
+    // what is near the mouse
+    struct Catch
+    {
+        CatchCase what = CatchedNothing;
+        QPointF at;           // pixels, the mouse is moved there
+        int object = -1;      // the node, beam or load
+        int secondBeam = -1;  // of a crossing
+        bool isRight = false; // the end of the beam
+    };
+
     static catcher &instance()
     {
         static catcher *const instance = new catcher();
@@ -107,12 +117,11 @@ public:
 
     catcher::CatchCases CasesForAction(const Colin::Action &a) const;
 
-    int doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
-                   const QTransform &t, int *adi = NULL, bool ignoreOff = false);
+    // ignoreOff: also what the user has switched off
+    Catch catchAt(const Structure &tw, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff = false) const;
 
     double loadScale(const Structure &tw) const; // of the drawn or moved load. Negative for displacements, their arrows start at the node
     static double arcScale(const Structure &tw, bool isRotation, const double &zoom); // pixels of the arc for 1 Nm or 1 rad
-    int orthoCatch(const Structure &tw, const double &scale, const QPointF &oldPos, QPointF *newPos, CatchCases *c);
 
     void readSettings();
     void saveSettings();

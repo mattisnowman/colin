@@ -77,242 +77,284 @@ catcher::CatchCases catcher::CasesForAction(const Colin::Action &a) const
     return catcher::CatchedNothing;
 }
 
-int catcher::doYourWork(const Structure &tw, QPointF *mouse, CatchCases *c,
-                        const QTransform &t, int *adi, bool ignoreOff)
+namespace
 {
-    if(!ignoreOff)
+    // looks for one kind of object near the mouse. Nothing is found if Catch::what is not set
+    class search
     {
-        if(allOff)
+    public:
+        using Catch = catcher::Catch;
+
+        search(const Structure &tw, const QPointF &mouse, const catcher::CatchCases &cases, const QTransform &t, const int &range) :
+            tw(tw), mouse(mouse), cases(cases), t(t), range(range), pos(t.inverted().map(mouse)), distance(range / t.m11())
         {
-            *c = catcher::CatchedNothing;
-            return -1;
         }
-        *c = (*c & isOn);
-    }
-    if(*c == catcher::CatchedNothing)
-    {
-        *c = catcher::CatchedNothing;
-        return -1;
-    }
-    int i;
 
-    // nodes
-    if((*c & CatchedNode) == CatchedNode)
-    {
-        i = tw.nearestNode(t.inverted().map(*mouse), catchRange_ / t.m11());
-        if(i > -1)
+        Catch node() const
         {
-            *c = CatchedNode;
-            *mouse = QPointF(t.map(tw.node(i).toQPointF()));
-            return i;
+            const int i = tw.nearestNode(pos, distance);
+            if(i < 0)
+                return {};
+            return {catcher::CatchedNode, t.map(tw.node(i).toQPointF()), i};
         }
-    }
 
-    // crossing beams
-    if(c->testFlag(CatchedCrossing))
-    {
-        int i,
-            j;
-        QPointF crossing;
-        tw.crossingBeams(t.inverted().map(*mouse), catchRange_ / t.m11(), &i, &j, &crossing);
-        if(i > -1)
+        Catch crossing() const
         {
-            *mouse = t.map(crossing);
-            *c = CatchedCrossing;
-
-            Q_ASSERT(adi != NULL);
-
-            *adi = j;
-            return i;
+            int first, second;
+            QPointF p;
+            tw.crossingBeams(pos, distance, &first, &second, &p);
+            if(first < 0)
+                return {};
+            return {catcher::CatchedCrossing, t.map(p), first, second};
         }
-    }
 
-    // load hotspot
-    if((*c & CatchedLoadHotSpot) == CatchedLoadHotSpot)
-    {
-        for(int m = 0; m < tw.load_n(); m++)
+        Catch hotSpot() const
         {
-            if(tw.load(m).shape().isEmpty()) // only forces have one
-                continue;
-            const QPointF hotSpot = t.map(tw.load(m).hotSpot());
-            if((hotSpot - *mouse).manhattanLength() < catchRange_)
+            for(int i = 0; i < tw.load_n(); i++)
             {
-                *mouse = hotSpot;
-                *c = CatchedLoadHotSpot;
-                return m;
+                if(tw.load(i).shape().isEmpty()) // only forces have one
+                    continue;
+                const QPointF p = t.map(tw.load(i).hotSpot());
+                if((p - mouse).manhattanLength() < range)
+                    return {catcher::CatchedLoadHotSpot, p, i};
             }
+            return {};
         }
-    }
 
-    // end of beams (for joints)
-    if((*c & CatchedBeamEnd) == CatchedBeamEnd)
-    {
-        Q_ASSERT(adi != NULL);
-        i = tw.nearestNode(t.inverted().map(*mouse), catchRange_ / t.m11() * 2);
-        if(i > -1)
+        // at the nearest node, the beam in the direction of the mouse
+        Catch beamEnd() const
         {
-            double angle = atan2(t.inverted().map(*mouse).y() - tw.node(i).toQPointF().y(),
-                                 t.inverted().map(*mouse).x() - tw.node(i).toQPointF().x());
-            double dangle = M_PI * 2;
-            int nearestbeamend = -1;
-            bool left = true;
-            const auto compare = [&](const int &beam, const bool &isLeft)
+            const int node = tw.nearestNode(pos, 2 * distance);
+            if(node < 0)
+                return {};
+            const QPointF d = pos - tw.node(node).toQPointF();
+            const double angle = atan2(d.y(), d.x());
+            double smallest = 2 * M_PI;
+            Catch c;
+            const auto compare = [&](const int &beam, const bool &isRight)
             {
-                const double beamangle = tw.beam(beam).angle() + (isLeft ? 0 : M_PI);
-                const double difference = fabs(std::remainder(beamangle - angle, 2 * M_PI));
-                if(difference < dangle)
+                const double beamAngle = tw.beam(beam).angle() + (isRight ? M_PI : 0);
+                const double difference = fabs(std::remainder(beamAngle - angle, 2 * M_PI));
+                if(difference < smallest)
                 {
-                    dangle = difference;
-                    nearestbeamend = beam;
-                    left = isLeft;
+                    smallest = difference;
+                    c = {catcher::CatchedBeamEnd, mouse, beam, -1, isRight};
                 }
             };
-            for(int j = 0; j < tw.beam_n(); j++)
+            for(int i = 0; i < tw.beam_n(); i++)
             {
-                if(tw.beam(j).leftNodeI() == i)
-                    compare(j, true);
-                if(tw.beam(j).rightNodeI() == i)
-                    compare(j, false);
+                if(tw.beam(i).leftNodeI() == node)
+                    compare(i, false);
+                if(tw.beam(i).rightNodeI() == node)
+                    compare(i, true);
             }
-            if(nearestbeamend > -1)
+            return c;
+        }
+
+        Catch middle() const
+        {
+            const int i = tw.nearestBeam(pos, distance);
+            if(i < 0)
+                return {};
+            const QPointF p = t.map(tw.beam(i).middleP());
+            if((p - mouse).manhattanLength() >= range)
+                return {};
+            return {catcher::CatchedMiddle, p, i};
+        }
+
+        Catch beam() const
+        {
+            QPointF p;
+            const int i = tw.nearestBeam(pos, distance, &p);
+            if(i < 0)
+                return {};
+            return {catcher::CatchedBeam, t.map(p), i};
+        }
+
+        // loads have their own one, see loadGrid()
+        Catch grid() const
+        {
+            QPointF p = mouse;
+            if(Colin::testForLoad(tool) || movesLoad() || !gridCatch(&p, t, range))
+                return {};
+            return {catcher::CatchedGrid, p};
+        }
+
+        Catch temperature() const
+        {
+            for(int i = 0; i < tw.load_n(); i++)
             {
-                *c = CatchedBeamEnd;
-                if(left)
-                    *adi = 0;
-                else
-                    *adi = 1;
-                return nearestbeamend;
+                if(!tw.load(i).isTemperature())
+                    continue;
+                const QLineF line = t.map(tw.beam(tw.load(i).at()).toQLineF());
+                const QRect symbol((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100));
+                if(symbol.contains(mouse.x(), mouse.y()))
+                    return {catcher::CatchedTemp, mouse, i};
             }
+            return {};
         }
-    }
 
-    // beams and middle of beams
-    if((*c & CatchedBeam) == CatchedBeam ||
-       (*c & CatchedMiddle) == CatchedMiddle)
-    {
-        QPointF n;
-        i = tw.nearestBeam(t.inverted().map(*mouse), catchRange_ / t.m11(), &n);
-        if(i > -1)
+        Catch load() const
         {
-            if((*c & CatchedMiddle) == CatchedMiddle)
+            for(int i = 0; i < tw.load_n(); i++)
             {
-                QPointF middle = t.map(tw.beam(i).middleP());
-                if((middle - *mouse).manhattanLength() < catchRange_)
-                {
-                    *mouse = middle;
-                    *c = CatchedMiddle;
-                    return i;
-                }
+                const Load &l = tw.load(i);
+                if(l.isTemperature() || !l.shape().isEmpty()) // see nearestLoad()
+                    continue;
+                const QPointF node = l.isOnBeam() ? QPointF() : tw.node(l.at()).toQPointF();
+                const QLineF line = l.isOnBeam() ? tw.beam(l.at()).toQLineF() : QLineF(node, node);
+                const double scale = l.has(Load::Phi) ? catcher::arcScale(tw, l.isDisplacement(), t.m11()) : tw.scaleP() * t.m11();
+                for(const QPolygonF &arrow : structPainter::blockArrows(l, t.map(line), scale))
+                    if(arrow.containsPoint(mouse, Qt::OddEvenFill))
+                        return {catcher::CatchedLoad, mouse, i};
             }
-            if((*c & CatchedBeam) == CatchedBeam)
+            const int i = tw.nearestLoad(pos, distance);
+            if(i < 0)
+                return {};
+            return {catcher::CatchedLoad, mouse, i};
+        }
+
+        Catch orthogonal() const
+        {
+            if(!hasStart())
+                return {};
+            const QPointF d = mouse - start();
+            const bool vertical = fabs(d.x()) < range;
+            if(!vertical && fabs(d.y()) >= range)
+                return {};
+            const double length = onGrid(vertical ? d.y() : d.x());
+            return {catcher::CatchedOrthoGlob, start() + (vertical ? QPointF(0, length) : QPointF(length, 0))};
+        }
+
+        Catch orthogonalToBeam() const
+        {
+            if(!hasStart() || tool == Colin::drawNLoad)
+                return {};
+            if(tool != Colin::drawBeam)
             {
-                *mouse = t.map(n);
-                *c = CatchedBeam;
-                return i;
+                if(tw.lastObjectBeam() < 0)
+                    return {};
+                return orthogonalTo(tw.beam(tw.lastObjectBeam()));
             }
-        }
-    }
-
-    // grid
-    if((*c & CatchedGrid) == CatchedGrid)
-    {
-        const Colin::Action a = viewPortSettings::instance().toDraw();
-        if(!Colin::testForLoad(a) && !(a == Colin::drawMove && tw.lastObjectLoad() > -1))
-        {
-            if(gridCatch(mouse, t, catchRange_))
+            const int node = tw.lastObjectNode();
+            for(int i = 0; i < tw.beam_n(); i++)
             {
-                *c = CatchedGrid;
-                return 1;
+                if(tw.beam(i).leftNodeI() != node && tw.beam(i).rightNodeI() != node)
+                    continue;
+                const Catch c = orthogonalTo(tw.beam(i));
+                if(c.what != catcher::CatchedNothing)
+                    return c;
             }
+            return {};
         }
-    }
 
-    // temperature loads
-    if((*c & CatchedTemp) == CatchedTemp)
-    {
-        for(i = 0; i < tw.load_n(); i++)
+        // has round values and begins at the start of the load, the one of a double load is turned like its beam
+        Catch loadGrid() const
         {
-            if(!tw.load(i).isTemperature())
-                continue;
-            QLineF line = tw.beam(tw.load(i).at()).toQLineF();
-            line = t.map(line);
-            QRect boundingRect((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100));
-            if(boundingRect.contains(mouse->x(), mouse->y()))
-            {
-                *c = CatchedTemp;
-                return i;
-            }
+            if(!hasStart() || tool == Colin::drawBeam)
+                return {};
+            const double angle = tool == Colin::drawDoubleLoad ? tw.beam(tw.lastObjectBeam()).angle() : 0;
+            const QTransform axes = QTransform::fromTranslate(start().x(), start().y()).rotateRadians(angle);
+            QPointF p = axes.inverted().map(mouse);
+            if(!gridCatch(&p, QTransform::fromScale(scale(), scale()), range))
+                return {};
+            return {catcher::CatchedGrid, axes.map(p)};
         }
-    }
 
-    // loads
-    if((*c & CatchedLoad) == CatchedLoad)
-    {
-        for(i = 0; i < tw.load_n(); i++)
+        // only the length of the way counts for a moment, a rotation is round in its unit
+        Catch momentGrid() const
         {
-            const Load &l = tw.load(i);
-            if(l.isTemperature() || !l.shape().isEmpty()) // see nearestLoad()
-                continue;
-            const QPointF node = l.isOnBeam() ? QPointF() : tw.node(l.at()).toQPointF();
-            const QLineF line = l.isOnBeam() ? tw.beam(l.at()).toQLineF() : QLineF(node, node);
-            const double scale = l.has(Load::Phi) ? arcScale(tw, l.isDisplacement(), t.m11()) : tw.scaleP() * t.m11();
-            for(const QPolygonF &arrow : structPainter::blockArrows(l, t.map(line), scale))
-                if(arrow.containsPoint(*mouse, Qt::OddEvenFill))
-                {
-                    *c = CatchedLoad;
-                    return i;
-                }
-        }
-        i = tw.nearestLoad(t.inverted().map(*mouse), catchRange_ / t.m11());
-        if(i > -1)
-        {
-            *c = CatchedLoad;
-            return i;
-        }
-    }
-
-    // the second point of a beam or load
-    const Colin::Action a = viewPortSettings::instance().toDraw();
-    const bool fromNode = tw.lastObjectNode() > -1 && (a == Colin::drawBeam || a == Colin::drawNLoad || a == Colin::drawDisplacement);
-    const bool fromClick = (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(a) || a == Colin::drawDoubleLoad)) ||
-                           (tw.lastObjectLoad() > -1 && a == Colin::drawMove);
-    if(fromNode || fromClick)
-    {
-        const QPointF start = t.map(fromNode ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick());
-        const double scale = a == Colin::drawBeam ? t.m11() : t.m11() * fabs(loadScale(tw));
-        i = orthoCatch(tw, scale, start, mouse, c);
-        if(i > -1)
-            return i;
-
-        // the grid of a load has round values and begins at its start, the one of a double load is turned like its beam
-        const double angle = a == Colin::drawDoubleLoad ? tw.beam(tw.lastObjectBeam()).angle() : 0;
-        const QTransform axes = QTransform::fromTranslate(start.x(), start.y()).rotateRadians(angle);
-        QPointF p = axes.inverted().map(*mouse);
-        if(a != Colin::drawBeam && c->testFlag(CatchedGrid) && gridCatch(&p, QTransform::fromScale(scale, scale), catchRange_))
-        {
-            *mouse = axes.map(p);
-            *c = CatchedGrid;
-            return 1;
-        }
-    }
-
-    // only the length of the way counts for a moment, a rotation is round in its unit
-    const bool isRotation = a == Colin::drawRotation;
-    if((a == Colin::drawMoment || a == Colin::drawDoubleMoment || isRotation) && tw.lastObjectNode() > -1 && c->testFlag(CatchedGrid))
-    {
-        QLineF way(t.map(tw.lastObjectClick()), *mouse);
-        double length = way.length();
-        if(gridCatch(&length, arcScale(tw, isRotation, t.m11()) * (isRotation ? 1 / unitSettings::instance().rotation().factor : 1), catchRange_))
-        {
+            const bool isRotation = tool == Colin::drawRotation;
+            if((tool != Colin::drawMoment && tool != Colin::drawDoubleMoment && !isRotation) || tw.lastObjectNode() < 0)
+                return {};
+            QLineF way(t.map(tw.lastObjectClick()), mouse);
+            double length = way.length();
+            if(!gridCatch(&length, catcher::arcScale(tw, isRotation, t.m11()) * (isRotation ? 1 / unitSettings::instance().rotation().factor : 1), range))
+                return {};
             way.setLength(length);
-            *mouse = way.p2();
-            *c = CatchedGrid;
-            return 1;
+            return {catcher::CatchedGrid, way.p2()};
         }
-    }
 
-    *c = CatchedNothing;
-    return -1;
+    private:
+        bool movesLoad() const { return tool == Colin::drawMove && tw.lastObjectLoad() > -1; }
+
+        // of a beam or a force, there is one after the first click
+        bool startsAtNode() const
+        {
+            return tw.lastObjectNode() > -1 && (tool == Colin::drawBeam || tool == Colin::drawNLoad || tool == Colin::drawDisplacement);
+        }
+        bool hasStart() const
+        {
+            return startsAtNode() || movesLoad() ||
+                   (tw.lastObjectBeam() > -1 && (Colin::testForBLoad(tool) || tool == Colin::drawDoubleLoad));
+        }
+        QPointF start() const { return t.map(startsAtNode() ? tw.node(tw.lastObjectNode()).toQPointF() : tw.lastObjectClick()); }
+        // pixels for 1 m of a beam or for 1 N
+        double scale() const { return tool == Colin::drawBeam ? t.m11() : t.m11() * fabs(catcher::instance().loadScale(tw)); }
+
+        double onGrid(double length) const
+        {
+            if(cases.testFlag(catcher::CatchedGrid))
+                gridCatch(&length, scale(), range);
+            return length;
+        }
+
+        // in the direction of the beam or across it
+        Catch orthogonalTo(const Beam &b) const
+        {
+            const QLineF line(start(), mouse);
+            const double angle = atan2(line.dy(), line.dx());
+            const double difference = std::remainder(angle - b.angle(), M_PI / 2);
+            if(fabs(difference) >= atan2(range, line.length()))
+                return {};
+            const double direction = angle - difference;
+            return {catcher::CatchedOrthoLokal, start() + QPointF(cos(direction), sin(direction)) * onGrid(line.length())};
+        }
+
+        const Structure &tw;
+        const QPointF mouse;
+        const catcher::CatchCases cases;
+        const QTransform &t;
+        const int range;       // pixels
+        const QPointF pos;     // of the mouse in meters
+        const double distance; // the range in meters
+        const Colin::Action tool = viewPortSettings::instance().toDraw();
+    };
+} // namespace
+
+catcher::Catch catcher::catchAt(const Structure &tw, const QPointF &mouse, CatchCases cases, const QTransform &t, bool ignoreOff) const
+{
+    // the first one that finds something counts
+    static const struct
+    {
+        CatchCase what;
+        Catch (search::*find)() const;
+    } order[] = {{CatchedNode, &search::node},
+                 {CatchedCrossing, &search::crossing},
+                 {CatchedLoadHotSpot, &search::hotSpot},
+                 {CatchedBeamEnd, &search::beamEnd},
+                 {CatchedMiddle, &search::middle},
+                 {CatchedBeam, &search::beam},
+                 {CatchedGrid, &search::grid},
+                 {CatchedTemp, &search::temperature},
+                 {CatchedLoad, &search::load},
+                 {CatchedOrthoGlob, &search::orthogonal},
+                 {CatchedOrthoLokal, &search::orthogonalToBeam},
+                 {CatchedGrid, &search::loadGrid},
+                 {CatchedGrid, &search::momentGrid}};
+
+    if(!ignoreOff)
+        cases = allOff ? CatchCases() : cases & isOn;
+    const search nearMouse(tw, mouse, cases, t, catchRange_);
+    for(const auto &[what, find] : order)
+    {
+        if(!cases.testFlag(what))
+            continue;
+        const Catch c = (nearMouse.*find)();
+        if(c.what != CatchedNothing)
+            return c;
+    }
+    return {CatchedNothing, mouse};
 }
 
 double catcher::arcScale(const Structure &tw, bool isRotation, const double &zoom)
@@ -329,61 +371,6 @@ double catcher::loadScale(const Structure &tw) const
     if(moved ? tw.load(tw.lastObjectLoad()).isDistributed() : Colin::testForBLoad(a))
         return tw.scaleLineLoad();
     return tw.scaleP();
-}
-
-int catcher::orthoCatch(const Structure &tw, const double &scale, const QPointF &oldPos, QPointF *newPos, CatchCases *c)
-{
-    if(allOff)
-        return -1;
-
-    bool testForGrid(c->testFlag(CatchedGrid));
-
-    if(c->testFlag(catcher::CatchedOrthoGlob))
-    {
-        const QPointF d = *newPos - oldPos;
-        const bool vertical = fabs(d.x()) < catchRange_;
-        if(vertical || fabs(d.y()) < catchRange_)
-        {
-            double length = vertical ? d.y() : d.x();
-            if(testForGrid)
-                gridCatch(&length, scale, catchRange_);
-            *newPos = oldPos + (vertical ? QPointF(0, length) : QPointF(length, 0));
-            *c = catcher::CatchedOrthoGlob;
-            return 1;
-        }
-    }
-    if(c->testFlag(catcher::CatchedOrthoLokal))
-    {
-        // snaps to the direction of a beam and to the one across it
-        const auto snapsTo = [&](const int &beam)
-        {
-            const QLineF line(oldPos, *newPos);
-            const double angle = atan2(line.dy(), line.dx());
-            const double difference = std::remainder(angle - tw.beam(beam).angle(), M_PI / 2);
-            double length = line.length();
-            if(fabs(difference) >= atan2(catchRange_, length))
-                return false;
-            if(testForGrid)
-                gridCatch(&length, scale, catchRange_);
-            *newPos = oldPos + QPointF(cos(angle - difference), sin(angle - difference)) * length;
-            *c = catcher::CatchedOrthoLokal;
-            return true;
-        };
-
-        const Colin::Action toDraw = viewPortSettings::instance().toDraw();
-        if(toDraw == Colin::drawBeam)
-        {
-            const int node = tw.lastObjectNode();
-            for(int i = 0; i < tw.beam_n(); i++)
-            {
-                if((tw.beam(i).leftNodeI() == node || tw.beam(i).rightNodeI() == node) && snapsTo(i))
-                    return i;
-            }
-        }
-        else if(toDraw != Colin::drawNLoad && tw.lastObjectBeam() > -1 && snapsTo(tw.lastObjectBeam()))
-            return tw.lastObjectBeam();
-    }
-    return -1;
 }
 
 void catcher::readSettings()
