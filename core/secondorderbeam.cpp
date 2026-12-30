@@ -2,8 +2,8 @@
 
 #include "secondorderbeam.h"
 
-SecondOrderBeam::SecondOrderBeam(const Beam &beam, const double &N) :
-    l(beam.l()), EI(beam.E() * beam.I())
+SecondOrderBeam::SecondOrderBeam(const BeamProperties &beam, const double &N) :
+    l(beam.l), EI(beam.EI)
 {
     EI = qMax(EI, fabs(N) * l * l / (500 * 500)); // it is almost a rope, sinh would be infinite
     // for smaller ones only rounding errors would be left. The error is below 0.001 %, the equilibrium is still exact
@@ -29,15 +29,15 @@ std::array<double, 4> SecondOrderBeam::clampedForces(const double &ql, const dou
             (Ml - M0) / l - l * (ql + 2 * qr) / 6, Ml};
 }
 
-SecondOrderResult::SecondOrderResult(const Beam &b, const double &normalForce, const BeamEnds &ends, const BeamLoad &load) :
+SecondOrderResult::SecondOrderResult(const BeamProperties &b, const double &normalForce, const BeamEnds &ends, const BeamLoad &load) :
     BeamResult(ends)
 {
     // as in first-order theory
     N_ = load.px * DiffOp::dx * (-1) + -ends.s[0];
-    u_ = (N_ * DiffOp::dx / (b.E() * b.A()) + ends.v[0]) + polynom<3>(0, 0, load.dT * b.aT(), 0);
+    u_ = (N_ * DiffOp::dx / b.EA + ends.v[0]) + polynom<3>(0, 0, load.dT * b.aT, 0);
 
     const SecondOrderBeam beam(b, normalForce);
-    const double EI = beam.EI, l = beam.l, N_EI = beam.N_EI, N = N_EI * EI, kappa = load.dTz * b.aT();
+    const double EI = beam.EI, l = beam.l, N_EI = beam.N_EI, N = N_EI * EI, kappa = load.dTz * b.aT;
 
     // M'' = N_EI * (M + EI * kappa) - q
     const double sine = N_EI < 0 ? sin(beam.eps) : sinh(beam.eps);

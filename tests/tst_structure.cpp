@@ -133,6 +133,7 @@ private slots:
     void unknownMaterial();
     void beamWithoutLength();
     void runsAsThread();
+    void editedMaterialWhileCalculating();
     void replacedCalculationIsIgnored();
     void closedWhileCalculating();
     void newCalculationStopsTheOldOne();
@@ -2405,6 +2406,27 @@ void tst_structure::runsAsThread()
     QVERIFY(finished.wait(10000));
     QVERIFY(t.tw.isCalculated());
     QCOMPARE(difference(t.results(), expected), 0.);
+}
+
+// the thread must not read the library, it can change at any time
+void tst_structure::editedMaterialWhileCalculating()
+{
+    structure s;
+    const int a = s.node(0, 0), b = s.node(l, 0);
+    s.clamp(a);
+    s.beam(a, b);
+    s.load(Load::nodeLoad, b, vec(0, P));
+    Solver *w = new Solver(&s.tw);
+    const int i = s.tw.beam(0).materialI();
+    const Material before = LIB.material(i);
+    {
+        const QSignalBlocker blocker(LIB); // the results would be deleted
+        LIB.editMaterial(i, Material(2 * E, aT, rho, before.name()));
+        w->run();
+        LIB.editMaterial(i, before);
+    }
+    w->writeBack();
+    NEAR(s.displacement(b).z, P * pow(l, 3) / 3 / EI, LENGTH);
 }
 
 void tst_structure::replacedCalculationIsIgnored()

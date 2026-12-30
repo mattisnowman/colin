@@ -13,10 +13,10 @@
  * The solutions are sin and cos for compression, sinh and cosh for tension. */
 struct SecondOrderBeam
 {
-    SecondOrderBeam(const Beam &beam, const double &N);
+    SecondOrderBeam(const BeamProperties &beam, const double &N);
 
     // of a beam that is clamped at both ends, no structure can carry more
-    static double criticalLoad(const Beam &b) { return 4 * M_PI * M_PI * b.E() * b.I() / (b.l() * b.l()); }
+    static double criticalLoad(const BeamProperties &b) { return 4 * M_PI * M_PI * b.EI / (b.l * b.l); }
 
     // Q and M at the left and at the right end of the clamped beam
     std::array<double, 4> clampedForces(const double &ql, const double &qr, const double &kappa) const;
@@ -30,7 +30,7 @@ struct SecondOrderBeam
 class SecondOrderResult : public BeamResult
 {
 public:
-    SecondOrderResult(const Beam &b, const double &normalForce, const BeamEnds &ends, const BeamLoad &load);
+    SecondOrderResult(const BeamProperties &b, const double &normalForce, const BeamEnds &ends, const BeamLoad &load);
 
     double N(const double &x) const override { return N_(x); }
     double Q(const double &x) const override { return Q_(x); }

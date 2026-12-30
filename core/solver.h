@@ -68,6 +68,7 @@ protected:
     const inline Node &node(const int &i) const { return nodes[i]; }
     const inline Beam &beam(const int &i) const { return beams[i]; }
     const inline Load &load(const int &i) const { return loads[i]; }
+    const BeamProperties &properties(const int &beam) const { return beamProperties[beam]; }
 
     /* Element helpers, see make_k() for the meaning of the 12 element DOFs. */
     void localStiffness(const int &n, const Steps &steps, double k[6][6]) const;
@@ -93,9 +94,10 @@ protected:
     Structure *tw;
     std::vector<Node> nodes;
     std::vector<Beam> beams;
-    std::vector<Load> loads;                  // without the factors of the combinations
-    std::vector<std::vector<double>> factors; // load factors of every combination
-    QList<Solution> solutions;                // one for all combinations or one for each
+    std::vector<BeamProperties> beamProperties; // the library can change while the thread runs
+    std::vector<Load> loads;                    // without the factors of the combinations
+    std::vector<std::vector<double>> factors;   // load factors of every combination
+    QList<Solution> solutions;                  // one for all combinations or one for each
 
     double duration; // ms
 };

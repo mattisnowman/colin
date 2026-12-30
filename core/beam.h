@@ -80,12 +80,6 @@ public:
     void setJoint(const int &pos, const bool &thereIsAJoint);
     void setSpring(const int &pos, const double &c_f);
 
-    double k11() const { return (E() * A() / l()); }
-    double k22() const { return (12 * E() * I() / (l() * l() * l())); }
-    double k23() const { return (6 * E() * I() / (l() * l())); }
-    double k33() const { return (4 * E() * I() / l()); }
-    double k36() const { return (2 * E() * I() / l()); }
-
     void inline setDirty() const { dirty = true; }
     void inline setParent(Structure *tw) { par = tw; }
 
@@ -105,6 +99,14 @@ private:
     mutable bool dirty;
 
     Structure *par;
+};
+
+// what the stiffness of a beam depends on
+struct BeamProperties
+{
+    BeamProperties(const Beam &b) :
+        l(b.l()), EA(b.E() * b.A()), EI(b.E() * b.I()), aT(b.aT()) {}
+    double l, EA, EI, aT;
 };
 
 #endif // BEAM_H

@@ -58,7 +58,7 @@ double SecondOrderSolver::criticalFactor(const std::vector<double> &N, const dou
     double stable = 0, unstable = limit;
     for(size_t n = 0; n < beams.size(); n++)
         if(N[n] < 0)
-            unstable = qMin(unstable, SecondOrderBeam::criticalLoad(beam(n)) / -N[n]);
+            unstable = qMin(unstable, SecondOrderBeam::criticalLoad(properties(n)) / -N[n]);
     if(unstable == limit && isStableWith(unstable))
         return INFINITY;
 
@@ -75,9 +75,9 @@ BeamStiffness SecondOrderSolver::beamStiffness(const int &n, const Steps &steps)
     const double N = steps.normalForce(n);
     if(N == 0)
         return Solver::beamStiffness(n, steps);
-    const SecondOrderBeam b(beam(n), N);
+    const SecondOrderBeam b(properties(n), N);
     const double l = b.l, EI = b.EI;
-    return {beam(n).k11(), b.factor22 * EI / l / l / l, b.factor23 * EI / l / l, b.factor33 * EI / l, b.factor36 * EI / l};
+    return {properties(n).EA / l, b.factor22 * EI / l / l / l, b.factor23 * EI / l / l, b.factor33 * EI / l, b.factor36 * EI / l};
 }
 
 /* A shear hinge moves the end of the beam away from its node, so the normal
@@ -108,9 +108,9 @@ std::array<double, 6> SecondOrderSolver::clampedForces(const Load &ld, const Ste
     const double N = steps.normalForce(ld.at());
     if(N == 0)
         return s;
-    const Beam &b = beam(ld.at());
-    const double q = ld.isDistributed() ? loadAlongBeam(b, ld).y() : 0;
-    const double kappa = ld.typ() == Load::tempDiffrence ? b.aT() * ld.Pz() : 0;
+    const BeamProperties &b = properties(ld.at());
+    const double q = ld.isDistributed() ? loadAlongBeam(beam(ld.at()), ld).y() : 0;
+    const double kappa = ld.typ() == Load::tempDiffrence ? b.aT * ld.Pz() : 0;
     const double ql = ld.typ() == Load::increasingLinearLoad ? 0 : q, qr = ld.typ() == Load::decreasingLinearLoad ? 0 : q;
     const auto [Q0, M0, Ql, Ml] = SecondOrderBeam(b, N).clampedForces(ql, qr, kappa);
     return {s[0], Q0, M0, s[3], Ql, Ml}; // the forces along the beam stay the same
@@ -121,5 +121,5 @@ std::shared_ptr<const BeamResult> SecondOrderSolver::beamResult(const int &n, co
     const double N = steps.normalForce(n);
     if(N == 0)
         return Solver::beamResult(n, ends, load, steps);
-    return std::make_shared<SecondOrderResult>(beam(n), N, ends, load);
+    return std::make_shared<SecondOrderResult>(properties(n), N, ends, load);
 }

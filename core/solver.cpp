@@ -14,6 +14,7 @@ Solver::Solver(Structure *parent) :
         nodes.push_back(n);
     for(const Beam &original : tw->beams)
     {
+        beamProperties.push_back(original);
         Beam &b = beams.emplace_back(original);
         b.l(); // also the angle, it can't calculate them without a parent
         b.setParent(0);
@@ -234,7 +235,7 @@ void Solver::writeResultsBeams(Result *r, const Steps &steps, const std::vector<
 
 std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnds &ends, const BeamLoad &load, const Steps &) const
 {
-    const Beam &b = beams[n];
+    const BeamProperties &b = properties(n);
     const auto br = std::make_shared<FirstOrderResult>(ends);
 
     // section forces at the left end
@@ -248,13 +249,13 @@ std::shared_ptr<const BeamResult> Solver::beamResult(const int &n, const BeamEnd
 
     br->N_ = load.px * DiffOp::dx * (-1) + N0;
 
-    br->u_ = (br->N_ * DiffOp::dx / (b.E() * b.A()) + u0) + polynom<3>(0, 0, load.dT * b.aT(), 0);
+    br->u_ = (br->N_ * DiffOp::dx / b.EA + u0) + polynom<3>(0, 0, load.dT * b.aT, 0);
 
     br->Q_ = load.pz * DiffOp::dx * (-1) + Q0;
 
     br->M_ = br->Q_ * DiffOp::dx + M0;
 
-    br->phi_ = (br->M_ * DiffOp::dx * (-1) / (b.E() * b.I()) - p0) + polynom<4>(0, 0, 0, -load.dTz * b.aT(), 0);
+    br->phi_ = (br->M_ * DiffOp::dx * (-1) / b.EI - p0) + polynom<4>(0, 0, 0, -load.dTz * b.aT, 0);
 
     br->w_ = br->phi_ * DiffOp::dx + w0;
 
@@ -316,8 +317,8 @@ void Solver::u_formal()
 
 BeamStiffness Solver::beamStiffness(const int &n, const Steps &) const
 {
-    const Beam &b = beam(n);
-    return {b.k11(), b.k22(), b.k23(), b.k33(), b.k36()};
+    const auto &[l, EA, EI, aT] = properties(n);
+    return {EA / l, 12 * EI / (l * l * l), 6 * EI / (l * l), 4 * EI / l, 2 * EI / l};
 }
 
 void Solver::localStiffness(const int &n, const Steps &steps, double k[6][6]) const
@@ -480,7 +481,7 @@ QPointF loadAlongBeam(const Beam &b, const Load &ld)
 
 std::array<double, 6> Solver::clampedForces(const Load &ld, const Steps &) const
 {
-    const Beam &b = beam(ld.at());
+    const auto &[l, EA, EI, aT] = properties(ld.at());
     if(ld.isDistributed())
     {
         // N*q*l along the beam, Q*q*l across it, M*q*l^2
@@ -495,17 +496,16 @@ std::array<double, 6> Solver::clampedForces(const Load &ld, const Steps &) const
         else
             f = {1. / 3, 7. / 20, 1. / 20, 1. / 6, 3. / 20, 1. / 30};
 
-        const double l = b.l();
-        const QPointF q = loadAlongBeam(b, ld);
+        const QPointF q = loadAlongBeam(beam(ld.at()), ld);
         return {-q.x() * l * f.Nl, -q.y() * l * f.Ql, q.y() * l * l * f.Ml,
                 -q.x() * l * f.Nr, -q.y() * l * f.Qr, -q.y() * l * l * f.Mr};
     }
     if(ld.typ() == Load::tempChange)
     {
-        const double N = b.E() * b.A() * b.aT() * ld.Px();
+        const double N = EA * aT * ld.Px();
         return {N, 0, 0, -N, 0, 0};
     }
-    const double M = b.E() * b.I() * b.aT() * ld.Pz(); // of a temperature difference
+    const double M = EI * aT * ld.Pz(); // of a temperature difference
     return {0, 0, M, 0, 0, -M};
 }
 
