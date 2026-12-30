@@ -11,7 +11,6 @@
 #include "drawing.h"
 #include "notebook.h"
 #include "structpainter.h"
-#include "unitsettings.h"
 #include "viewportsettings.h"
 
 const int border = 10;
@@ -125,114 +124,65 @@ static QString beamEnd(const bool &left, const int &beam)
     return (left ? QObject::tr("beam %1, left") : QObject::tr("beam %1, right")).arg(beam);
 }
 
-static void writeCell(QPainter *p, const int &column, const QString &html)
-{
-    QRect cell(QPoint(), QSize(notebook::size(html, p->font()).width(), rowHeight()));
-    cell.moveRight((column + 1) * columnWidth());
-    notebook::draw(p, cell, html);
-}
-
-typedef std::array<Unit, 3> columnUnits;
-
-// the names of the three columns, the next row is written below
-static void writeNames(QPainter *p, const QStringList &names, const columnUnits &units, const QList<QColor> &colors)
-{
-    p->save();
-    for(int i = 0; i < 3; i++)
-    {
-        p->setPen(colors.at(i));
-        writeCell(p, i, names.at(i) + " [" + units[i].name + "]");
-    }
-    p->restore();
-    p->translate(0, rowHeight());
-}
-
-// the name is to the left of the columns
-static void writeRow(QPainter *p, const QString &name, const QStringList &values)
-{
-    const QColor ink = p->pen().color();
-    p->setPen(faded(ink, 150));
-    p->drawText(QRect(0, 0, 0, rowHeight()), Qt::AlignRight | Qt::AlignVCenter | Qt::TextDontClip, name.trimmed());
-    for(int i = 0; i < 3; i++)
-    {
-        p->setPen(values.at(i) == "0" ? faded(ink, 90) : ink);
-        writeCell(p, i, values.at(i));
-    }
-    p->setPen(ink);
-    p->translate(0, rowHeight());
-}
-
-// how many rows writeValues() needs
-static int valueRows(const Structure *tw)
-{
-    return tw->activeResults().size() > 1 ? 2 : 1;
-}
-
-static int nameWidth(const Structure *tw, const QString &name)
-{
-    return metrics().horizontalAdvance(valueRows(tw) == 1 ? name : (name + " max").trimmed());
-}
-
-// three values, or the smallest and biggest ones with several active combinations
-static void writeValues(QPainter *p, const Structure *tw, const QString &name, const columnUnits &units,
-                        const char &format, const auto &values)
+// the values of a row, or the smallest and biggest ones of several active combinations
+static void addRows(resultBlock *block, const Structure *tw, const QString &name, const char &format, const auto &values)
 {
     QStringList min, max;
-    for(int i = 0; i < 3; i++)
+    for(int i = 0; i < block->columns.size(); i++)
     {
         const auto [smallest, biggest] = range(tw->activeResults(), [&](const Result &r)
                                                { return values(r)[i]; });
-        min << notebook::typeset(units[i].number(smallest, format));
-        max << notebook::typeset(units[i].number(biggest, format));
+        const Unit &unit = block->columns.at(i).unit;
+        min << notebook::typeset(unit.number(smallest, format));
+        max << notebook::typeset(unit.number(biggest, format));
     }
-    if(valueRows(tw) == 1)
-        writeRow(p, name, min);
+    if(tw->activeResults().size() == 1)
+        block->rows << resultBlock::row{name, min};
     else
-    {
-        writeRow(p, name + " min", min);
-        writeRow(p, name + " max", max);
-    }
+        block->rows << resultBlock::row{(name + " min").trimmed(), min} << resultBlock::row{(name + " max").trimmed(), max};
 }
 
-static columnUnits forceUnits()
+static resultBlock forceBlock()
 {
     const unitSettings &units = unitSettings::instance();
-    return {units.force(), units.force(), units.moment()};
+    return {{{notebook::symbol("N"), units.force(), color(Colin::C_Np)},
+             {notebook::symbol("Q"), units.force(), color(Colin::C_Qp)},
+             {notebook::symbol("M"), units.moment(), color(Colin::C_Mp)}},
+            {}};
 }
 
-static void writeForceNames(QPainter *p)
+static void addForces(resultBlock *block, const Structure *tw, const QString &where, const int &beam, const double &x)
 {
-    writeNames(p, {notebook::symbol("N"), notebook::symbol("Q"), notebook::symbol("M")}, forceUnits(),
-               {color(Colin::C_Np), color(Colin::C_Qp), color(Colin::C_Mp)});
+    addRows(block, tw, where, 'f', [=](const Result &r) -> std::array<double, 3>
+            {
+                const BeamResult &b = *r.beams.at(beam);
+                return {b.N(x), b.Q(x), b.M(x)}; });
 }
 
-static void writeForces(QPainter *p, const Structure *tw, const QString &where, const int &beam, const double &x)
+static resultBlock reactionBlock(const Structure *tw, const int &node)
 {
-    writeValues(p, tw, where, forceUnits(), 'f', [=](const Result &r) -> std::array<double, 3>
-                {
-                    const BeamResult &b = *r.beams.at(beam);
-                    return {b.N(x), b.Q(x), b.M(x)}; });
+    const unitSettings &units = unitSettings::instance();
+    const QColor c = color(Colin::C_Reaction);
+    resultBlock block = {{{notebook::symbol("A", "x"), units.force(), c},
+                          {notebook::symbol("A", "z"), units.force(), c},
+                          {notebook::symbol("A", phi), units.moment(), c}},
+                         {}};
+    addRows(&block, tw, "", 'f', [=](const Result &r) -> std::array<double, 3>
+            {
+                const NodeResult &n = r.nodes.at(node);
+                return {n.ax, n.az, n.am}; });
+    return block;
 }
 
-static void writeReactions(QPainter *p, const Structure *tw, const int &node)
+static resultBlock deformationBlock(const Structure *tw, const auto &values)
 {
-    p->translate(0, gap);
-    writeNames(p, {notebook::symbol("A", "x"), notebook::symbol("A", "z"), notebook::symbol("A", phi)}, forceUnits(),
-               QList<QColor>(3, color(Colin::C_Reaction)));
-    writeValues(p, tw, "", forceUnits(), 'f', [=](const Result &r) -> std::array<double, 3>
-                {
-                    const NodeResult &n = r.nodes.at(node);
-                    return {n.ax, n.az, n.am}; });
-}
-
-static void writeDeformation(QPainter *p, const Structure *tw, const auto &values)
-{
-    const unitSettings &settings = unitSettings::instance();
-    const columnUnits units = {settings.displacement(), settings.displacement(), settings.rotation()};
-    p->translate(0, gap);
-    writeNames(p, {notebook::symbol("u"), notebook::symbol("w"), notebook::symbol(phi)}, units,
-               QList<QColor>(3, p->pen().color()));
-    writeValues(p, tw, "", units, 'g', values);
+    const unitSettings &units = unitSettings::instance();
+    resultBlock block = {{{notebook::symbol("u"), units.displacement(), {}},
+                          {notebook::symbol("w"), units.displacement(), {}},
+                          {notebook::symbol(phi), units.rotation(), {}}},
+                         {}};
+    addRows(&block, tw, "", 'g', values);
+    return block;
 }
 
 // an empty pixmap with the size in the units of the widget
@@ -282,10 +232,48 @@ static void writeHeading(QPainter *p, const Structure *tw, const QString &place,
     p->restore();
 }
 
-// the drawing and the table next to each other below the heading
-static QPixmap compose(const QWidget *w, const Structure *tw, const QString &place, const QPixmap &drawing,
-                       const int &nameWidth, const int &tableHeight, const auto &paintTable)
+static void writeCell(QPainter *p, const int &column, const QString &html, const QColor &color)
 {
+    QRect cell(QPoint(), QSize(notebook::size(html, p->font()).width(), rowHeight()));
+    cell.moveRight((column + 1) * columnWidth());
+    p->setPen(color);
+    notebook::draw(p, cell, html);
+}
+
+// the names of the rows are to the left of the columns
+static void writeTable(QPainter *p, const QList<resultBlock> &table)
+{
+    const QColor ink = p->pen().color();
+    for(const resultBlock &block : table)
+    {
+        for(int i = 0; i < block.columns.size(); i++)
+        {
+            const auto &[name, unit, color] = block.columns.at(i);
+            writeCell(p, i, name + " [" + unit.name + "]", color.isValid() ? color : ink);
+        }
+        p->translate(0, rowHeight());
+        for(const auto &[name, values] : block.rows)
+        {
+            p->setPen(faded(ink, 150));
+            p->drawText(QRect(0, 0, 0, rowHeight()), Qt::AlignRight | Qt::AlignVCenter | Qt::TextDontClip, name);
+            for(int i = 0; i < values.size(); i++)
+                writeCell(p, i, values.at(i), values.at(i) == "0" ? faded(ink, 90) : ink);
+            p->translate(0, rowHeight());
+        }
+        p->translate(0, gap);
+    }
+}
+
+// the drawing and the table next to each other below the heading
+static QPixmap compose(const QWidget *w, const Structure *tw, const QString &place, const QPixmap &drawing, const QList<resultBlock> &table)
+{
+    int nameWidth = 0, tableHeight = (table.size() - 1) * gap;
+    for(const resultBlock &block : table)
+    {
+        tableHeight += (1 + block.rows.size()) * rowHeight();
+        for(const resultBlock::row &row : block.rows)
+            nameWidth = qMax(nameWidth, metrics().horizontalAdvance(row.name));
+    }
     const int top = tw->combination_n() > 0 || !place.isEmpty() ? rowHeight() + gap : 0;
     const int drawingHeight = qCeil(drawing.deviceIndependentSize().height());
     const int columns = qCeil(drawing.deviceIndependentSize().width()) + border + nameWidth;
@@ -297,7 +285,7 @@ static QPixmap compose(const QWidget *w, const Structure *tw, const QString &pla
                 writeHeading(p, tw, place, width);
                 p->drawPixmap(0, top + (height - drawingHeight) / 2, drawing);
                 p->translate(columns, top + (height - tableHeight) / 2);
-                paintTable(p); });
+                writeTable(p, table); });
     return pixmap;
 }
 
@@ -467,19 +455,6 @@ static void paintNode(QPainter *p, const Structure *tw, const int &node, const Q
     }
 }
 
-static void writeNode(QPainter *p, const Structure *tw, const int &node, const QList<int> &beams)
-{
-    writeForceNames(p);
-    for(const int &nr : beams)
-        writeForces(p, tw, beamEnd(tw->beam(nr).leftNodeI() == node, nr), nr, endAt(tw, nr, node));
-    if(tw->node(node).hasSupport())
-        writeReactions(p, tw, node);
-    writeDeformation(p, tw, [=](const Result &r) -> std::array<double, 3>
-                     {
-                         const NodeResult &n = r.nodes.at(node);
-                         return {n.u, n.w, n.phi}; });
-}
-
 static void paintBeam(QPainter *p, const Structure *tw, const int &beam, const double &x)
 {
     const double d = 6;
@@ -528,41 +503,44 @@ static void paintBeam(QPainter *p, const Structure *tw, const int &beam, const d
     }
 }
 
-static void writeBeam(QPainter *p, const Structure *tw, const int &beam, const double &x)
+QList<resultBlock> nodeTable(const Structure *tw, const int &node)
 {
-    writeForceNames(p);
-    writeForces(p, tw, "", beam, x);
-    writeDeformation(p, tw, [=](const Result &r) -> std::array<double, 3>
-                     {
-                         const BeamResult &b = *r.beams.at(beam);
-                         return {b.u(x), b.w(x), b.phi(x)}; });
+    resultBlock forces = forceBlock();
+    for(const int &nr : beamsAt(tw, node).keys())
+        addForces(&forces, tw, beamEnd(tw->beam(nr).leftNodeI() == node, nr), nr, endAt(tw, nr, node));
+    QList<resultBlock> table = {forces};
+    if(tw->node(node).hasSupport())
+        table << reactionBlock(tw, node);
+    table << deformationBlock(tw, [=](const Result &r) -> std::array<double, 3>
+                              {
+                                  const NodeResult &n = r.nodes.at(node);
+                                  return {n.u, n.w, n.phi}; });
+    return table;
+}
+
+QList<resultBlock> beamTable(const Structure *tw, const int &beam, const double &x)
+{
+    resultBlock forces = forceBlock();
+    addForces(&forces, tw, "", beam, x);
+    return {forces, deformationBlock(tw, [=](const Result &r) -> std::array<double, 3>
+                                     {
+                                         const BeamResult &b = *r.beams.at(beam);
+                                         return {b.u(x), b.w(x), b.phi(x)}; })};
 }
 
 QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node)
 {
-    const QMap<int, double> beams = beamsAt(tw, node);
     QPixmap picture = painted(w, drawingSize, [&](QPainter *p)
-                              { paintNode(p, tw, node, beams); });
+                              { paintNode(p, tw, node, beamsAt(tw, node)); });
     // without the empty space around it
     picture = picture.copy(QRegion(picture.mask()).boundingRect());
-
-    int names = 0;
-    for(const int &nr : beams.keys())
-        names = qMax(names, nameWidth(tw, beamEnd(tw->beam(nr).leftNodeI() == node, nr)));
-
-    // a line with names and the values for the forces, the deformation and maybe the reactions
-    const int blocks = tw->node(node).hasSupport() ? 3 : 2;
-    const int rows = blocks + (beams.count() + blocks - 1) * valueRows(tw);
-    return compose(w, tw, "", picture, names, rows * rowHeight() + (blocks - 1) * gap, [&](QPainter *p)
-                   { writeNode(p, tw, node, beams.keys()); });
+    return compose(w, tw, "", picture, nodeTable(tw, node));
 }
 
 QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, const double &x)
 {
     const QPixmap picture = painted(w, beamDrawingHeight, [&](QPainter *p)
                                     { paintBeam(p, tw, beam, x); });
-    const int rows = 2 + 2 * valueRows(tw);
-    return compose(w, tw, notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', unitSettings::instance().precision()), picture, nameWidth(tw, ""), rows * rowHeight() + gap,
-                   [&](QPainter *p)
-                   { writeBeam(p, tw, beam, x); });
+    const QString place = notebook::symbol("x") + QString(" = %1 m").arg(x, 0, 'f', unitSettings::instance().precision());
+    return compose(w, tw, place, picture, beamTable(tw, beam, x));
 }

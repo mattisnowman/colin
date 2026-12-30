@@ -3,11 +3,36 @@
 #ifndef RESULTPIXMAP_H
 #define RESULTPIXMAP_H
 
+#include <QColor>
 #include <QPixmap>
 #include "structure.h"
+#include "unitsettings.h"
 
-// The results as a drawing with a table, in the font and the colors of w.
-// The structure has to be calculated.
+// a part of the table with the results
+struct resultBlock
+{
+    struct column
+    {
+        QString name;
+        Unit unit;
+        QColor color; // of the name, the one of the text if it is not valid
+    };
+    struct row
+    {
+        QString name;
+        QStringList values; // one for each column
+    };
+
+    QList<column> columns;
+    QList<row> rows;
+};
+
+// The structure has to be calculated. With several active combinations there is a row
+// with the smallest and one with the biggest values
+QList<resultBlock> nodeTable(const Structure *tw, const int &node);
+QList<resultBlock> beamTable(const Structure *tw, const int &beam, const double &x);
+
+// The table with a drawing, in the font and the colors of w
 QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node);
 QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, const double &x);
 

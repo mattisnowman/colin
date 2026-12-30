@@ -13,6 +13,7 @@
 #include "loadvalue.h"
 #include "mainwindow.h"
 #include "matrixview.h"
+#include "resultpixmap.h"
 #include "shortcutsettings.h"
 #include "uitest.h"
 
@@ -981,6 +982,25 @@ private slots:
         QVERIFY(rows.contains("#1\t2\t0\t-3.265\t0"));
         QVERIFY(rows.contains("#0\tmax Q\t0\t0\t3.265\t0\t2"));
         QVERIFY(rows.contains("#0\tmax M\t2.000\t0\t0\t3.265\t2"));
+    }
+
+    void resultsInTheTooltip()
+    {
+        calculateCombinations();
+        const auto rows = [](const resultBlock &block)
+        {
+            QStringList all;
+            for(const resultBlock::row &r : block.rows)
+                all << r.name + ": " + r.values.join(", ");
+            return all;
+        };
+        // q * l / 2 and q * l^2 / 8 of the weight, see copyResults()
+        QCOMPARE(rows(beamTable(&structure(), 0, 2).at(0)), QStringList{": 0, 0, 1.633"});
+        page()->doc()->structure()->setActiveCombination(1, true);
+        QCOMPARE(rows(beamTable(&structure(), 0, 2).at(0)), QStringList({"min: 0, 0, 1.633", "max: 0, 0, 3.265"}));
+        const QList<resultBlock> right = nodeTable(&structure(), 1);
+        QCOMPARE(rows(right.at(0)), QStringList({"beam 0, right min: 0, −3.265, 0", "beam 0, right max: 0, −1.633, 0"}));
+        QCOMPARE(rows(right.at(1)), QStringList({"min: 0, −3.265, 0", "max: 0, −1.633, 0"}));
     }
 
     void addStandardCrossSection()
