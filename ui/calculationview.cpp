@@ -39,6 +39,28 @@ protected:
     }
 };
 
+// remembers its heights, the layout of Qt measures the text again and again
+class paragraph : public QLabel
+{
+public:
+    using QLabel::QLabel;
+    int heightForWidth(int width) const override
+    {
+        if(measured != text())
+        {
+            measured = text();
+            heights.clear();
+        }
+        if(!heights.contains(width))
+            heights[width] = QLabel::heightForWidth(width);
+        return heights[width];
+    }
+
+private:
+    mutable QString measured;
+    mutable QHash<int, int> heights;
+};
+
 // the directions at both ends of a beam
 class beamSketch : public QWidget
 {
@@ -408,7 +430,7 @@ void calculationView::build()
 
 QLabel *calculationView::newText(const QString &html)
 {
-    QLabel *t = new QLabel(html, section->parentWidget());
+    QLabel *t = new paragraph(html, section->parentWidget());
     t->setTextFormat(Qt::RichText);
     t->setWordWrap(true);
     return t;
