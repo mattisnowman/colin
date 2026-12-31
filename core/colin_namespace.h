@@ -19,11 +19,7 @@ namespace Colin
         beam = 0x20,
         support = 0x40,
         joint = 0x80,
-        nload = 0x100,
-        temp = 0x400,
-        thI = 0x1000, // reserved for other theories, not used yet
-        thIQ = 0x2000,
-        thII = 0x4000
+        nload = 0x100
     };
     using enum Element;
 
@@ -49,51 +45,6 @@ namespace Colin
         C_Mm = 17
     };
     using enum Color;
-
-    inline QString colorToString(Colin::Color c)
-    {
-        switch(c)
-        {
-        case Colin::C_Node:
-            return QObject::tr("nodes");
-        case Colin::C_Beam:
-            return QObject::tr("beams");
-        case Colin::C_Support:
-            return QObject::tr("supports");
-        case Colin::C_Load1:
-            return QObject::tr("loads");
-        case Colin::C_Load2:
-            return QObject::tr("handles of the loads");
-        case Colin::C_Reaction:
-            return QObject::tr("reactions");
-        case Colin::C_Background:
-            return QObject::tr("background");
-        case Colin::C_Selection:
-            return QObject::tr("selection");
-        case Colin::C_NodeRef:
-            return QObject::tr("nodes (reference configuration)");
-        case Colin::C_BeamRef:
-            return QObject::tr("beams (reference configuration)");
-        case Colin::C_SupportRef:
-            return QObject::tr("supports (reference configuration)");
-        case Colin::C_Grid:
-            return QObject::tr("grid");
-        case Colin::C_Np:
-            return QObject::tr("normal force") + " (+)";
-        case Colin::C_Qp:
-            return QObject::tr("shear force") + " (+)";
-        case Colin::C_Mp:
-            return QObject::tr("moment") + " (+)";
-        case Colin::C_Nm:
-            return QObject::tr("normal force") + " (-)";
-        case Colin::C_Qm:
-            return QObject::tr("shear force") + " (-)";
-        case Colin::C_Mm:
-            return QObject::tr("moment") + " (-)";
-        default:
-            return "";
-        }
-    }
 
     // the results that can be shown, with the color and the letter of their diagram
     struct resultInfo

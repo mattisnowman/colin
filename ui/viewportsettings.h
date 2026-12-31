@@ -57,8 +57,8 @@ signals:
 public slots:
     void setCurrentAction(Colin::Action a);
     void setClipBoard(Colin::clipboardAction a);
-    void setCtrlMod(const Colin::Elements &e);
-    void setShiftMod(const Colin::Elements &e);
+    void setCtrlMod(const Colin::Elements &e) { CtrlMod = e; }
+    void setShiftMod(const Colin::Elements &e) { ShiftMod = e; }
 
 private:
     Q_DISABLE_COPY(viewPortSettings)

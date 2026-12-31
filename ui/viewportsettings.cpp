@@ -4,47 +4,37 @@
 
 #include <QSettings>
 
-// in the order of Colin::Color
-static const struct
-{
-    const char *name;
-    QRgb light, dark;
-} defaultColors[] = {
-    {"node", 0xe0483e, 0xff5a5a},
-    {"beam", 0x23272e, 0xebebeb},
-    {"bearing", 0x23272e, 0xebebeb},
-    {"load1", 0x0a8fdb, 0x00aaff},
-    {"load2", 0xffffff, 0x222428},
-    {"reaction", 0x4f9d1f, 0x9bff53},
-    {"background", 0xf5f6f8, 0x222428},
-    {"selection", 0x1e88e5, 0x4aa8ff},
-    {"node_ref", 0x9aa1ad, 0x7b828d},
-    {"beam_ref", 0x9aa1ad, 0x7b828d},
-    {"bearing_ref", 0x9aa1ad, 0x7b828d},
-    {"grid", 0xdce0e6, 0x383c43},
-    {"N_p", 0x2f9e5b, 0x50dc64},
-    {"Q_p", 0x2b6fe8, 0x5a96ff},
-    {"M_p", 0xe0483e, 0xff5a5a},
-    {"N_m", 0x8aa80f, 0xbee63c},
-    {"Q_m", 0x8e4fe6, 0xbe82ff},
-    {"M_m", 0xe08600, 0xffaa00},
-};
-
 // of the four viewports
-static const Colin::Elements theories = Colin::thI | Colin::thIQ | Colin::thII;
 static const Colin::Elements defaultElements[] = {
-    Colin::u | Colin::nload | Colin::numbers | Colin::beam | Colin::support | Colin::joint | theories,
-    Colin::N | Colin::beam | theories,
-    Colin::Q | Colin::beam | theories,
-    Colin::M | Colin::beam | theories,
+    Colin::u | Colin::nload | Colin::numbers | Colin::beam | Colin::support | Colin::joint,
+    Colin::N | Colin::beam,
+    Colin::Q | Colin::beam,
+    Colin::M | Colin::beam,
 };
 
 static colorSettings loadColors()
 {
-    QList<colorSettings::entry> entries;
-    for(int c = 0; c < int(std::size(defaultColors)); c++)
-        entries.append({defaultColors[c].name, Colin::colorToString(Colin::Color(c)), defaultColors[c].light, defaultColors[c].dark});
-    return colorSettings(entries);
+    return colorSettings({
+        // in the order of Colin::Color
+        {"node", QObject::tr("nodes"), 0xe0483e, 0xff5a5a},
+        {"beam", QObject::tr("beams"), 0x23272e, 0xebebeb},
+        {"bearing", QObject::tr("supports"), 0x23272e, 0xebebeb},
+        {"load1", QObject::tr("loads"), 0x0a8fdb, 0x00aaff},
+        {"load2", QObject::tr("handles of the loads"), 0xffffff, 0x222428},
+        {"reaction", QObject::tr("reactions"), 0x4f9d1f, 0x9bff53},
+        {"background", QObject::tr("background"), 0xf5f6f8, 0x222428},
+        {"selection", QObject::tr("selection"), 0x1e88e5, 0x4aa8ff},
+        {"node_ref", QObject::tr("nodes (reference configuration)"), 0x9aa1ad, 0x7b828d},
+        {"beam_ref", QObject::tr("beams (reference configuration)"), 0x9aa1ad, 0x7b828d},
+        {"bearing_ref", QObject::tr("supports (reference configuration)"), 0x9aa1ad, 0x7b828d},
+        {"grid", QObject::tr("grid"), 0xdce0e6, 0x383c43},
+        {"N_p", QObject::tr("normal force") + " (+)", 0x2f9e5b, 0x50dc64},
+        {"Q_p", QObject::tr("shear force") + " (+)", 0x2b6fe8, 0x5a96ff},
+        {"M_p", QObject::tr("moment") + " (+)", 0xe0483e, 0xff5a5a},
+        {"N_m", QObject::tr("normal force") + " (-)", 0x8aa80f, 0xbee63c},
+        {"Q_m", QObject::tr("shear force") + " (-)", 0x8e4fe6, 0xbe82ff},
+        {"M_m", QObject::tr("moment") + " (-)", 0xe08600, 0xffaa00},
+    });
 }
 
 viewPortSettings::viewPortSettings() :
@@ -113,14 +103,4 @@ Colin::Elements viewPortSettings::wheelMod(const Qt::KeyboardModifiers &mod)
     if(mod.testFlag(Qt::ShiftModifier))
         return ShiftMod;
     return Colin::voidView;
-}
-
-void viewPortSettings::setCtrlMod(const Colin::Elements &e)
-{
-    CtrlMod = e;
-}
-
-void viewPortSettings::setShiftMod(const Colin::Elements &e)
-{
-    ShiftMod = e;
 }
