@@ -1056,6 +1056,16 @@ private slots:
         QApplication::activePopupWidget()->close();
     }
 
+    void zoomToolWithCtrl() // Ctrl is for the mouse wheel
+    {
+        const double zoom = view()->globalMatrix().m11(), scale = structure().scaleP();
+        panelButton("zoom", "zoom in")->click();
+        QTest::mouseClick(view(), Qt::LeftButton, Qt::ControlModifier, view()->rect().center());
+        QVERIFY(view()->globalMatrix().m11() > zoom);
+        QCOMPARE(structure().scaleP(), scale);
+        trigger("move");
+    }
+
     void highlightCombination()
     {
         calculateCombinations();

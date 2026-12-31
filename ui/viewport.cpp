@@ -524,12 +524,8 @@ void viewport::addDrawnLoad(const QPointF &p)
 
 void viewport::zoomClick(const QPointF &p)
 {
-    QWheelEvent e(p, QPointF(QCursor::pos()), QPoint(),
-                  QPoint(0, int(2 * (15. * 8) * ((vS->toDraw() == Colin::drawZoomIn) ? 1 : -1))),
-                  QApplication::mouseButtons(), QApplication::keyboardModifiers(),
-                  Qt::NoScrollPhase, false);
-
-    wheelEvent(&e);
+    const double factor = 2 * zoomfactor;
+    zoomAt(p, vS->toDraw() == Colin::drawZoomIn ? factor : 1 / factor);
 }
 
 // Zoom factor for one wheel event. One notch (120) zooms by zoomfactor, n whole
