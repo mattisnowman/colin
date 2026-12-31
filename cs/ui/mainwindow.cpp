@@ -4,8 +4,9 @@
 
 #include <QApplication>
 #include <QClipboard>
-#include <QInputDialog>
 #include <QMenuBar>
+
+#include "asknumber.h"
 
 MainWindow::MainWindow() :
     filesWindow("Colin-cs", svgIcons::svgIcon("colin-cs"), svgIcons::svgIcon("colin-cs"), tr("cross sections"), ".colin-cs", nullptr)
@@ -52,10 +53,8 @@ void MainWindow::initActions()
               { page->doc()->switchHoles(); });
     newAction("rotate", tr("rotate"), "rotate", QKeySequence(tr("Ctrl+T")), [this]
               {
-                  bool ok;
-                  const double degrees = QInputDialog::getDouble(this, tr("rotate"), tr("Angle in degrees, counterclockwise:"), 90, -360, 360, 2, &ok);
-                  if(ok)
-                      page->doc()->rotateSelection(degrees); }, tr("Rotate the selected parts together about their center."));
+                  if(const std::optional<double> degrees = askNumber(this, tr("rotate"), tr("Angle in degrees, counterclockwise:"), 90))
+                      page->doc()->rotateSelection(*degrees); }, tr("Rotate the selected parts together about their center."));
     newAction("copyforcolin", tr("copy for Colin"), "node", QKeySequence(tr("Ctrl+Shift+C")), [this]
               { QApplication::clipboard()->setText(page->doc()->forColin()); }, tr("Copy A, Ix as I, and the height. Paste it in Colin to add the cross section to the library."));
 

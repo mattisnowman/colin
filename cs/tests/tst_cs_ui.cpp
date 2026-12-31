@@ -475,6 +475,17 @@ private slots:
         QVERIFY(parts()[0].isHole());
     }
 
+    void pointOrComma() // whatever the system uses
+    {
+        addRectangle(0, 0, 0.2, 0.1);
+        for(const QString angle : {"22.5", "22,5", "45"})
+        {
+            enterNumber(angle);
+            trigger("rotate");
+        }
+        QCOMPARE(parts()[0].bounds().height(), 0.2);
+    }
+
     void saveAndOpen()
     {
         const QTemporaryDir dir;

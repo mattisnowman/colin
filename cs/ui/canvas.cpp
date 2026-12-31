@@ -3,7 +3,6 @@
 #include "canvas.h"
 
 #include <QApplication>
-#include <QInputDialog>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
@@ -11,6 +10,7 @@
 #include <cmath>
 
 #include "appearance.h"
+#include "asknumber.h"
 #include "coverage.h"
 #include "drawing.h"
 #include "sectionpainter.h"
@@ -391,12 +391,10 @@ double canvas::mouseRadius()
 void canvas::askRadius()
 {
     const double most = maxRadius(chosenCorners());
-    const int decimals = 6 - qRound(std::log10(lengthUnit.factor)); // to 1/1000 mm
-    bool ok;
-    const double number = QInputDialog::getDouble(this, tr("round corners"), tr("Radius in %1, up to %2:").arg(lengthUnit.name, lengthUnit.text(most)),
-                                                  lengthUnit.value(qMin(radius, most)), lengthUnit.value(1e-6), lengthUnit.value(most), decimals, &ok);
-    if(ok)
-        roundCorners(number / lengthUnit.factor);
+    const std::optional<double> number = askNumber(this, tr("round corners"), tr("Radius in %1, up to %2:").arg(lengthUnit.name, lengthUnit.text(most)),
+                                                   lengthUnit.value(qMin(radius, most)));
+    if(number > 0)
+        roundCorners(qMin(*number / lengthUnit.factor, most));
     else
         findCorners();
 }

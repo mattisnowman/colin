@@ -2,6 +2,7 @@
 # tests use it too.
 
 add_library(colin_cs_ui STATIC
+    asknumber.h
     calculationpaper.cpp
     calculationpaper.h
     calculationview.cpp

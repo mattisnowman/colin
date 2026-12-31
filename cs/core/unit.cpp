@@ -50,5 +50,7 @@ QString editText(double value)
 
 double fromText(QString text, bool *ok)
 {
-    return text.replace(',', '.').replace("−", "-").toDouble(ok);
+    const double number = text.replace(',', '.').replace("−", "-").toDouble(ok);
+    *ok = std::isfinite(number) && *ok; // Qt also reads "nan" and "inf"
+    return number;
 }
