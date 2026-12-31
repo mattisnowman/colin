@@ -465,7 +465,7 @@ void structPainter::drawSupport(const Support &b, const QPointF &po, bool refcon
     if(b.isSelected() && !refconf)
         c = color(Colin::C_Selection);
     p->setPen(roundPen(c, lineWidth));
-    p->setBrush(color(Colin::C_Background));
+    p->setBrush(Qt::NoBrush);
     drawSupport(p, b, po);
 }
 
