@@ -113,10 +113,10 @@ private:
 
     // the N, Q or M lines of a beam, one for every active combination
     void drawDiagram(const int &i, const diagram &d);
+    void drawValues(const int &i, const diagram &d);
     void drawLines(const int &i, const diagram &d, const QList<const Result *> &lines, const int &lineAlpha, const int &areaAlpha);
 
     void toBeam(const Beam &s);
-    void drawDiagrams(const Beam &s, const int &i);
     void drawDeformed(const Beam &s, const int &i);
     double drawJoints(const Beam &s, const int &first, const QLineF &line, const QColor &c);
     void drawReactions(const int &node, const QPointF &po);

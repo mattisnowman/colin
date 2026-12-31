@@ -205,11 +205,16 @@ void structPainter::drawStruct(const Colin::Elements &toDraw_, const Result *hig
         p->setOpacity(opacity);
     }
 
-    // the diagrams are below all the beams
+    // the diagrams are below all their values and the beams
     if(drawResults)
     {
+        const QList<diagram> diagrams = diagramsOf(tw, toDraw);
         for(int i = 0; i < tw.beam_n(); i++)
-            drawDiagrams(tw.beam(i), i);
+            for(const diagram &d : diagrams)
+                drawDiagram(i, d);
+        for(int i = 0; i < tw.beam_n(); i++)
+            for(const diagram &d : diagrams)
+                drawValues(i, d);
     }
 
     // beams
@@ -543,17 +548,25 @@ void structPainter::drawLines(const int &i, const diagram &d, const QList<const 
 
 void structPainter::drawDiagram(const int &i, const diagram &d)
 {
-    QList<const Result *> withValues = results;
+    p->save();
+    toBeam(tw.beam(i));
     if(highlighted)
     {
         drawLines(i, d, results.first(results.size() - 1), 70, 15);
-        withValues = {highlighted};
-        drawLines(i, d, withValues, 255, 100);
+        drawLines(i, d, {highlighted}, 255, 100);
     }
     else
         drawLines(i, d, results, 255, 50);
+    p->restore();
+}
 
+// at the ends and at the extremes
+void structPainter::drawValues(const int &i, const diagram &d)
+{
+    const QList<const Result *> withValues = highlighted ? QList{highlighted} : results;
     const double l = tw.beam(i).l();
+    p->save();
+    toBeam(tw.beam(i));
     const auto valueAt = [&](const int &k, const double &x)
     { return (withValues.at(k)->beams.at(i).get()->*d.value)(x); };
     for(int k = 0; k < withValues.size(); k++)
@@ -594,6 +607,7 @@ void structPainter::drawDiagram(const int &i, const diagram &d)
             drawLabel(po + QPointF(0, 4 * side.y()), side, notebook::typeset(d.unit.number(value)));
         }
     }
+    p->restore();
 }
 
 // from here on x is along the beam and 0 at its left node
@@ -601,16 +615,6 @@ void structPainter::toBeam(const Beam &s)
 {
     p->translate(trm.map(s.leftNode().toQPointF()));
     p->rotate(s.angle() * 180.0 / M_PI);
-}
-
-void structPainter::drawDiagrams(const Beam &s, const int &i)
-{
-    p->save();
-    toBeam(s);
-
-    for(const diagram &d : diagramsOf(tw, toDraw))
-        drawDiagram(i, d);
-    p->restore();
 }
 
 void structPainter::drawDeformed(const Beam &s, const int &i)
