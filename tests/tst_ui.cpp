@@ -795,10 +795,25 @@ private slots:
         openCell({loads, 0, 3}); // selects the load
         trigger("delete");
         trigger("undo");
-        write({loads, 0, 3}, "777");
+        openCell({loads, 0, 3});
         trigger("redo");
         QCOMPARE(structure().load_n(), 1);
-        QCOMPARE(structure().load(0).Pz(), next);
+        trigger("undo");
+        write({loads, 0, 3}, "777"); // a change, nothing is left to redo
+        trigger("redo");
+        QCOMPARE(structure().load_n(), 2);
+        QCOMPARE(structure().load(1).Pz(), next);
+    }
+
+    void undoWithOpenCell() // it is written like for every other action
+    {
+        draw("nodes", {{1, 1}, {2, 2}});
+        write({nodes, 0, 1}, "7");
+        trigger("undo");
+        QCOMPARE(structure().node_n(), 2);
+        QCOMPARE(structure().node(0).x(), 1.);
+        trigger("redo");
+        QCOMPARE(structure().node(0).x(), 7.);
     }
 
     void rowsKeepHeight()

@@ -27,8 +27,7 @@ public:
         return *instance;
     }
 
-    void addAction(QAction *a, const QString &id, const bool &needsFile = false,
-                   const QString &name = QString());
+    void addAction(QAction *a, const QString &id, const bool &needsFile);
     void setShortcut(const int &i, const QKeySequence &c);
     void restore(const int &i);
     void restoreAll();

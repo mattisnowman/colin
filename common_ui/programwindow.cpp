@@ -9,9 +9,17 @@ programWindow::programWindow(QWidget *parent) :
     QMainWindow(parent)
 {
     toolBarTip = new colinToolTip(this);
-    // the undo group enables them and changes their text
-    newUndoAction(undo.createUndoAction(this, tr("undo")), "undo", tr("undo"), QKeySequence::Undo);
-    newUndoAction(undo.createRedoAction(this, tr("redo")), "redo", tr("redo"), QKeySequence::Redo);
+    // not createUndoAction(), its actions undo before the open cell is written
+    const auto newUndoAction = [this](const QString &id, const QString &name, const QKeySequence &shortcut, auto does, auto canChanged, auto textChanged)
+    {
+        QAction *a = newAction(id, name, svgIcons::svgIcon(id), shortcut, false, &undo, does);
+        a->setEnabled(false);
+        connect(&undo, canChanged, a, &QAction::setEnabled);
+        connect(&undo, textChanged, a, [=](const QString &step)
+                { a->setText((name + " " + step).trimmed()); });
+    };
+    newUndoAction("undo", tr("undo"), QKeySequence::Undo, &QUndoGroup::undo, &QUndoGroup::canUndoChanged, &QUndoGroup::undoTextChanged);
+    newUndoAction("redo", tr("redo"), QKeySequence::Redo, &QUndoGroup::redo, &QUndoGroup::canRedoChanged, &QUndoGroup::redoTextChanged);
     QAction *fullScreenA = newAction("fullscreen", tr("full screen"), QIcon(), QKeySequence(Qt::Key_F11), false);
     fullScreenA->setCheckable(true);
     connect(fullScreenA, &QAction::toggled, this, &programWindow::fullScreen);
@@ -25,14 +33,6 @@ QAction *programWindow::newAction(const QString &id, const QString &name, const 
     connect(a, &QAction::triggered, this, &writeOpenCell);
     addAction(a); // the shortcuts also have to work if the menu bar is hidden
     return a;
-}
-
-void programWindow::newUndoAction(QAction *a, const QString &id, const QString &name, const QKeySequence &shortcut)
-{
-    a->setIcon(svgIcons::svgIcon(id));
-    a->setShortcut(shortcut);
-    shortcutSettings::instance().addAction(a, id, false, name);
-    addAction(a);
 }
 
 void programWindow::showActions(QWidget *w, const QStringList &ids)

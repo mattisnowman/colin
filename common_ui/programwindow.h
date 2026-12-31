@@ -48,7 +48,6 @@ protected:
     QUndoGroup undo;
 
 private:
-    void newUndoAction(QAction *a, const QString &id, const QString &name, const QKeySequence &shortcut);
     QToolButton *toolButton(QAction *a) const;
     void showToolTip(QAction *a);
     void fullScreen(bool on);

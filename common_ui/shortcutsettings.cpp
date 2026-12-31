@@ -2,15 +2,14 @@
 
 #include "shortcutsettings.h"
 
-void shortcutSettings::addAction(QAction *a, const QString &id, const bool &needsFile,
-                                 const QString &name)
+void shortcutSettings::addAction(QAction *a, const QString &id, const bool &needsFile)
 {
     Q_ASSERT(!action(id));
 
     act n;
     n.a = a;
     n.id = id;
-    n.name = name.isEmpty() ? a->text() : name;
+    n.name = a->text();
     n.system = a->shortcut();
     n.reqFile = needsFile;
     actions_.append(n);
