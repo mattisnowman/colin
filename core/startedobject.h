@@ -29,6 +29,7 @@ public:
     void startAtNode(const int &node);
     void startAtBeam(const int &beam, const QPointF &at);
     void startAtBeamEnd(const int &beam, const bool &right);
+    void heat(const int &beam, const int &view); // its temperature is chosen in this viewport
 
     void hold(const drag &what, const int &object);
     void setStart(const QPointF &p) { start_ = p; }
@@ -42,6 +43,14 @@ public:
     const int &beam() const { return beam_; }
     const int &load() const { return load_; }
     const QPointF &start() const { return start_; } // of a load, in meters
+
+    struct thermometer
+    {
+        int view = -1; // none
+        double value = 20;
+        bool isDifference = false;
+    };
+    thermometer temperature;
 
 signals:
     void erased(); // what was drawn or dragged, so it is finished

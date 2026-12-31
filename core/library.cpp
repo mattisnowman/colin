@@ -1,7 +1,9 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "library.h"
-#include "document.h"
+#include "xmlreader.h"
+
+#include <QFile>
 
 Library::Library()
 {
@@ -106,8 +108,13 @@ void Library::keepOnly(const QStringList &files)
     materials.clear();
     crossSections.clear();
     currentM = currentP = 0;
-    for(const QString &file : files)
-        document().open(file); // adds the ones of its beams
+    for(const QString &path : files)
+    {
+        QFile file(path);
+        Structure notNeeded;
+        if(file.open(QIODevice::ReadOnly))
+            XmlReader(&notNeeded).read(&file); // adds the ones of its beams
+    }
     setUp();
 }
 

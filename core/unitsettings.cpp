@@ -81,6 +81,18 @@ QString unitSettings::text(const double &value, const char &format) const
     return qFuzzyIsNull(value) || text.toDouble() == 0 ? "0" : text;
 }
 
+QString Unit::shortText(double value) const
+{
+    return unitSettings::instance().shortText(value * factor);
+}
+
+double Unit::toValue(const QString &text) const
+{
+    bool ok;
+    const double number = unitSettings::toNumber(text, &ok);
+    return ok ? number / factor : qQNaN();
+}
+
 double unitSettings::toNumber(const QString &text, bool *ok)
 {
     const double number = QString(text).replace(',', '.').toDouble(ok);

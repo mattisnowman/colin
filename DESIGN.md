@@ -3,8 +3,9 @@
 What the code can't tell about the look and behavior of the two programs, and what was
 tried and rejected. Change a rule here in the same commit as in the program.
 
-**Colin** (`core/`, `ui/`) calculates plane frames, **Colin-cs** (`cs/`) cross
-sections, `common_ui/` has the parts of the windows that both use.
+**Colin** calculates plane frames, **Colin-cs** (`cs/`) cross sections. Each has its
+calculation in `core/` and everything that is seen in `app/`. `common/` has the parts
+that both use.
 
 ## Principles
 
@@ -15,8 +16,8 @@ sections, `common_ui/` has the parts of the windows that both use.
 3. **Color means something**, it is no decoration.
 4. **No setting for what can be calculated.**
 5. **Everything can be drawn with the mouse**, also temperatures (the thermometer).
-6. **Native first.** Real Qt widgets instead of painted ones, no overlays that imitate
-   menus, no windows that pop up.
+6. **Standard controls first.** Those of Qt Quick in the Fusion style instead of own
+   ones, no overlays that imitate menus, no windows that pop up.
 7. **The drawing stays free.** Controls and messages are in its corners, messages only
    while there is something to say.
 8. **Light and dark are equal**, also when the mode changes while the program runs.
@@ -24,7 +25,7 @@ sections, `common_ui/` has the parts of the windows that both use.
 ## Two programs, one look
 
 Only what comes from the thing itself is different: drawing tools, load sets and results
-in Colin, holes, symmetry and rounding in Colin-cs. `common_ui/` decides how a thing
+in Colin, holes, symmetry and rounding in Colin-cs. `common/` decides how a thing
 looks and works (`final` or not virtual), the programs only say what is in it (pure
 virtual). But shared code is harder to read:
 
@@ -34,13 +35,13 @@ virtual). But shared code is harder to read:
 
 ## Colors
 
-Defined in `defaultColors` (`ui/viewportsettings.cpp`), `cs/ui/colors.cpp` (shared colors
+Defined in `defaultColors` (`app/viewportsettings.cpp`), `cs/app/colors.cpp` (shared colors
 have the same values), `drawing::axisColor()`, `LoadSet::standardColor()` and
 `icons/make_icons.py`. Everything else takes the `QPalette` of the widget.
 
 - u and N are green, w and Q blue, φ and M red, in Colin-cs x green and y blue. Do not
   swap Q and M.
-- The selection is blue: a halo (`haloPen()`) around an object that keeps its color, a
+- The selection is blue: a halo (`halo()`) around an object that keeps its color, a
   pale background (`paleColor()`) in the tree. Orange was rejected, only the frame
   dragged with the mouse has it.
 - No pure RGB colors, no fixed black or white for text and lines.
@@ -70,16 +71,30 @@ Never edit an SVG or .qrc, `icons/make_icons.py` and `cs/icons/make_icons.py` wr
    these", `<name>_on` the picture for `QIcon::On`.
 2. Run the script. If `git status` shows more than the new icon and the .qrc, something
    shared has changed.
-3. Use it with `svgIcons::svgIcon("name")`, for tools and objects of Colin through the map
-   in `ui/colinicons.cpp`. A crossed-out frame means that the name is missing.
+3. C++ and QML only use its name, for tools and objects of Colin from the map in
+   `app/colinicons.cpp`. A crossed-out frame means that the name is missing there.
 4. Look at it next to others, large and at 24 px, in light and dark:
    `inkscape icons/dark/small/beam.svg -w 24 -h 24 -o /some/folder/beam.png`. The author
    of Colin reviews new icons one by one.
 
 ## Drawing
 
-In `ui/structpainter.cpp`, `cs/ui/sectionpainter.cpp` and, for both, `common_ui/drawing`.
+What a drawing shows and what the mouse does in it is a `drawingView` in C++: `structureView`
+in Colin, `sectionView` in Colin-cs. It knows the file, but not the window. QML shows it:
+`Drawing` paints it and sends the mouse, everything else binds to its properties. Buttons
+and panels are beside the `Drawing`, not inside, so that it does not get their mouse.
 
+`shapes()` are all lines, areas and texts in pixels, from the bottom to the top, made again
+for every picture:
+`app/drawnstructure` with a `drawn...` file for each kind of object, `cs/app/drawnsection`,
+and for both `common/shapes`. They have to be complete: they are painted in another thread,
+which must not read the file or the settings. The grid, the marks at the mouse and small
+fixed pictures are QML, in `common/drawing` and `app/drawing`.
+
+- Every path is a call of the graphics card, also the smallest one. Layers in which nothing
+  covers something else are merged, see `joined()`.
+- What is outside of the viewport is not painted, and no label whose middle is below
+  another one.
 - Sizes are pixels on the screen, independent of the zoom: beams 3, symbols, loads and
   diagrams 1.5, helper lines 1. Thinner lines look bad on good screens.
 - Forces and moments are thick block arrows, displacements and axes thin ones.
@@ -97,27 +112,38 @@ In `ui/structpainter.cpp`, `cs/ui/sectionpainter.cpp` and, for both, `common_ui/
 - The grid stays in the background, the frame between the viewports is stronger. The
   mouse snaps to the lines that are visible.
 - In Colin-cs mistakes are hatched in red, the mirrored side is gray.
-- Sizes can be zero, and `QPointF / 0` asserts in a debug build. Filling large areas and
-  round caps on long lines are slow, most of all in the browser.
+- Sizes can be zero, and `QPointF / 0` asserts in a debug build.
+- Do not cut areas with `QPainterPath::intersected()` or `subtracted()`, they sometimes
+  lose all of it. `visiblePieces()` finds what is seen of a cross section.
 
-## Widgets
+## Controls
 
 | You need | Use |
 | --- | --- |
-| a window with files, tabs, actions | `programWindow`, `filesWindow` |
-| a page in a tab, settings | `page`, `pageTitle`, `pageList`, `pageBox`, `settingsPage`, `settingsForm` |
-| a tree | `objectTree` with a `treeRow` for each row |
-| a panel below a button of the toolbar | `dropDown`, `toolPanel` for tools |
-| a context menu with values | `formMenu` with a `menuForm` |
-| a button in the corner of a viewport | `selectorButton`, `selectorBox` |
-| a tooltip at the mouse | `viewPortToolTip`, `textToolTip` for only a text |
-| a warning or an error | `newsLabel` |
+| a window with files, tabs, actions | `ProgramWindow` with a `program` |
+| a page in a tab | `ProgramPage` with `PageTitle` and `PageList`, `PaperPage` for a calculation |
+| a row of the settings page | `SettingRow` |
+| a tree | `ObjectTree` with an `objectModel` |
+| a panel below a button of the toolbar | `DropDown`, `ToolPanel` with a `ToolPanel.Choice` for each entry |
+| something the user can do | `ProgramAction` in `ColinActions.qml`, `CsActions.qml`, or `ProgramActions.qml` for both |
+| an entry of a menu | `ActionItem`, `PictureItem` without an action |
+| a button of the toolbar | `ToolBarButton` in a `ToolBarGroup` |
+| a context menu with values | `ObjectMenu` with a `Form`, bound to a `StructureObject` |
+| a button with a picture | `PictureButton`, `Icon` for the picture alone |
+| a tooltip at the mouse | `MouseTip`, `ObjectTip` for what is found there |
+| a warning or an error | `NewsPanel` |
+| a question for a name or a number | `QuestionDialog`, `NumberDialog` |
+| a drawing | a `drawingView` with a `shapeList`, shown by `Drawing` between `DrawingBackground` and `MouseMarks` |
 | symbols and values | `notebook::symbol()`, `notebook::text()` |
 
+- C++ is what a file is and what can be done with it, QML is all the user touches: actions,
+  menus, toolbars, dialogs. QML binds to properties of C++ and calls its functions. C++
+  never gets an item of QML. Signals are only for what happens once, for example where a
+  menu was asked for.
 - New things go into the menu, the toolbar, the side bar or a tab. A dialog is only for a
   question that blocks or a single number.
 - Everything the user can do is an action with a name, in the toolbar also with an icon
-  and a `whatsThis()`; `setToolTip()` has no effect. Its id is the key of the saved
+  and a `description` for the tooltip. Its `name` is the key of the saved
   shortcut, do not rename it.
 - Hints with an arrow point at what is hard to find, until it was used once, but not in
   an empty drawing.

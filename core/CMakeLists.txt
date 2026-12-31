@@ -2,12 +2,10 @@
 # undo, the file format, the open files and the units.
 #
 # The library is linked by Colin and by the tests. It must not use QtWidgets or
-# anything from ui/, the missing include paths make sure of that.
+# anything from app/, the missing include paths make sure of that.
 
 add_library(colin_core STATIC
     colin_namespace.h
-    document.cpp
-    document.h
     loadvalue.cpp
     loadvalue.h
     matrix.h
@@ -49,3 +47,4 @@ add_library(colin_core STATIC
 target_include_directories(colin_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # Gui only for QColor, QTransform, QPainterPath and QUndoStack
 target_link_libraries(colin_core PUBLIC Qt6::Core Qt6::Gui)
+qt_extract_metatypes(colin_core) # the tools of the namespace Colin are used in QML

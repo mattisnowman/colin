@@ -20,6 +20,19 @@ struct mistake
 
 QList<mistake> findMistakes(const section &s);
 
+/* A piece of what is seen of the areas. The outline goes back below the way that it came above, so
+ * the point i is above or below the point size - 1 - i */
+struct visiblePiece
+{
+    int part;
+    QPolygonF outline;
+};
+
+QList<visiblePiece> visiblePieces(const section &s);
+
+// which one of the parts at a place is seen: the smallest area, a larger one can be below a hole. -1 if there is none
+int seenPart(const QList<part> &all, const QList<int> &there);
+
 // the parts of each piece that is not connected with the others, a corner is not enough. The largest one is the first
 QList<QList<int>> findPieces(const section &s);
 

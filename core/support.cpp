@@ -8,10 +8,10 @@ Support::Support()
 
 Support::Support(Colin::Action a)
 {
-    if((a & Colin::drawSupportH) == Colin::drawSupportH)
+    if((a & Colin::DrawSupportH) == Colin::DrawSupportH)
         b |= Support::X;
-    if((a & Colin::drawSupportV) == Colin::drawSupportV)
+    if((a & Colin::DrawSupportV) == Colin::DrawSupportV)
         b |= Support::Z;
-    if((a & Colin::drawSupportM) == Colin::drawSupportM)
+    if((a & Colin::DrawSupportM) == Colin::DrawSupportM)
         b |= Support::Phi;
 }

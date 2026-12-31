@@ -10,6 +10,8 @@ const QList<unit> &unit::all()
     return units;
 }
 
+unit unit::current = all()[1];
+
 double unit::value(double meters, int power) const
 {
     return meters * std::pow(factor, power);

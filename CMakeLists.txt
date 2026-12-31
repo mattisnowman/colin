@@ -7,7 +7,8 @@
 # CMAKE_PREFIX_PATH is only needed if Qt is not installed in a standard
 # location. Add -DCMAKE_BUILD_TYPE=Debug for a debug build.
 #
-# Packages on Debian, Ubuntu and Mint: g++ cmake qt6-base-dev qt6-svg-dev
+# Qt has to be 6.12 or later with its add-on Canvas Painter. The one of Ubuntu 26.04
+# is older, the installer of Qt has both.
 #
 # For the browser: publish-web.sh builds in ~/colin-build-wasm and uploads the
 # result. To try a change on this computer after the first run:
@@ -29,7 +30,12 @@ endif()
 
 option(BUILD_TESTING "Build the unit tests of the solver" ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Svg Qml Quick QuickControls2 CanvasPainter)
+qt_policy(SET QTP0001 NEW) # where the QML files are found
+qt_policy(SET QTP0004 NEW) # the folders of a module see all its types
+qt_policy(SET QTP0005 NEW) # QML modules depend on targets
+
+set(QT_QML_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml) # all modules in one folder, where they find each other
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,8 +49,8 @@ else()
 endif()
 
 add_subdirectory(core)
-add_subdirectory(common_ui)
-add_subdirectory(ui)
+add_subdirectory(common)
+add_subdirectory(app)
 
 if(BUILD_TESTING)
     enable_testing()
@@ -55,11 +61,11 @@ add_subdirectory(cs)
 
 if(EMSCRIPTEN)
     foreach(program Colin Colin-cs)
-        # the browser can't wait inside of exec() of a dialog or menu without it
+        # ASYNCIFY: exec() can wait in the browser, the stacks of QML do not fit into the usual 4 kB
         # EXIT_RUNTIME: the page is told when the program ends
-        target_link_options(${program} PRIVATE -sASYNCIFY -sEXIT_RUNTIME=1 -Os)
+        target_link_options(${program} PRIVATE -sASYNCIFY -sASYNCIFY_STACK_SIZE=1000000 -sEXIT_RUNTIME=1 -Os)
         # instead of the page with the logo of Qt
         string(MAKE_C_IDENTIFIER ${program}_entry entry)
-        configure_file(common_ui/page.html ${program}.html @ONLY)
+        configure_file(common/page.html ${program}.html @ONLY)
     endforeach()
 endif()

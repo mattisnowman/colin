@@ -55,6 +55,12 @@ void startedObject::startAtBeamEnd(const int &beam, const bool &right)
     startAtNode(right ? tw->beam(beam).rightNodeI() : tw->beam(beam).leftNodeI());
 }
 
+void startedObject::heat(const int &beam, const int &view)
+{
+    beam_ = beam;
+    temperature.view = view;
+}
+
 void startedObject::hold(const drag &what, const int &object)
 {
     dragged_ = what;
@@ -73,4 +79,5 @@ void startedObject::finish()
     tw->endMove();
     dragged_ = Nothing;
     node_ = beam_ = load_ = -1;
+    temperature = {};
 }

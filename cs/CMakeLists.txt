@@ -1,7 +1,7 @@
 # Colin-cs: draws cross sections and calculates them like on paper.
 
 add_subdirectory(core)
-add_subdirectory(ui)
+add_subdirectory(app)
 
 if(BUILD_TESTING)
     add_subdirectory(tests)

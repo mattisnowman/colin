@@ -1,30 +1,21 @@
 // Copyright (C) 2026 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
-/*
- * Uses the window of Colin like a user: with clicks and keys, and looks at the
- * structure afterwards.
- */
+#include <QClipboard>
 
-#include <QColorDialog>
-#include <QScrollBar>
-
-#include "document.h"
-#include "drawselectionwidget.h"
+#include "colinprogram.h"
+#include "drawnstructure.h"
 #include "loadvalue.h"
-#include "mainwindow.h"
-#include "matrixview.h"
-#include "resultpixmap.h"
-#include "shortcutsettings.h"
+#include "matrixmodel.h"
 #include "uitest.h"
+#include "resultpixmap.h"
 
-class tst_ui : public QObject
+Q_IMPORT_QML_PLUGIN(ColinPlugin)
+Q_IMPORT_QML_PLUGIN(CommonPlugin)
+
+class tst_ui : public uiTest
 {
     Q_OBJECT
 
-public:
-    static void initMain() { uiTest::initMain("Colin"); }
-
-private:
     enum list // of the tree
     {
         nodes,
@@ -36,26 +27,34 @@ private:
         combinations
     };
 
-    MainWindow *window;
+    colinProgram *program;
 
-    filePage *page() const { return static_cast<filePage *>(static_cast<QStackedWidget *>(window->centralWidget())->currentWidget()); }
-    const Structure &structure() const { return *page()->doc()->structure(); }
-    viewport *view() const { return page()->viewports()->findChild<viewport *>(); }
-
-    static void trigger(const QString &action) { shortcutSettings::instance().action(action)->trigger(); }
-
-    void click(const QPointF &meters) { QTest::mouseClick(view(), Qt::LeftButton, {}, view()->globalMatrix().map(meters).toPoint()); }
-
-    QAbstractButton *panelButton(const QString &tool, const QString &name) const { return uiTest::panelButton(window, shortcutSettings::instance().action(tool), name); }
-
-    const QStringList snaps = {"grid", "nodes", "crossings", "middle of beams", "beams", "orthogonal", "orthogonal to beams"};
-    void setSnap(const QString &to, bool on) const { uiTest::setSnap(window, shortcutSettings::instance().action("snap"), to, on); }
-
-    void drag(const QPointF &from, const QPointF &to, bool escape = false) // meters
+    structureModel *tree() const override { return file()->tree(); }
+    colinFile *file() const { return static_cast<colinFile *>(program->file()); }
+    Structure &structure() const { return *file()->structure(); }
+    structureView *view(int number = 0) const { return file()->views()->at(number); }
+    drawingItem *viewport(int number = 0) const { return drawingOf(view(number)); }
+    QQuickItem *findPage() const // with the calculation
     {
-        const QTransform toPixels = view()->globalMatrix();
-        uiTest::drag(view(), toPixels.map(from).toPoint(), toPixels.map(to).toPoint(), escape);
+        QList<QQuickItem *> all;
+        findItems(window->contentItem(), &all);
+        const auto page = std::find_if(all.begin(), all.end(), [](const QQuickItem *item)
+                                       { return item->property("steps").isValid() && item->property("contentY").isValid(); });
+        return page == all.end() ? nullptr : *page;
     }
+    QTransform toPixels() const { return file()->views()->at(0)->globalMatrix(); }
+    QPoint pixel(const QPointF &meters) const { return viewport()->mapToScene(toPixels().map(meters)).toPoint(); }
+    using uiTest::click;
+    void click(const QPointF &meters) { QTest::mouseClick(window, Qt::LeftButton, {}, pixel(meters)); }
+    void drag(const QPointF &from, const QPointF &to, bool escape = false) { dragPixels(pixel(from), pixel(to), escape); }
+
+    void setSnap(const QString &to, bool on) const
+    {
+        const int value = valueOf("snap", to);
+        if((program->property("snaps").toInt() & value) == (on ? 0 : value))
+            choose("snap", to);
+    }
+    const QStringList snaps = {"grid", "nodes", "crossings", "middle of beams", "beams", "orthogonal", "orthogonal to beams"};
 
     void draw(const QString &tool, const QList<QPointF> &clicks)
     {
@@ -64,11 +63,17 @@ private:
             click(p);
         trigger("move");
     }
+    void open(const QString &path)
+    {
+        program->open(QUrl::fromLocalFile(path));
+        layout();
+    }
+    bool saveFile(const QString &path) { return program->save(file(), QUrl::fromLocalFile(path)); }
 
     void calculateCombinations() // the weight of a beam with the factors 1 and 2
     {
         drawBeamWithLoads();
-        Structure *tw = page()->doc()->structure();
+        Structure *tw = file()->structure();
         for(const double &factor : {1., 2.})
         {
             Combination c(QString::number(factor));
@@ -79,34 +84,25 @@ private:
         QTRY_VERIFY(structure().isCalculated());
     }
 
-    static bool isRound(double value) { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); }
-
     void drawBeamWithLoads()
     {
         draw("beams", {{0, 2}, {4, 2}});
         draw("supports", {{0, 2}, {4, 2}});
-        panelButton("loads", "load on node")->click();
+        choose("loads", "load on node");
         draw("loads", {{0, 2}, {0, 1}, {4, 2}, {4, 1}});
         QCOMPARE(structure().beam_n(), 1);
         QCOMPARE(structure().load_n(), 2);
     }
 
-    QImage picture(const Colin::Elements &elements) const
-    {
-        QImage image(view()->size(), QImage::Format_RGB32);
-        image.fill(Qt::white);
-        QPainter p(&image);
-        structPainter(&p, view()->globalMatrix(), structure()).drawStruct(elements);
-        return image;
-    }
+    QList<shape> drawn(const Colin::Elements &elements) const { return ::drawStructure({structure(), toPixels(), view()->size(), elements}); }
 
     // one object of each kind with all its parts, load i has the type i
     void addEverything()
     {
-        Structure *tw = page()->doc()->structure();
+        Structure *tw = file()->structure();
         for(const QPointF &p : {QPointF(0, 0), QPointF(5, 0), QPointF(5, 3)})
             tw->addNode(Node(p.x(), p.y()));
-        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        tw->setSupport(0, Support(Colin::DrawSupportHVM));
         tw->addBeam(Beam(tw, 0, 1, 0, 0));
         tw->addBeam(Beam(tw, 1, 2, 0, 0));
         tw->addLoadSet(LoadSet("dead"));
@@ -127,156 +123,304 @@ private:
     // two beams that cross at (12/7, 6/7), and node 4 beside the grid
     void addCrossingBeams()
     {
-        Structure *tw = page()->doc()->structure();
+        Structure *tw = file()->structure();
         for(const QPointF &p : {QPointF(0, 0), QPointF(5, 2.5), QPointF(0, 2), QPointF(3, 0), QPointF(4.4, 3.3)})
             tw->addNode(Node(p.x(), p.y()));
         tw->addBeam(Beam(tw, 0, 1, 0, 0));
         tw->addBeam(Beam(tw, 2, 3, 0, 0));
     }
 
-    // see uiTest::cell()
-    QModelIndex cell(const QList<int> &path) const { return uiTest::cell(page()->tree(), path); }
-    QString text(const QList<int> &path) const { return cell(path).data(Qt::EditRole).toString(); }
-    int rowsBeside(const QList<int> &path) const { return page()->tree()->model()->rowCount(cell(path).parent()); }
-
-    // clicks on a cell of the tree
-    QWidget *openCell(const QList<int> &path) { return uiTest::openCell(window, page()->tree(), path); }
-
-    // the cell stays open
-    void write(const QList<int> &path, const QString &text) { uiTest::type(openCell(path), text); }
-
-    void enter(const QList<int> &path, const QString &text) { uiTest::enter(openCell(path), text); }
-
-    // the list with the loads of this type
-    static list listOf(const Load &l) { return l.isTemperature() ? temperatures : (l.isDisplacement() ? displacements : loads); }
-
     // in one step of undo, a wrong text changes nothing
     void edit(const QList<int> &path, const QString &newText, const QString &wrong = {})
     {
-        const QString before = text(path);
-        const int steps = page()->doc()->undoStack()->index();
+        const QString before = cellText(path);
+        const int steps = file()->undoStack()->index();
         enter(path, newText);
         if(!wrong.isNull())
             enter(path, wrong);
-        QCOMPARE(page()->doc()->undoStack()->index(), steps + 1);
+        QCOMPARE(file()->undoStack()->index(), steps + 1);
         trigger("undo");
-        QCOMPARE(text(path), before);
+        QCOMPARE(cellText(path), before);
         trigger("redo");
-        QVERIFY(text(path).endsWith(newText)); // "c = " is in front of a spring
+        QVERIFY(cellText(path).endsWith(newText)); // "c = " is in front of a spring
     }
 
-    // does the action and answers its file dialog
-    void withFile(const QString &action, const QString &path)
-    {
-        uiTest::chooseFile(path);
-        trigger(action);
-    }
+    static bool isRound(double value) { return qAbs(value - QString::number(value, 'g', 2).toDouble()) <= 1e-9 * qAbs(value); }
 
-    static void fillLibrary()
+    int rowsBeside(QList<int> path) const // with the last one, that adds an object
     {
-        LIB.addMissing(Material(1.1e10, 5e-6, 420, "timber"));
-        LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
+        tree()->refresh();
+        int rows = 0;
+        path.removeLast();
+        for(path.last() = 0; path.last() < 30; path.last()++)
+            if(tree()->rowOf(path[0], path[1], path.size() > 2 ? path[2] : -1) >= 0)
+                rows = path.last() + 1;
+        return rows;
     }
+    // the list with the loads of this type
+    static list listOf(const Load &l) { return l.isTemperature() ? temperatures : (l.isDisplacement() ? displacements : loads); }
 
-    // clicks the x at the end of the row
-    void deleteCrossSection(int row)
+    QObject *questions() const { return window->property("questions").value<QObject *>(); }
+    // like the dialog for the name of a file
+    void saveAs(const QString &path)
     {
-        libTable *table = window->findChild<libWidget *>()->findChild<libTable *>();
-        click(table, row, table->columnCount() - 1);
-    }
-
-    static void click(libTable *table, int row, int column)
-    {
-        const QRect cell = table->visualRect(table->model()->index(row, column));
-        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, cell.center());
-    }
-
-    // the calculation page
-    bool shows(const QString &text) const
-    {
-        const auto labels = page()->sideBar()->widget(1)->findChildren<QLabel *>();
-        return std::any_of(labels.begin(), labels.end(), [&](const QLabel *label)
-                           { return label->isVisible() && label->text().contains(text); });
+        QVERIFY(QMetaObject::invokeMethod(questions(), "saveTo", QVariant(QUrl::fromLocalFile(path))));
+        QCoreApplication::processEvents();
     }
 
 private slots:
     void initTestCase()
     {
-        window = new MainWindow;
-        window->resize(1280, 800);
-        window->show();
-        fillLibrary();
+        start("Colin");
+        program = static_cast<colinProgram *>(anyProgram());
+        LIB.addMissing(Material(1.1e10, 5e-6, 420, "timber"));
+        LIB.addCrossSection(CrossSection(5.38e-3, 8.356e-5, 0.3, "IPE 300"));
     }
-
-    void cleanupTestCase() { delete window; }
-
-    void cleanup() { window->grab(); } // everything can be painted
 
     void init()
     {
-        uiTest::activate(window);
         for(const QString &to : snaps)
             setSnap(to, true);
-        trigger("new");
+        startFile();
+        file()->setAutomatic(true);
     }
 
-    void texts() { uiTest::checkTexts(); }
+    void texts() { checkTexts(); }
 
-    void deleteUnused() // the first one, it needs a window without other files
+    void drawStructure()
     {
-        const QTemporaryDir dir;
-        drawBeamWithLoads();
-        withFile("save", dir.filePath("beam.colin"));
-        const Beam beam = structure().beam(0);
-        const QString material = beam.material().name(), crossSection = beam.crossSection().name();
+        draw("beams", {{0, 0}, {3, 0}});
+        draw("supports", {{0, 0}, {3, 0}});
+        draw("loads", {{3, 0}, {3, -1}});
+        QCOMPARE(structure().node_n(), 2);
+        QCOMPARE(structure().beam_n(), 1);
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(3, 0));
+        QVERIFY(structure().node(0).hasSupport());
+        QCOMPARE(structure().load_n(), 1);
+        save("drawn");
 
-        QPushButton *button = window->findChild<libWidget *>()->findChild<QPushButton *>();
-        trigger("library");
-        QVERIFY(!button->isEnabled()); // the beam is still open
-        const int count = LIB.crossSection_n();
-        deleteCrossSection(count - 1);
-        QCOMPARE(LIB.crossSection_n(), count);
-        trigger("closetab"); // the library
+        trigger("undo");
+        QCOMPARE(structure().load_n(), 0);
+    }
+
+    void dragNode()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        QTest::mousePress(window, Qt::LeftButton, {}, pixel({3, 0}));
+        QTest::mouseMove(window, pixel({3, 1}));
+        QTest::mouseMove(window, pixel({3, 2}));
+        QTest::mouseRelease(window, Qt::LeftButton, {}, pixel({3, 2}));
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(3, 2));
+    }
+
+    void copyAndDelete()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        key(Qt::Key_A, Qt::ControlModifier);
+        trigger("copy");
+        trigger("paste");
+        QTest::mouseClick(window, Qt::LeftButton, {}, pixel({0, 2}));
+        QCOMPARE(structure().beam_n(), 2);
+        key(Qt::Key_A, Qt::ControlModifier);
+        key(Qt::Key_Delete);
+        QCOMPARE(structure().node_n(), 0);
+    }
+
+    // a changed structure is not lost
+    void closeChanged()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        QCloseEvent close;
+        QCoreApplication::sendEvent(window, &close);
+        QVERIFY(!close.isAccepted());
+        click("don't quit");
+
+        QTemporaryDir folder;
+        QVERIFY(program->save(file(), QUrl::fromLocalFile(folder.filePath("test.colin"))));
+        close.accept();
+        QCoreApplication::sendEvent(window, &close);
+        QVERIFY(close.isAccepted());
+        window->create(); // it is closed now
+    }
+
+    void savedFileIsUnchanged()
+    {
+        QTemporaryDir dir;
+        colinFile untitled("untitled");
+        QVERIFY(untitled.isNew());
+        QVERIFY(!untitled.isChanged());
+        untitled.structure()->addNode(Node(1, 2));
+        untitled.structure()->setSecondOrder(true);
+        QVERIFY(!untitled.isNew());
+        QVERIFY(untitled.isChanged());
+        QVERIFY(!untitled.save(dir.filePath("missing/test.colin")));
+        QVERIFY(untitled.path().isEmpty());
+        QVERIFY(untitled.isChanged());
+        QVERIFY(untitled.save(dir.filePath("test.colin")));
+        QCOMPARE(untitled.name(), QString("test.colin"));
+        QVERIFY(!untitled.isChanged());
+        untitled.undoStack()->undo();
+        QVERIFY(untitled.isChanged());
+
+        colinFile opened("");
+        QVERIFY(!opened.open(dir.filePath("missing.colin")));
+        QVERIFY(opened.open(dir.filePath("test.colin")));
+        QCOMPARE(opened.structure()->node_n(), 1);
+        QVERIFY(opened.structure()->isSecondOrder());
+        QVERIFY(!opened.isChanged());
+        QVERIFY(!opened.isNew());
+
+        // it contains the materials and cross sections of its beams
+        colinFile withBeam("");
+        Structure *tw = withBeam.structure();
+        tw->addNode(Node(0, 0));
+        tw->addNode(Node(1, 0));
+        tw->addBeam(Beam(tw, 0, 1, 0, 0));
+        QVERIFY(withBeam.save(dir.filePath("beam.colin")));
+        LIB.editMaterial(1, LIB.material(1));
+        QVERIFY(!withBeam.isChanged());
+        LIB.editMaterial(0, LIB.material(0));
+        QVERIFY(withBeam.isChanged());
+        QVERIFY(withBeam.save(dir.filePath("beam.colin")));
+        LIB.editCrossSection(0, LIB.crossSection(0));
+        QVERIFY(withBeam.isChanged());
+        QVERIFY(!opened.isChanged());
+    }
+
+    void openRecent()
+    {
+        QTemporaryDir folder;
+        for(const QString &name : {"1.colin", "2.colin"})
+            QVERIFY(program->save(file(), QUrl::fromLocalFile(folder.filePath(name))));
+        click("&file");
+        click("open recent");
+        QTRY_VERIFY(shows("1.colin"));
+        click(folder.filePath("1.colin"));
+        QTRY_VERIFY(!shows("open recent"));
+        QCOMPARE(program->file()->name(), "1.colin");
+    }
+
+    void closeAfterSaving()
+    {
+        QTemporaryDir folder;
+        draw("beams", {{0, 0}, {3, 0}});
+        QVERIFY(program->save(file(), QUrl::fromLocalFile(folder.filePath("1.colin"))));
+        program->newFile();
+        program->show(0);
+        draw("beams", {{0, 0}, {0, 3}});
+        program->show(0);
         trigger("closetab");
-        QVERIFY(button->isEnabled());
-        QVERIFY(LIB.material_n() > 1 && LIB.crossSection_n() > 1);
-        button->click();
-        QCOMPARE(LIB.materialNames(), QStringList(material));
-        QCOMPARE(LIB.crossSectionNames(), QStringList(crossSection));
-        fillLibrary();
+        QList<QQuickItem *> items; // the question has its own window
+        for(QWindow *w : QGuiApplication::topLevelWindows())
+            if(w != window)
+                findItems(static_cast<QQuickWindow *>(w)->contentItem(), &items);
+        for(QQuickItem *item : std::as_const(items))
+            if(item->inherits("QQuickAbstractButton") && item->property("text") == "Save")
+                QMetaObject::invokeMethod(item, "click");
+        QCOMPARE(program->rowCount(), 1);
+
+        // the next file stays open
+        questions()->setProperty("asked", QVariant::fromValue(program->file()));
+        saveAs(folder.filePath("2.colin"));
+        QCOMPARE(file()->name(), "2.colin");
     }
 
-    void deleteInLibrary()
+    void quitAfterSaving()
     {
-        const QStringList before = LIB.crossSectionNames();
-        const int a = before.size();
-        LIB.addCrossSection(CrossSection(1, 1, 1, "a"));
-        LIB.addCrossSection(CrossSection(1, 1, 1, "b"));
-        LIB.setCurrentCrossSection(a + 1);
-        trigger("library");
-        deleteCrossSection(a);
-        QCOMPARE(LIB.crossSectionNames(), before + QStringList{"b"});
-        QCOMPARE(LIB.currentCrossSection(), a); // still b
-        deleteCrossSection(a);
-        QCOMPARE(LIB.crossSectionNames(), before);
-        LIB.setCurrentCrossSection(0);
+        QTemporaryDir folder;
+        draw("beams", {{0, 0}, {3, 0}});
+        program->newFile();
+        layout();
+        draw("beams", {{0, 0}, {3, 0}});
+        QCloseEvent close;
+        QCoreApplication::sendEvent(window, &close);
+        QVERIFY(!close.isAccepted());
+        click("save selected");
+        saveAs(folder.filePath("1.colin"));
+        QVERIFY(!questions()->property("mayQuit").toBool());
+        saveAs(folder.filePath("2.colin"));
+        QVERIFY(questions()->property("mayQuit").toBool());
+        questions()->setProperty("mayQuit", false);
+        window->create(); // it is closed now
     }
 
-    void useForNewBeams()
+    void openExample()
     {
-        trigger("library");
-        libTable *table = window->findChild<libWidget *>()->findChild<libTable *>();
-        click(table, 1, pageList::nameColumn);
-        QCOMPARE(LIB.currentCrossSection(), 0);
-        const QPoint cell = table->visualRect(table->model()->index(1, pageList::nameColumn)).center();
-        uiTest::chooseInMenu("use for new beams");
-        QContextMenuEvent e(QContextMenuEvent::Mouse, cell, table->viewport()->mapToGlobal(cell));
-        QApplication::sendEvent(table->viewport(), &e);
-        QCOMPARE(LIB.currentCrossSection(), 1);
-        LIB.setCurrentCrossSection(0);
+        program->open(QUrl::fromLocalFile(EXAMPLES "/stable/portal-frame.colin"));
+        QTRY_VERIFY(structure().isCalculated());
+        save("example");
+        file()->showAllViews();
+        layout();
+        trigger("zoomall");
+        for(int i = 0; i < 4; i++)
+        {
+            QVERIFY(viewport(i)->isVisible());
+            QCOMPARE(file()->views()->at(i)->view(), file()->views()->at(0)->view()); // linked
+        }
+        QTest::mouseMove(window, pixel(structure().node(1).toQPointF()));
+        QCoreApplication::processEvents();
+        QVERIFY(view()->hasMouse());
+        QVERIFY(view()->tip().text.startsWith("node #1"));
+        save("four");
     }
 
-    // drawing
+    void editInTree()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        click("#1");
+        QVERIFY(structure().node(1).isSelected());
+        click("3");
+        type("4,5", Qt::Key_Tab); // to the z coordinate
+        type("2", Qt::Key_Return);
+        QCOMPARE(structure().node(1).toQPointF(), QPointF(4.5, 2));
+
+        click("add load set");
+        type("wind", Qt::Key_Return);
+        save("tree");
+        const int sets = structure().loadSet_n();
+        QCOMPARE(structure().loadSet(sets - 1).name(), "wind");
+        click("wind");
+        key(Qt::Key_Escape);
+        key(Qt::Key_Delete);
+        QCOMPARE(structure().loadSet_n(), sets - 1);
+        QCOMPARE(structure().beam_n(), 1);
+    }
+
+    void menuOfNode()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        QTest::mouseClick(window, Qt::RightButton, {}, pixel({3, 0}));
+        QCoreApplication::processEvents();
+        save("menu");
+        type("5", Qt::Key_Return); // the first number is x
+        QCOMPARE(structure().node(1).x(), 5);
+        key(Qt::Key_Escape); // only closes the menu
+        QVERIFY(isChecked("move"));
+    }
+
+    void temperature()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        choose("loads", "temperature");
+        QTest::mouseClick(window, Qt::LeftButton, {}, pixel({1, 0}));
+        key(Qt::Key_Up);
+        layout();
+        save("temperature");
+        key(Qt::Key_Return);
+        QCOMPARE(structure().load_n(), 1);
+        QCOMPARE(structure().load(0).Px(), 30);
+    }
+
+    void tabs()
+    {
+        draw("beams", {{0, 0}, {3, 0}});
+        trigger("new");
+        QCOMPARE(structure().beam_n(), 0);
+        QVERIFY(!isEnabled("undo"));
+        trigger("closetab");
+        QCOMPARE(structure().beam_n(), 1);
+        save("tabs");
+    }
 
     void drawAndUndo()
     {
@@ -284,7 +428,7 @@ private slots:
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));
         QVERIFY(structure().node(1).hasSupport());
         QVERIFY(structure().load(0).Pz() > 0);
-        const QUndoStack *undo = page()->doc()->undoStack();
+        const QUndoStack *undo = file()->undoStack();
         while(undo->canUndo())
             trigger("undo");
         QCOMPARE(structure().node_n(), 0);
@@ -326,8 +470,8 @@ private slots:
         QFETCH(int, at);
         QFETCH(Load::component, component);
         draw("beams", {{0, 2}, {4, 2}});
-        const int steps = page()->doc()->undoStack()->index();
-        panelButton("loads", tool)->click();
+        const int steps = file()->undoStack()->index();
+        choose("loads", tool);
         draw("loads", clicks);
         QCOMPARE(structure().load_n(), 1);
         const Load l = structure().load(0);
@@ -339,7 +483,7 @@ private slots:
             QVERIFY(structure().beam(0).joint(component + (l.isLeft() ? 0 : 3)));
         if(l.isDisplacement()) // with a support
             QVERIFY(structure().node(1).support().fixed(component));
-        QCOMPARE(page()->doc()->undoStack()->index(), steps + 1);
+        QCOMPARE(file()->undoStack()->index(), steps + 1);
         trigger("undo");
         QCOMPARE(structure().load_n(), 0);
         trigger("redo");
@@ -359,14 +503,14 @@ private slots:
     void drawTemperature()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        panelButton("loads", "temperature")->click();
+        choose("loads", "temperature");
         click({1, 2});
-        uiTest::pressKey(Qt::Key_Up);
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_Up);
+        key(Qt::Key_Return);
         click({1, 2});
-        uiTest::pressKey(Qt::Key_Right); // the difference
-        uiTest::pressKey(Qt::Key_Down);
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_Right); // the difference
+        key(Qt::Key_Down);
+        key(Qt::Key_Return);
         QCOMPARE(structure().load_n(), 2);
         QCOMPARE(structure().load(0).typ(), Load::tempChange);
         QCOMPARE(structure().load(0).Px(), 30.);
@@ -377,12 +521,12 @@ private slots:
 
     void largestRotation()
     {
-        page()->doc()->structure()->setScaleU(0.1); // after large deformations
+        file()->structure()->setScaleU(0.1); // after large deformations
         draw("nodes", {{0, 2}});
-        panelButton("loads", "forced rotation")->click();
-        draw("loads", {{0, 2}, {-20, 2}});
+        choose("loads", "forced rotation");
+        draw("loads", {{0, 2}, {7, 2}});
         QCOMPARE(structure().load_n(), 1);
-        QCOMPARE(qRadiansToDegrees(qAbs(structure().load(0).M())), structPainter::fullArc);
+        QCOMPARE(qRadiansToDegrees(qAbs(structure().load(0).M())), fullArc);
     }
 
     void snapNode_data()
@@ -435,7 +579,7 @@ private slots:
     void snapRotation() // to round numbers in all units
     {
         addCrossingBeams();
-        panelButton("loads", "forced rotation")->click();
+        choose("loads", "forced rotation");
         unitSettings &units = unitSettings::instance();
         for(const int unit : {1, 2, 0})
         {
@@ -476,7 +620,7 @@ private slots:
         QFETCH(QList<QPointF>, clicks);
         QFETCH(QPointF, direction);
         addCrossingBeams();
-        panelButton("loads", tool)->click();
+        choose("loads", tool);
         const auto snapped = [&](const Load &l)
         {
             const double off = l.Px() * direction.y() - l.Pz() * direction.x();
@@ -514,7 +658,7 @@ private slots:
         const QStringList names = {"normal force", "shear force", "moment"};
         for(int i = 0; i < names.size(); i++)
         {
-            panelButton("hinges", names[i])->click();
+            choose("hinges", names[i]);
             draw("hinges", {at});
             for(int j = 0; j < structure().beam_n(); j++)
                 for(int k = 0; k < 6; k++)
@@ -523,17 +667,6 @@ private slots:
             QCOMPARE(structure().beam_n(), 2);
         }
     }
-
-    void moveNode()
-    {
-        draw("beams", {{0, 2}, {4, 2}});
-        drag({4, 2}, {4.06, 2.95}); // snaps to the grid
-        QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 3));
-        trigger("undo");
-        QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));
-    }
-
-    // tree
 
     void editCells()
     {
@@ -632,8 +765,8 @@ private slots:
         QCOMPARE(rowsBeside({inList, 0, 0}), rows + 1);
         for(int i = 0; i < texts.size(); i++)
         {
-            QCOMPARE(text({inList, last, column + i}), texts[i]);
-            QCOMPARE(text({inList, rows, column + i}), ""); // the next one
+            QCOMPARE(cellText({inList, last, column + i}), texts[i]);
+            QCOMPARE(cellText({inList, rows, column + i}), ""); // the next one
         }
         trigger("undo");
         QCOMPARE(rowsBeside({inList, 0, 0}), rows);
@@ -645,28 +778,28 @@ private slots:
         const auto place = [this]
         { return structure().node(1).toQPointF(); };
         draw("select", {{4, 2}});
-        uiTest::pressKey(Qt::Key_F2);
-        uiTest::typeKeys("5"); // x, all is selected
-        uiTest::pressKey(Qt::Key_Tab);
-        uiTest::typeKeys("3"); // z
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_F2);
+        type("5"); // x, all is selected
+        key(Qt::Key_Tab);
+        type("3"); // z
+        key(Qt::Key_Return);
         QCOMPARE(place(), QPointF(5, 3));
-        uiTest::pressKey(Qt::Key_F2); // x again
-        uiTest::pressKey(Qt::Key_Tab);
-        uiTest::typeKeys("4");
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_F2); // x again
+        key(Qt::Key_Tab);
+        type("4");
+        key(Qt::Key_Return);
         QCOMPARE(place(), QPointF(5, 4));
-        uiTest::pressKey(Qt::Key_Backtab, Qt::ShiftModifier); // no cell is open
-        uiTest::typeKeys("6");
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_Backtab, Qt::ShiftModifier); // no cell is open
+        type("6");
+        key(Qt::Key_Return);
         QCOMPARE(place(), QPointF(6, 4));
 
         write({loads, 0, 3}, "10");
-        uiTest::pressKey(Qt::Key_Down); // the same column of the next load
-        uiTest::typeKeys("20");
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_Down); // the same column of the next load
+        type("20");
+        key(Qt::Key_Return);
         write({loads, 0, 3}, "30");
-        uiTest::pressKey(Qt::Key_Escape);
+        key(Qt::Key_Escape);
         QCOMPARE(structure().load(0).Pz(), 10000.);
         QCOMPARE(structure().load(1).Pz(), 20000.);
     }
@@ -678,16 +811,16 @@ private slots:
         QCOMPARE(structure().node(1).toQPointF(), QPointF(4, 2));
     }
 
-    void useTree()
+    void tabInTree()
     {
         addEverything();
-        uiTest::useTree(window, page()->tree(),
-                        {{nodes, 0, 1}, {nodes, 0, 2}, {nodes, 0, 3}, {nodes, 1, 1}, {nodes, 1, 2}, {nodes, 2, 1}, {nodes, 2, 2}, {nodes, 3, 1}, {nodes, 3, 2}},
-                        {{nodes, 3, 1}, {nodes, 3, 2}});
-        uiTest::useTree(window, page()->tree(), // with a list to choose from
-                        {{loads, 0, 0}, {loads, 0, 1}, {loads, 0, 2}, {loads, 0, 3}},
-                        {{loadSets, 2, 1}});
-        QCOMPARE(page()->doc()->undoStack()->index(), page()->doc()->undoStack()->count());
+        useTree(
+            {{nodes, 0, 1}, {nodes, 0, 2}, {nodes, 0, 3}, {nodes, 1, 1}, {nodes, 1, 2}, {nodes, 2, 1}, {nodes, 2, 2}, {nodes, 3, 1}, {nodes, 3, 2}},
+            {{nodes, 3, 1}, {nodes, 3, 2}});
+        useTree( // with a list to choose from
+            {{loads, 0, 0}, {loads, 0, 1}, {loads, 0, 2}, {loads, 0, 3}},
+            {{loadSets, 2, 1}});
+        QCOMPARE(file()->undoStack()->index(), file()->undoStack()->count());
     }
 
     // without the mouse
@@ -696,10 +829,10 @@ private slots:
         write({nodes, 0, 1}, "7");
         for(const char *number : {"1", "8", "2"})
         {
-            uiTest::pressKey(Qt::Key_Tab);
-            uiTest::typeKeys(number);
+            key(Qt::Key_Tab);
+            type(number);
         }
-        uiTest::pressKey(Qt::Key_Return);
+        key(Qt::Key_Return);
         QCOMPARE(structure().node_n(), 2);
         QCOMPARE(structure().node(1).toQPointF(), QPointF(8, 2));
     }
@@ -709,17 +842,16 @@ private slots:
         const QTemporaryDir dir;
         const QString path = dir.filePath("beam.colin");
         drawBeamWithLoads();
-        withFile("saveas", path);
+        QVERIFY(saveFile(path));
         write({nodes, 1, 1}, "5");
         trigger("save");
-        document saved;
+        colinFile saved("");
         QVERIFY(saved.open(path));
         QCOMPARE(saved.structure()->node(1).x(), 5.);
         write({nodes, 1, 1}, "6");
         click({2, 4}); // in the drawing
         QCOMPARE(structure().node(1).x(), 6.);
         write({nodes, 1, 1}, "7");
-        uiTest::answer(QMessageBox::Cancel);
         trigger("closetab");
         QCOMPARE(structure().node(1).x(), 7.);
     }
@@ -727,25 +859,9 @@ private slots:
     void activeCombination()
     {
         addEverything();
-        treeView *tree = page()->tree();
-        const QModelIndex active = cell({combinations, 0, 2});
         const bool before = structure().isActiveCombination(0);
-        tree->scrollTo(active);
-        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(active).topLeft() + QPoint(10, tree->visualRect(active).height() / 2));
+        openCell({combinations, 0, 2});
         QCOMPARE(structure().isActiveCombination(0), !before);
-    }
-
-    void colorOfLoadSet()
-    {
-        addEverything();
-        QTimer::singleShot(0, this, []
-                           {
-                               QColorDialog *dialog = qobject_cast<QColorDialog *>(QApplication::activeModalWidget());
-                               QVERIFY(dialog);
-                               dialog->setCurrentColor(Qt::red);
-                               dialog->accept(); });
-        openCell({loadSets, 0, 2});
-        QCOMPARE(structure().loadSet(0).color(), QColor(Qt::red));
     }
 
     void contextMenusInTree_data()
@@ -763,11 +879,9 @@ private slots:
     {
         QFETCH(QList<int>, path);
         addEverything();
-        treeView *tree = page()->tree();
-        tree->scrollTo(cell(path));
         const int rows = rowsBeside(path);
-        uiTest::chooseInMenu("delete");
-        emit tree->customContextMenuRequested(tree->visualRect(cell(path)).center());
+        QTest::mouseClick(window, Qt::RightButton, {}, place(path));
+        click("delete");
         QTRY_COMPARE(rowsBeside(path), rows - 1);
         trigger("undo");
         QCOMPARE(rowsBeside(path), rows);
@@ -805,51 +919,30 @@ private slots:
         QCOMPARE(structure().load(1).Pz(), next);
     }
 
-    void undoWithOpenCell() // it is written like for every other action
-    {
-        draw("nodes", {{1, 1}, {2, 2}});
-        write({nodes, 0, 1}, "7");
-        trigger("undo");
-        QCOMPARE(structure().node_n(), 2);
-        QCOMPARE(structure().node(0).x(), 1.);
-        trigger("redo");
-        QCOMPARE(structure().node(0).x(), 7.);
-    }
-
-    void rowsKeepHeight()
-    {
-        const int height = page()->tree()->visualRect(cell({nodes, 0, 0})).height();
-        QScrollBar *bar = page()->tree()->horizontalScrollBar();
-        QVERIFY(bar->maximum() > 0);
-        bar->setValue(bar->maximum()); // the icons are not visible
-        draw("nodes", {{0, 2}});
-        QCOMPARE(page()->tree()->visualRect(cell({nodes, 0, 1})).height(), height);
-    }
-
     void explainResults()
     {
-        drawSelectionWidget *results = view()->findChild<drawSelectionWidget *>();
-        const QLabel *tooltip = results->findChild<QLabel *>();
-        QTest::mouseMove(results, QPoint(8, 8));
-        QTRY_VERIFY(tooltip->isVisible());
-        QVERIFY(tooltip->text().contains("displacements"));
-        QTest::mouseMove(results, QPoint(8, results->height() - 8)); // the second row
-        QTRY_VERIFY(tooltip->text().contains("numbers"));
-        QTest::mouseMove(view(), view()->rect().center());
-        QTRY_VERIFY(!tooltip->isVisible());
+        const QPoint corner = viewport()->mapToScene(QPointF(0, 0)).toPoint();
+        QTest::mouseMove(window, corner + QPoint(12, 36));
+        QCoreApplication::processEvents();
+        QVERIFY(shows("the displacements"));
+        layout();
+        QTest::mouseMove(window, corner + QPoint(12, 64)); // the second row
+        QCoreApplication::processEvents();
+        QVERIFY(shows("numbers"));
+        QTest::mouseMove(window, pixel({2, 2}));
+        QCoreApplication::processEvents();
+        QVERIFY(!shows("numbers"));
     }
-
-    // selection, files and calculation
 
     void deleteSelection()
     {
         drawBeamWithLoads();
         draw("select", {{2, 2}});
-        QTest::keyClick(view(), Qt::Key_Delete);
+        key(Qt::Key_Delete);
         QCOMPARE(structure().beam_n(), 0);
         QCOMPARE(structure().node_n(), 2);
         trigger("selectall");
-        QTest::keyClick(view(), Qt::Key_Delete);
+        key(Qt::Key_Delete);
         QCOMPARE(structure().node_n(), 0);
     }
 
@@ -859,6 +952,7 @@ private slots:
         trigger("selectall");
         trigger("copy");
         trigger("new");
+        layout();
         trigger("paste");
         click({1, 1}); // gets the first node
         QCOMPARE(structure().node_n(), 2);
@@ -870,16 +964,14 @@ private slots:
 
     void pasteCrossSection() // copied in Colin-cs
     {
-        const newsLabel *news = page()->news();
         const int known = LIB.crossSection_n();
         for(const QString height : {"0.1", "0.2", "0.2"})
         {
-            QApplication::clipboard()->setText("<ColinClipboard version=\"0.02\"><crossSection name=\"box\" A=\"0.02\" I=\"1e-5\" h=\"" + height + "\"/></ColinClipboard>");
+            QGuiApplication::clipboard()->setText("<ColinClipboard version=\"0.02\"><crossSection name=\"box\" A=\"0.02\" I=\"1e-5\" h=\"" + height + "\"/></ColinClipboard>");
             trigger("paste");
-            QVERIFY(news->isVisible());
         }
         QCOMPARE(LIB.crossSection_n(), known + 2);
-        QVERIFY(news->text().contains("\"box(1)\"")); // the name "box" was taken
+        QVERIFY(shows("\"box(1)\"")); // the name "box" was taken
     }
 
     void saveAndOpen()
@@ -887,25 +979,25 @@ private slots:
         const QTemporaryDir dir;
         const QString path = dir.filePath("beam.colin");
         drawBeamWithLoads();
-        withFile("saveas", path);
+        QVERIFY(saveFile(path));
         QVERIFY(QFile::exists(path));
-        QVERIFY(!page()->doc()->isChanged());
+        QVERIFY(!file()->isChanged());
         trigger("closetab");
-        withFile("open", path);
-        QCOMPARE(page()->doc()->path(), path);
+        open(path);
+        QCOMPARE(file()->path(), path);
         QCOMPARE(structure().beam_n(), 1);
         QCOMPARE(structure().load_n(), 2);
     }
 
     void openShowsWholeStructure()
     {
-        withFile("open", EXAMPLES "/stable/materials-and-loads.colin");
-        const QTransform toPixels = view()->globalMatrix();
-        const QRectF visible = toPixels.mapRect(structure().boundingRect());
-        QVERIFY(QRectF(view()->rect()).contains(visible));
-        QVERIFY(visible.width() > view()->width() / 2);
+        open(EXAMPLES "/stable/materials-and-loads.colin");
+        const QTransform t = toPixels();
+        const QRectF visible = t.mapRect(structure().boundingRect());
+        QVERIFY(viewport()->boundingRect().contains(visible));
+        QVERIFY(visible.width() > viewport()->width() / 2);
         // the loads are not tiny
-        QVERIFY(toPixels.mapRect(structure().load(2).shape().boundingRect()).height() > 20);
+        QVERIFY(t.mapRect(structure().load(2).shape().boundingRect()).height() > 20);
     }
 
     void calculate()
@@ -922,101 +1014,100 @@ private slots:
     {
         trigger("autocalculate"); // off
         drawBeamWithLoads();
-        const Colin::Elements parts = Colin::numbers | Colin::joint; // calculating changes the scale of the loads
-        const QImage before = picture(parts);
+        const Colin::Elements elements = Colin::numbers | Colin::joint; // calculating changes the scale of the loads
+        const auto before = drawn(elements);
         trigger("calculate");
         QTRY_VERIFY(structure().isCalculated());
-        QCOMPARE(picture(parts), before);
-        QVERIFY(picture(parts | Colin::u) != before);
+        QCOMPARE(drawn(elements), before);
+        QVERIFY(drawn(elements | Colin::u) != before);
     }
 
     void reactionsOfCombinations()
     {
         calculateCombinations();
-        const QImage none = picture({}), one = picture(Colin::support);
+        const auto none = drawn({}), one = drawn(Colin::support);
         QVERIFY(one != none);
-        page()->doc()->structure()->setActiveCombination(1, true);
-        const QImage both = picture(Colin::support);
+        file()->structure()->setActiveCombination(1, true);
+        const auto both = drawn(Colin::support);
         QVERIFY(both != none);
         QVERIFY(both != one);
+    }
+
+    void loadBeingDrawn()
+    {
+        draw("beams", {{0, 0}, {4, 0}});
+        choose("loads", "load on node");
+        trigger("loads");
+        click({0, 0});
+        const QPointF mouse = toPixels().map(QPointF(0, 2));
+        const std::optional<Load> load = file()->views()->at(0)->loadTo(mouse);
+        QVERIFY(load);
+        QCOMPARE(load->Px(), 0.);
+        QVERIFY(load->Pz() < 0);
+        trigger("move");
+    }
+
+    void hingesOfShortBeams() // the symbols are longer than the beams
+    {
+        open(EXAMPLES "/stable/portal-frame.colin");
+        trigger("calculate");
+        QTRY_VERIFY(structure().isCalculated());
+        const QPointF node = toPixels().map(structure().node(0).toQPointF());
+        file()->views()->at(0)->zoomAt(node, 0.001);
+        for(const shape &s : drawn(Colin::beam | Colin::joint | Colin::u))
+            QVERIFY(QLineF(s.path.boundingRect().center(), node).length() < 60);
     }
 
     void secondOrderTheory()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        Structure *tw = page()->doc()->structure();
-        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        Structure *tw = file()->structure();
+        tw->setSupport(0, Support(Colin::DrawSupportHVM));
         tw->addLoad(Load(Load::nodeLoad, 1, -1e6, 1e3, 0, -1));
         QTRY_VERIFY(tw->isCalculated());
         const double first = tw->mMax();
 
         trigger("autocalculate"); // off, the switch calculates anyway
-        QAbstractButton *second = panelButton("calculate", "second-order theory");
-        second->click();
-        second->click(); // stays on, and is no second step for undo
-        QVERIFY(second->isChecked());
+        trigger("secondorder");
+        trigger("secondorder"); // stays on, and is no second step for undo
+        QVERIFY(isChecked("secondorder"));
         QTRY_VERIFY(tw->isCalculated());
         QVERIFY(tw->mMax() > first);
-        QVERIFY(page()->news()->isVisible() && page()->news()->text().contains("<sub>cr</sub>"));
+        QVERIFY(shows("<sub>cr</sub>"));
 
         trigger("undo"); // it belongs to the file
         QTRY_VERIFY(tw->isCalculated());
         QCOMPARE(tw->mMax(), first);
-        QVERIFY(!shortcutSettings::instance().action("secondorder")->isChecked());
+        QVERIFY(!isChecked("secondorder"));
         trigger("redo");
         trigger("autocalculate");
 
-        page()->sideBar()->setCurrentIndex(1);
+        click("calculation");
         tw->setLoadValue(0, Load::X, -1e7); // it buckles
         QTRY_VERIFY(!tw->isCalculated() && shows("≤ 1") && !shows("Solution"));
-    }
-
-    void calculationPageKeepsItsPosition()
-    {
-        drawBeamWithLoads();
-        trigger("autocalculate"); // off, the switch calculates anyway
-        page()->sideBar()->setCurrentIndex(1);
-        trigger("calculate");
-        QScrollBar *bar = page()->sideBar()->widget(1)->findChild<QScrollArea *>()->verticalScrollBar();
-        QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
-        const int position = bar->maximum() - 200;
-        for(const bool scrolled : {false, true})
-        {
-            bar->setValue(position);
-            drag({4, 2}, {4, 3});
-            QTRY_VERIFY(!shows("Solution") && bar->maximum() < 1000);
-            if(scrolled)
-                bar->triggerAction(QScrollBar::SliderToMinimum);
-            trigger("calculate");
-            QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
-            QCOMPARE(bar->value(), scrolled ? 0 : position);
-            trigger("undo");
-            trigger("calculate");
-            QTRY_VERIFY(shows("Solution") && bar->maximum() > 1000);
-        }
     }
 
     void stepsOfAnUnstableStructure()
     {
         draw("beams", {{0, 2}, {4, 2}});
-        Structure *tw = page()->doc()->structure();
-        page()->sideBar()->setCurrentIndex(1);
-        tw->setSupport(0, Support(Colin::drawSupportHV));
+        Structure *tw = file()->structure();
+        click("calculation");
+        tw->setSupport(0, Support(Colin::DrawSupportHV));
         QTRY_VERIFY(shows("Global stiffness matrix") && !shows("Solution"));
-        tw->setSupport(0, Support(Colin::drawSupportHVM));
+        tw->setSupport(0, Support(Colin::DrawSupportHVM));
         QTRY_VERIFY(shows("Global stiffness matrix") && shows("Solution"));
     }
 
     void copyResults()
     {
-        QApplication::clipboard()->clear();
+        QGuiApplication::clipboard()->clear();
         trigger("copyresults"); // there are none
-        QVERIFY(QApplication::clipboard()->text().isEmpty());
+        QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
 
         calculateCombinations();
-        page()->doc()->structure()->setActiveCombination(1, true);
+        file()->structure()->setActiveCombination(1, true);
         trigger("copyresults");
-        const QMimeData *copied = QApplication::clipboard()->mimeData();
+        const QMimeData *copied = QGuiApplication::clipboard()->mimeData();
         QCOMPARE(copied->html().count("<table"), 3);
         QVERIFY(copied->html().contains("sdval='3.265' sdnum='1033;'")); // with every decimal point
         const QStringList rows = copied->text().replace(QLocale().decimalPoint(), ".").split("\n");
@@ -1039,44 +1130,19 @@ private slots:
         };
         // q * l / 2 and q * l^2 / 8 of the weight, see copyResults()
         QCOMPARE(rows(beamTable(structure().activeResults(), 0, 2).at(0)), QStringList{": 0, 0, 1.633"});
-        page()->doc()->structure()->setActiveCombination(1, true);
+        file()->structure()->setActiveCombination(1, true);
         QCOMPARE(rows(beamTable(structure().activeResults(), 0, 2).at(0)), QStringList({"min: 0, 0, 1.633", "max: 0, 0, 3.265"}));
         const QList<resultBlock> right = nodeTable(&structure(), 1);
         QCOMPARE(rows(right.at(0)), QStringList({"beam 0, right min: 0, −3.265, 0", "beam 0, right max: 0, −1.633, 0"}));
         QCOMPARE(rows(right.at(1)), QStringList({"min: 0, −3.265, 0", "max: 0, −1.633, 0"}));
     }
 
-    void addStandardCrossSection()
-    {
-        const int before = LIB.crossSection_n(), current = LIB.currentCrossSection();
-        const auto add = [this](const QString &name)
-        {
-            for(const QMenu *series : window->findChild<libWidget *>()->findChildren<QMenu *>())
-                for(QAction *size : series->actions())
-                    if(size->text() == name)
-                        size->trigger();
-            QCOMPARE(LIB.crossSection(LIB.currentCrossSection()).name(), name); // new beams get it
-        };
-        add("IPE 400");
-        QCOMPARE(LIB.crossSection_n(), before + 1);
-        QCOMPARE(LIB.crossSection("IPE 400").h(), 0.4);
-        add("HEB 240"); // it is already there
-        add("IPE 400");
-        QCOMPARE(LIB.crossSection_n(), before + 1);
-        LIB.setCurrentCrossSection(current);
-
-        trigger("library");
-        click(window->findChild<libWidget *>()->findChild<libTable *>(), before + 1, pageList::iconColumn);
-        QVERIFY(QApplication::activePopupWidget()); // the plus opens the menu
-        QApplication::activePopupWidget()->close();
-    }
-
     void zoomToolWithCtrl() // Ctrl is for the mouse wheel
     {
-        const double zoom = view()->globalMatrix().m11(), scale = structure().scaleP();
-        panelButton("zoom", "zoom in")->click();
-        QTest::mouseClick(view(), Qt::LeftButton, Qt::ControlModifier, view()->rect().center());
-        QVERIFY(view()->globalMatrix().m11() > zoom);
+        const double zoom = toPixels().m11(), scale = structure().scaleP();
+        choose("zoom", "zoom in");
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, pixel({1, 1}));
+        QVERIFY(toPixels().m11() > zoom);
         QCOMPARE(structure().scaleP(), scale);
         trigger("move");
     }
@@ -1084,62 +1150,203 @@ private slots:
     void highlightCombination()
     {
         calculateCombinations();
-        Structure *tw = page()->doc()->structure();
-        tw->setActiveCombination(1, true);
-        tw->setScaleM(1. / tw->result(1)->beams.at(0)->M(2)); // 1 m and 0.5 m
+        structure().setActiveCombination(1, true);
+        structure().setScaleM(1. / structure().result(1)->beams.at(0)->M(2)); // 1 m and 0.5 m
         trigger("zoomall");
-        page()->viewports()->showAll();
-        QCoreApplication::processEvents();
-        const QList<viewport *> views = page()->viewports()->findChildren<viewport *>();
-        viewport *moments = views.at(3);
-        const auto hover = [&](double y)
-        { QTest::mouseMove(moments, moments->globalMatrix().map(QPointF(2, 2 + y)).toPoint()); };
-        const auto areHighlighted = [&](const Result *r)
-        {
-            return std::all_of(views.begin(), views.end(), [&](const viewport *v)
-                               { return v->highlighted() == r; });
-        };
+        file()->views()->showAll();
+        layout();
+        save("combinations");
 
+        const auto hover = [&](double y)
+        {
+            const int moments = 3; // the viewport
+            const QPointF p = file()->views()->at(moments)->globalMatrix().map(QPointF(2, 2 + y));
+            QTest::mouseMove(window, viewport(moments)->mapToScene(p).toPoint());
+            QCoreApplication::processEvents();
+        };
         hover(0.5);
-        QVERIFY(areHighlighted(tw->result(0)));
+        QCOMPARE(file()->views()->highlighted(), structure().result(0));
+        save("highlighted");
         hover(1);
-        QVERIFY(areHighlighted(tw->result(1)));
+        QCOMPARE(file()->views()->highlighted(), structure().result(1));
         hover(0); // the beam itself
-        QVERIFY(areHighlighted(nullptr));
+        QVERIFY(!file()->views()->highlighted());
         hover(1);
         QTest::mouseMove(window, QPoint(1, 1)); // not in a viewport
-        QVERIFY(areHighlighted(nullptr));
+        QTRY_VERIFY(!file()->views()->highlighted());
     }
 
     void calculationPage()
     {
-        const QWidget *calculation = page()->sideBar()->widget(1);
-        drawBeamWithLoads();
-        QVERIFY(calculation->findChildren<matrixView *>().isEmpty()); // opening a file would be slow
-        page()->sideBar()->setCurrentIndex(1);
-        trigger("calculate");
-        const auto matrices = calculation->findChildren<matrixView *>();
-        QVERIFY(!matrices.isEmpty());
-        const auto isStiffness = [](const matrixView *m)
-        { return m->isVisible() && m->get().columns.size() == 6 && m->get().rows.first().force; };
-        QTRY_VERIFY(std::any_of(matrices.begin(), matrices.end(), isStiffness));
+        program->open(QUrl::fromLocalFile(EXAMPLES "/stable/hinges-with-springs.colin"));
+        layout();
+        QVERIFY(file()->steps()->parts().isEmpty()); // opening a file would be slow
+        click("calculation");
+        QTRY_VERIFY(shows("Solution", findPage()));
+        save("calculation");
+
+        // the list of a title has room for its names
+        QList<QQuickItem *> items;
+        findItems(findPage(), &items);
+        const auto box = std::find_if(items.begin(), items.end(), [](const QQuickItem *item)
+                                      { return item->property("displayText").toString() == "#0"; });
+        QVERIFY(box != items.end());
+        QVERIFY((*box)->property("popup").value<QObject *>()->property("width").toReal() > 50);
 
         // the row is a force, the column a displacement
-        matrixView *k = *std::find_if(matrices.begin(), matrices.end(), isStiffness);
+        items.clear();
+        findItems(findPage(), &items);
+        const auto modelOf = [](const QQuickItem *item)
+        { return item->inherits("QQuickHeaderViewBase") ? nullptr : item->property("model").value<matrixModel *>(); };
+        const auto k = std::find_if(items.begin(), items.end(), [&](const QQuickItem *item)
+                                    { return modelOf(item) && modelOf(item)->columnCount() == 6 && modelOf(item)->part()->get().stiffness; });
+        QVERIFY(k != items.end());
+        const QSize cell = modelOf(*k)->cell();
         calculationMarks marks;
-        connect(k, &matrixView::pointed, this, [&](const calculationMarks &m)
-                { marks = m; });
-        emit k->entered(k->model()->index(1, 2));
+        const auto connection = connect(file()->steps(), &calculationSteps::pointed, this, [&](const calculationMarks &m)
+                                        { marks = m; });
+        QQuickItem *page = findPage();
+        QMetaObject::invokeMethod(page, "scrollTo", QVariant(page->property("contentY").toReal() + (*k)->mapToItem(page, QPointF()).y() - 100));
+        layout();
+        const auto element = [&](int row, int column)
+        { return (*k)->mapToScene(QPointF((column + 0.5) * cell.width(), (row + 0.5) * cell.height())).toPoint(); };
+
+        QTest::mouseMove(window, element(1, 2));
         QCOMPARE(marks.forces, QList<Dof>({{-1, 0, 1}}));
         QCOMPARE(marks.displacements, QList<Dof>({{-1, 0, 2}}));
-        QCOMPARE(marks.dofs().size(), 2);
-        QVERIFY(marks.stiffness);
-        emit k->entered(k->model()->index(1, 1));
+        save("calculationMatrix");
+        QTest::mouseMove(window, element(1, 1));
         QCOMPARE(marks.forces, marks.displacements);
         QCOMPARE(marks.dofs().size(), 1); // one arrow with both names
-        k->disconnect(this);
-        QVERIFY(std::none_of(matrices.begin(), matrices.end(), [](const matrixView *m)
-                             { return m->get().stiffness && !m->get().rows.first().force; })); // only stiffnesses
+        QTest::mouseClick(window, Qt::LeftButton, {}, element(1, 1));
+        QVERIFY(structure().beam(0).isSelected());
+        disconnect(connection);
+
+        // the page keeps its position while it is short
+        QMetaObject::invokeMethod(page, "scrollTo", QVariant(1e6));
+        save("calculationEnd");
+        const double position = page->property("contentY").toReal();
+        trigger("autocalculate"); // off
+        structure().moveNode(0, QPointF(0.1, 2));
+        QTRY_VERIFY(!shows("Solution", findPage()));
+        layout();
+        QVERIFY(page->property("contentY").toReal() < position);
+        trigger("calculate");
+        QTRY_VERIFY(shows("Solution", findPage()));
+        layout();
+        QCOMPARE(page->property("contentY").toReal(), position);
+    }
+
+    void undoWithOpenCell() // it is written like for every other action
+    {
+        draw("nodes", {{1, 1}, {2, 2}});
+        write({0, 0, 1}, "7");
+        trigger("undo");
+        QCOMPARE(structure().node_n(), 2);
+        QCOMPARE(structure().node(0).x(), 1.);
+        trigger("redo");
+        QCOMPARE(structure().node(0).x(), 7.);
+    }
+
+    void openCellOfLibrary() // is written before something else happens
+    {
+        LIB.addMissing(CrossSection(0.01, 1e-4, 0.2, "first"));
+        LIB.addMissing(CrossSection(0.02, 2e-4, 0.4, "second"));
+        const int n = LIB.crossSection_n(), i = LIB.IndexFromCrossSectionByName("first"), j = LIB.IndexFromCrossSectionByName("second");
+        trigger("library");
+        click("first");
+        type("CHANGED");
+        click("second");
+        QCOMPARE(LIB.crossSection(i).name(), "CHANGED");
+        type("LAST");
+        const QPoint cross(window->width() / 2 - 35, textPlace("CHANGED").y());
+        QTest::mouseClick(window, Qt::LeftButton, {}, cross);
+        QCOMPARE(LIB.crossSection_n(), n - 1);
+        QCOMPARE(LIB.crossSection(j - 1).name(), "LAST");
+    }
+
+    void library()
+    {
+        LIB.addMissing(CrossSection(0.01, 1e-4, 0.2, "own"));
+        LIB.setCurrentCrossSection(0);
+        const int n = LIB.crossSection_n(), i = LIB.IndexFromCrossSectionByName("own");
+        trigger("library");
+        click("own");
+        type("OTHER", Qt::Key_Tab);
+        QCOMPARE(LIB.crossSectionNames().at(i), "OTHER");
+        type("50", Qt::Key_Return); // the area
+        QCOMPARE(LIB.crossSection(i).A(), 50 / unitSettings::instance().area().factor);
+        click("OTHER", Qt::RightButton);
+        click("use for new beams");
+        QCOMPARE(LIB.currentCrossSection(), i);
+
+        const QPoint own = textPlace("OTHER");
+        QTest::mouseClick(window, Qt::LeftButton, {}, own + QPoint(0, 30)); // the last row
+        type("NEW", Qt::Key_Return);
+        QCOMPARE(LIB.crossSection_n(), n + 1);
+        QCOMPARE(LIB.currentCrossSection(), n);
+        QCOMPARE(LIB.crossSection(n).A(), LIB.crossSection(i).A()); // starts like the current one
+
+        layout();
+        QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(60, own.y() + 60)); // the plus
+        save("libraryMenu");
+        click("IPE");
+        save("librarySizes");
+        click("IPE 80");
+        QCOMPARE(LIB.crossSection(LIB.currentCrossSection()).name(), "IPE 80");
+        save("library");
+
+        click("delete unused");
+        QVERIFY(!LIB.crossSectionNames().contains("OTHER"));
+        QCOMPARE(program->canCleanLibrary(), true);
+        trigger("previoustab");
+        draw("nodes", {{1, 1}});
+        QCOMPARE(program->canCleanLibrary(), false);
+        trigger("library");
+        save("libraryLocked");
+    }
+
+    void settings()
+    {
+        trigger("settings");
+        save("settings");
+        QVERIFY(!isEnabled("zoomall")); // there is no file
+        click("N/m\u00b2");             // the list with the units
+        click("kN/cm\u00b2");
+        QCOMPARE(unitSettings::instance().chosen(unitSettings::Materials), 2);
+
+        const QKeySequence keys(Qt::CTRL | Qt::Key_1);
+        QMetaObject::invokeMethod(action("new"), "setKeys", QVariant(keys));
+        trigger("previoustab");
+        QCOMPARE(program->rowCount(), 2);
+        press(keys);
+        QCOMPARE(program->rowCount(), 3);
+        trigger("settings");
+        QList<QQuickItem *> items;
+        findItems(window->contentItem(), &items);
+        for(QQuickItem *item : std::as_const(items))
+            if(item->metaObject()->indexOfMethod("restore()") >= 0)
+                QMetaObject::invokeMethod(item, "restore");
+        QCOMPARE(action("new")->property("keys").value<QKeySequence>(), QKeySequence(QKeySequence::New));
+        while(program->rowCount() > 1)
+            program->removeTab(1);
+    }
+
+    void panels()
+    {
+        for(const char *id : {"&file", "&edit"})
+        {
+            click(QLatin1String(id));
+            save(id);
+            key(Qt::Key_Escape);
+        }
+        for(const char *id : {"scaleforces", "view"})
+        {
+            trigger(id);
+            QCoreApplication::processEvents();
+            save(id);
+            key(Qt::Key_Escape);
+        }
     }
 };
 

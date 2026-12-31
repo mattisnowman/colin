@@ -38,6 +38,18 @@ namespace
 
         double middle() const { return (left + right) / 2; }
         double height() const { return above.y(middle()) - below.y(middle()); }
+        QPolygonF outline() const
+        {
+            QPolygonF all;
+            const int steps = 64;
+            for(int n = 0; n <= steps; n++)
+            {
+                const double x = middle() - (right - left) / 2 * std::cos(M_PI * n / steps); // the same angles on a half circle
+                all.append(QPointF(x, above.y(x)));
+                all.prepend(QPointF(x, below.y(x)));
+            }
+            return all;
+        }
     };
 } // namespace
 
@@ -168,16 +180,32 @@ QList<mistake> findMistakes(const section &drawn)
             if(s.parts[i].isHole() == (c.count < 0))
                 m.parts.append(i);
         std::sort(m.parts.begin(), m.parts.end());
-        const int steps = 16;
-        for(int n = 0; n <= steps; n++)
-        {
-            const double x = c.left + (c.right - c.left) * n / steps;
-            m.outline.append(QPointF(x, c.above.y(x)));
-            m.outline.prepend(QPointF(x, c.below.y(x)));
-        }
+        m.outline = c.outline();
         mistakes.append(m);
     }
     return mistakes;
+}
+
+int seenPart(const QList<part> &all, const QList<int> &there)
+{
+    int count = 0, seen = -1;
+    for(const int i : there)
+    {
+        count += all[i].sign();
+        if(!all[i].isHole() && (seen < 0 || std::pair(all[i].area(), i) < std::pair(all[seen].area(), seen)))
+            seen = i;
+    }
+    return count == 0 ? -1 : seen;
+}
+
+QList<visiblePiece> visiblePieces(const section &drawn)
+{
+    const section s = drawn.whole();
+    QList<visiblePiece> pieces;
+    for(const cell &c : cellsOf(s))
+        if(const int seen = seenPart(s.parts, c.parts); seen >= 0)
+            pieces.append({seen, c.outline()});
+    return pieces;
 }
 
 QList<QList<int>> findPieces(const section &drawn)
@@ -214,18 +242,12 @@ QList<QList<int>> findPieces(const section &drawn)
         double area = 0;
         QList<int> parts;
     };
-    QList<double> areas;
-    for(const part &p : s.parts)
-        areas.append(p.area());
     QMap<int, piece> pieces;
     for(int i = 0; i < cells.size(); i++)
     {
         piece &p = pieces[first[i]];
         p.area += (cells[i].right - cells[i].left) * cells[i].height();
-        int seen = -1; // the smallest area, a larger one can be below a hole
-        for(const int k : cells[i].parts)
-            if(!s.parts[k].isHole() && (seen < 0 || areas[k] < areas[seen]))
-                seen = k;
+        const int seen = seenPart(s.parts, cells[i].parts);
         if(!p.parts.contains(seen))
             p.parts.append(seen);
     }

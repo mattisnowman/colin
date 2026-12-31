@@ -208,16 +208,8 @@ public:
     int nearestLoad(const QPointF &p, const double &maxabs) const;
 
     // everything in a script is one undo step
-    void beginScript(const QString &s)
-    {
-        undo->beginMacro(s);
-        emit scriptBegan();
-    }
-    void endScript()
-    {
-        undo->endMacro();
-        emit scriptEnded();
-    }
+    void beginScript(const QString &s) { undo->beginMacro(s); }
+    void endScript() { undo->endMacro(); }
 
     void mergeWith(Structure *tw, QPointF dp = QPointF());
 
@@ -327,9 +319,6 @@ signals:
     void changedActiveCombination();
     void changedCurrentLoadSet();
     void changedSecondOrder();
-
-    void scriptBegan(); // it can contain others
-    void scriptEnded();
 
     // signals for viewport and scalePanel
     void changedScale();

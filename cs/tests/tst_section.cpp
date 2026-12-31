@@ -7,7 +7,7 @@
 
 #include "corners.h"
 #include "coverage.h"
-#include "document.h"
+#include "editedsection.h"
 #include "report.h"
 
 static bool near(double a, double b, double tolerance = 1e-9)
@@ -812,26 +812,28 @@ void tst_section::rotate()
 
 void tst_section::rotateSelection()
 {
-    document doc;
+    QUndoStack undo;
+    editedSection edited(&undo);
     const section L{{rect(0, 0, 4, 1), rect(0, 1, 1, 3), rect(0.2, 0.2, 0.5, 0.5, true)}};
-    doc.change(L, "a", {0, 1, 2});
+    edited.change(L, "a", {0, 1, 2});
     const areaValues before = L.values();
-    doc.rotateSelection(20);
-    const areaValues after = doc.current().values();
+    edited.rotateSelection(20);
+    const areaValues after = edited.current().values();
     QVERIFY(near(after.c.x(), before.c.x()) && near(after.c.y(), before.c.y())); // the centre stays
     QVERIFY(near(principal(after).I1, principal(before).I1));
-    QCOMPARE(doc.selection(), QList<int>({0, 1, 2}));
-    QVERIFY(findMistakes(doc.current()).isEmpty());
+    QCOMPARE(edited.selection(), QList<int>({0, 1, 2}));
+    QVERIFY(findMistakes(edited.current()).isEmpty());
 
-    document pasted; // the angle is also in the files
-    QVERIFY(pasted.paste(doc.selectionToText()));
-    QCOMPARE(pasted.current(), doc.current());
-    doc.undoStack()->undo();
-    QCOMPARE(doc.current(), L);
+    QUndoStack undoPasted;
+    editedSection pasted(&undoPasted); // the angle is also in the files
+    QVERIFY(pasted.paste(edited.selectionToText()));
+    QCOMPARE(pasted.current(), edited.current());
+    undo.undo();
+    QCOMPARE(edited.current(), L);
 
-    doc.select({2}); // a hole alone
-    doc.rotateSelection(90);
-    QCOMPARE(doc.current().parts[2].bounds(), QRectF(0.2, 0.2, 0.5, 0.5));
+    edited.select({2}); // a hole alone
+    edited.rotateSelection(90);
+    QCOMPARE(edited.current().parts[2].bounds(), QRectF(0.2, 0.2, 0.5, 0.5));
 }
 
 void tst_section::bounds()
@@ -894,72 +896,67 @@ void tst_section::symmetry()
     QCOMPARE(findCorners(roof).size(), 1);
 
     // belongs to the file and can be undone
-    document doc;
-    doc.change(h, "a");
-    QTemporaryDir folder;
-    QVERIFY(doc.save(folder.filePath("a.colin-cs")));
-    document opened;
-    QVERIFY(opened.open(folder.filePath("a.colin-cs")));
+    QUndoStack undo;
+    editedSection edited(&undo);
+    edited.change(h, "a");
+    editedSection opened(&undo);
+    QVERIFY(opened.read(edited.toText()));
     QVERIFY(opened.current() == h);
-    doc.undoStack()->undo();
-    QVERIFY(!doc.current().symmetricY);
+    undo.undo();
+    QVERIFY(!edited.current().symmetricY);
 }
 
 void tst_section::undo()
 {
-    document doc;
+    QUndoStack undo;
+    editedSection edited(&undo);
     const section one{{rect(0, 0, 1, 1)}}, two{{rect(0, 0, 1, 1), rect(1, 0, 1, 1)}};
-    doc.change(one, "a");
-    doc.change(two, "b", {1});
-    QCOMPARE(doc.selection(), QList<int>{1});
-    doc.switchHoles();
-    QVERIFY(doc.current().parts[1].isHole());
-    QCOMPARE(doc.selection(), QList<int>{1});
-    doc.deleteSelection();
-    QCOMPARE(doc.current(), one);
-    doc.undoStack()->undo();
-    doc.undoStack()->undo();
-    QCOMPARE(doc.current(), two);
-    doc.undoStack()->undo();
-    QCOMPARE(doc.current(), one);
+    edited.change(one, "a");
+    edited.change(two, "b", {1});
+    QCOMPARE(edited.selection(), QList<int>{1});
+    edited.switchHoles();
+    QVERIFY(edited.current().parts[1].isHole());
+    QCOMPARE(edited.selection(), QList<int>{1});
+    edited.deleteSelection();
+    QCOMPARE(edited.current(), one);
+    undo.undo();
+    undo.undo();
+    QCOMPARE(edited.current(), two);
+    undo.undo();
+    QCOMPARE(edited.current(), one);
 }
 
 void tst_section::files()
 {
-    QTemporaryDir dir;
-    const QString path = dir.filePath("a.colin-cs");
-    document doc;
+    QUndoStack undo;
+    editedSection edited(&undo);
     section s{{rect(0.1, 0.2, 1 / 3., 1), part::sector(true, {1, 1}, 2, 10, 60), polygon({{0, 0}, {1, 0}, {0, 1}})}};
-    doc.change(s, "a");
-    QVERIFY(doc.save(path));
-    QVERIFY(doc.undoStack()->isClean());
-    document other;
-    QVERIFY(other.open(path));
+    edited.change(s, "a");
+    editedSection other(&undo);
+    QVERIFY(other.read(edited.toText()));
     QCOMPARE(other.current(), s);
 
-    QFile broken(dir.filePath("broken"));
-    QVERIFY(broken.open(QIODevice::WriteOnly));
-    broken.write(R"({"colin-cs": 1, "parts": [{"type": "circle", "points": [[1, 1]]}]})");
-    broken.close();
-    QVERIFY(!other.open(broken.fileName()));
+    QVERIFY(!other.read(R"({"colin-cs": 1, "parts": [{"type": "circle", "points": [[1, 1]]}]})"));
     QCOMPARE(other.current(), s); // nothing is lost
 }
 
 void tst_section::clipboard()
 {
-    document doc;
-    doc.change(section{{rect(0, 0, 2, 1)}}, "a", {0});
-    QVERIFY(doc.paste(doc.selectionToText()));
-    QCOMPARE(doc.current().parts[1].bounds(), QRectF(2, 0, 2, 1));
-    QCOMPARE(doc.selection(), QList<int>{1});
-    QVERIFY(!doc.paste("something else"));
+    QUndoStack undo;
+    editedSection edited(&undo);
+    edited.change(section{{rect(0, 0, 2, 1)}}, "a", {0});
+    QVERIFY(edited.paste(edited.selectionToText()));
+    QCOMPARE(edited.current().parts[1].bounds(), QRectF(2, 0, 2, 1));
+    QCOMPARE(edited.selection(), QList<int>{1});
+    QVERIFY(!edited.paste("something else"));
 }
 
 void tst_section::colin()
 {
-    document doc;
-    doc.change(section{{rect(0, 0, 0.5, 0.25)}}, "a");
-    QXmlStreamReader xml(doc.forColin());
+    QUndoStack undo;
+    editedSection edited(&undo);
+    edited.change(section{{rect(0, 0, 0.5, 0.25)}}, "a");
+    QXmlStreamReader xml(edited.forColin("Colin-cs"));
     QVERIFY(xml.readNextStartElement() && xml.name() == u"ColinClipboard" && xml.attributes().value("version") == u"0.02");
     QVERIFY(xml.readNextStartElement() && xml.name() == u"crossSection");
     QCOMPARE(xml.attributes().value("A").toDouble(), 0.125);

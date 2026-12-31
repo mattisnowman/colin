@@ -47,11 +47,10 @@ Every step is shown here, too. A cross section can be copied into the library of
 
 ## Build it
 
-Both programs also run on the desktop. They need Qt 6, CMake and a C++20 compiler. On
-Debian, Ubuntu and Mint:
+Both programs also run on the desktop. They need CMake, a C++20 compiler and Qt 6.12 or later
+with its add-on Canvas Painter, for example from the [installer of Qt](https://www.qt.io/download-open-source):
 
-    sudo apt install g++ cmake qt6-base-dev qt6-svg-dev
-    cmake -S . -B ../colin-build
+    cmake -S . -B ../colin-build -DCMAKE_PREFIX_PATH=~/Qt/6.12.1/gcc_64
     cmake --build ../colin-build --parallel
     ../colin-build/Colin
 

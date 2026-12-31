@@ -13,6 +13,7 @@ struct unit
     double factor; // from meters
 
     static const QList<unit> &all();
+    static unit current; // chosen in the settings
 
     // power: 1 for lengths, 2 for areas, 4 for moments of inertia
     double value(double meters, int power = 1) const;

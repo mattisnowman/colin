@@ -3,224 +3,304 @@
 #ifndef UITEST_H
 #define UITEST_H
 
-#include <QAbstractItemView>
-#include <QComboBox>
-#include <QFileDialog>
-#include <QLineEdit>
-#include <QMenu>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QToolButton>
-#include <QTreeView>
+#include <QQmlApplicationEngine>
+#include <QQmlExtensionPlugin>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
 #include <QtTest>
+#include <private/qquickwindow_p.h>
+#include <qpa/qwindowsysteminterface.h>
 
-#include "shortcutsettings.h"
+#include "appearance.h"
+#include "drawingitem.h"
+#include "objectmodel.h"
+#include "program.h"
 
-/* To use the windows of Colin and Colin-cs like a user */
-namespace uiTest
+/* Uses a window of Qt Quick like a user. It is never visible.
+ * There is only one for all tests: the shortcuts exist only once */
+class uiTest : public QObject
 {
-    // No screen is needed, and the settings of the user are not touched. Before the application is created
-    inline void initMain(const QString &program)
+    Q_OBJECT
+
+public:
+    static void initMain() // no screen is needed, only the pictures are drawn by the graphics card
+    {
+        if(!qEnvironmentVariableIsSet("PICTURES"))
+            qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+
+protected:
+    virtual objectModel *tree() const = 0;
+
+    std::unique_ptr<QQmlApplicationEngine> engine;
+    QQuickWindow *window = nullptr;
+
+    void start(const QString &module)
     {
         static const QTemporaryDir settings;
+        QCoreApplication::setOrganizationName("test");
         QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settings.path());
-        QCoreApplication::setOrganizationName("clazzes.org");
-        QCoreApplication::setApplicationName(program);
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    }
+        appearance::instance().setScheme(qEnvironmentVariableIsSet("DARK") ? appearance::Dark : appearance::Light);
+        QQuickStyle::setStyle("Fusion");
+        QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
 
-    inline void activate(QWidget *window) // offscreen it is not after a dialog or a menu
-    {
-        window->activateWindow();
-        QVERIFY(QTest::qWaitForWindowActive(window));
+        engine.reset(new QQmlApplicationEngine);
+        engine->setOutputWarningsToStandardError(true);
+        engine->setInitialProperties({{"visible", false}});
+        engine->loadFromModule(module, "Main");
+        window = static_cast<QQuickWindow *>(engine->rootObjects().value(0));
+        window->create();
+        window->contentItem()->setSize({}); // the menus are in the middle otherwise, nothing resizes a hidden window
+        window->contentItem()->setSize(window->size());
+        window->grabWindow(); // starts the graphics
     }
-
-    inline void drag(QWidget *widget, const QPoint &start, const QPoint &end, bool escape = false)
+    // the settings of the program stay, the file is a new one
+    void startFile()
     {
-        QTest::mousePress(widget, Qt::LeftButton, {}, start);
-        QTest::mouseMove(widget, (start + end) / 2);
+        ::program *p = anyProgram();
+        p->newFile();
+        while(p->rowCount() > 1)
+            p->removeTab(p->current() == 0 ? 1 : 0);
+        trigger("move");
+        layout();
+    }
+    void layout() const { QQuickWindowPrivate::get(window)->polishItems(); } // everything gets its place
+    ::program *anyProgram() const { return window->property("program").value<::program *>(); }
+    QList<QObject *> actions() const
+    {
+        const QQmlListReference all(window->property("actions").value<QObject *>(), "all");
+        QList<QObject *> list;
+        for(int i = 0; i < all.count(); i++)
+            list.append(all.at(i));
+        return list;
+    }
+    QObject *action(const QString &name) const
+    {
+        for(QObject *a : actions())
+            if(a->property("name") == name)
+                return a;
+        qWarning() << "no action" << name;
+        return nullptr;
+    }
+    void trigger(const QString &name) const { QMetaObject::invokeMethod(action(name), "trigger"); }
+    bool isChecked(const QString &name) const { return action(name)->property("checked").toBool(); }
+    bool isEnabled(const QString &name) const { return action(name)->property("enabled").toBool(); }
+
+    // the panel below a button of the toolbar
+    QObject *panel(const QString &name) const
+    {
+        QList<QQuickItem *> all;
+        findItems(window->contentItem(), &all);
+        for(const QQuickItem *item : std::as_const(all))
+            if(QObject *p = item->property("panel").value<QObject *>(); p && item->property("action").value<QObject *>() == action(name))
+                return p;
+        qWarning() << "no panel" << name;
+        return nullptr;
+    }
+    int valueOf(const QString &name, const QString &choice) const
+    {
+        const QQmlListReference all(panel(name), "choices");
+        for(int i = 0; i < all.count(); i++)
+            if(all.at(i)->property("text") == choice)
+                return all.at(i)->property("value").toInt();
+        qWarning() << "no choice" << choice;
+        return 0;
+    }
+    void choose(const QString &name, const QString &choice) const { QMetaObject::invokeMethod(panel(name), "clicked", valueOf(name, choice)); }
+
+    template <typename T>
+    static void findItems(QQuickItem *item, QList<T *> *found) // the visible ones
+    {
+        if(!item->isVisible())
+            return;
+        if(T *t = qobject_cast<T *>(item))
+            found->append(t);
+        for(QQuickItem *child : item->childItems())
+            findItems(child, found);
+    }
+    drawingItem *drawingOf(const drawingView *view) const
+    {
+        QList<drawingItem *> all;
+        findItems(window->contentItem(), &all);
+        const auto found = std::find_if(all.begin(), all.end(), [view](const drawingItem *d)
+                                        { return d->view() == view; });
+        return found == all.end() ? nullptr : *found;
+    }
+    QPoint textPlace(const QString &text) const // of the last item with this text, menus are at the end
+    {
+        QList<QQuickItem *> all;
+        findItems(window->contentItem(), &all);
+        for(QQuickItem *item : QList(all.rbegin(), all.rend()))
+            if(item->property("text") == text)
+                return item->mapToScene(item->boundingRect().center()).toPoint();
+        qWarning() << "not visible:" << text;
+        return {};
+    }
+    void click(const QString &text, Qt::MouseButton button = Qt::LeftButton, Qt::KeyboardModifiers modifiers = {})
+    {
+        layout();
+        QTest::mouseClick(window, button, modifiers, textPlace(text));
+        QCoreApplication::processEvents();
+    }
+    bool shows(const QString &text, QQuickItem *in = nullptr) const
+    {
+        QList<QQuickItem *> all;
+        findItems(in ? in : window->contentItem(), &all);
+        return std::any_of(all.begin(), all.end(), [&](const QQuickItem *item)
+                           { return item->property("text").toString().contains(text); });
+    }
+    void dragPixels(const QPoint &start, const QPoint &end, bool escape = false)
+    {
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QTest::mouseMove(window, (start + end) / 2);
         if(escape)
-            QTest::keyClick(widget->window()->windowHandle(), Qt::Key_Escape);
-        QTest::mouseMove(widget, end);
-        QTest::mouseRelease(widget, Qt::LeftButton, {}, end);
+            key(Qt::Key_Escape);
+        QTest::mouseMove(window, end);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, end);
+    }
+    void press(const QKeySequence &shortcut) { key(shortcut[0].key(), shortcut[0].keyboardModifiers()); }
+    void key(Qt::Key k, Qt::KeyboardModifiers modifiers = {}, const QString &text = {})
+    {
+        // the window is never visible, the system can take the focus away at any time
+        QWindowSystemInterface::handleFocusWindowChanged<QWindowSystemInterface::SynchronousDelivery>(window);
+        QTest::sendKeyEvent(QTest::Click, window, k, text, modifiers);
+    }
+    void type(const QString &text)
+    {
+        for(const QChar c : text)
+            key(Qt::Key(c.toUpper().unicode()), {}, c);
+    }
+    void type(const QString &text, Qt::Key end)
+    {
+        type(text);
+        key(end);
+        QCoreApplication::processEvents();
     }
 
-    // a key for the widget with the focus
-    inline void pressKey(Qt::Key key, Qt::KeyboardModifiers modifiers = {})
-    {
-        QTest::keyClick(QApplication::focusWidget(), key, modifiers);
-        QApplication::processEvents(); // Qt writes the value of a cell later
-    }
+    // The cells of the tree are {list, object, column}, or {list, object, part, column} for what is below an object
 
-    inline void typeKeys(const QString &text)
+    QPoint cell(const QList<int> &path) const
     {
-        QTest::keyClicks(QApplication::focusWidget(), text);
+        tree()->refresh();
+        const bool isPart = path.size() == 4;
+        const int object = tree()->rowOf(path[0], path[1], -1);
+        if(isPart && !tree()->isOpen(object))
+            tree()->toggle(object);
+        return QPoint(path.last(), isPart ? tree()->rowOf(path[0], path[1], path[2]) : object);
     }
-
-    // {list, row, column} of a tree, or {list, row, part, column} for the rows below an object
-    inline QModelIndex cell(const QTreeView *tree, const QList<int> &path)
+    QString cellText(const QList<int> &path) const { return tree()->text(cell(path)); }
+    QQuickItem *treeItem() const
     {
-        QModelIndex row;
-        for(int i = 0; i < path.size() - 1; i++)
-            row = tree->model()->index(path.at(i), 0, row);
-        return row.siblingAtColumn(path.last());
+        QList<QQuickItem *> all;
+        findItems(window->contentItem(), &all);
+        return *std::find_if(all.begin(), all.end(), [](const QQuickItem *i)
+                             { return i->property("noCell").isValid(); });
     }
-
-    // the rules for texts in DESIGN.md
-    inline void checkTexts()
+    QPoint place(const QList<int> &path) const // makes it visible
     {
-        for(const act &a : shortcutSettings::instance().actions())
+        const QPoint c = cell(path);
+        layout();
+        QQuickItem *view = treeItem();
+        QMetaObject::invokeMethod(view, "positionViewAtIndex", c.y(), 4); // ListView.Contain
+        layout();
+        const double width = view->property("otherWidth").toDouble(), middle = c.x() ? tree()->firstWidth() + (c.x() - 0.5) * width : 60;
+        view->setProperty("contentX", qMax(0., middle + width / 2 + 20 - view->width()));
+        layout();
+        const double x = middle - view->property("contentX").toDouble(),
+                     y = (c.y() + 0.5) * view->property("rowHeight").toDouble() - view->property("contentY").toDouble();
+        return view->mapToScene(QPointF(x, y)).toPoint();
+    }
+    void openCell(const QList<int> &path, Qt::KeyboardModifiers modifiers = {})
+    {
+        QTest::mouseClick(window, Qt::LeftButton, modifiers, place(path));
+        layout();
+    }
+    bool isOpen(const QList<int> &path) const { return treeItem()->property("editing").toPoint() == cell(path); }
+    void write(const QList<int> &path, const QString &text) // the cell stays open
+    {
+        openCell(path);
+        type(text);
+    }
+    void enter(const QList<int> &path, const QString &text)
+    {
+        openCell(path);
+        for(const QVariant &choice : tree()->choices(cell(path))["all"].toList())
+            if(choice.toMap()["name"] == text) // from the list
+            {
+                const QPoint c = cell(path);
+                QTest::mouseClick(window, Qt::LeftButton, {}, place(path) + QPoint(c.x() ? int(treeItem()->property("otherWidth").toDouble() / 2) - 8 : tree()->firstWidth() - 60 - 8, 0));
+                click(text);
+                return;
+            }
+        type(text, Qt::Key_Return);
+    }
+    // The trees of both programs are used in the same way. cells: in the order of Tab,
+    // newObject: the ones of the last row of a list
+    void useTree(const QList<QList<int>> &cells, const QList<QList<int>> &newObject)
+    {
+        openCell(cells[0]);
+        QVERIFY(isOpen(cells[0]));
+        for(int i = 1; i < cells.size(); i++)
         {
-            const QString name = a.a->text(), description = a.a->whatsThis();
+            key(Qt::Key_Tab);
+            QVERIFY2(isOpen(cells[i]), qPrintable(QString("Tab %1").arg(i)));
+        }
+        for(int i = cells.size() - 2; i >= 0; i--)
+        {
+            key(Qt::Key_Backtab, Qt::ShiftModifier);
+            QVERIFY2(isOpen(cells[i]), qPrintable(QString("Backtab %1").arg(i)));
+        }
+        key(Qt::Key_Down);
+        QCOMPARE(treeItem()->property("editing").toPoint(), cell(cells[0]) + QPoint(0, 1));
+        key(Qt::Key_Up);
+        QVERIFY(isOpen(cells[0]));
+        key(Qt::Key_Escape);
+        QVERIFY(!isOpen(cells[0]));
+        trigger("editintree");
+        QVERIFY(isOpen({cells[0][0], cells[0][1], 1}));
+        key(Qt::Key_Escape);
+        for(const Qt::KeyboardModifier modifier : {Qt::ControlModifier, Qt::ShiftModifier}) // select several rows
+        {
+            openCell(cells.last(), modifier);
+            QVERIFY(!isOpen(cells.last()));
+        }
+
+        openCell(newObject[0]);
+        for(int i = 1; i <= newObject.size(); i++)
+        {
+            key(Qt::Key_Tab);
+            QVERIFY2(isOpen(newObject[i % newObject.size()]), qPrintable(QString("Tab in the last row %1").arg(i)));
+        }
+        key(Qt::Key_Escape);
+    }
+    // the rules for texts in DESIGN.md
+    void checkTexts() const
+    {
+        QVERIFY(!actions().isEmpty());
+        for(const QObject *a : actions())
+        {
+            const QString name = a->property("text").toString(), description = a->property("description").toString();
             QVERIFY2(name.at(0).isLower(), qPrintable(name));
             QVERIFY2(description.isEmpty() || (description.at(0).isUpper() && description.endsWith('.')), qPrintable(description));
         }
     }
-
-    // clicks on it, nullptr if it does not open
-    inline QWidget *openCell(QWidget *window, QTreeView *tree, const QList<int> &path, Qt::KeyboardModifiers modifiers = {})
+    void save(const QString &name) // to look at it: PICTURES=folder [DARK=1] tst_ui
     {
-        activate(window);
-        tree->scrollTo(cell(tree, path)); // also opens its object
-        QTest::mouseClick(tree->viewport(), Qt::LeftButton, modifiers, tree->visualRect(cell(tree, path)).center());
-        return tree->indexWidget(cell(tree, path));
-    }
-
-    // The trees of both programs are used in the same way. cells: in the order of Tab,
-    // newObject: the ones of the last row of a list
-    inline void useTree(QWidget *window, QTreeView *tree, const QList<QList<int>> &cells, const QList<QList<int>> &newObject)
-    {
-        const auto isOpen = [tree](const QModelIndex &i)
-        { return tree->currentIndex() == i && tree->indexWidget(i); };
-
-        QVERIFY(openCell(window, tree, cells[0]));
-        for(int i = 1; i < cells.size(); i++)
+        QList<QQuickItem *> items;
+        findItems(window->contentItem(), &items);
+        for(const int renderer : {1, 4}) // otherwise a Shape is only in the first picture
         {
-            pressKey(Qt::Key_Tab);
-            QVERIFY2(isOpen(cell(tree, cells[i])), qPrintable(QString("Tab %1").arg(i)));
+            for(QQuickItem *item : items)
+                if(item->inherits("QQuickShape"))
+                    item->setProperty("preferredRendererType", renderer);
+            layout();
         }
-        for(int i = cells.size() - 2; i >= 0; i--)
-        {
-            pressKey(Qt::Key_Backtab, Qt::ShiftModifier);
-            QVERIFY2(isOpen(cell(tree, cells[i])), qPrintable(QString("Backtab %1").arg(i)));
-        }
-        const QModelIndex first = cell(tree, cells[0]), below = tree->indexBelow(first).siblingAtColumn(first.column());
-        pressKey(Qt::Key_Down);
-        QVERIFY(isOpen(below));
-        pressKey(Qt::Key_Up);
-        QVERIFY(isOpen(first));
-        pressKey(Qt::Key_Escape);
-        QVERIFY(!tree->indexWidget(first));
-        pressKey(Qt::Key_F2);
-        QVERIFY(isOpen(first.siblingAtColumn(1)));
-        pressKey(Qt::Key_Escape);
-        QVERIFY(!openCell(window, tree, cells.last(), Qt::ControlModifier)); // selects several rows
-        QVERIFY(!openCell(window, tree, cells.last(), Qt::ShiftModifier));
-
-        QVERIFY(openCell(window, tree, newObject[0]));
-        for(int i = 1; i <= newObject.size(); i++)
-        {
-            pressKey(Qt::Key_Tab);
-            QVERIFY2(isOpen(cell(tree, newObject[i % newObject.size()])), qPrintable(QString("Tab in the last row %1").arg(i)));
-        }
-        pressKey(Qt::Key_Escape);
-        pressKey(Qt::Key_F2);
-        QVERIFY(isOpen(cell(tree, newObject[0])));
-        pressKey(Qt::Key_Escape);
-        typeKeys("5"); // no cell is open, Qt searches in all rows
+        QImage picture = window->grabWindow();
+        QVERIFY(!picture.isNull());
+        if(qEnvironmentVariableIsSet("PICTURES"))
+            picture.save(qEnvironmentVariable("PICTURES") + "/" + name + ".png");
     }
-
-    // into the editor of a cell
-    inline void type(QWidget *editor, const QString &text)
-    {
-        const QComboBox *choices = qobject_cast<QComboBox *>(editor);
-        QLineEdit *line = choices ? choices->lineEdit() : qobject_cast<QLineEdit *>(editor);
-        QVERIFY(line);
-        line->selectAll();
-        QTest::keyClicks(editor, text);
-    }
-
-    // types a text into the editor of a cell or picks it from its list, and closes it
-    inline void enter(QWidget *editor, const QString &text)
-    {
-        QComboBox *choices = qobject_cast<QComboBox *>(editor);
-        const int i = choices ? choices->findText(text) : -1;
-        if(i >= 0)
-        {
-            choices->showPopup();
-            choices->view()->setCurrentIndex(choices->model()->index(i, 0));
-            QTest::keyClick(choices->view(), Qt::Key_Return);
-        }
-        else
-        {
-            type(editor, text);
-            QTest::keyClick(editor, Qt::Key_Return);
-        }
-        QApplication::processEvents(); // Qt writes the value later
-    }
-
-    // in the panel of a tool in the toolbar
-    inline QAbstractButton *panelButton(const QWidget *window, const QAction *tool, const QString &name)
-    {
-        for(const QToolButton *button : window->findChildren<QToolButton *>())
-            if(button->defaultAction() == tool)
-                for(QAbstractButton *b : button->menu()->findChildren<QAbstractButton *>())
-                    if(b->text() == name)
-                        return b;
-        return nullptr;
-    }
-
-    inline void setSnap(const QWidget *window, const QAction *snap, const QString &to, bool on)
-    {
-        QAbstractButton *button = panelButton(window, snap, to);
-        if(button->isChecked() != on)
-            button->click();
-    }
-
-    // in the menu that is opened next
-    inline void chooseInMenu(const QString &text)
-    {
-        QTimer::singleShot(0, [text]
-                           {
-                               QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-                               QVERIFY(menu);
-                               for(QAction *a : menu->actions())
-                                   if(a->text() == text)
-                                       menu->setActiveAction(a);
-                               QTest::keyClick(menu, Qt::Key_Return); });
-    }
-
-    // in the file dialog that is opened next
-    inline void chooseFile(const QString &path)
-    {
-        QTimer::singleShot(0, [path]
-                           {
-                               QFileDialog *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-                               QVERIFY(dialog);
-                               dialog->selectFile(path);
-                               static_cast<QDialog *>(dialog)->accept(); });
-    }
-
-    // in the dialog that is opened next
-    inline void clickButton(const QString &text)
-    {
-        QTimer::singleShot(0, [text]
-                           {
-                               QVERIFY(QApplication::activeModalWidget());
-                               for(QPushButton *button : QApplication::activeModalWidget()->findChildren<QPushButton *>())
-                                   if(button->text() == text)
-                                       button->click(); });
-    }
-
-    // the question that is opened next
-    inline void answer(QMessageBox::StandardButton button)
-    {
-        QTimer::singleShot(0, [button]
-                           {
-                               QMessageBox *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-                               QVERIFY(question);
-                               question->button(button)->click(); });
-    }
-} // namespace uiTest
+};
 
 #endif // UITEST_H

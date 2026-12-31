@@ -3,9 +3,9 @@
 # them on GitHub Pages, where everybody can open them. Colin is the start page,
 # Colin-cs is Colin-cs.html.
 #
-# Needs Qt for WebAssembly, the desktop Qt of the same version, the Emscripten
-# version that belongs to it (5.0.5 for Qt 6.12.1) and a checkout of the branch
-# gh-pages in ~/colin-pages.
+# Needs Qt for WebAssembly and the desktop Qt of the same version, both with the
+# add-on Canvas Painter, the Emscripten version that belongs to it (5.0.5 for Qt
+# 6.12.1) and a checkout of the branch gh-pages in ~/colin-pages.
 
 set -e
 

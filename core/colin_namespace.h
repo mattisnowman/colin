@@ -7,6 +7,8 @@
 
 namespace Colin
 {
+    Q_NAMESPACE
+
     enum class Element
     {
         voidView = 0x0,
@@ -59,48 +61,49 @@ namespace Colin
 
     enum class Action
     {
-        drawMove = 0x0,
-        drawSelec = 0x1,
+        DrawMove = 0x0,
+        DrawSelect = 0x1,
 
-        drawNode = 0x2,
+        DrawNode = 0x2,
 
-        drawBeam = 0x3,
+        DrawBeam = 0x3,
 
-        drawNLoad = 0x4,
-        drawMoment = 0x5,
-        drawULoad = 0x6,
-        drawILoad = 0x7,
-        drawDLoad = 0x8,
-        drawTemp = 0x9,
-        drawDoubleLoad = 0xA,
-        drawDoubleMoment = 0xB,
-        drawDisplacement = 0xC,
-        drawRotation = 0xD,
+        DrawNLoad = 0x4,
+        DrawMoment = 0x5,
+        DrawULoad = 0x6,
+        DrawILoad = 0x7,
+        DrawDLoad = 0x8,
+        DrawTemp = 0x9,
+        DrawDoubleLoad = 0xA,
+        DrawDoubleMoment = 0xB,
+        DrawDisplacement = 0xC,
+        DrawRotation = 0xD,
 
-        drawSupport = 0x20,
+        DrawSupport = 0x20,
 
-        drawSupportH = 0x20 + 0x40,
-        drawSupportV = 0x20 + 0x80,
-        drawSupportM = 0x20 + 0x100,
+        DrawSupportH = 0x20 + 0x40,
+        DrawSupportV = 0x20 + 0x80,
+        DrawSupportM = 0x20 + 0x100,
 
-        drawSupportHV = 0x20 + 0x40 + 0x80,
-        drawSupportHM = 0x20 + 0x40 + 0x100,
-        drawSupportVM = 0x20 + 0x80 + 0x100,
+        DrawSupportHV = 0x20 + 0x40 + 0x80,
+        DrawSupportHM = 0x20 + 0x40 + 0x100,
+        DrawSupportVM = 0x20 + 0x80 + 0x100,
 
-        drawSupportHVM = 0x20 + 0x40 + 0x80 + 0x100,
+        DrawSupportHVM = 0x20 + 0x40 + 0x80 + 0x100,
 
-        drawJoint = 0x200,
-        drawJointN = 0x200 + 0x400,
-        drawJointQ = 0x200 + 0x800,
-        drawJointM = 0x200 + 0x1000,
+        DrawJoint = 0x200,
+        DrawJointN = 0x200 + 0x400,
+        DrawJointQ = 0x200 + 0x800,
+        DrawJointM = 0x200 + 0x1000,
 
-        drawZoom = 0x2000,
-        drawZoomIn = 0x2000 + 0x4000,
-        drawZoomOut = 0x2000 + 0x8000,
-        drawZoomAll = 0x2000 + 0x10000,
-        drawZoomRect = 0x2000 + 0x20000,
+        DrawZoom = 0x2000,
+        DrawZoomIn = 0x2000 + 0x4000,
+        DrawZoomOut = 0x2000 + 0x8000,
+        DrawZoomAll = 0x2000 + 0x10000,
+        DrawZoomRect = 0x2000 + 0x20000,
 
     };
+    Q_ENUM_NS(Action)
     using enum Action;
 
     Q_DECLARE_FLAGS(Actions, Action)
@@ -126,10 +129,10 @@ namespace Colin
 
     inline bool testForNLoad(const Action &a)
     {
-        if(a == drawNLoad ||
-           a == drawMoment ||
-           a == drawDisplacement ||
-           a == drawRotation)
+        if(a == DrawNLoad ||
+           a == DrawMoment ||
+           a == DrawDisplacement ||
+           a == DrawRotation)
             return true;
         else
             return false;
@@ -137,15 +140,15 @@ namespace Colin
 
     inline bool testForBLoad(const Action &a)
     {
-        if(a == drawULoad ||
-           a == drawDLoad ||
-           a == drawILoad)
+        if(a == DrawULoad ||
+           a == DrawDLoad ||
+           a == DrawILoad)
             return true;
         else
             return false;
     };
 
-    inline bool testForDoubleLoad(const Action &a) { return a == drawDoubleLoad || a == drawDoubleMoment; }
+    inline bool testForDoubleLoad(const Action &a) { return a == DrawDoubleLoad || a == DrawDoubleMoment; }
     inline bool testForLoad(const Action &a) { return testForNLoad(a) || testForBLoad(a) || testForDoubleLoad(a); }
 
 }; // namespace Colin

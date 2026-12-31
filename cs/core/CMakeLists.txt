@@ -6,8 +6,8 @@ add_library(colin_cs_core STATIC
     corners.h
     coverage.cpp
     coverage.h
-    document.cpp
-    document.h
+    editedsection.cpp
+    editedsection.h
     part.cpp
     part.h
     report.cpp

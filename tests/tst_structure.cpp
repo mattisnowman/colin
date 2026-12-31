@@ -12,9 +12,9 @@
  * moment acts with phi = -dw/dx. Reactions act on the structure.
  */
 
-#include "document.h"
 #include "loadvalue.h"
 #include "matrix.h"
+#include "startedobject.h"
 #include "structuretest.h"
 #include "unitsettings.h"
 #include "xmlreader.h"
@@ -117,7 +117,6 @@ private slots:
     void copySelection();
     void deleteSelection();
     void undoKeepsSelection();
-    void savedFileIsUnchanged();
     void units();
 
     // running
@@ -2077,52 +2076,6 @@ void tst_structure::deleteSelection()
     QCOMPARE(s.tw.node_n(), 3);
     QCOMPARE(s.tw.beam_n(), 2);
     QVERIFY(s.tw.isSelectionEmpty());
-}
-
-void tst_structure::savedFileIsUnchanged()
-{
-    QTemporaryDir dir;
-    document file("untitled");
-    QVERIFY(file.isNew());
-    QVERIFY(!file.isChanged());
-    file.structure()->addNode(Node(1, 2));
-    file.structure()->setSecondOrder(true);
-    QVERIFY(!file.isNew());
-    QVERIFY(file.isChanged());
-    QVERIFY(!file.save(dir.filePath("missing/test.colin")));
-    QVERIFY(file.path().isEmpty());
-    QVERIFY(file.isChanged());
-    QVERIFY(file.save(dir.filePath("test.colin")));
-    QCOMPARE(file.name(), QString("test.colin"));
-    QVERIFY(!file.isChanged());
-    file.undoStack()->undo();
-    QVERIFY(file.isChanged());
-
-    document opened;
-    QVERIFY(!opened.open(dir.filePath("missing.colin")));
-    QVERIFY(opened.open(dir.filePath("test.colin")));
-    QCOMPARE(opened.structure()->node_n(), 1);
-    QVERIFY(opened.structure()->isSecondOrder());
-    QVERIFY(!opened.isChanged());
-    QVERIFY(!opened.isNew());
-
-    // it contains the materials and cross sections of its beams
-    document withBeam;
-    Structure *tw = withBeam.structure();
-    tw->addNode(Node(0, 0));
-    tw->addNode(Node(1, 0));
-    tw->addBeam(Beam(tw, 0, 1, 0, 0));
-    QVERIFY(withBeam.save(dir.filePath("beam.colin")));
-    LIB.addMaterial(LIB.material(0));
-    LIB.editMaterial(1, LIB.material(1));
-    QVERIFY(!withBeam.isChanged());
-    LIB.editMaterial(0, LIB.material(0));
-    QVERIFY(withBeam.isChanged());
-    QVERIFY(withBeam.save(dir.filePath("beam.colin")));
-    LIB.editCrossSection(0, LIB.crossSection(0));
-    QVERIFY(withBeam.isChanged());
-    QVERIFY(!opened.isChanged());
-    LIB.removeMaterial(1);
 }
 
 void tst_structure::units()

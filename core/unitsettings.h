@@ -12,11 +12,16 @@
 /* A unit on the screen, everything is stored and calculated in SI units */
 struct Unit
 {
+    Q_GADGET
+    Q_PROPERTY(QString name MEMBER name)
+public:
     QString name;
     double factor = 1; // from the SI unit
 
     QString text(const double &value) const { return number(value) + " " + name; } // e.g. 12.5 kN
     QString number(const double &value, const char &format = 'f') const;           // the same without the name
+    Q_INVOKABLE QString shortText(double value) const;                             // to edit it, without the name
+    Q_INVOKABLE double toValue(const QString &text) const;                         // NaN if it is wrong
     bool isZero(const double &value) const { return number(value) == "0"; }
     Unit with(const QString &more) const { return {name + more, factor}; } // e.g. kN/m
 };
