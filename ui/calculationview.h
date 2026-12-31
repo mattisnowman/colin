@@ -44,6 +44,7 @@ private:
     {
         never,
         inSecondOrder,
+        ofLoad, // in second-order theory, if it is distributed
         always
     };
     // with a box to choose at the %1, and one for the combination at the end

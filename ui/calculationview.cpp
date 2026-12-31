@@ -390,7 +390,7 @@ void calculationView::build()
     Ke->follow(K);
     determinant = addText(QString());
 
-    loadBox = addTitle(tr("8&emsp;Load vector of %1"), loadNames, inSecondOrder);
+    loadBox = addTitle(tr("8&emsp;Load vector of %1"), loadNames, ofLoad);
     connect(loadBox, &QComboBox::activated, this, &calculationView::selectLoad);
     givenLoad = addText(QString());
     transfer = addText(QString());
@@ -603,9 +603,12 @@ void calculationView::refresh()
         showChoice(loadBox, loadNames, names, load);
         for(QComboBox *box : combinationBoxes)
             showChoice(box, combinationNames, combinations, combination);
+        // in second-order theory the normal force of the beam changes the moments of its distributed loads
+        const bool loadDepends = !names.isEmpty() && tw->loadsAndWeight().at(load).isDistributed();
         for(int i = 0; i < dependences.size(); i++)
         {
-            const bool depends = tw->combination_n() > 0 && (dependences.at(i) == always || tw->isSecondOrder());
+            const dependence d = dependences.at(i);
+            const bool depends = tw->combination_n() > 0 && (d == always || (tw->isSecondOrder() && (d != ofLoad || loadDepends)));
             combinationBoxes.at(i)->setVisible(depends);
             dashes.at(i)->setVisible(depends);
         }
