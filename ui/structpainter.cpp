@@ -632,6 +632,8 @@ void structPainter::drawDeformed(const Beam &s, const int &i)
             right(moved(s.l()), moved(s.l() - dx));
         const double xl = drawJoints(s, Beam::Nl, left, c) * dx / left.length(),
                      xr = drawJoints(s, Beam::Nr, right, c) * dx / right.length();
+        if(xl + xr >= s.l()) // no room between the joints
+            continue;
         QPolygonF line;
         for(int j = 0; j <= roundness; j++)
             line.append(moved(xl + (s.l() - xl - xr) * j / roundness));
@@ -717,7 +719,8 @@ void structPainter::drawBeam(const Beam &s, const int &i)
                  xr = drawJoints(s, Beam::Nr, QLineF(line.p2(), line.p1()), c);
 
     p->setPen(QPen(c, isRef ? lineWidth : beamWidth, Qt::SolidLine, Qt::FlatCap));
-    p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
+    if(xl + xr < len)
+        p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
 
     if(len > 80 && withText)
     {
