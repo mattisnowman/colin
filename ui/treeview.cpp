@@ -39,8 +39,8 @@ treeView::treeView(Structure *tw, QWidget *parent) :
     connect(tw, &Structure::changedCurrentLoadSet, viewport(), qOverload<>(&QWidget::update));
     connect(tw, &Structure::changedActiveCombination, viewport(), qOverload<>(&QWidget::update));
     connect(tw, &Structure::selectionChanged, this, &treeView::actualSelection);
-    connect(tw, &Structure::beginS, this, &treeView::disableSelection);
-    connect(tw, &Structure::endS, this, &treeView::enableSelection);
+    connect(tw, &Structure::scriptBegan, this, &treeView::disableSelection);
+    connect(tw, &Structure::scriptEnded, this, &treeView::enableSelection);
     connect(this, &treeView::itemSelectionChanged, this, &treeView::selectedStructChanged);
     connect(this, &treeView::clicked, this, &treeView::clickColor);
     connect(this, &treeView::customContextMenuRequested, this, &treeView::popupMenu);

@@ -13,8 +13,6 @@ add_library(colin_core STATIC
     matrix.h
     polynom.h
     undo_commands.h
-    undocommandmaker.cpp
-    undocommandmaker.h
     unitsettings.cpp
     unitsettings.h
     solver.cpp

@@ -1,11 +1,12 @@
 // Copyright (C) 2011 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "structure.h"
+#include "undo_commands.h"
 
 #include <algorithm>
 
-Structure::Structure() :
-    QObject()
+Structure::Structure(QUndoStack *undo) :
+    undo(undo)
 {
     isCalc = false;
     currentSet = -1;
@@ -48,39 +49,21 @@ void Structure::commandEdit(const int &k, const Node &n)
     emit changedNode(k);
 }
 
-void Structure::commandRemove(const int &k, const Node &)
+void Structure::commandRemove(const int &o, const Node &)
 {
     resetCals();
-    for(int i = 0; i < load_n();)
+    nodes.removeAt(o);
+    for(Load &l : loads)
+        if(!l.isOnBeam() && l.at() > o)
+            l.setBeam(l.at() - 1);
+    for(Beam &b : beams)
     {
-        if(!load(i).isOnBeam())
-        {
-            if(load(i).at() == k)
-            {
-                emit removed(i, load(i));
-                continue;
-            }
-            else if(load(i).at() > k)
-            {
-                loads[i].setBeam(load(i).at() - 1);
-            }
-        }
-        i++;
+        if(b.leftNodeI() > o)
+            b.setLeftNode(b.leftNodeI() - 1);
+        if(b.rightNodeI() > o)
+            b.setRightNode(b.rightNodeI() - 1);
     }
-    for(int i = 0; i < beam_n();)
-    {
-        if(beam(i).leftNodeI() == k ||
-           beam(i).rightNodeI() == k)
-        {
-            emit removed(i, beam(i));
-            continue;
-        }
-        beams[i].setLeftNode(beam(i).leftNodeI() - ((beam(i).leftNodeI() > k) ? 1 : 0));
-        beams[i].setRightNode(beam(i).rightNodeI() - ((beam(i).rightNodeI() > k) ? 1 : 0));
-        i++;
-    }
-    nodes.removeAt(k);
-    emit erasedNode(k);
+    emit erasedNode(o);
 }
 
 void Structure::commandInsert(const int &o, const Node &n)
@@ -115,24 +98,10 @@ void Structure::commandEdit(const int &o, const Beam &n)
 void Structure::commandRemove(const int &o, const Beam &)
 {
     resetCals();
-    for(int i = 0; i < load_n();)
-    {
-        if(load(i).isOnBeam())
-        {
-            if(load(i).at() == o)
-            {
-                emit removed(i, load(i));
-                continue;
-            }
-            else if(load(i).at() > o)
-            {
-                loads[i].setBeam(load(i).at() - 1);
-            }
-        }
-        i++;
-    }
-
     beams.removeAt(o);
+    for(Load &l : loads)
+        if(l.isOnBeam() && l.at() > o)
+            l.setBeam(l.at() - 1);
     emit erasedBeam(o);
 }
 
@@ -184,28 +153,6 @@ void Structure::commandEdit(const int &o, const LoadSet &n)
 
 void Structure::commandRemove(const int &o, const LoadSet &)
 {
-    // the loads of this set lose it, the combinations drop it (undoable)
-    for(int i = 0; i < load_n(); i++)
-    {
-        if(load(i).set() == o)
-        {
-            Load l(load(i));
-            l.setSet(-1);
-            emit edited(i, l);
-        }
-    }
-    for(int i = 0; i < combination_n(); i++)
-    {
-        if(combination(i).contains(o))
-        {
-            Combination c(combination(i));
-            for(int j = c.count() - 1; j >= 0; j--)
-                if(c.loadSet(j) == o)
-                    c.removeLoadSet(j);
-            emit edited(i, c);
-        }
-    }
-
     // the following sets move down
     // (all of it before any signal, the indices have to fit to the list)
     loadSets.removeAt(o);
@@ -268,18 +215,65 @@ void Structure::commandInsert(const int &o, const Combination &n)
     emit addedCombination(o);
 }
 
+// the names in the list of undo steps
+static QString nameOf(const Node &, const int &i)
+{
+    return Structure::tr("node #%1").arg(i);
+}
+static QString nameOf(const Beam &, const int &i)
+{
+    return Structure::tr("beam #%1").arg(i);
+}
+static QString nameOf(const Load &, const int &i)
+{
+    return Structure::tr("load #%1").arg(i);
+}
+static QString nameOf(const LoadSet &b, const int &)
+{
+    return Structure::tr("load set \"%1\"").arg(b.name());
+}
+static QString nameOf(const Combination &c, const int &)
+{
+    return Structure::tr("combination \"%1\"").arg(c.name());
+}
+
+template <typename T>
+void Structure::edit(const QList<T> &objects, const int &i, const T &after)
+{
+    const T &before = objects.at(i);
+    undo->push(new editCommand<T>(this, i, before, after, tr("edit %1").arg(nameOf(before, i))));
+}
+
+template <typename T>
+int Structure::append(const QList<T> &objects, const T &object)
+{
+    const int i = objects.size();
+    undo->push(new insertCommand<T>(this, i, object, true, tr("add %1").arg(nameOf(object, i))));
+    return i;
+}
+
+template <typename T>
+void Structure::remove(const QList<T> &objects, const int &i)
+{
+    const T &object = objects.at(i);
+    undo->push(new insertCommand<T>(this, i, object, false, tr("delete %1").arg(nameOf(object, i))));
+}
+
+void Structure::setSecondOrder(const bool &on)
+{
+    if(on != secondOrder)
+        undo->push(new secondOrderCommand(this, on, on ? tr("second-order theory") : tr("first-order theory")));
+}
+
 int Structure::addNode(const Node &n)
 {
-    isCalc = false;
-    calculationThread = 0;
-    emit appended(n);
-    return node_n() - 1;
+    return append(nodes, n);
 }
 
 void Structure::editNode(const int &k, const Node &n)
 {
     Q_ASSERT(!(k < 0 || k >= node_n()));
-    emit edited(k, n);
+    edit(nodes, k, n);
 }
 
 void Structure::setSupport(const int &k, const Support &b)
@@ -291,7 +285,7 @@ void Structure::setSupport(const int &k, const Support &b)
     else
         after.setSupport(b);
     beginScript(tr("edit node #%1").arg(k));
-    emit edited(k, after);
+    edit(nodes, k, after);
     for(int i = load_n() - 1; i >= 0; i--)
     {
         const Load l = load(i);
@@ -320,9 +314,15 @@ void Structure::setSupport(const int &k, const Support &b)
 void Structure::removeNode(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= node_n()));
-    emit beginS(tr("delete node #%1").arg(o));
-    emit removed(o, nodes.at(o));
-    emit endS();
+    beginScript(tr("delete node #%1").arg(o));
+    for(int i = load_n() - 1; i >= 0; i--)
+        if(!load(i).isOnBeam() && load(i).at() == o)
+            removeLoad(i);
+    for(int i = beam_n() - 1; i >= 0; i--)
+        if(beam(i).leftNodeI() == o || beam(i).rightNodeI() == o)
+            removeBeam(i);
+    remove(nodes, o);
+    endScript();
 }
 
 void Structure::setX(const int &o, const double &xn)
@@ -330,7 +330,7 @@ void Structure::setX(const int &o, const double &xn)
     Q_ASSERT(!(o < 0 || o >= node_n()));
     Node n(node(o));
     n.setX(xn);
-    emit edited(o, n);
+    edit(nodes, o, n);
 }
 
 void Structure::setZ(const int &o, const double &zn)
@@ -338,7 +338,7 @@ void Structure::setZ(const int &o, const double &zn)
     Q_ASSERT(!(o < 0 || o >= node_n()));
     Node n(node(o));
     n.setZ(zn);
-    emit edited(o, n);
+    edit(nodes, o, n);
 }
 
 void Structure::setAngle(const int &o, const double &alphan)
@@ -369,29 +369,31 @@ void Structure::moveNode(const int &o, const QPointF &p)
     Node after = nodes[o];
     after.setX(p.x());
     after.setZ(p.y());
-    emit edited(o, after);
+    edit(nodes, o, after);
 }
 
 int Structure::addBeam(const Beam &n)
 {
     if(n.leftNodeI() == n.rightNodeI())
         return -1;
-    emit appended(n);
-    return beam_n() - 1;
+    return append(beams, n);
 }
 
 void Structure::editBeam(const int &o, const Beam &n)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
-    emit edited(o, n);
+    edit(beams, o, n);
 }
 
 void Structure::removeBeam(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= beam_n()));
-    emit beginS(tr("delete beam #%1").arg(o));
-    emit removed(o, beams.at(o));
-    emit endS();
+    beginScript(tr("delete beam #%1").arg(o));
+    for(int i = load_n() - 1; i >= 0; i--)
+        if(load(i).isOnBeam() && load(i).at() == o)
+            removeLoad(i);
+    remove(beams, o);
+    endScript();
 }
 
 void Structure::setJoint(const int &beamnr, const int &pos, const bool &thereIsAJoint)
@@ -399,7 +401,7 @@ void Structure::setJoint(const int &beamnr, const int &pos, const bool &thereIsA
     Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
     Beam b(beams[beamnr]);
     b.setJoint(pos, thereIsAJoint);
-    emit edited(beamnr, b);
+    edit(beams, beamnr, b);
 }
 
 void Structure::setSpring(const int &beamnr, const int &pos, const double &c_f)
@@ -407,7 +409,7 @@ void Structure::setSpring(const int &beamnr, const int &pos, const double &c_f)
     Q_ASSERT(!(beamnr < 0 || beamnr >= beam_n()));
     Beam b(beams[beamnr]);
     b.setSpring(pos, c_f);
-    emit edited(beamnr, b);
+    edit(beams, beamnr, b);
 }
 
 void Structure::setMaterial(const int &o, const int &index)
@@ -415,7 +417,7 @@ void Structure::setMaterial(const int &o, const int &index)
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     Beam b(beams[o]);
     b.setMaterial(index);
-    emit edited(o, b);
+    edit(beams, o, b);
 }
 
 void Structure::setCrossSection(const int &o, const int &index)
@@ -423,7 +425,7 @@ void Structure::setCrossSection(const int &o, const int &index)
     Q_ASSERT(!(o < 0 || o >= beam_n()));
     Beam b(beams[o]);
     b.setCrossSection(index);
-    emit edited(o, b);
+    edit(beams, o, b);
 }
 
 void Structure::setMaterial(const int &o, const QString &name)
@@ -506,20 +508,19 @@ void Structure::splitLoads(const int &left, const int &right, const double &at)
 
 int Structure::addLoad(const Load &n)
 {
-    emit appended(n);
-    return load_n() - 1;
+    return append(loads, n);
 }
 
 void Structure::editLoad(const int &o, const Load &n)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    emit edited(o, n);
+    edit(loads, o, n);
 }
 
 void Structure::removeLoad(const int &o)
 {
     Q_ASSERT(!(o < 0 || o >= load_n()));
-    emit removed(o, loads.at(o));
+    remove(loads, o);
 }
 
 void Structure::prepareFor(const Load &l)
@@ -585,7 +586,7 @@ void Structure::setPos(const int &o, const int &Pos)
     Q_ASSERT(!(o < 0 || o >= load_n()));
     Load l(load(o));
     l.setBeam(Pos);
-    emit edited(o, l);
+    edit(loads, o, l);
 }
 
 void Structure::setLoadSet(const int &o, const int &loadSet)
@@ -594,7 +595,7 @@ void Structure::setLoadSet(const int &o, const int &loadSet)
     Q_ASSERT(!(loadSet < -1 || loadSet >= loadSet_n()));
     Load l(load(o));
     l.setSet(loadSet);
-    emit edited(o, l);
+    edit(loads, o, l);
 }
 
 QString Structure::uniqueName(const QString &name, bool combination) const
@@ -612,16 +613,23 @@ int Structure::addLoadSet(const LoadSet &n)
     b.setName(uniqueName(n.name(), false));
     if(!b.color().isValid())
         b.setColor(LoadSet::standardColor(loadSet_n()));
-    emit appended(b);
-    return loadSet_n() - 1;
+    return append(loadSets, b);
 }
 
+// its loads stay, without a load set
 void Structure::removeLoadSet(const int &i)
 {
     Q_ASSERT(!(i < 0 || i >= loadSet_n()));
-    emit beginS(tr("delete load set \"%1\"").arg(loadSet(i).name()));
-    emit removed(i, loadSet(i));
-    emit endS();
+    beginScript(tr("delete load set \"%1\"").arg(loadSet(i).name()));
+    for(int j = 0; j < load_n(); j++)
+        if(load(j).set() == i)
+            setLoadSet(j, -1);
+    for(int j = 0; j < combination_n(); j++)
+        for(int k = combination(j).count() - 1; k >= 0; k--)
+            if(combination(j).loadSet(k) == i)
+                removeLoadSetFromCombination(j, k);
+    remove(loadSets, i);
+    endScript();
 }
 
 void Structure::setLoadSetName(const int &i, const QString &name)
@@ -631,7 +639,7 @@ void Structure::setLoadSetName(const int &i, const QString &name)
         return;
     LoadSet b(loadSet(i));
     b.setName(uniqueName(name, false));
-    emit edited(i, b);
+    edit(loadSets, i, b);
 }
 
 void Structure::setLoadSetColor(const int &i, const QColor &color)
@@ -639,7 +647,7 @@ void Structure::setLoadSetColor(const int &i, const QColor &color)
     Q_ASSERT(!(i < 0 || i >= loadSet_n()));
     LoadSet b(loadSet(i));
     b.setColor(color);
-    emit edited(i, b);
+    edit(loadSets, i, b);
 }
 
 int Structure::getCombinedSetByName(const QString &name) const
@@ -651,14 +659,13 @@ int Structure::addCombination(const Combination &n)
 {
     Combination c(n);
     c.setName(uniqueName(n.name(), true));
-    emit appended(c);
-    return combination_n() - 1;
+    return append(combinations, c);
 }
 
 void Structure::removeCombination(const int &i)
 {
     Q_ASSERT(!(i < 0 || i >= combination_n()));
-    emit removed(i, combination(i));
+    remove(combinations, i);
 }
 
 void Structure::editCombination(const int &i, const Combination &n)
@@ -667,7 +674,7 @@ void Structure::editCombination(const int &i, const Combination &n)
     Combination c(n);
     if(n.name() != combination(i).name())
         c.setName(uniqueName(n.name(), true));
-    emit edited(i, c);
+    edit(combinations, i, c);
 }
 
 void Structure::addLoadSetToCombination(const int &combinationI, const int &loadSetI, const double &fac)
@@ -676,7 +683,7 @@ void Structure::addLoadSetToCombination(const int &combinationI, const int &load
     Q_ASSERT(loadSetI == LoadSet::gravity || (loadSetI >= 0 && loadSetI < loadSet_n()));
     Combination c(combination(combinationI));
     c.addLoadSet(loadSetI, fac);
-    emit edited(combinationI, c);
+    edit(combinations, combinationI, c);
 }
 
 void Structure::removeLoadSetFromCombination(const int &combinationI, const int &j)
@@ -685,7 +692,7 @@ void Structure::removeLoadSetFromCombination(const int &combinationI, const int 
     Q_ASSERT(!(j < 0 || j >= combination(combinationI).count()));
     Combination c(combination(combinationI));
     c.removeLoadSet(j);
-    emit edited(combinationI, c);
+    edit(combinations, combinationI, c);
 }
 
 void Structure::setActiveCombination(const int &i)
@@ -1094,7 +1101,7 @@ void Structure::deleteSelection()
 {
     if(isSelectionEmpty())
         return;
-    beginS(tr("delete"));
+    beginScript(tr("delete"));
     for(int i = load_n() - 1; i >= 0; i--)
         if(load(i).isSelected())
             removeLoad(i);
@@ -1108,7 +1115,7 @@ void Structure::deleteSelection()
         else if(node(i).hasSupport() && node(i).support().isSelected()) // alone, only in the tree
             setSupport(i, Support());
     }
-    endS();
+    endScript();
 }
 
 // max is the biggest value that is drawn with this scale
@@ -1150,7 +1157,7 @@ void Structure::calculateShapes() const
 
 void Structure::mergeWith(Structure *tw, QPointF dp)
 {
-    emit beginS(tr("paste"));
+    beginScript(tr("paste"));
     QMap<int, int> n;
     int beamCount = beam_n();
 
@@ -1200,5 +1207,5 @@ void Structure::mergeWith(Structure *tw, QPointF dp)
         addLoad(l);
     }
 
-    emit endS();
+    endScript();
 }

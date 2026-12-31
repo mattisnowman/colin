@@ -13,7 +13,6 @@
 
 #include "secondordersolver.h"
 #include "structure.h"
-#include "undocommandmaker.h"
 
 /* To describe structures and to calculate them, for all tests of the solver */
 
@@ -71,10 +70,8 @@ class structure
 {
 public:
     explicit structure(double rot_ = 0) :
-        commander(&tw, &stack), rot(rot_)
+        rot(rot_)
     {
-        QObject::connect(&tw, &Structure::beginS, &stack, &QUndoStack::beginMacro);
-        QObject::connect(&tw, &Structure::endS, &stack, &QUndoStack::endMacro);
     }
 
     int node(double x, double z)
@@ -154,9 +151,8 @@ public:
         return r;
     }
 
-    Structure tw;
     QUndoStack stack;
-    UndoCommander commander;
+    Structure tw{&stack};
     const double rot;
 };
 

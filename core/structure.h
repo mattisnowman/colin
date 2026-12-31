@@ -5,6 +5,7 @@
 #include "math.h"
 #include <QList>
 #include <QObject>
+#include <QUndoStack>
 
 #include "beam.h"
 #include "load.h"
@@ -18,7 +19,6 @@ class Structure : public QObject
     friend class editCommand;
     template <typename T>
     friend class insertCommand;
-    friend class UndoCommander;
 
     friend class Solver;
     friend class secondOrderCommand;
@@ -27,7 +27,7 @@ class Structure : public QObject
 
     Q_OBJECT
 public:
-    Structure();
+    explicit Structure(QUndoStack *undo = nullptr); // without one it can only be read from a file or the clipboard
 
     bool isCalculated() const;
     bool hasSteps() const { return hasSteps_; }                      // steps() is up to date, also if the structure is unstable
@@ -126,11 +126,7 @@ public:
     bool buckles() const { return steps(criticalCombination()).buckles(); }
     bool isSecondOrder() const { return secondOrder; }
     bool isSlow() const { return calculationTime > 10; } // the window does not wait for its calculation
-    void setSecondOrder(const bool &on)
-    {
-        if(on != secondOrder)
-            emit editedSecondOrder(on);
-    }
+    void setSecondOrder(const bool &on);
     bool actsInActiveCombination(const Load &l) const;
     QList<Load> loadsAndWeight() const; // the weight of the beams is behind the loads
 
@@ -212,8 +208,16 @@ public:
     int nearestLoad(const QPointF &p, const double &maxabs) const;
 
     // everything in a script is one undo step
-    void beginScript(const QString &s) { emit beginS(s); }
-    void endScript() { emit endS(); }
+    void beginScript(const QString &s)
+    {
+        undo->beginMacro(s);
+        emit scriptBegan();
+    }
+    void endScript()
+    {
+        undo->endMacro();
+        emit scriptEnded();
+    }
 
     void mergeWith(Structure *tw, QPointF dp = QPointF());
 
@@ -238,6 +242,14 @@ private:
     bool isIn(const QRectF &r, const Beam &b) const;
     bool isIn(const QRectF &r, const Load &l) const;
 
+    // every change is an undo step, the command calls one of the functions below
+    template <typename T>
+    void edit(const QList<T> &objects, const int &i, const T &after);
+    template <typename T>
+    int append(const QList<T> &objects, const T &object); // returns its number
+    template <typename T>
+    void remove(const QList<T> &objects, const int &i); // nothing can depend on it anymore
+
     // for the undo commands only. The object to remove just selects the function
     void commandEdit(const int &o, const Node &n);
     void commandRemove(const int &o, const Node &);
@@ -261,6 +273,7 @@ private:
     void changeActiveCombination(const QList<bool> &active);
     void setScale(double *scale, const double &max, const double &s);
 
+    QUndoStack *undo;
     QList<Node> nodes;
     QList<Beam> beams;
     QList<Load> loads;
@@ -291,32 +304,6 @@ signals:
     void selectionChanged();
     void outdated(); // the results, the structure is just being changed
 
-    // signals for the undo commands
-    void edited(const int &, const Beam &);
-    void appended(const Beam &);
-    void removed(const int &, const Beam &);
-
-    void edited(const int &, const Node &);
-    void appended(const Node &);
-    void removed(const int &, const Node &);
-
-    void edited(const int &, const Load &);
-    void appended(const Load &);
-    void removed(const int &, const Load &);
-
-    void edited(const int &, const LoadSet &);
-    void appended(const LoadSet &);
-    void removed(const int &, const LoadSet &);
-
-    void edited(const int &, const Combination &);
-    void appended(const Combination &);
-    void removed(const int &, const Combination &);
-
-    void editedSecondOrder(const bool &on);
-
-    void beginS(const QString &s);
-    void endS();
-
     // signals for the tree view
 
     void changedNode(const int &i);
@@ -340,6 +327,9 @@ signals:
     void changedActiveCombination();
     void changedCurrentLoadSet();
     void changedSecondOrder();
+
+    void scriptBegan(); // it can contain others
+    void scriptEnded();
 
     // signals for viewport and scalePanel
     void changedScale();

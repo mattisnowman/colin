@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Matthias Rauter (matthias@rauter.it), SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "document.h"
-#include "undocommandmaker.h"
 #include "xmlreader.h"
 #include "xmlwriter.h"
 
@@ -12,10 +11,6 @@
 document::document(const QString &name) :
     name_(name)
 {
-    new UndoCommander(&structure_, &undo, &structure_);
-    QObject::connect(&structure_, &Structure::beginS, &undo, &QUndoStack::beginMacro);
-    QObject::connect(&structure_, &Structure::endS, &undo, &QUndoStack::endMacro);
-
     // the file contains the materials and cross sections of its beams
     QObject::connect(&LIB, &Library::materialEdited, &undo, [this](int edited)
                      { changeIfUsed(edited, &Beam::materialI); });
