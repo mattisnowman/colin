@@ -452,6 +452,83 @@ void structPainter::drawReactions(const int &node, const QPointF &po)
     }
 }
 
+// The symbols of the supports are at (0, 0). With a gap they slide along the ground
+
+static void drawGround(QPainter *p, const double &top)
+{
+    const double w = 20;
+    QPainterPath ground(QPointF(-w, 0)); // rounded off at the bottom
+    ground.lineTo(w, 0);
+    ground.cubicTo(15, 6, 5, 8, 0, 10);
+    ground.cubicTo(-5, 12, -15, 4, -w, 0);
+
+    p->save();
+    p->translate(0, top);
+    p->drawLine(QPointF(-w, 0), QPointF(w, 0));
+    p->setClipPath(ground, Qt::IntersectClip);
+    for(double x = -w; x <= w; x += 5)
+        p->drawLine(QPointF(x, 0), QPointF(x - 12, 12));
+    p->restore();
+}
+
+static void drawPinned(QPainter *p, const double &gap)
+{
+    const double h = 15;
+    p->drawPolygon(QPolygonF({{0, 0}, {-10, h}, {10, h}}));
+    drawGround(p, h + gap);
+}
+
+static void drawClamped(QPainter *p, const double &gap)
+{
+    if(gap > 0)
+        p->drawLine(QPointF(-14, 0), QPointF(14, 0));
+    drawGround(p, gap);
+}
+
+static void drawOnlyRotation(QPainter *p)
+{
+    p->drawPolyline(QPolygonF({{14, 0}, {-10, 0}, {-10, 20}}));
+    p->save();
+    p->translate(-14, 10);
+    p->rotate(90);
+    drawGround(p, 0);
+    p->restore();
+}
+
+const double slideGap = 4;
+
+static void drawSpring(QPainter *p) // to the left
+{
+    const double length = 40, end = 8;
+    p->drawLine(QPointF(0, 0), QPointF(-end, 0));
+    p->drawPolyline(zigzag(QPointF(-end, 0), QPointF(end - length, 0), 7, 6));
+    p->drawLine(QPointF(end - length, 0), QPointF(-length, 0));
+    p->save();
+    p->translate(-length, 0);
+    p->rotate(90);
+    drawPinned(p, slideGap);
+    p->restore();
+}
+
+// a spiral from the node to the ground, between the beams and the other springs
+static void drawSpiral(QPainter *p)
+{
+    const double rad = 20, turns = 1.875;
+    QPolygonF spiral;
+    for(int i = 0; i <= 60; i++)
+    {
+        const double xi = i / 60.;
+        const double angle = 2 * M_PI * turns * xi;
+        spiral.append(QPointF(cos(angle), sin(angle)) * rad * xi);
+    }
+    p->drawPolyline(spiral);
+    p->save();
+    p->translate(spiral.last());
+    p->rotate(-135);
+    drawGround(p, 0);
+    p->restore();
+}
+
 void structPainter::drawSupport(const Support &b, const QPointF &po, bool refconf)
 {
     QColor c = color(refconf ? Colin::C_SupportRef : Colin::C_Support);
@@ -459,52 +536,32 @@ void structPainter::drawSupport(const Support &b, const QPointF &po, bool refcon
         c = color(Colin::C_Selection);
     p->setPen(roundPen(c, lineWidth));
     p->setBrush(Qt::NoBrush);
-    drawSupport(p, b, po);
-}
 
-void structPainter::drawSupport(QPainter *p, const Support &b, const QPointF &po)
-{
     p->save();
     p->translate(po);
     p->rotate(b.angle() * 180 / M_PI);
 
-    switch(b.simpleform())
-    {
-    case Support::X:
-        drawHBear(p, QPointF(0, 0));
-        break;
-    case Support::Z:
-        drawVBear(p, QPointF(0, 0));
-        break;
-    case Support::Phi:
-        drawMBear(p, QPointF(0, 0));
-        break;
-    case Support::XZ:
-        drawHVBear(p, QPointF(0, 0));
-        break;
-    case Support::XPhi:
-        drawHMBear(p, QPointF(0, 0));
-        break;
-    case Support::ZPhi:
-        drawVMBear(p, QPointF(0, 0));
-        break;
-    case Support::XZPhi:
-        drawHVMBear(p, QPointF(0, 0));
-        break;
-    }
+    p->save();
+    const double gap = b.x() && b.z() ? 0 : slideGap;
+    if(b.x() && !b.z())
+        p->rotate(90);
+    if(b.x() || b.z())
+        b.phi() ? drawClamped(p, gap) : drawPinned(p, gap);
+    else if(b.phi())
+        drawOnlyRotation(p);
+    p->restore();
 
     if(b.form().testFlag(Support::fx))
-    {
-        drawHSpring(p, QPointF(0, 0));
-    }
+        drawSpring(p);
     if(b.form().testFlag(Support::fz))
     {
-        drawVSpring(p, QPointF(0, 0));
+        p->save();
+        p->rotate(-90);
+        drawSpring(p);
+        p->restore();
     }
     if(b.form().testFlag(Support::fphi))
-    {
-        drawMSpring(p, QPointF(0, 0));
-    }
+        drawSpiral(p);
 
     p->restore();
 }
@@ -983,75 +1040,5 @@ void structPainter::drawThermometer(QPainter *p, const QRect &boundingRect, cons
         mark(0);
     mark(value);
 
-    p->restore();
-}
-
-void structPainter::drawHSpring(QPainter *p, const QPointF &po)
-{
-    const double length = 40, end = 8;
-    const QPointF wall = po - QPointF(length, 0);
-    p->drawLine(po, po - QPointF(end, 0));
-    p->drawPolyline(zigzag(po - QPointF(end, 0), wall + QPointF(end, 0), 7, 6));
-    p->drawLine(wall + QPointF(end, 0), wall);
-    drawHBear(p, wall);
-}
-
-void structPainter::drawMSpring(QPainter *p, const QPointF &po)
-{
-    // a spiral from the node to the ground, between the beams and the other springs
-    const double rad = 20, turns = 1.875;
-    QPolygonF spiral;
-    for(int i = 0; i <= 60; i++)
-    {
-        const double xi = i / 60.;
-        const double angle = 2 * M_PI * turns * xi;
-        spiral.append(po + QPointF(cos(angle), sin(angle)) * rad * xi);
-    }
-    p->drawPolyline(spiral);
-    p->save();
-    p->translate(spiral.last());
-    p->rotate(-135);
-    drawGround(p, QPointF(0, 0));
-    p->restore();
-}
-
-void structPainter::drawMBear(QPainter *p, const QPointF &po)
-{
-    p->drawPolyline(QPolygonF({po + QPointF(14, 0), po + QPointF(-10, 0), po + QPointF(-10, 20)}));
-    p->save();
-    p->translate(po + QPointF(-14, 10));
-    p->rotate(90);
-    drawGround(p, QPointF(0, 0));
-    p->restore();
-}
-
-void structPainter::drawHVMBear(QPainter *p, const QPointF &po, bool space)
-{
-    if(space)
-        p->drawLine(po + QPointF(-14, 0), po + QPointF(14, 0));
-    drawGround(p, po + QPointF(0, space ? 4 : 0));
-}
-
-void structPainter::drawHVBear(QPainter *p, const QPointF &po, bool space)
-{
-    const double h = 15;
-    p->drawPolygon(QPolygonF({po, po + QPointF(-10, h), po + QPointF(10, h)}));
-    drawGround(p, po + QPointF(0, h + (space ? 4 : 0)));
-}
-
-void structPainter::drawGround(QPainter *p, const QPointF &po)
-{
-    const double w = 20;
-    QPainterPath ground(QPointF(-w, 0)); // rounded off at the bottom
-    ground.lineTo(w, 0);
-    ground.cubicTo(15, 6, 5, 8, 0, 10);
-    ground.cubicTo(-5, 12, -15, 4, -w, 0);
-
-    p->save();
-    p->translate(po);
-    p->drawLine(QPointF(-w, 0), QPointF(w, 0));
-    p->setClipPath(ground, Qt::IntersectClip);
-    for(double x = -w; x <= w; x += 5)
-        p->drawLine(QPointF(x, 0), QPointF(x - 12, 12));
     p->restore();
 }

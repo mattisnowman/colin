@@ -59,47 +59,6 @@ public:
 
     QTransform trm;
 
-    static void drawHSpring(QPainter *p, const QPointF &po);
-    inline static void drawVSpring(QPainter *p, const QPointF &po)
-    {
-        p->save();
-        p->translate(po);
-        p->rotate(-90);
-        drawHSpring(p, QPointF(0, 0));
-        p->restore();
-    }
-    static void drawMSpring(QPainter *p, const QPointF &po);
-
-    // the symbol with its angle and its springs
-    static void drawSupport(QPainter *p, const Support &b, const QPointF &po);
-    inline static void drawHBear(QPainter *p, const QPointF &po)
-    {
-        p->save();
-        p->translate(po);
-        p->rotate(90);
-        drawVBear(p, QPointF(0, 0));
-        p->restore();
-    }
-    inline static void drawVBear(QPainter *p, const QPointF &po) { drawHVBear(p, po, true); }
-
-    inline static void drawVMBear(QPainter *p, const QPointF &po) { drawHVMBear(p, po, true); }
-    inline static void drawHMBear(QPainter *p, const QPointF &po)
-    {
-        p->save();
-        p->translate(po);
-        p->rotate(90);
-        drawVMBear(p, QPointF(0, 0));
-        p->restore();
-    }
-
-    static void drawMBear(QPainter *p, const QPointF &po);
-
-    static void drawHVMBear(QPainter *p, const QPointF &po, bool space = false);
-
-    static void drawHVBear(QPainter *p, const QPointF &po, bool space = false);
-
-    static void drawGround(QPainter *p, const QPointF &po);
-
 private:
     QPainter *p;
     const Structure &tw;
