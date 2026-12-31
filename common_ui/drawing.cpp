@@ -140,6 +140,15 @@ void drawing::drawHead(QPainter *p, const QPointF &tip, const QPointF &direction
     p->drawPolygon(QPolygonF({tip, base + side, base - side}));
 }
 
+void drawing::drawLabelBox(QPainter *p, const QRectF &box, const QColor &background, double frameRadius)
+{
+    const QPen pen = p->pen();
+    p->setPen(frameRadius > 0 ? QPen(faded(pen.color(), 110), 1) : Qt::NoPen);
+    p->setBrush(faded(background, 210));
+    p->drawRoundedRect(box, frameRadius, frameRadius);
+    p->setPen(pen);
+}
+
 void drawing::drawPaper(QPainter *p, const QPoint &origin, const QRect &rect, const QColor &color)
 {
     drawLines(p, origin, rect, 20, faded(color, 30));

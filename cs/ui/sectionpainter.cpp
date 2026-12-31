@@ -22,11 +22,7 @@ static void drawLabel(QPainter *p, const QPointF &po, const QString &text, const
     QRectF box = p->boundingRect(QRectF(), Qt::AlignCenter, text).adjusted(-3, 0, 3, 0);
     box.setWidth(qMax(box.width(), box.height()));
     box.moveCenter(po);
-    const QPen pen = p->pen();
-    p->setPen(frameRadius > 0 ? QPen(faded(pen.color(), 110), 1) : Qt::NoPen);
-    p->setBrush(faded(c.background, 210));
-    p->drawRoundedRect(box, frameRadius, frameRadius);
-    p->setPen(pen);
+    drawing::drawLabelBox(p, box, c.background, frameRadius);
     p->drawText(box, Qt::AlignCenter, text);
 }
 

@@ -22,6 +22,8 @@ namespace drawing
     void drawFrame(QPainter *p, const QPointF &from, const QPointF &to, const Qt::PenStyle &outline = Qt::SolidLine);
     // lines through the mouse to draw a point, with its coordinates
     void drawCursor(QPainter *p, const QRect &rect, const QPointF &mouse, const QString &x, const QString &y, const QColor &ink, const QPalette &palette);
+    // behind a label, a frame has the color of the pen
+    void drawLabelBox(QPainter *p, const QRectF &box, const QColor &background, double frameRadius);
     // thin ones, in the color of the pen
     void drawArrow(QPainter *p, const QPointF &from, const QPointF &to, double head = 11);
     void drawHead(QPainter *p, const QPointF &tip, const QPointF &direction, double length);   // the direction has the length 1

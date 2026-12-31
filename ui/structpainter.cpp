@@ -341,11 +341,7 @@ void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QStr
 
     p->translate(po);
     p->rotate(-angle);
-    const QPen pen = p->pen();
-    p->setPen(frameRad > 0 ? QPen(faded(pen.color(), 110), thinWidth) : Qt::NoPen);
-    p->setBrush(faded(color(Colin::C_Background), 210));
-    p->drawRoundedRect(box, frameRad, frameRad);
-    p->setPen(pen);
+    drawing::drawLabelBox(p, box, color(Colin::C_Background), frameRad);
     notebook::draw(p, box, text);
     p->restore();
 }
