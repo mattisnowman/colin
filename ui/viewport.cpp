@@ -341,6 +341,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
 
         toPaste_->setScaleM(tw->scaleM());
         toPaste_->setScaleP(tw->scaleP());
+        toPaste_->setScaleU(tw->scaleU());
         toPaste_->setScaleLineLoad(tw->scaleLineLoad());
 
         sPainter.drawStruct(*toPaste_, p, t,
