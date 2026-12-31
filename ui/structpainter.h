@@ -38,10 +38,10 @@ public:
     // pixels of the arc for 1 rad, it is never smaller than the rotation
     static double rotationScale(const double &scaleU) { return momentRad * qMax(1., scaleU); }
 
-    structPainter();
-    void drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_);
-    void drawMarks(const Structure &t, const calculationMarks &marks); // on top of drawStruct()
-    void drawMoved(const Structure &t, const Dof &d);                  // the beams if only d is 1
+    structPainter(QPainter *painter, const QTransform &view, const Structure &structure); // meters into pixels
+    void drawStruct(const Colin::Elements &toDraw_);
+    void drawMarks(const calculationMarks &marks); // on top of drawStruct()
+    void drawMoved(const Dof &d);                  // the beams if only d is 1
     void drawNode(const Node &n, const int &i);
     void drawSupport(const Support &b, const QPointF &po, bool refconf = false);
     void drawBeam(const Beam &s, const int &i);
@@ -101,14 +101,10 @@ public:
 
 private:
     QPainter *p;
-    viewPortSettings *v;
+    const Structure &tw;
+    const double scaleM, scaleP, scaleU;
     QColor color(Colin::Color c) const;
 
-    double scaleM,
-        scaleP,
-        scaleU;
-
-    bool withText;
     bool drawResults;
     QList<const Result *> results;
 
@@ -128,7 +124,6 @@ private:
     void drawDisplacement(const Load &l, const QPointF &po);
     void drawBlocks(const Load &l, const QList<QPolygonF> &arrows);
 
-    const Structure *struct_;
     QColor loadColor(const Load &l) const;
     bool isVisible(const QRectF &r) const;
     bool setHalo(const bool &selected, const double &width = 10);

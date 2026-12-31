@@ -139,7 +139,6 @@ private:
 
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();
-    structPainter sPainter;
     calculationMarks marks;
 
     void inline fuzzyNull(QPointF *p) const

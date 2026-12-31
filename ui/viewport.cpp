@@ -181,8 +181,9 @@ void viewport::drawStruct(QPainter *p)
     Colin::Elements elements = viewPortSettings::instance().elements(id());
     if(marks.stiffness)
         elements.setFlag(Colin::u, false); // only one deformed shape
-    sPainter.drawStruct(*tw, p, globalMatrix(), elements);
-    sPainter.drawMarks(*tw, marks);
+    structPainter painter(p, globalMatrix(), *tw);
+    painter.drawStruct(elements);
+    painter.drawMarks(marks);
 }
 
 // What the active tool finds at the mouse, or where it draws
@@ -344,12 +345,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         toPaste_->setScaleU(tw->scaleU());
         toPaste_->setScaleLineLoad(tw->scaleLineLoad());
 
-        sPainter.drawStruct(*toPaste_, p, t,
-                            Colin::beam |
-                                Colin::numbers |
-                                Colin::nload |
-                                Colin::support |
-                                Colin::joint);
+        structPainter(p, t, *toPaste_).drawStruct(Colin::beam | Colin::numbers | Colin::nload | Colin::support | Colin::joint);
         return;
     }
     else if(vS->toClip() == Colin::copybasePointRequest ||
@@ -376,20 +372,14 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
     case Colin::drawDoubleLoad:
     case Colin::drawDoubleMoment:
         if(started->beam() > -1)
-        {
-            sPainter.drawDoubleLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->beam(started->beam()).toQLineF()));
-            p->setPen(vS->ink());
-        }
+            structPainter(p, globalMatrix(), *tw).drawDoubleLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(tw->beam(started->beam()).toQLineF()));
         return;
     case Colin::drawNLoad:
     case Colin::drawMoment:
     case Colin::drawDisplacement:
     case Colin::drawRotation:
         if(started->node() > -1)
-        {
-            sPainter.drawNodeLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(started->start()));
-            p->setPen(vS->ink());
-        }
+            structPainter(p, globalMatrix(), *tw).drawNodeLoad(drawnLoad(globalMatrix().inverted().map(cursorpos)), globalMatrix().map(started->start()));
         return;
     case Colin::drawILoad:
     case Colin::drawDLoad:
@@ -398,7 +388,7 @@ void viewport::drawCurrentObject(QPainter *p, const QPointF &cursorpos)
         {
             Load l = drawnLoad(globalMatrix().inverted().map(cursorpos));
             l.setShape(l.outline(tw->beam(l.at()).toQLineF(), tw->scaleLineLoad()));
-            sPainter.drawStLoad(l);
+            structPainter(p, globalMatrix(), *tw).drawStLoad(l);
         }
         return;
     default:

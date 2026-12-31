@@ -140,24 +140,20 @@ QList<QPolygonF> structPainter::blockArrows(const Load &l, const QLineF &line, c
     return {t.map(arrow), t.rotate(180).map(arrow)};
 }
 
-structPainter::structPainter()
+structPainter::structPainter(QPainter *painter, const QTransform &view, const Structure &structure) :
+    trm(view), p(painter), tw(structure),
+    scaleM(tw.scaleM()), scaleP(tw.scaleP()), scaleU(tw.scaleU())
 {
-    v = &viewPortSettings::instance();
-
-    struct_ = 0;
 }
 
 QColor structPainter::color(Colin::Color c) const
 {
-    return v->color(c);
+    return viewPortSettings::instance().color(c);
 }
 
 QColor structPainter::loadColor(const Load &l) const
 {
-    // struct_ is only known in drawStruct(), not for loads just being drawn
-    if(struct_ && l.set() >= 0)
-        return struct_->loadSet(l.set()).color();
-    return color(Colin::C_Load1);
+    return l.set() >= 0 ? tw.loadSet(l.set()).color() : color(Colin::C_Load1);
 }
 
 bool structPainter::setHalo(const bool &selected, const double &width)
@@ -173,42 +169,35 @@ bool structPainter::isVisible(const QRectF &r) const
     return p->transform().mapRect(r.normalized()).adjusted(-120, -120, 120, 120).intersects(p->window());
 }
 
-void structPainter::drawStruct(const Structure &t, QPainter *painter, const QTransform &trans, const Colin::Elements &toDraw_)
+void structPainter::drawStruct(const Colin::Elements &toDraw_)
 {
-    p = painter;
-    trm = trans;
-    scaleM = t.scaleM();
-    scaleP = t.scaleP();
-    scaleU = t.scaleU();
     toDraw = toDraw_;
-    struct_ = &t;
-    withText = p->transform().m11() >= 1.0; // nobody can read it in a small picture
 
     // every active combination is drawn, all over each other
-    results = t.activeResults();
+    results = tw.activeResults();
     drawResults = !results.isEmpty();
 
     p->setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
 
     // loads
-    t.calculateShapes();
+    tw.calculateShapes();
     if(toDraw.testFlag(Colin::nload))
     {
         const double opacity = p->opacity();
-        for(int i = 0; i < t.load_n(); i++)
+        for(int i = 0; i < tw.load_n(); i++)
         {
             // loads that don't act in the shown combination are faded
-            p->setOpacity(t.actsInActiveCombination(t.load(i)) ? opacity : opacity * 0.3);
+            p->setOpacity(tw.actsInActiveCombination(tw.load(i)) ? opacity : opacity * 0.3);
 
-            const Load &l = t.load(i);
+            const Load &l = tw.load(i);
             if(l.isDistributed())
                 drawStLoad(l);
             else if(!l.isOnBeam())
-                drawNodeLoad(l, trm.map(t.node(l.at()).toQPointF()));
+                drawNodeLoad(l, trm.map(tw.node(l.at()).toQPointF()));
             else if(l.isTemperature())
-                drawTemp(l, trm.map(t.beam(l.at()).toQLineF()));
+                drawTemp(l, trm.map(tw.beam(l.at()).toQLineF()));
             else if(l.isDouble())
-                drawDoubleLoad(l, trm.map(t.beam(l.at()).toQLineF()));
+                drawDoubleLoad(l, trm.map(tw.beam(l.at()).toQLineF()));
         }
         p->setOpacity(opacity);
     }
@@ -216,40 +205,38 @@ void structPainter::drawStruct(const Structure &t, QPainter *painter, const QTra
     // the diagrams are below all the beams
     if(drawResults)
     {
-        for(int i = 0; i < t.beam_n(); i++)
-            drawDiagrams(t.beam(i), i);
+        for(int i = 0; i < tw.beam_n(); i++)
+            drawDiagrams(tw.beam(i), i);
     }
 
     // beams
-    for(int i = 0; i < t.beam_n(); i++)
-        drawBeam(t.beam(i), i);
+    for(int i = 0; i < tw.beam_n(); i++)
+        drawBeam(tw.beam(i), i);
     if(toDraw.testFlag(Colin::u))
     {
-        for(int i = 0; i < t.beam_n(); i++)
-            drawDeformed(t.beam(i), i);
+        for(int i = 0; i < tw.beam_n(); i++)
+            drawDeformed(tw.beam(i), i);
     }
 
     // nodes
-    for(int i = 0; i < t.node_n(); i++)
-        drawNode(t.node(i), i);
-
-    struct_ = 0;
+    for(int i = 0; i < tw.node_n(); i++)
+        drawNode(tw.node(i), i);
 }
 
-void structPainter::drawMoved(const Structure &t, const Dof &d)
+void structPainter::drawMoved(const Dof &d)
 {
     p->setPen(roundPen(drawing::axisColor(d.direction % 3), lineWidth));
     p->setBrush(Qt::NoBrush);
-    for(int i = 0; i < t.beam_n(); i++)
+    for(int i = 0; i < tw.beam_n(); i++)
     {
-        const Beam &b = t.beam(i);
+        const Beam &b = tw.beam(i);
         const bool left = b.leftNodeI() == d.node;
         if(d.beam != i && !left && b.rightNodeI() != d.node)
             continue;
 
         double v[6]; // of the ends of the beam
         for(int j = 0; j < 6; j++)
-            v[j] = d.beam == i ? j == d.direction : t.steps().beams[i].A[j][(left ? 0 : 3) + d.direction];
+            v[j] = d.beam == i ? j == d.direction : tw.steps().beams[i].A[j][(left ? 0 : 3) + d.direction];
 
         // a displacement is as long as its arrow, a rotation is 1 rad
         const double l = b.l() * trm.m11();
@@ -270,22 +257,22 @@ void structPainter::drawMoved(const Structure &t, const Dof &d)
 }
 
 // degrees of freedom are arrows in their positive direction
-void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
+void structPainter::drawMarks(const calculationMarks &marks)
 {
     setHalo(true, 5 * beamWidth);
     for(const int &i : marks.beams)
-        p->drawLine(trm.map(t.beam(i).toQLineF()));
+        p->drawLine(trm.map(tw.beam(i).toQLineF()));
     const QList<Dof> dofs = marks.dofs();
     QSet<int> nodes; // each one only once, the halo is transparent
     for(const Dof &d : dofs)
         if(d.beam < 0)
             nodes.insert(d.node);
     for(const int &i : nodes)
-        p->drawEllipse(trm.map(t.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
+        p->drawEllipse(trm.map(tw.node(i).toQPointF()), 2 * nodeRad, 2 * nodeRad);
 
     if(marks.stiffness)
         for(const Dof &d : marks.displacements)
-            drawMoved(t, d);
+            drawMoved(d);
 
     for(const Dof &d : dofs)
     {
@@ -300,13 +287,13 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
         p->save();
         if(d.beam < 0)
         {
-            const Node &n = t.node(d.node);
+            const Node &n = tw.node(d.node);
             p->translate(trm.map(n.toQPointF()));
             p->rotate(n.hasSupport() ? n.angle() * 180 / M_PI : 0);
         }
         else
         {
-            const Beam &b = t.beam(d.beam);
+            const Beam &b = tw.beam(d.beam);
             const bool left = d.direction < 3;
             p->translate(trm.map((left ? b.leftNode() : b.rightNode()).toQPointF()));
             p->rotate(b.angle() * 180 / M_PI);
@@ -332,8 +319,6 @@ void structPainter::drawMarks(const Structure &t, const calculationMarks &marks)
 // everything else belongs to the calculation and is HTML.
 void structPainter::drawLabel(const QPointF &po, const QPointF &side, const QString &text, const double &frameRad)
 {
-    if(!withText)
-        return;
     p->save();
     QRectF box(QPointF(), notebook::size(text, p->font()));
     box.adjust(-3, 0, 3, 0);
@@ -722,7 +707,7 @@ void structPainter::drawBeam(const Beam &s, const int &i)
     if(xl + xr < len)
         p->drawLine(QPointF(xl, 0), QPointF(len - xr, 0));
 
-    if(len > 80 && withText)
+    if(len > 80)
     {
         // the side where a positive moment pulls
         p->setPen(QPen(c, thinWidth, Qt::DashLine));
@@ -907,7 +892,7 @@ void structPainter::drawTemp(const Load &l, const QLineF &line)
     p->fillRect(QRectF(0, -w, line.length(), 2 * w), grad);
     p->restore();
 
-    if(line.length() > 100 && withText) // only if the beam is long enough
+    if(line.length() > 100) // only if the beam is long enough
         drawThermometer(p, QRect((line.p1() / 2 + line.p2() / 2).toPoint() - QPoint(20, 100), QSize(40, 100)),
                         (l.typ() == Load::tempChange) ? l.Px() : l.Pz(), color(Colin::C_Beam), l.isSelected());
 }

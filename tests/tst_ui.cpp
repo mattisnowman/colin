@@ -96,7 +96,7 @@ private:
         QImage image(view()->size(), QImage::Format_RGB32);
         image.fill(Qt::white);
         QPainter p(&image);
-        structPainter().drawStruct(structure(), &p, view()->globalMatrix(), elements);
+        structPainter(&p, view()->globalMatrix(), structure()).drawStruct(elements);
         return image;
     }
 
