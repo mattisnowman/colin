@@ -12,7 +12,7 @@
 #include "selectorbox.h"
 #include "unitsettings.h"
 
-Structure *viewport::toPaste_ = 0;
+std::unique_ptr<Structure> viewport::toPaste_;
 
 const double zoomfactor = 1.2;
 const double maxZoomfactor = 100000.0;
@@ -635,11 +635,8 @@ void viewport::mousePressEvent(QMouseEvent *e)
     }
     if(vS->toClip() == Colin::pasteRequest)
     {
-        vS->setClipBoard(Colin::noRequest);
-
-        tw->mergeWith(toPaste_, basePointAt(p));
-        delete toPaste_;
-        toPaste_ = 0;
+        tw->mergeWith(toPaste_.get(), basePointAt(p));
+        removeToPaste();
         return;
     }
     else if(vS->toClip() == Colin::pasteLoadRequestBeam ||

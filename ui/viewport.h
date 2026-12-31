@@ -6,6 +6,7 @@
 #include <QWheelEvent>
 #include <QBasicTimer>
 #include <QApplication>
+#include <memory>
 
 #include "structpainter.h"
 #include "catcher.h"
@@ -54,11 +55,10 @@ public:
         redraw();
     }
     const Result *highlighted() const { return highlighted_; }
-    static void setToPaste(Structure *tw) { toPaste_ = tw; }
+    static void setToPaste(Structure *tw) { toPaste_.reset(tw); }
     static void removeToPaste()
     {
-        delete toPaste_;
-        toPaste_ = 0;
+        toPaste_.reset();
         viewPortSettings::instance().setClipBoard(Colin::noRequest);
     }
 
@@ -151,7 +151,7 @@ private:
 
     viewPortToolTip *tooltip;
 
-    static Structure *toPaste_;
+    static std::unique_ptr<Structure> toPaste_;
 
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();
