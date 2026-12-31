@@ -1023,9 +1023,9 @@ private slots:
             return all;
         };
         // q * l / 2 and q * l^2 / 8 of the weight, see copyResults()
-        QCOMPARE(rows(beamTable(&structure(), 0, 2).at(0)), QStringList{": 0, 0, 1.633"});
+        QCOMPARE(rows(beamTable(structure().activeResults(), 0, 2).at(0)), QStringList{": 0, 0, 1.633"});
         page()->doc()->structure()->setActiveCombination(1, true);
-        QCOMPARE(rows(beamTable(&structure(), 0, 2).at(0)), QStringList({"min: 0, 0, 1.633", "max: 0, 0, 3.265"}));
+        QCOMPARE(rows(beamTable(structure().activeResults(), 0, 2).at(0)), QStringList({"min: 0, 0, 1.633", "max: 0, 0, 3.265"}));
         const QList<resultBlock> right = nodeTable(&structure(), 1);
         QCOMPARE(rows(right.at(0)), QStringList({"beam 0, right min: 0, −3.265, 0", "beam 0, right max: 0, −1.633, 0"}));
         QCOMPARE(rows(right.at(1)), QStringList({"min: 0, −3.265, 0", "max: 0, −1.633, 0"}));
@@ -1054,6 +1054,36 @@ private slots:
         click(window->findChild<libWidget *>()->findChild<libTable *>(), before + 1, pageList::iconColumn);
         QVERIFY(QApplication::activePopupWidget()); // the plus opens the menu
         QApplication::activePopupWidget()->close();
+    }
+
+    void highlightCombination()
+    {
+        calculateCombinations();
+        Structure *tw = page()->doc()->structure();
+        tw->setActiveCombination(1, true);
+        tw->setScaleM(1. / tw->result(1)->beams.at(0)->M(2)); // 1 m and 0.5 m
+        trigger("zoomall");
+        page()->viewports()->showAll();
+        QCoreApplication::processEvents();
+        const QList<viewport *> views = page()->viewports()->findChildren<viewport *>();
+        viewport *moments = views.at(3);
+        const auto hover = [&](double y)
+        { QTest::mouseMove(moments, moments->globalMatrix().map(QPointF(2, 2 + y)).toPoint()); };
+        const auto areHighlighted = [&](const Result *r)
+        {
+            return std::all_of(views.begin(), views.end(), [&](const viewport *v)
+                               { return v->highlighted() == r; });
+        };
+
+        hover(0.5);
+        QVERIFY(areHighlighted(tw->result(0)));
+        hover(1);
+        QVERIFY(areHighlighted(tw->result(1)));
+        hover(0); // the beam itself
+        QVERIFY(areHighlighted(nullptr));
+        hover(1);
+        QTest::mouseMove(window, QPoint(1, 1)); // not in a viewport
+        QVERIFY(areHighlighted(nullptr));
     }
 
     void calculationPage()

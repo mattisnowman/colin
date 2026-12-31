@@ -169,13 +169,16 @@ bool structPainter::isVisible(const QRectF &r) const
     return p->transform().mapRect(r.normalized()).adjusted(-120, -120, 120, 120).intersects(p->window());
 }
 
-void structPainter::drawStruct(const Colin::Elements &toDraw_)
+void structPainter::drawStruct(const Colin::Elements &toDraw_, const Result *highlighted_)
 {
     toDraw = toDraw_;
 
     // every active combination is drawn, all over each other
     results = tw.activeResults();
     drawResults = !results.isEmpty();
+    highlighted = results.removeOne(highlighted_) ? highlighted_ : nullptr;
+    if(highlighted)
+        results.append(highlighted); // on top of the others
 
     p->setRenderHint(QPainter::Antialiasing, viewPortSettings::instance().antialiasing());
 
@@ -383,8 +386,8 @@ void structPainter::drawNode(const Node &n, const int &i)
         {
             const QPointF moved = po + QPointF(res->nodes.at(i).u, res->nodes.at(i).w) * trm.m11() * scaleU;
             if(n.hasSupport())
-                drawSupport(n.support(), moved);
-            drawDot(moved, nodeRad, color(Colin::C_Node));
+                drawSupport(n.support(), moved, isPale(res));
+            drawDot(moved, nodeRad, color(isPale(res) ? Colin::C_NodeRef : Colin::C_Node));
         }
     }
 
@@ -501,31 +504,31 @@ void structPainter::drawSupport(QPainter *p, const Support &b, const QPointF &po
     p->restore();
 }
 
-void structPainter::drawDiagram(const int &i, BeamResult::function f, QList<double> BeamResult::*extremes, const QColor &cp, const QColor &cm,
-                                const double &l, const double &scale, const Unit &unit)
+// one color on each side of the beam
+static QLinearGradient bothColors(const QColor &positive, const QColor &negative)
 {
-    const auto valueAt = [&](const int &k, const double &x)
-    { return (results.at(k)->beams.at(i).get()->*f)(x); };
-
-    // one color on each side of the beam
     QLinearGradient grad(0, 0.5, 0, -0.5);
-    grad.setColorAt(0, cp);
-    grad.setColorAt(1, cm);
-    const QPen pen(grad, lineWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    grad.setColorAt(0, faded(cp, 50));
-    grad.setColorAt(1, faded(cm, 50));
+    grad.setColorAt(0, positive);
+    grad.setColorAt(1, negative);
+    return grad;
+}
+
+void structPainter::drawLines(const int &i, const diagram &d, const QList<const Result *> &lines, const int &lineAlpha, const int &areaAlpha)
+{
+    const double l = tw.beam(i).l();
+    const QColor cp = color(d.positive), cm = color(d.negative);
 
     // the areas are filled together, otherwise the color gets darker where they overlap
     QPainterPath area;
     area.setFillRule(Qt::WindingFill);
-    for(int k = 0; k < results.size(); k++)
+    for(const Result *r : lines)
     {
         QPainterPath line;
         line.moveTo(0, 0);
         double x = 0;
         for(int j = 0; j <= roundness; j++)
         {
-            line.lineTo(QPointF(x, valueAt(k, x) * scale) * trm.m11());
+            line.lineTo(QPointF(x, (r->beams.at(i).get()->*d.value)(x)*d.scale) * trm.m11());
             x += l / roundness;
         }
         line.lineTo(l * trm.m11(), 0);
@@ -533,15 +536,31 @@ void structPainter::drawDiagram(const int &i, BeamResult::function f, QList<doub
     }
     if(!isVisible(area.boundingRect()))
         return;
-    p->setPen(pen);
-    p->setBrush(QBrush(grad));
+    p->setPen(QPen(bothColors(faded(cp, lineAlpha), faded(cm, lineAlpha)), lineWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p->setBrush(bothColors(faded(cp, areaAlpha), faded(cm, areaAlpha)));
     p->drawPath(area);
+}
 
-    for(int k = 0; k < results.size(); k++)
+void structPainter::drawDiagram(const int &i, const diagram &d)
+{
+    QList<const Result *> withValues = results;
+    if(highlighted)
+    {
+        drawLines(i, d, results.first(results.size() - 1), 70, 15);
+        withValues = {highlighted};
+        drawLines(i, d, withValues, 255, 100);
+    }
+    else
+        drawLines(i, d, results, 255, 50);
+
+    const double l = tw.beam(i).l();
+    const auto valueAt = [&](const int &k, const double &x)
+    { return (withValues.at(k)->beams.at(i).get()->*d.value)(x); };
+    for(int k = 0; k < withValues.size(); k++)
     {
         QList<double> toW;
         toW << 0;
-        for(const double &x : (*results.at(k)->beams.at(i)).*extremes)
+        for(const double &x : (*withValues.at(k)->beams.at(i)).*d.extremes)
             toW << (qFuzzyIsNull(x) ? 0 : x);
         toW << l;
 
@@ -549,13 +568,13 @@ void structPainter::drawDiagram(const int &i, BeamResult::function f, QList<doub
         foreach(const double &x, toW)
         {
             const double value = valueAt(k, x);
-            if(!(x >= 0 && x <= l) || done.contains(x) || unit.isZero(value))
+            if(!(x >= 0 && x <= l) || done.contains(x) || d.unit.isZero(value))
                 continue;
             done.append(x);
 
             // only the outermost line gets the value
             bool hidden = false;
-            for(int j = 0; j < results.size() && !hidden; j++)
+            for(int j = 0; j < withValues.size() && !hidden; j++)
             {
                 const double other = valueAt(j, x);
                 if(fabs(other - value) <= 1e-9 * fabs(value))
@@ -568,11 +587,11 @@ void structPainter::drawDiagram(const int &i, BeamResult::function f, QList<doub
 
             // the values at the ends are above their own beam, not above the next one
             const QPointF side(x == 0 ? 1 : (x == l ? -1 : 0), value > 0 ? 1 : -1);
-            const QPointF po = QPointF(x, value * scale) * trm.m11();
-            const QColor &c = value > 0 ? cp : cm;
+            const QPointF po = QPointF(x, value * d.scale) * trm.m11();
+            const QColor c = color(value > 0 ? d.positive : d.negative);
             drawDot(po, 2, c);
             p->setPen(c);
-            drawLabel(po + QPointF(0, 4 * side.y()), side, notebook::typeset(unit.number(value)));
+            drawLabel(po + QPointF(0, 4 * side.y()), side, notebook::typeset(d.unit.number(value)));
         }
     }
 }
@@ -589,25 +608,19 @@ void structPainter::drawDiagrams(const Beam &s, const int &i)
     p->save();
     toBeam(s);
 
-    const unitSettings &units = unitSettings::instance();
-    if(toDraw.testFlag(Colin::N))
-        drawDiagram(i, &BeamResult::N, &BeamResult::extremesN, color(Colin::C_Np), color(Colin::C_Nm), s.l(), scaleP, units.force());
-    if(toDraw.testFlag(Colin::Q))
-        drawDiagram(i, &BeamResult::Q, &BeamResult::extremesQ, color(Colin::C_Qp), color(Colin::C_Qm), s.l(), scaleP, units.force());
-    if(toDraw.testFlag(Colin::M))
-        drawDiagram(i, &BeamResult::M, &BeamResult::extremesM, color(Colin::C_Mp), color(Colin::C_Mm), s.l(), scaleM, units.moment());
-
+    for(const diagram &d : diagramsOf(tw, toDraw))
+        drawDiagram(i, d);
     p->restore();
 }
 
 void structPainter::drawDeformed(const Beam &s, const int &i)
 {
     const double dx = s.l() / roundness;
-    const QColor c = color(Colin::C_Beam);
     p->save();
     toBeam(s);
     foreach(const Result *res, results)
     {
+        const QColor c = color(isPale(res) ? Colin::C_BeamRef : Colin::C_Beam);
         const BeamResult &b = *res->beams.at(i);
         const auto moved = [&](const double &x)
         { return (QPointF(x, 0) + QPointF(b.u(x), b.w(x)) * scaleU) * trm.m11(); };

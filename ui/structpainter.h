@@ -6,6 +6,7 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include "diagrams.h"
 #include "structure.h"
 #include "unitsettings.h"
 #include "viewportsettings.h"
@@ -39,7 +40,7 @@ public:
     static double rotationScale(const double &scaleU) { return momentRad * qMax(1., scaleU); }
 
     structPainter(QPainter *painter, const QTransform &view, const Structure &structure); // meters into pixels
-    void drawStruct(const Colin::Elements &toDraw_);
+    void drawStruct(const Colin::Elements &toDraw_, const Result *highlighted_ = nullptr);
     void drawMarks(const calculationMarks &marks); // on top of drawStruct()
     void drawMoved(const Dof &d);                  // the beams if only d is 1
     void drawNode(const Node &n, const int &i);
@@ -107,10 +108,12 @@ private:
 
     bool drawResults;
     QList<const Result *> results;
+    const Result *highlighted = nullptr; // one of the results with its line at the mouse, or null
+    bool isPale(const Result *r) const { return highlighted && r != highlighted; }
 
     // the N, Q or M lines of a beam, one for every active combination
-    void drawDiagram(const int &i, BeamResult::function f, QList<double> BeamResult::*extremes, const QColor &cp, const QColor &cm,
-                     const double &l, const double &scale, const Unit &unit);
+    void drawDiagram(const int &i, const diagram &d);
+    void drawLines(const int &i, const diagram &d, const QList<const Result *> &lines, const int &lineAlpha, const int &areaAlpha);
 
     void toBeam(const Beam &s);
     void drawDiagrams(const Beam &s, const int &i);

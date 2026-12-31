@@ -26,6 +26,7 @@ public:
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
     void moveEvent(QMoveEvent *);
+    void leaveEvent(QEvent *) { emit pointedAt(nullptr); }
     void showEvent(QShowEvent *) { redraw(); } // the settings can be different
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
@@ -45,6 +46,14 @@ public:
         marks = m;
         redraw();
     }
+    void highlight(const Result *r) // null for none
+    {
+        if(r == highlighted_)
+            return;
+        highlighted_ = r;
+        redraw();
+    }
+    const Result *highlighted() const { return highlighted_; }
     static void setToPaste(Structure *tw) { toPaste_ = tw; }
     static void removeToPaste()
     {
@@ -58,6 +67,7 @@ signals:
     void hideMe();
     void showAll();
     void viewMoved();
+    void pointedAt(const Result *r); // its line is at the mouse, null for none
     void basePoint(QPointF);
 public slots:
     void redraw(); // update() only draws what is at the mouse again
@@ -102,6 +112,7 @@ private:
     };
     bool drawsLoad() const { return started->isStarted() && Colin::testForLoad(vS->toDraw()); }
     catcher::Catch catchFor(const QPointF &mouse) const;
+    diagramPlace diagramAt(const QPointF &mouse) const; // only where nothing else is found
     tip tipFor(const catcher::Catch &found) const;
 
     Load drawnLoad(const QPointF &pos) const;
@@ -114,6 +125,7 @@ private:
     void endMove();
     void openMenu(const QPoint &at);
 
+    Colin::Elements shownElements() const;
     void drawPicture();
     void drawStruct(QPainter *p);
     void drawHints(QPainter *p);
@@ -144,6 +156,7 @@ private:
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();
     calculationMarks marks;
+    const Result *highlighted_ = nullptr;
     QPixmap picture; // the grid and the structure
 
     void inline fuzzyNull(QPointF *p) const

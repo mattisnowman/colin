@@ -19,6 +19,8 @@ cWidget::cWidget(document *doc, QWidget *parent) :
         connect(v, &viewport::viewMoved, this, [=, this]()
                 { follow(v); });
 
+        connect(v, &viewport::pointedAt, this, &cWidget::highlight);
+
         connect(v, &viewport::basePoint, this, &cWidget::basePoint);
     }
     connect(&viewPortSettings::instance(), &viewPortSettings::linkedChanged, this, &cWidget::link);
@@ -133,6 +135,12 @@ void cWidget::setMarks(const calculationMarks &marks)
 {
     foreach(viewport *v, views)
         v->setMarks(marks);
+}
+
+void cWidget::highlight(const Result *r)
+{
+    foreach(viewport *v, views)
+        v->highlight(r);
 }
 
 void cWidget::repaintyourChildren()

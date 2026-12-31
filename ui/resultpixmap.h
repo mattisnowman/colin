@@ -27,13 +27,13 @@ struct resultBlock
     QList<row> rows;
 };
 
-// The structure has to be calculated. With several active combinations there is a row
+// The structure has to be calculated. With several results there is a row
 // with the smallest and one with the biggest values
 QList<resultBlock> nodeTable(const Structure *tw, const int &node);
-QList<resultBlock> beamTable(const Structure *tw, const int &beam, const double &x);
+QList<resultBlock> beamTable(const QList<const Result *> &results, const int &beam, const double &x);
 
 // The table with a drawing, in the font and the colors of w
 QPixmap nodeResults(const QWidget *w, const Structure *tw, const int &node);
-QPixmap beamResults(const QWidget *w, const Structure *tw, const int &beam, const double &x);
+QPixmap beamResults(const QWidget *w, const Structure *tw, const QList<const Result *> &results, const int &beam, const double &x);
 
 #endif // RESULTPIXMAP_H

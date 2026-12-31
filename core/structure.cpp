@@ -720,11 +720,11 @@ void Structure::changeActiveCombination(const QList<bool> &active)
     emit selectionChanged(); // repaints the viewports
 }
 
-QStringList Structure::activeCombinationNames() const
+QStringList Structure::combinationNames(const QList<const Result *> &results) const
 {
     QStringList names;
     for(int i = 0; i < combination_n(); i++)
-        if(isActiveCombination(i))
+        if(results.contains(result(i)))
             names << combination(i).name();
     return names;
 }

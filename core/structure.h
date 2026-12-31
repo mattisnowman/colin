@@ -113,12 +113,12 @@ public:
     // Any number of combinations can be active, that means drawn
     bool isActiveCombination(const int &i) const { return activeCombinations.at(i); }
     int activeCombination_n() const { return activeCombinations.count(true); }
-    QStringList activeCombinationNames() const;
     void setActiveCombination(const int &i); // only this one
     void setActiveCombination(const int &i, const bool &active);
     int result_n() const { return results.size(); }
     const Result *result(const int &i) const; // of combination i, 0 if it is not calculated
     QList<const Result *> activeResults() const;
+    QStringList combinationNames(const QList<const Result *> &results) const;
     // of combination i, only valid with hasSteps()
     const Steps &steps(const int &i = 0) const { return steps_.at(qMin(i, int(steps_.size()) - 1)); }
     int criticalCombination() const; // the one that buckles first

@@ -199,13 +199,18 @@ void viewport::drawHints(QPainter *p)
                     Qt::AlignRight | Qt::AlignVCenter, tr("split the view →"));
 }
 
-void viewport::drawStruct(QPainter *p)
+Colin::Elements viewport::shownElements() const
 {
-    Colin::Elements elements = viewPortSettings::instance().elements(id());
+    Colin::Elements elements = vS->elements(id());
     if(marks.stiffness)
         elements.setFlag(Colin::u, false); // only one deformed shape
+    return elements;
+}
+
+void viewport::drawStruct(QPainter *p)
+{
     structPainter painter(p, globalMatrix(), *tw);
-    painter.drawStruct(elements);
+    painter.drawStruct(shownElements(), highlighted_);
     painter.drawMarks(marks);
 }
 
@@ -234,6 +239,15 @@ catcher::Catch viewport::catchFor(const QPointF &mouse) const
     else if(drawsLoad())
         cC = drawnLoadSnap();
     return catchAt(mouse, visibleOnly(cC), always);
+}
+
+diagramPlace viewport::diagramAt(const QPointF &mouse) const
+{
+    if(vS->toClip() != Colin::noRequest || vS->toDraw() != Colin::drawMove || started->dragged() != startedObject::Nothing ||
+       catchFor(mouse).what != catcher::CatchedNothing)
+        return {};
+    const QTransform t = globalMatrix();
+    return nearestDiagram(*tw, shownElements(), t.inverted().map(mouse), catcher::instance().catchRange() / t.m11());
 }
 
 viewport::tip viewport::tipFor(const catcher::Catch &found) const
@@ -266,7 +280,7 @@ viewport::tip viewport::tipFor(const catcher::Catch &found) const
     }
 
     const bool canDrag = toDraw == Colin::drawMove && started->dragged() == startedObject::Nothing;
-    const bool hasResults = canDrag && !tw->activeResults().isEmpty();
+    const QList<const Result *> results = canDrag ? tw->activeResults() : QList<const Result *>();
     const QString number = QString::number(found.object);
     tip t = {found.what == catcher::CatchedNothing ? QIcon() : icons.icon(found.what), coordinates, {}, {}};
     switch(found.what)
@@ -274,14 +288,14 @@ viewport::tip viewport::tipFor(const catcher::Catch &found) const
     case catcher::CatchedNode:
         t.text = tr("node #") + number;
         t.hint = tr("drag to move the node");
-        if(hasResults)
+        if(!results.isEmpty())
             t.results = nodeResults(this, tw, found.object);
         break;
     case catcher::CatchedBeam:
     case catcher::CatchedMiddle:
         t.text = tr("beam #") + number;
-        if(hasResults)
-            t.results = beamResults(this, tw, found.object, tw->beam(found.object).transform().inverted().map(pos).x());
+        if(!results.isEmpty())
+            t.results = beamResults(this, tw, results, found.object, tw->beam(found.object).transform().inverted().map(pos).x());
         break;
     case catcher::CatchedCrossing:
         t.text = tr("beam #") + number + "\n" + tr("beam #") + QString::number(found.secondBeam);
@@ -319,6 +333,8 @@ viewport::tip viewport::tipFor(const catcher::Catch &found) const
             t.text = loadText(drawnLoad(pos));
         break;
     default:
+        if(const diagramPlace line = diagramAt(found.at); line.result)
+            return {icons.icon(catcher::CatchedBeam), tr("beam #%1").arg(line.beam), {}, beamResults(this, tw, {line.result}, line.beam, line.x)};
         break;
     }
     if(!canDrag)
@@ -853,6 +869,8 @@ void viewport::mouseMoveEvent(QMouseEvent *e)
 
     if(vS->toDraw() == Colin::drawMove && this->lastMouseButtons == Qt::LeftButton)
         lastMousePosition = e->pos();
+    const bool isUseful = tw->activeResults().size() > 1; // nothing gets pale with a single one
+    emit pointedAt(isUseful ? diagramAt(e->position()).result : nullptr);
     update();
 }
 

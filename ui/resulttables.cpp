@@ -31,7 +31,7 @@ static QString cell(const double &value, const Unit &unit)
 
 static QStringList combinationNames(const Structure &tw)
 {
-    return tw.combination_n() > 0 ? tw.activeCombinationNames() : QStringList(QObject::tr("all loads"));
+    return tw.combination_n() > 0 ? tw.combinationNames(tw.activeResults()) : QStringList(QObject::tr("all loads"));
 }
 
 struct nodeColumn

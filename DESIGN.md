@@ -90,6 +90,10 @@ In `ui/structpainter.cpp`, `cs/ui/sectionpainter.cpp` and, for both, `common_ui/
 - What does not act in the active combination is faded, not hidden. Never show the values
   of only the first active combination: reactions have the smallest and biggest value,
   each on its own line.
+- The mouse on a line of N, Q or M highlights its combination in all viewports: the other
+  diagrams get pale and lose their values, their deformed shapes get gray. The tooltip
+  shows the cut beam with this combination only. With one active combination there is
+  only the tooltip.
 - The grid stays in the background, the frame between the viewports is stronger. The
   mouse snaps to the lines that are visible.
 - In Colin-cs mistakes are hatched in red, the mirrored side is gray.

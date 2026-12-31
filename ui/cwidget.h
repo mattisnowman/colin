@@ -36,6 +36,7 @@ private:
     void updateButtons();
     void link(int i);
     void follow(viewport *v);
+    void highlight(const Result *r);
 
     QList<viewport *> views;
     int rowmax_;

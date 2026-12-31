@@ -12,6 +12,8 @@ add_library(colin_ui STATIC
     colinicons.h
     cwidget.cpp
     cwidget.h
+    diagrams.cpp
+    diagrams.h
     drawselectionwidget.cpp
     drawselectionwidget.h
     filepage.cpp
