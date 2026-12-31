@@ -137,8 +137,6 @@ void cWidget::setMarks(const calculationMarks &marks)
 
 void cWidget::repaintyourChildren()
 {
-    foreach(QWidget *w, views)
-    {
-        w->update();
-    }
+    foreach(viewport *v, views)
+        v->redraw();
 }

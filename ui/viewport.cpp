@@ -69,10 +69,11 @@ viewport::viewport(document *doc, int id, QWidget *parent) :
     selec->installEventFilter(tooltip);
     combinations->installEventFilter(tooltip);
 
-    connect(tw, &Structure::selectionChanged, this, qOverload<>(&viewport::update));
+    connect(tw, &Structure::selectionChanged, this, &viewport::redraw);
     connect(started, &startedObject::erased, this, [this]
             { setDrawCursor(vS->toDraw()); });
-    connect(tw, &Structure::changedScale, this, qOverload<>(&viewport::update));
+    connect(tw, &Structure::changedScale, this, &viewport::redraw);
+    connect(vS, &viewPortSettings::settingschanged, this, &viewport::redraw);
 
     connect(linker, &selectorButton::clicked, this, [this](bool on)
             { vS->setLinked(id_, on); });
@@ -118,7 +119,42 @@ void viewport::paintEvent(QPaintEvent *)
     t.start();
 #endif // QT_NO_DEBUG
 
+    if(picture.isNull() || picture.devicePixelRatio() != devicePixelRatio())
+        drawPicture();
+
     QPainter p(this);
+    p.drawPixmap(0, 0, picture);
+    p.setRenderHint(QPainter::Antialiasing, vS->antialiasing());
+    drawHints(&p);
+    drawMouse(&p);
+
+    // frame
+    p.setPen(Qt::darkGray); // seen on light and dark backgrounds
+    p.setBrush(Qt::NoBrush);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.drawRect(rect().adjusted(0, 0, -1, -1));
+
+#ifndef QT_NO_DEBUG
+    p.resetTransform();
+    p.setPen(vS->ink());
+    p.drawText(QRect(width() - 100, height() - 40, 100, 40),
+               QString("drawing time = %1 ms")
+                   .arg(t.elapsed()));
+#endif // QT_NO_DEBUG
+}
+
+void viewport::redraw()
+{
+    picture = QPixmap();
+    update();
+}
+
+void viewport::drawPicture()
+{
+    picture = QPixmap(size() * devicePixelRatio());
+    picture.setDevicePixelRatio(devicePixelRatio());
+    QPainter p(&picture);
+    p.setFont(font());
 
     // a zoom of 0, inf or nan can never be undone by zooming, start over
     if(!(view_.m11() > 0) || !qIsFinite(view_.m11()) ||
@@ -142,38 +178,25 @@ void viewport::paintEvent(QPaintEvent *)
 
     // draw the structure
     drawStruct(&p);
+}
 
-    if(isTopLeft())
-    {
-        const QRect results = selec->geometry(), views = allshower->geometry();
-        const bool isEmpty = tw->node_n() == 0;
-        p.setPen(vS->ink());
-        if(isEmpty)
-            p.drawText(rect().adjusted(0, 2 * edge + hider->sizeHint().height(), -edge, 0), // below the buttons
-                       Qt::AlignRight, tr("Draw a beam to start,\nthen add supports and loads."));
-        if(!isEmpty && !vS->foundResults)
-            p.drawText(QRect(results.right() + edge, results.top(), width(), results.height()),
-                       Qt::AlignVCenter, tr("← choose visible results"));
-        if(!isEmpty && !vS->foundViews)
-            p.drawText(QRect(0, views.top(), views.left() - edge, views.height()),
-                       Qt::AlignRight | Qt::AlignVCenter, tr("split the view →"));
-    }
-
-    drawMouse(&p);
-
-    // frame
-    p.setPen(Qt::darkGray); // seen on light and dark backgrounds
-    p.setBrush(Qt::NoBrush);
-    p.setRenderHint(QPainter::Antialiasing, false);
-    p.drawRect(rect().adjusted(0, 0, -1, -1));
-
-#ifndef QT_NO_DEBUG
-    p.resetTransform();
-    p.setPen(vS->ink());
-    p.drawText(QRect(width() - 100, height() - 40, 100, 40),
-               QString("drawing time = %1 ms")
-                   .arg(t.elapsed()));
-#endif // QT_NO_DEBUG
+// what new users do not find
+void viewport::drawHints(QPainter *p)
+{
+    if(!isTopLeft())
+        return;
+    const QRect results = selec->geometry(), views = allshower->geometry();
+    const bool isEmpty = tw->node_n() == 0;
+    p->setPen(vS->ink());
+    if(isEmpty)
+        p->drawText(rect().adjusted(0, 2 * edge + hider->sizeHint().height(), -edge, 0), // below the buttons
+                    Qt::AlignRight, tr("Draw a beam to start,\nthen add supports and loads."));
+    if(!isEmpty && !vS->foundResults)
+        p->drawText(QRect(results.right() + edge, results.top(), width(), results.height()),
+                    Qt::AlignVCenter, tr("← choose visible results"));
+    if(!isEmpty && !vS->foundViews)
+        p->drawText(QRect(0, views.top(), views.left() - edge, views.height()),
+                    Qt::AlignRight | Qt::AlignVCenter, tr("split the view →"));
 }
 
 void viewport::drawStruct(QPainter *p)
@@ -568,6 +591,7 @@ void viewport::placeSelectors()
 void viewport::resizeEvent(QResizeEvent *)
 {
     combinations->allowToShow(isTopLeft());
+    redraw();
 }
 
 // for copy and paste: a node, a point of the grid or just where the mouse is
@@ -879,7 +903,7 @@ void viewport::setDrawCursor(Colin::Action a)
 
     termoValueWidget::finish(); // also if the temperature is chosen again
 
-    update();
+    redraw();
 }
 
 void viewport::setClipCursor(Colin::clipboardAction a)
@@ -895,7 +919,7 @@ void viewport::setClipCursor(Colin::clipboardAction a)
             a == Colin::pasteLoadRequestNode)
     {
         setCursor(QCursor(Qt::CrossCursor));
-        update();
+        redraw();
     }
 }
 

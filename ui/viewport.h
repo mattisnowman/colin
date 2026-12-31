@@ -26,6 +26,7 @@ public:
     void wheelEvent(QWheelEvent *e);
     void resizeEvent(QResizeEvent *);
     void moveEvent(QMoveEvent *);
+    void showEvent(QShowEvent *) { redraw(); } // the settings can be different
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
     void mouseMoveEvent(QMouseEvent *e);
@@ -42,7 +43,7 @@ public:
     void setMarks(const calculationMarks &m)
     {
         marks = m;
-        update();
+        redraw();
     }
     static void setToPaste(Structure *tw) { toPaste_ = tw; }
     static void removeToPaste()
@@ -59,6 +60,7 @@ signals:
     void viewMoved();
     void basePoint(QPointF);
 public slots:
+    void redraw(); // update() only draws what is at the mouse again
     void setFullyArea(bool doI);
     void placeSelectors();
     void setDrawCursor(Colin::Action a);
@@ -112,7 +114,9 @@ private:
     void endMove();
     void openMenu(const QPoint &at);
 
+    void drawPicture();
     void drawStruct(QPainter *p);
+    void drawHints(QPainter *p);
     void drawMouse(QPainter *p);
     void drawCurrentObject(QPainter *p, const QPointF &cursorpos);
     void translate(const QPoint &p);
@@ -140,6 +144,7 @@ private:
     // not static: they read the settings, which the browser only has once main() runs
     viewPortSettings *vS = &viewPortSettings::instance();
     calculationMarks marks;
+    QPixmap picture; // the grid and the structure
 
     void inline fuzzyNull(QPointF *p) const
     {
